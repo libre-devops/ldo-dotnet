@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.Demo/LibreDevOps.Ldo.Demo.csproj" />
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.App/LibreDevOps.Ldo.App.csproj" />
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.Telemetry.Otlp/LibreDevOps.Ldo.Telemetry.Otlp.csproj" />
+  </ItemGroup>
+</Project>

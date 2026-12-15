@@ -1,0 +1,15 @@
+# Build output: everything lands under artifacts/ (UseArtifactsOutput).
+/artifacts/
+bin/
+obj/
+
+# Editors
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# Test and benchmark output
+/TestResults/
+BenchmarkDotNet.Artifacts/

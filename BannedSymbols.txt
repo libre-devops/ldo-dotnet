@@ -1,0 +1,12 @@
+P:System.DateTime.Now;Use TimeProvider.GetLocalNow(), so that a test can set the time.
+P:System.DateTime.UtcNow;Use TimeProvider.GetUtcNow(), so that a test can set the time.
+P:System.DateTimeOffset.Now;Use TimeProvider.GetLocalNow(), so that a test can set the time.
+P:System.DateTimeOffset.UtcNow;Use TimeProvider.GetUtcNow(), so that a test can set the time.
+M:System.Net.Http.HttpClient.#ctor;The one transport is built by HttpTransport.Create.
+T:System.Console;Write through ILogger, or to the diagnostics pane.
+M:System.Diagnostics.Activity.SetTag(System.String,System.Object);Tags are written by SpanTags only, so that each one is on the reviewed list.
+M:System.Diagnostics.Activity.AddTag(System.String,System.Object);Tags are written by SpanTags only.
+M:System.Diagnostics.Activity.AddTag(System.String,System.String);Tags are written by SpanTags only.
+M:System.Diagnostics.Activity.AddBaggage(System.String,System.String);Baggage is never used.
+M:System.Diagnostics.Activity.SetBaggage(System.String,System.String);Baggage is never used.
+N:CommunityToolkit.Mvvm.Messaging;Parts tell each other things by plain calls.

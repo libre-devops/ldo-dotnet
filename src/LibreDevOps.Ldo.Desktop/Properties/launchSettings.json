@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "ldo": {
+      "commandName": "Project"
+    },
+    "ldo (demo)": {
+      "commandName": "Project",
+      "commandLineArgs": "--demo"
+    }
+  }
+}

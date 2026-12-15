@@ -1,0 +1,16 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <!-- These must be set before the MSTest package's props are read, so here and not in a .targets file. -->
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <IsPackable>false</IsPackable>
+    <!-- CS1591: tests need no XML docs. CA1707: test names use underscores. CA1515: MSTest needs public test classes. -->
+    <NoWarn>$(NoWarn);CS1591;CA1707;CA1515</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- A test that reads the repository's own files finds them through this. -->
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))" />
+  </ItemGroup>
+</Project>

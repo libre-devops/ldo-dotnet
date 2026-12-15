@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- A library of fakes, not a test application: tests/Directory.Build.props would make it one. -->
+    <IsTestProject>false</IsTestProject>
+    <OutputType>Library</OutputType>
+    <EnableMSTestRunner>false</EnableMSTestRunner>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <ProjectReference Include="../../src/LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
+  </ItemGroup>
+</Project>

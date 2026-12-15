@@ -1,0 +1,79 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,xaml,json,yml,yaml,config}]
+indent_size = 2
+
+[*.cs]
+# Every code-style (IDE) rule is a build warning, so with TreatWarningsAsErrors an error.
+dotnet_analyzer_diagnostic.category-Style.severity = warning
+
+# Namespaces and usings
+csharp_style_namespace_declarations = file_scoped
+csharp_using_directive_placement = outside_namespace
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Expression bodies: allowed wherever the member fits on one line
+csharp_style_expression_bodied_methods = when_on_single_line
+csharp_style_expression_bodied_constructors = when_on_single_line
+csharp_style_expression_bodied_operators = when_on_single_line
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_indexers = true
+csharp_style_expression_bodied_accessors = true
+csharp_style_expression_bodied_lambdas = true
+csharp_style_expression_bodied_local_functions = when_on_single_line
+
+# var: spell the type out unless it is on the same line
+csharp_style_var_for_built_in_types = false
+csharp_style_var_when_type_is_apparent = false
+csharp_style_var_elsewhere = false
+
+# this. and predefined type names
+dotnet_style_qualification_for_field = false
+dotnet_style_qualification_for_property = false
+dotnet_style_qualification_for_method = false
+dotnet_style_qualification_for_event = false
+dotnet_style_predefined_type_for_locals_parameters_members = true
+dotnet_style_predefined_type_for_member_access = true
+
+csharp_prefer_braces = true
+csharp_style_prefer_primary_constructors = true
+csharp_prefer_static_local_function = true
+csharp_style_prefer_readonly_struct = true
+dotnet_style_readonly_field = true
+dotnet_style_require_accessibility_modifiers = for_non_interface_members
+
+# With nullable reference types on, the compiler already checks for null arguments.
+dotnet_diagnostic.CA1062.severity = none
+
+# A call made for its effect may return a value nobody needs (Activity.SetTag, EnsureSuccessStatusCode).
+dotnet_diagnostic.IDE0058.severity = none
+
+# An if that returns or assigns stays an if: a nested conditional expression is harder to read.
+dotnet_style_prefer_conditional_expression_over_return = false
+dotnet_style_prefer_conditional_expression_over_assignment = false
+
+# The composition root makes the long-lived objects and hands them to the object that disposes them.
+dotnet_code_quality.CA2000.dispose_ownership_transfer_at_constructor = true
+
+# Our errors are made only from catalogue text (a code, values, a hint). The three standard constructors
+# would let one be raised with a bare string, and every sentence a person sees comes from the catalogue.
+dotnet_diagnostic.CA1032.severity = none
+
+[src/LibreDevOps.Ldo.{App,Desktop}/**.cs]
+# A view model and a view must come back to the UI thread after an await: they never configure one.
+dotnet_diagnostic.CA2007.severity = none
+
+[tests/**.cs]
+# A test that stands in for the UI thread must keep its context too.
+dotnet_diagnostic.CA2007.severity = none
+# A test with a fake clock starts a call, moves the clock, then awaits: the task outlives the statement by design.
+dotnet_diagnostic.CA2025.severity = none
