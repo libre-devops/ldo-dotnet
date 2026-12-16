@@ -35,6 +35,9 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
     private static readonly JsonElement EmptyObject = JsonDocument.Parse("{}").RootElement.Clone();
     private static readonly MediaTypeHeaderValue JsonType = new("application/json");
 
+    // Graph names its id request-id; Resource Manager, x-ms-request-id.
+    private static readonly string[] RequestIdHeaders = ["request-id", "x-ms-request-id"];
+
     /// <summary>Draws the small random extra on a backoff wait. Tests give a fixed one.</summary>
     internal Func<TimeSpan> Jitter { get; init; } = () => TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(0, 500));
 
@@ -270,7 +273,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
 
     private static string? RequestIdOf(HttpResponseMessage response)
     {
-        foreach (string name in (ReadOnlySpan<string>)["request-id", "x-ms-request-id"])
+        foreach (string name in RequestIdHeaders)
         {
             if (response.Headers.TryGetValues(name, out IEnumerable<string>? values) && values.FirstOrDefault() is { Length: > 0 } id)
             {

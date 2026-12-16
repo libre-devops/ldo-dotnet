@@ -33,12 +33,7 @@ public sealed class FakeTransport : ITransportSource, IDisposable
     /// <returns>This network, to queue more.</returns>
     public FakeTransport Answer(HttpStatusCode status, string? json = null, Action<HttpResponseMessage>? shape = null)
     {
-        answers.Enqueue(_ =>
-        {
-            HttpResponseMessage response = new(status) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(json ?? string.Empty)) };
-            shape?.Invoke(response);
-            return Task.FromResult(response);
-        });
+        answers.Enqueue(_ => Task.FromResult(Response(status, json, shape)));
         return this;
     }
 
@@ -70,6 +65,14 @@ public sealed class FakeTransport : ITransportSource, IDisposable
 
     /// <summary>Lets the network go.</summary>
     public void Dispose() => invoker.Dispose();
+
+    // The answer is the caller's to dispose, as a real network's is.
+    private static HttpResponseMessage Response(HttpStatusCode status, string? json, Action<HttpResponseMessage>? shape)
+    {
+        HttpResponseMessage response = new(status) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(json ?? string.Empty)) };
+        shape?.Invoke(response);
+        return response;
+    }
 
     private async Task<HttpResponseMessage> TakeAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
