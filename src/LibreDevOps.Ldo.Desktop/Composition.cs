@@ -59,9 +59,14 @@ internal static class Composition
             return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo), folders, reload);
         }
 
-        return settings.Microsoft.Default is { } profile
-            ? new ComposedApp(profile, settings, folders, clock, reload)
-            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo), folders, reload);
+        if (settings.Microsoft.Default is { } profile)
+        {
+            return new ComposedApp(profile, settings, folders, clock, reload);
+        }
+
+        // The form writes a first file only where there is none, and opens the app on it.
+        StarterFormViewModel? starter = reload is { } readAgain && !System.IO.File.Exists(folders.SettingsFile) ? new StarterFormViewModel(folders.SettingsFile, readAgain) : null;
+        return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo, starter), folders, reload);
     }
 }
 

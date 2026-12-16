@@ -32,6 +32,17 @@ public sealed class WelcomePageViewModelTests
     }
 
     [TestMethod]
+    public void The_form_is_offered_only_when_given_and_the_example_shows_otherwise()
+    {
+        WelcomePageViewModel without = new("s", null, () => { });
+        WelcomePageViewModel with = new("s", null, () => { }, new StarterFormViewModel("s", () => null));
+
+        Assert.AreEqual((false, true), (without.HasStarter, without.ShowsExample));
+        Assert.AreEqual((true, false), (with.HasStarter, with.ShowsExample));
+        Assert.IsNotNull(with.Starter);
+    }
+
+    [TestMethod]
     public void The_demo_button_opens_the_demo()
     {
         int opened = 0;

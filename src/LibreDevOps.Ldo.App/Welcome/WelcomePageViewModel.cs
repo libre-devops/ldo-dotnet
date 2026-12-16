@@ -33,10 +33,12 @@ public sealed partial class WelcomePageViewModel : PageViewModel
     /// <param name="settingsFile">Where the settings file is, or would be.</param>
     /// <param name="problem">What was wrong with the file, or null when there was no profile in it.</param>
     /// <param name="openDemo">Opens a copy of the app over the made-up tenant.</param>
-    public WelcomePageViewModel(string settingsFile, Problem? problem, Action openDemo)
+    /// <param name="starter">The form that writes a first file, offered only when there is none; null for none.</param>
+    public WelcomePageViewModel(string settingsFile, Problem? problem, Action openDemo, StarterFormViewModel? starter = null)
         : base("welcome", AppTexts.WelcomeName.Format())
     {
         SettingsFile = settingsFile;
+        Starter = starter;
         ProblemText = problem?.Text ?? string.Empty;
         ProblemHint = problem?.Hint ?? string.Empty;
         this.openDemo = openDemo;
@@ -50,6 +52,15 @@ public sealed partial class WelcomePageViewModel : PageViewModel
 
     /// <summary>What to do about it, or empty.</summary>
     public string ProblemHint { get; }
+
+    /// <summary>The form that writes a first file, or null when there is a file already.</summary>
+    public StarterFormViewModel? Starter { get; }
+
+    /// <summary>Whether the form is offered.</summary>
+    public bool HasStarter => Starter is not null;
+
+    /// <summary>Whether the example of a file is shown instead: there is one the form will not write over.</summary>
+    public bool ShowsExample => Starter is null;
 
     /// <summary>Whether the file could not be used.</summary>
     public bool HasProblem => ProblemText.Length > 0;

@@ -223,3 +223,6 @@
   PIM in every area, asks hunting a one-row question and checks the Jira token, each failing with
   what is missing. Two new step kinds that only read, `pim-read` and `jira-check`, can go in a
   team's own runbooks too.
+- With no settings file, the welcome page has a form for a first profile (tenant, sign-in, and a
+  Jira site if used) that shows the file as it is filled in, checks it with the app's own reader,
+  writes it only where there is none, and opens the app on it.

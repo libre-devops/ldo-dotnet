@@ -395,8 +395,19 @@ public sealed class ScreenTests
         using ComposedApp empty = new(new WelcomePageViewModel(file, null, () => { }), folders);
         using ComposedApp broken = new(new WelcomePageViewModel(file, Problem.From(wrong), () => { }), folders);
 
+        // The form, filled in: its write button is never pressed here, so nothing is written.
+        StarterFormViewModel starter = new(file, () => null)
+        {
+            TenantId = "aaaaaaaa-0000-0000-0000-000000000001",
+            Description = "Contoso production",
+            JiraSite = "contoso",
+            JiraEmail = "a.fraser@contoso.example",
+        };
+        using ComposedApp form = new(new WelcomePageViewModel(file, null, () => { }, starter), folders);
+
         AssertDrawn(Draw(empty.Shell, "welcome"));
         AssertDrawn(Draw(broken.Shell, "welcome-problem"));
+        AssertDrawn(Draw(form.Shell, "welcome-form"));
     });
 
     private static FakeTimeProvider Clock() => new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));

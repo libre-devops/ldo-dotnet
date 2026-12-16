@@ -72,6 +72,20 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
+    public void The_form_for_a_first_file_is_offered_only_where_there_is_no_file_and_a_reload_to_open_it()
+    {
+        // The same folders throughout: composed before the file is written, then after.
+        AppFolders none = Folders();
+        using ComposedApp offered = Composition.FromSettings(none, clock, () => { }, () => null);
+        using ComposedApp noReload = Composition.FromSettings(none, clock, () => { });
+        using ComposedApp fileThere = Composition.FromSettings(Write("{}"), clock, () => { }, () => null);
+
+        Assert.AreEqual(none.SettingsFile, ((WelcomePageViewModel)offered.Shell.Pages[0]).Starter?.SettingsFile);
+        Assert.IsFalse(((WelcomePageViewModel)noReload.Shell.Pages[0]).HasStarter);
+        Assert.IsFalse(((WelcomePageViewModel)fileThere.Shell.Pages[0]).HasStarter);
+    }
+
+    [TestMethod]
     public void A_profile_opens_the_pages_that_run_on_the_engine_for_that_profile_and_is_not_the_demo()
     {
         AppFolders folders = Write("""{"microsoft":{"default_profile":"prod","profiles":{"dev":{"tenant_id":"TENANT"},"prod":{"tenant_id":"TENANT"}}}}""");

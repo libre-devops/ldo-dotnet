@@ -24,6 +24,18 @@ A profile takes `tenant_id`, and may take `auth` (`azure-cli`, the default, or `
 `cloud` (`public`, the default, `usgov` or `china`), `client_id`, `subscription_id`,
 `description` and `keep_sign_in`. A key the app does not know is an error that names it in full.
 
+## The first profile
+
+With no settings file, the app opens on a welcome page with a form for a first profile: its
+name, the tenant's id, how it signs in (the Azure CLI, or a browser with an app registration's
+client id), a description, and a Jira site and email if the team records in Jira. The file it
+would write is shown beside the form as it is filled in. "Write it and open" checks it with the
+same reader the app opens with, so a problem is said before anything is written; writes it only
+where there is no file (never over one); and opens the app on it. Then run the
+[setup check](runbooks.md#the-setup-check) to see each part can be reached.
+
+No secret goes in the file. The Jira token is asked for on the Jira page and kept by Windows.
+
 ## Switching
 
 The app opens on `default_profile`, or on the first profile when none is named. The profile
