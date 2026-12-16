@@ -13,6 +13,29 @@ public sealed partial class ShellView : UserControl
 
     private CommandPaletteViewModel? Commands => (DataContext as ShellViewModel)?.Palette;
 
+    private ProfilePickerViewModel? Profiles => (DataContext as ShellViewModel)?.Profiles;
+
+    // Typing goes straight into the filter as the picker opens.
+    private void OnProfilesShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+        {
+            _ = ProfilesQuery.Focus();
+        }
+    }
+
+    // A click outside the picker closes it.
+    private void OnProfilesBackdrop(object sender, MouseButtonEventArgs e) => Profiles?.CloseCommand.Execute(null);
+
+    // A click on a profile switches to it, as Enter would.
+    private void OnProfileClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is FrameworkElement { DataContext: ProfileChoice choice })
+        {
+            Profiles?.ChooseCommand.Execute(choice);
+        }
+    }
+
     // Typing goes straight into the palette as it opens.
     private void OnPaletteShown(object sender, DependencyPropertyChangedEventArgs e)
     {

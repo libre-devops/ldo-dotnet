@@ -169,6 +169,10 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- Switch between the settings file's profiles from the profile button at the top right, Ctrl+P
+  or the command palette. Each profile keeps its own pages, shown as they were left on a switch
+  back; Jira and Diagnostics are shared. A switch is refused while a runbook runs or a PIM
+  request is open. The demo has a second profile to try it on.
 - A dot beside each runbook in the list of pages says how today's checks went: green when
   today's last run finished, red when a step failed, amber when it was stopped, violet while it
   runs, and none when it has not run today. Resting the pointer on it says the same in words.

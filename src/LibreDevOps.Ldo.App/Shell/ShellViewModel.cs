@@ -14,10 +14,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="signIn">The sign-in of the profile in use, or null when no profile is open.</param>
     /// <param name="isDemo">Whether the app is running over the made-up tenant.</param>
     /// <param name="version">The app's version.</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version)
+    /// <param name="profiles">The profile picker, or null when there is nothing to switch between.</param>
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null)
     {
         Pages = pages;
         SignIn = signIn;
+        Profiles = profiles;
         IsDemo = isDemo;
         VersionText = AppTexts.ShellVersion.Format(new TextValue("version", version));
         StatusText = isDemo ? AppTexts.ShellDemo.Format() : string.Empty;
@@ -36,6 +38,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Whether a profile is open, and so a sign-in to show.</summary>
     public bool HasSignIn => SignIn is not null;
+
+    /// <summary>The profile picker, or null when there is nothing to switch between.</summary>
+    public ProfilePickerViewModel? Profiles { get; }
 
     /// <summary>The Jira page, whose sign-in the header shows beside Microsoft's, or null when the app has none.</summary>
     public JiraPageViewModel? Jira => Pages.OfType<JiraPageViewModel>().FirstOrDefault();
@@ -72,6 +77,13 @@ public sealed partial class ShellViewModel : ObservableObject
             found.Add(new PaletteItem(AppTexts.PaletteSignOut.Format(), azure, null, signIn.SignOutCommand));
         }
 
+        if (Profiles is { } profiles)
+        {
+            string group = AppTexts.PaletteProfiles.Format();
+            found.AddRange(profiles.Choices.Where(choice => !choice.IsCurrent)
+                .Select(choice => new PaletteItem(AppTexts.PaletteSwitch.Format(new TextValue("name", choice.Name)), group, null, new RelayCommand(() => profiles.ChooseCommand.Execute(choice)))));
+        }
+
         return found;
     }
 
@@ -86,6 +98,18 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             item.Action.Execute(null);
         }
+    }
+
+    // The header's profile button: looks at the sign-in again, as it always has, and opens the picker.
+    [RelayCommand]
+    private void OpenProfiles()
+    {
+        if (SignIn?.CheckCommand.CanExecute(null) == true)
+        {
+            SignIn.CheckCommand.Execute(null);
+        }
+
+        Profiles?.OpenCommand.Execute(null);
     }
 
     [RelayCommand]

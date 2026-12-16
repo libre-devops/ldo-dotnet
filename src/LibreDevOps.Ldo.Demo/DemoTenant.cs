@@ -30,6 +30,15 @@ public static class DemoTenant
         Description = "A made-up Contoso tenant. Nothing here is real.",
     };
 
+    /// <summary>A second profile on the same made-up tenant, so the demo has a profile to switch to.</summary>
+    public static TenantProfile CliProfile { get; } = new("contoso-demo-cli", TenantId, SignInMethod.AzureCli, Cloud.Public)
+    {
+        Description = "The same made-up tenant, signed in as the Azure CLI would.",
+    };
+
+    /// <summary>Every profile demo mode offers, the one it opens on first.</summary>
+    public static IReadOnlyList<TenantProfile> Profiles { get; } = [Profile, CliProfile];
+
     /// <summary>Gives the engine the made-up tenant's network and sign-in in place of Microsoft's.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="network">The made-up network.</param>

@@ -130,6 +130,32 @@ public sealed class ShellViewModelTests
         Assert.AreSame(shell.Pages[0], shell.CurrentPage);
     }
 
+    [TestMethod]
+    public void The_profile_button_looks_at_the_sign_in_and_opens_the_picker_and_the_palette_switches_to_each_other_profile()
+    {
+        using DemoNetwork network = new(TimeProvider.System, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(TimeProvider.System, network));
+        List<string> switched = [];
+        ProfilePickerViewModel picker = new([ProfileChoice.Of(DemoTenant.Profile, true), ProfileChoice.Of(DemoTenant.CliProfile, false)], name =>
+        {
+            switched.Add(name);
+            return null;
+        });
+        SignInViewModel signIn = new(sessions.For(DemoTenant.Profile).SignIn, DemoTenant.ProfileName);
+        ShellViewModel shell = new([new StubPage("one", "Page one")], signIn, isDemo: true, "1.2.3", picker);
+
+        shell.OpenProfilesCommand.Execute(null);
+        shell.Palette.OpenCommand.Execute(null);
+        shell.Palette.Query = "switch";
+
+        Assert.IsTrue(picker.IsOpen);
+        Assert.AreSame(picker, shell.Profiles);
+        Assert.AreEqual(AppTexts.PaletteSwitch.Format(new TextValue("name", DemoTenant.CliProfile.Name)), shell.Palette.Matches.Single().Name);
+        shell.Palette.RunCommand.Execute(shell.Palette.Matches.Single());
+        Assert.AreEqual(DemoTenant.CliProfile.Name, switched.Single());
+        new ShellViewModel([new StubPage("one", "Page one")], null, isDemo: false, "1.2.3").OpenProfilesCommand.Execute(null);
+    }
+
     private static ShellViewModel Shell(bool isDemo)
     {
         using DemoNetwork network = new(TimeProvider.System, strict: true);

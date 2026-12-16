@@ -10,11 +10,13 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
@@ -74,6 +76,15 @@ internal sealed class ComposedApp : IDisposable
     private readonly Uri? collector;
     private IDisposable? export;
 
+    // What a profile's own pages are made from, and each profile's frame once it has been opened:
+    // a switch back shows what was last read at once, and nothing is made, or listened to, twice.
+    private readonly IReadOnlyList<TenantProfile> profiles = [];
+    private readonly Func<ProfileSession, List<PageViewModel>>? runbooksFor;
+    private readonly TimeProvider? clock;
+    private readonly bool isDemo;
+    private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
+    private bool started;
+
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
@@ -85,10 +96,12 @@ internal sealed class ComposedApp : IDisposable
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
-        ProfileSession session = sessions.For(DemoTenant.Profile);
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         RunHistory runs = history = new RunHistory(null);
-        Open(session, clock, isDemo: true, seen, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)]);
+        (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
+        runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)];
+        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        Open(DemoTenant.Profile);
     }
 
     /// <summary>
@@ -117,9 +130,11 @@ internal sealed class ComposedApp : IDisposable
             : null;
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
         collector = settings.Telemetry.Otlp;
-        ProfileSession session = sessions.For(profile);
         RunHistory runs = history = new RunHistory(folders.Runs);
-        Open(session, clock, isDemo: false, seen, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs));
+        (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
+        runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs);
+        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        Open(profile);
     }
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
@@ -135,7 +150,10 @@ internal sealed class ComposedApp : IDisposable
     /// <summary>The Jira page, when a profile is open.</summary>
     public JiraPageViewModel? Jira { get; }
 
-    public DiagnosticsPageViewModel? Diagnostics { get; private set; }
+    public DiagnosticsPageViewModel? Diagnostics { get; }
+
+    /// <summary>Raised when a switch of profile puts another frame in <see cref="Shell" />.</summary>
+    public event EventHandler? ShellChanged;
 
     public bool Exporting => export is not null;
 
@@ -144,8 +162,53 @@ internal sealed class ComposedApp : IDisposable
     /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
     public void Start()
     {
-        Shell.SignIn?.CheckCommand.Execute(null);
+        started = true;
         Jira?.CheckCommand.Execute(null);
+        StartProfile();
+    }
+
+    /// <summary>
+    /// Switches to another profile of the settings file: its frame, made the first time, with its
+    /// sign-in looked at and its roles read again once the app has started. Refused while a runbook
+    /// runs or a PIM request is open, so nothing goes on unseen behind another profile.
+    /// </summary>
+    /// <param name="profileName">The profile's name.</param>
+    /// <returns>Null once switched, or why the switch was refused.</returns>
+    public string? SwitchTo(string profileName)
+    {
+        if (Busy() is { } reason)
+        {
+            return reason;
+        }
+
+        TenantProfile profile = profiles.FirstOrDefault(each => each.Name == profileName)
+            ?? throw new ArgumentException($"There is no profile called {profileName}.", nameof(profileName));
+        if (profile.Name != Shell.SignIn?.ProfileName)
+        {
+            Open(profile);
+            ShellChanged?.Invoke(this, EventArgs.Empty);
+            if (started)
+            {
+                StartProfile();
+            }
+        }
+
+        return null;
+    }
+
+    private string? Busy()
+    {
+        if (Shell.Pages.OfType<RunbookPageViewModel>().FirstOrDefault(page => page.IsRunning) is { } running)
+        {
+            return AppTexts.ProfilesBusyRun.Format(new TextValue("name", running.Name));
+        }
+
+        return Pim?.Request is not null ? AppTexts.ProfilesBusyPim.Format() : null;
+    }
+
+    private void StartProfile()
+    {
+        Shell.SignIn?.CheckCommand.Execute(null);
         Pim?.RefreshCommand.Execute(null);
         foreach (RunbookPageViewModel runbook in Shell.Pages.OfType<RunbookPageViewModel>())
         {
@@ -211,21 +274,28 @@ internal sealed class ComposedApp : IDisposable
         }
     }
 
-    // The runbooks' pages come first: the day starts there. Diagnostics comes last.
-    [MemberNotNull(nameof(Shell), nameof(Pim), nameof(Diagnostics))]
-    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, DiagnosticsRecorder seen, List<PageViewModel> runbooks)
+    // The runbooks' pages come first: the day starts there. Diagnostics comes last. Jira and
+    // Diagnostics are the app's, not a profile's, so every profile's frame shows the same ones.
+    [MemberNotNull(nameof(Shell), nameof(Pim))]
+    private void Open(TenantProfile profile)
     {
-        Pim = new PimPageViewModel(session, clock);
-        HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
-        List<PageViewModel> pages = [.. runbooks, hunt, Pim];
-        if (Jira is not null)
+        if (!opened.TryGetValue(profile.Name, out (ShellViewModel Shell, PimPageViewModel Pim) frame))
         {
-            pages.Add(Jira);
+            ProfileSession session = sessions!.For(profile);
+            PimPageViewModel pim = new(session, clock!);
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
+            List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim];
+            if (Jira is not null)
+            {
+                pages.Add(Jira);
+            }
+
+            pages.Add(Diagnostics!);
+            ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
+            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker), pim);
+            opened[profile.Name] = frame;
         }
 
-        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
-        pages.Add(Diagnostics);
-
-        Shell = new ShellViewModel(pages, new SignInViewModel(session.SignIn, session.Profile.Name), isDemo, Version);
+        (Shell, Pim) = frame;
     }
 }

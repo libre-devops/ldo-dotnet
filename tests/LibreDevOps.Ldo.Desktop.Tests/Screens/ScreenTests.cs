@@ -231,6 +231,30 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_profile_picker_drops_down_under_the_profile_button_and_a_switch_brings_that_profiles_frame() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ShellViewModel first = app.Shell;
+        first.OpenProfilesCommand.Execute(null);
+
+        Picture picture = Draw(first, "profiles");
+
+        // The window is dimmed behind the picker, and the picker's card is drawn at the right.
+        Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
+        Assert.AreEqual(RailColour, picture.ColourAt(Width - 40, 64));
+        Assert.IsGreaterThan(200, picture.Colours);
+        Assert.AreEqual("contoso-demo contoso-demo-cli", string.Join(' ', first.Profiles!.Matches.Select(choice => choice.Name)));
+
+        first.Profiles.MoveDownCommand.Execute(null);
+        first.Profiles.ChooseCommand.Execute(null);
+        Picture switched = Draw(app.Shell, "profiles-switched");
+
+        Assert.AreEqual("contoso-demo-cli", app.Shell.SignIn?.ProfileName);
+        Assert.IsFalse(first.Profiles.IsOpen);
+        AssertDrawn(switched);
+    });
+
+    [TestMethod]
     public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
     {
         Problem problem = Problem.Of(

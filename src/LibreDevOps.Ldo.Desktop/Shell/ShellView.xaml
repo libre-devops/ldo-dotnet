@@ -43,6 +43,7 @@
   </UserControl.Resources>
   <UserControl.InputBindings>
     <KeyBinding Key="K" Command="{Binding Palette.OpenCommand}" Modifiers="Control" />
+    <KeyBinding Key="P" Command="{Binding OpenProfilesCommand}" Modifiers="Control" />
   </UserControl.InputBindings>
   <Grid>
     <Grid.RowDefinitions>
@@ -125,7 +126,7 @@
             </Border>
           </Button>
           <Button Margin="0,0,8,0" Command="{Binding SignIn.SignInCommand}" Content="{m:Text shell.signin.action}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.CanSignIn, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
-          <Button Command="{Binding SignIn.CheckCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
+          <Button x:Name="ProfileButton" Command="{Binding OpenProfilesCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter />
@@ -156,6 +157,7 @@
                 </Ellipse>
                 <TextBlock VerticalAlignment="Center" FontSize="12" Style="{StaticResource Text.Mono}" Text="{Binding SignIn.ProfileName}" />
                 <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding SignIn.Text}" />
+                <Path Width="10" Height="10" Margin="8,1,0,0" Data="{StaticResource Icon.Chevron}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" />
               </StackPanel>
             </Border>
           </Button>
@@ -271,6 +273,53 @@
           </ScrollViewer>
           <TextBlock Margin="14,8,0,4" Style="{StaticResource Text.Soft}" Text="{Binding Palette.NoneText}" Visibility="{Binding Palette.HasNoMatches, Converter={StaticResource Show.WhenTrue}}" />
           <TextBlock Margin="14,8,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text palette.keys}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- The profile picker, under the profile button: Ctrl+P or the button opens it -->
+    <Grid x:Name="ProfilePicker" Grid.RowSpan="3" IsVisibleChanged="OnProfilesShown" Visibility="{Binding Profiles.IsOpen, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Background="#60000000" MouseLeftButtonDown="OnProfilesBackdrop" />
+      <Border Width="460" Margin="0,52,12,0" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Card}">
+        <StackPanel Margin="12">
+          <TextBlock Margin="4,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text profiles.title}" />
+          <TextBox x:Name="ProfilesQuery" Style="{StaticResource Input.Line}" Tag="{m:Text profiles.filter}" Text="{Binding Profiles.Query, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Escape" Command="{Binding Profiles.CloseCommand}" />
+              <KeyBinding Key="Down" Command="{Binding Profiles.MoveDownCommand}" />
+              <KeyBinding Key="Up" Command="{Binding Profiles.MoveUpCommand}" />
+              <KeyBinding Key="Enter" Command="{Binding Profiles.ChooseCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <ScrollViewer MaxHeight="420" Margin="0,8,0,0" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <ListBox Focusable="False" ItemContainerStyle="{StaticResource Pick.Item}" ItemsSource="{Binding Profiles.Matches}" PreviewMouseLeftButtonUp="OnProfileClick" SelectedItem="{Binding Profiles.Selected}" Style="{StaticResource List.Bare}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,6">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding MethodText}" />
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="Here" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource Accent}" Visibility="Hidden" />
+                        <TextBlock VerticalAlignment="Center" FontSize="14" Style="{StaticResource Text.Mono}" Text="{Binding Name}" />
+                        <TextBlock x:Name="Now" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Label}" Text="{m:Text profiles.current}" Visibility="Collapsed" />
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock Margin="15,2,0,0" FontSize="12" Style="{StaticResource Text.Soft}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Visibility="{Binding HasDescription, Converter={StaticResource Show.WhenTrue}}" />
+                    <TextBlock Margin="15,2,0,0" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding TargetText}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                      <Setter TargetName="Here" Property="Visibility" Value="Visible" />
+                      <Setter TargetName="Now" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </ScrollViewer>
+          <TextBlock Margin="14,8,0,4" Style="{StaticResource Text.Soft}" Text="{m:Text profiles.none}" Visibility="{Binding Profiles.HasNoMatches, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          <TextBlock Margin="14,8,0,4" FontSize="12" Foreground="{StaticResource Warning.Text}" Text="{Binding Profiles.RefusedText}" TextWrapping="Wrap" Visibility="{Binding Profiles.IsRefused, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          <TextBlock Margin="14,8,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text profiles.keys}" />
         </StackPanel>
       </Border>
     </Grid>

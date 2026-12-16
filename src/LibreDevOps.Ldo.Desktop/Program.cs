@@ -20,6 +20,9 @@ internal static class Program
             : Composition.FromSettings(AppFolders.ForThisUser(), TimeProvider.System, OpenDemo);
         composed.Start();
         MainWindow window = new(composed.Shell);
+
+        // A switch of profile brings that profile's frame.
+        composed.ShellChanged += (_, _) => window.DataContext = composed.Shell;
         window.ContentRendered += (_, _) => composed.StartExport();
         return app.Run(window);
     }

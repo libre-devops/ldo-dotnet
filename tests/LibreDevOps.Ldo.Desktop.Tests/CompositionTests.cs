@@ -3,9 +3,13 @@ using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -167,6 +171,77 @@ public sealed class CompositionTests
         Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira diagnostics", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
+    }
+
+    [TestMethod]
+    public void Each_profile_has_a_frame_of_its_own_made_once_sharing_jira_and_diagnostics_and_nothing_is_asked_before_the_app_starts()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"default_profile":"prod","profiles":{
+               "prod":{"tenant_id":"TENANT","description":"Production"},
+               "dev":{"tenant_id":"TENANT","auth":"azure-cli","subscription_id":"66666666-7777-8888-9999-000000000000"}}}}
+            """);
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+        ShellViewModel prod = app.Shell;
+        Assert.IsNotNull(prod.Profiles, "The settings file opens the profile, not the welcome page.");
+        int changes = 0;
+        app.ShellChanged += (_, _) => changes++;
+
+        Assert.AreEqual("prod:True dev:False", string.Join(' ', prod.Profiles!.Choices.Select(choice => $"{choice.Name}:{choice.IsCurrent}")));
+        Assert.IsNull(app.SwitchTo("prod"));
+        Assert.AreEqual(0, changes);
+
+        Assert.IsNull(app.SwitchTo("dev"));
+        ShellViewModel dev = app.Shell;
+        Assert.AreEqual(("dev", 1), (dev.SignIn?.ProfileName, changes));
+        Assert.AreEqual("prod:False dev:True", string.Join(' ', dev.Profiles!.Choices.Select(choice => $"{choice.Name}:{choice.IsCurrent}")));
+        Assert.AreSame(prod.Jira, dev.Jira);
+        Assert.AreSame(prod.Pages[^1], dev.Pages[^1]);
+        Assert.AreNotSame(prod.Pages.OfType<PimPageViewModel>().Single(), app.Pim);
+        Assert.IsNull(dev.SignIn?.CheckCommand.ExecutionTask);
+
+        Assert.IsNull(app.SwitchTo("prod"));
+        Assert.AreSame(prod, app.Shell);
+        Assert.AreSame(prod.Pages.OfType<PimPageViewModel>().Single(), app.Pim);
+        Assert.ThrowsExactly<ArgumentException>(() => app.SwitchTo("nowhere"));
+    }
+
+    [TestMethod]
+    public void A_switch_is_refused_while_a_runbook_runs_so_nothing_goes_on_unseen()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"},"dev":{"tenant_id":"TENANT"}}},
+             "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}
+            """);
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+        RunbookPageViewModel evening = (RunbookPageViewModel)app.Shell.Pages[0];
+        evening.IsRunning = true;
+
+        string? refused = app.SwitchTo("dev");
+
+        Assert.AreEqual(AppTexts.ProfilesBusyRun.Format(new TextValue("name", "Evening checks")), refused);
+        Assert.AreEqual("prod", app.Shell.SignIn?.ProfileName);
+    }
+
+    [TestMethod]
+    public async Task Once_started_a_switch_looks_at_the_new_profiles_sign_in_and_reads_its_roles_but_not_while_a_pim_request_is_open()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        app.Start();
+        PimPageViewModel first = app.Pim!;
+        await first.RefreshCommand.ExecutionTask!;
+
+        first.ActCommand.Execute(first.Rows.First(row => row.CanAct));
+        Assert.AreEqual(AppTexts.ProfilesBusyPim.Format(), app.SwitchTo(DemoTenant.CliProfile.Name));
+        first.CloseRequestCommand.Execute(null);
+
+        Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
+
+        Assert.AreEqual(DemoTenant.CliProfile.Name, app.Shell.SignIn?.ProfileName);
+        Assert.IsNotNull(app.Shell.SignIn?.CheckCommand.ExecutionTask);
+        Assert.IsNotNull(app.Pim?.RefreshCommand.ExecutionTask);
+        await app.Pim!.RefreshCommand.ExecutionTask!;
+        Assert.IsNotEmpty(app.Pim.Rows);
     }
 
     [TestMethod]

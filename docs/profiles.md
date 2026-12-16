@@ -1,0 +1,44 @@
+# Profiles
+
+A profile is a Microsoft tenant the app signs in to. The settings file
+(`%APPDATA%\ldo-dotnet\settings.json`, or `settings\settings.json` under `LDO_DOTNET_HOME`)
+holds them in the same shape as the CLI's config:
+
+```json
+{
+  "microsoft": {
+    "default_profile": "prod",
+    "profiles": {
+      "prod": { "tenant_id": "11111111-2222-3333-4444-555555555555", "description": "Production" },
+      "platform": {
+        "tenant_id": "11111111-2222-3333-4444-555555555555",
+        "subscription_id": "66666666-7777-8888-9999-000000000000"
+      },
+      "gov": { "tenant_id": "22222222-3333-4444-5555-666666666666", "cloud": "usgov" }
+    }
+  }
+}
+```
+
+A profile takes `tenant_id`, and may take `auth` (`azure-cli`, the default, or `interactive`),
+`cloud` (`public`, the default, `usgov` or `china`), `client_id`, `subscription_id`,
+`description` and `keep_sign_in`. A key the app does not know is an error that names it in full.
+
+## Switching
+
+The app opens on `default_profile`, or on the first profile when none is named. The profile
+button at the top right, or Ctrl+P, lists every profile: its name, how it signs in, what it
+points at (the subscription when it is pinned to one, else the tenant, and the cloud when it is
+not the public one) and its description. Type to filter by any of those, then Enter or a click
+to switch. The command palette (Ctrl+K) has a "Switch to" line for each other profile too.
+
+A switch brings that profile's own pages: its runbooks, Hunting and PIM. The first switch to a
+profile makes them; a switch back shows them as they were left, then looks at the sign-in and
+reads the roles again. Jira and Diagnostics are the app's own, so they stay the same across
+profiles.
+
+A switch is refused while a runbook is running or a PIM request is open, and the picker says
+which: stop the run or let it finish, or send or close the request, then switch. Nothing goes on
+unseen behind another profile.
+
+The demo has two profiles on the same made-up tenant, so the switch can be tried there.

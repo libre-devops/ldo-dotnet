@@ -23,6 +23,7 @@ just check         # all of the checks
 
 ## Docs
 
+- [Profiles](docs/profiles.md): the tenants the app signs in to, and switching between them.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
 - [Telemetry](docs/telemetry.md): sending spans to an OpenTelemetry collector, and what they hold.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
