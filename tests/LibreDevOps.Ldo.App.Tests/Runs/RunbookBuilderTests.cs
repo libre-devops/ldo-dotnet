@@ -59,11 +59,11 @@ public sealed class RunbookBuilderTests : IDisposable
         Runbook runbook = Build(RunbookSettingsTests.DailyChecks, null);
         Runbook check = Build("""{"c":{"name":"C","steps":[{"id":"jira","kind":"jira-check"}]}}""", null);
 
-        NoSiteStep jira = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[3]);
+        NoSiteStep standIn = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[3]);
         Assert.IsInstanceOfType<NoSiteStep>(check.Steps[0]);
-        Assert.AreEqual(("jira", StepKind.Record, "updates"), (jira.Id, jira.Kind, jira.DependsOn.Single()));
-        Assert.AreEqual(("site", "none set up on this computer"), (jira.Plan[0].Label.ToString(), jira.Plan[0].Value));
-        StepOutcome outcome = await jira.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        Assert.AreEqual(("jira", StepKind.Record, "updates"), (standIn.Id, standIn.Kind, standIn.DependsOn.Single()));
+        Assert.AreEqual(("site", "none set up on this computer"), (standIn.Plan[0].Label.ToString(), standIn.Plan[0].Value));
+        StepOutcome outcome = await standIn.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
         Assert.AreEqual(("step.no.site", true), (outcome.Summary.Code, outcome.NeedsAttention));
     }
 
