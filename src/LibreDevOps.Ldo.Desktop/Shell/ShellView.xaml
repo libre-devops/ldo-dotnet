@@ -8,6 +8,7 @@
              xmlns:jiraView="clr-namespace:LibreDevOps.Ldo.Desktop.Jira"
              xmlns:huntView="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:shellView="clr-namespace:LibreDevOps.Ldo.Desktop.Shell"
              xmlns:pim="clr-namespace:LibreDevOps.Ldo.App.Pim;assembly=LibreDevOps.Ldo.App"
              xmlns:approvals="clr-namespace:LibreDevOps.Ldo.App.Approvals;assembly=LibreDevOps.Ldo.App"
              xmlns:approvalsView="clr-namespace:LibreDevOps.Ldo.Desktop.Approvals"
@@ -484,7 +485,7 @@
     <ItemsControl x:Name="Toasts" Grid.Row="1" Width="360" Margin="0,0,16,12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False" ItemsSource="{Binding Toasts.Items}">
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type shell:ToastViewModel}">
-          <Border Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
+          <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -497,7 +498,7 @@
                 <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon}" />
               </Button>
             </Grid>
-          </Border>
+          </shellView:NoteBorder>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsFailure}" Value="True">
               <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />

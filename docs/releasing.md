@@ -35,7 +35,7 @@ and keeps the package for 14 days as `ldo-dotnet-msix`.
   refuses to run anywhere but CI.
 - Before it packs, the same job starts the published app's demo with `eng/demo-try.ps1` and
   clicks about it with UI Automation: every line of the rail, a runbook's right-click menu, a
-  folder named by typing, and the palette. It fails if the app stops, says it failed, or
+  folder named by typing, a note, and the palette. It fails if the app stops, says it failed, or
   something to click cannot be found. It too runs on CI only, as it shows the window and types.
 - The package kept is unsigned: the Store signs what it is given, so no certificate is needed for
   the Store. A package handed out anywhere else needs signing first.

@@ -113,12 +113,13 @@ public sealed partial class ShellView : UserControl
         }
     }
 
-    // Each note is read out once, as it comes.
+    // Each note is read out once, as it comes. An element with no automation peer cannot be read
+    // out, and is left alone rather than stopping the app.
     private void OnToastShown(object sender, RoutedEventArgs e)
     {
-        if (sender is UIElement note)
+        if (sender is UIElement note && UIElementAutomationPeer.CreatePeerForElement(note) is { } peer)
         {
-            UIElementAutomationPeer.CreatePeerForElement(note).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }
 
@@ -130,7 +131,10 @@ public sealed partial class ShellView : UserControl
         }
     }
 
-    private void OnToastFocus(object sender, DependencyPropertyChangedEventArgs e)
+    // The change itself is not needed, so it is a discard: WPF's first pass over a view with one of
+    // this assembly's own elements (the note's frame) does not wire this up, and the analyser, seeing
+    // no use of it, would otherwise ask for the argument to go.
+    private void OnToastFocus(object sender, DependencyPropertyChangedEventArgs _)
     {
         if (sender is FrameworkElement { DataContext: ToastViewModel toast } note)
         {

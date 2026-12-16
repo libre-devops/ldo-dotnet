@@ -1,7 +1,7 @@
 # Proves the demo starts and can be clicked about, on a throwaway machine such as a CI runner:
 # never on a person's own, as it shows the app's window and types into it. The demo reads the
 # made-up tenant as it opens, then Windows' own UI Automation clicks it as a person would: every
-# line of the rail, a runbook's right-click menu, a folder named by typing, and the palette. It
+# line of the rail, a runbook's right-click menu, a folder named by typing, a note, and the palette. It
 # fails at the first step the app stops after, says it failed, or cannot be found.
 # Usage: eng/demo-try.ps1 -App <the published app's folder> [-Seconds <how long to watch after>]
 [CmdletBinding()]
@@ -65,8 +65,8 @@ function Invoke-Element([Windows.Automation.AutomationElement] $element, [string
     Assert-Running $step
 }
 
-function Invoke-MenuItem([string] $row, [string] $item, [string] $step) {
-    $line = Find-Row 'RailPage' $row $step
+function Invoke-MenuItem([string] $id, [string] $row, [string] $item, [string] $step) {
+    $line = Find-Row $id $row $step
     $line.SetFocus()
     [Windows.Forms.SendKeys]::SendWait('+{F10}')
     $condition = [Windows.Automation.AndCondition]::new((New-Condition $A::ControlTypeProperty $C::MenuItem), (New-Condition $A::NameProperty $item))
@@ -117,14 +117,21 @@ try {
         Invoke-Element (Find-Row 'RailGroup' $group "opening $group") "opening $group"
     }
 
-    Invoke-MenuItem 'Friday handover' 'Pin to the top' 'pinning a runbook from its menu'
-    Invoke-MenuItem 'Friday handover' 'Unpin' 'unpinning it, which its menu now offers'
+    Invoke-MenuItem 'RailPage' 'Friday handover' 'Pin to the top' 'pinning a runbook from its menu'
+    Invoke-MenuItem 'RailPage' 'Friday handover' 'Unpin' 'unpinning it, which its menu now offers'
 
-    Invoke-MenuItem 'Windows 11 daily checks' 'Move to a new folder' 'moving a runbook to a new folder'
+    Invoke-MenuItem 'RailPage' 'Windows 11 daily checks' 'Move to a new folder' 'moving a runbook to a new folder'
     $null = Wait-Keyboard 'RailFolderName' 'the new folder name box taking the keyboard'
     [Windows.Forms.SendKeys]::SendWait('Smoke{ENTER}')
     try { $null = Find-Row 'RailGroup' 'Smoke' 'the folder named by typing' }
     catch { Show-Focus 'the folder named by typing'; throw }
+
+    # A note: naming a folder as another is refused with one, which is read out to a screen reader.
+    $step = 'a note, from naming a folder as another'
+    Invoke-MenuItem 'RailGroup' 'Smoke' 'Rename' $step
+    $null = Wait-Keyboard 'RailFolderName' $step
+    [Windows.Forms.SendKeys]::SendWait('Weekly{ENTER}')
+    $null = Find-Element (New-Condition $A::NameProperty 'There is a folder called Weekly already.') 'note' $step
 
     $step = 'opening and closing the palette'
     (Find-Row 'RailPage' 'Incidents' $step).SetFocus()
@@ -135,7 +142,7 @@ try {
     # Then left alone a while, as the demo's reads and notes' timers come back.
     Start-Sleep -Seconds $Seconds
     Assert-Running 'left alone'
-    Write-Host "The demo opened, showed $($pages.Count) pages from the rail, pinned and unpinned a runbook, made and named a folder, opened the palette, and kept running."
+    Write-Host "The demo opened, showed $($pages.Count) pages from the rail, pinned and unpinned a runbook, made and named a folder, showed a note, opened the palette, and kept running."
 }
 finally {
     if ($demo -and -not $demo.HasExited) { Stop-Process -Id $demo.Id -Force }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The app no longer stops as the first note shows in the corner. A note's frame had no UI
+  Automation peer, so reading it out to a screen reader asked for one and got nothing; notes are
+  now drawn in a frame a screen reader sees, so they are read out as they come, as was meant.
+  CI's click-through of the demo now makes a note too.
 - The app no longer stops as it opens, on a profile or the demo, nor a few seconds after a note
   shows. It was made, and its first reads begun, before WPF had given its thread a context to
   come back to, so the incident queue's answer, and a note closing itself, changed the window from
