@@ -1,0 +1,20 @@
+namespace LibreDevOps.Ldo.Core.Runbooks;
+
+/// <summary>Where a step has got to in a run.</summary>
+public enum StepState
+{
+    /// <summary>Not started.</summary>
+    Waiting,
+
+    /// <summary>Started and not yet finished.</summary>
+    Running,
+
+    /// <summary>Finished, and it did what it was for.</summary>
+    Succeeded,
+
+    /// <summary>Finished with an error. Nothing else is lost: the step can be run again alone.</summary>
+    Failed,
+
+    /// <summary>Not run, because a step it needs did not finish. Nothing was sent.</summary>
+    Skipped,
+}
