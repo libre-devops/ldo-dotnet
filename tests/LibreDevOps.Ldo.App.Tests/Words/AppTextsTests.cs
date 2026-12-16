@@ -1,0 +1,43 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Tests.Words;
+
+[TestClass]
+public sealed partial class AppTextsTests
+{
+    [TestMethod]
+    public void Every_text_loads_and_is_found_by_its_id()
+    {
+        TextCatalogue.Load(typeof(AppTexts));
+
+        foreach (TextEntry entry in Entries())
+        {
+            Assert.AreSame(entry, TextCatalogue.Find(entry.Id));
+        }
+    }
+
+    [TestMethod]
+    public void Every_id_is_lower_case_words_joined_by_dots()
+    {
+        foreach (TextEntry entry in Entries())
+        {
+            Assert.IsTrue(IdShape().IsMatch(entry.Id), entry.Id);
+        }
+    }
+
+    [TestMethod]
+    public void A_text_that_counts_has_a_plural_or_reads_the_same_for_any_count()
+    {
+        Assert.AreNotEqual(AppTexts.HuntProblemsCount.FormatCount(1), AppTexts.HuntProblemsCount.FormatCount(2));
+        Assert.AreNotEqual(AppTexts.HuntResultsCount.FormatCount(1), AppTexts.HuntResultsCount.FormatCount(2));
+    }
+
+    private static IEnumerable<TextEntry> Entries() =>
+        typeof(AppTexts).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => field.GetValue(null)).OfType<TextEntry>();
+
+    [GeneratedRegex(@"^[a-z]+(\.[a-z]+)*$")]
+    private static partial Regex IdShape();
+}

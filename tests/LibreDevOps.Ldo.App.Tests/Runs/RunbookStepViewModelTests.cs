@@ -1,0 +1,160 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Testing.Runbooks;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunbookStepViewModelTests
+{
+    private static readonly TextEntry What = new("test.step.what", "The sign-in has expired.");
+    private static readonly TextEntry Fix = new("test.step.fix", "Sign in again.");
+    private static readonly TextEntry Label = new("test.step.label", "rows");
+
+    [TestMethod]
+    public void A_step_starts_out_waiting_and_knows_its_place_in_the_diagram()
+    {
+        RunbookStepViewModel step = new(FakeStep.Passing("b", "a"), stage: 1, lane: 2, lanesInStage: 3);
+
+        Assert.AreEqual("b", step.Id);
+        Assert.AreEqual("Step b", step.Name);
+        Assert.AreEqual("Does what step b is for.", step.Purpose);
+        Assert.AreEqual("a", string.Join(' ', step.DependsOn));
+        Assert.AreEqual(1, step.Stage);
+        Assert.AreEqual(2, step.Lane);
+        Assert.AreEqual(3, step.LanesInStage);
+        Assert.AreEqual(StepState.Waiting, step.State);
+        Assert.AreEqual(AppTexts.RunsStateWaiting.Format(), step.StatusLine);
+        Assert.AreEqual(AppTexts.RunsWhyWaiting.Format(), step.Summary);
+        Assert.IsEmpty(step.PlanFacts);
+        Assert.IsFalse(step.IsFailed || step.HasHint || step.HasTable);
+    }
+
+    [TestMethod]
+    public void A_running_step_says_so()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Running, null, null, TimeSpan.Zero));
+
+        Assert.AreEqual(AppTexts.RunsStateRunning.Format(), step.StateText);
+        Assert.AreEqual(AppTexts.RunsStateRunning.Format(), step.StatusLine);
+        Assert.AreEqual(AppTexts.RunsWhyRunning.Format(), step.Summary);
+    }
+
+    [TestMethod]
+    public void A_step_that_succeeded_shows_what_came_back_and_how_long_it_took()
+    {
+        RunbookStepViewModel step = Step();
+        StepTable table = new(["Name"], [["web01"]]);
+        StepOutcome outcome = new(What.With(), [new StepFact(Label.With(), "1")], table);
+
+        step.Apply(new StepReport("a", StepState.Succeeded, outcome, null, TimeSpan.FromMilliseconds(840)));
+
+        Assert.AreEqual(AppTexts.RunsStateSucceeded.Format(), step.StateText);
+        Assert.AreEqual(AppTexts.RunsLineSucceeded.Format(new TextValue("seconds", 0.8)), step.StatusLine);
+        Assert.AreEqual(What.Format(), step.Summary);
+        Assert.AreEqual("rows", step.ResultFacts.Single().Label);
+        Assert.AreSame(table, step.Table);
+        Assert.IsTrue(step.HasTable);
+        Assert.IsFalse(step.IsFailed);
+    }
+
+    [TestMethod]
+    public void A_step_that_failed_with_one_of_the_apps_errors_shows_its_sentence_and_its_hint()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Failed, null, new AuthException(What.With(), Fix.With()), TimeSpan.FromSeconds(2)));
+
+        Assert.IsTrue(step.IsFailed);
+        Assert.AreEqual(AppTexts.RunsLineFailed.Format(new TextValue("seconds", 2.0)), step.StatusLine);
+        Assert.AreEqual(What.Format(), step.Summary);
+        Assert.AreEqual(Fix.Format(), step.Hint);
+        Assert.IsTrue(step.HasHint);
+    }
+
+    [TestMethod]
+    public void A_failure_that_has_no_hint_shows_none()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Failed, null, new AuthException(What.With()), TimeSpan.Zero));
+
+        Assert.AreEqual(string.Empty, step.Hint);
+        Assert.IsFalse(step.HasHint);
+    }
+
+    [TestMethod]
+    public void A_step_that_stopped_with_any_other_error_names_it_and_says_the_rest_is_safe()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Failed, null, new TimeoutException("slow"), TimeSpan.Zero));
+
+        Assert.AreEqual(AppTexts.RunsCrashed.Format(new TextValue("error", nameof(TimeoutException))), step.Summary);
+        Assert.AreEqual(AppTexts.RunsCrashedHint.Format(), step.Hint);
+    }
+
+    [TestMethod]
+    public void A_skipped_step_says_that_nothing_was_sent()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Skipped, null, null, TimeSpan.Zero));
+
+        Assert.AreEqual(AppTexts.RunsStateSkipped.Format(), step.StatusLine);
+        Assert.AreEqual(AppTexts.RunsWhySkipped.Format(), step.Summary);
+    }
+
+    [TestMethod]
+    public void Resetting_a_step_clears_what_the_last_run_left()
+    {
+        RunbookStepViewModel step = Step();
+        step.Apply(new StepReport("a", StepState.Failed, null, new AuthException(What.With(), Fix.With()), TimeSpan.Zero));
+
+        step.Reset();
+
+        Assert.AreEqual(StepState.Waiting, step.State);
+        Assert.IsFalse(step.IsFailed || step.HasHint);
+        Assert.IsEmpty(step.ResultFacts);
+    }
+
+    [TestMethod]
+    public void Each_kind_of_step_has_its_word()
+    {
+        Assert.AreEqual(AppTexts.RunsKindQuery.Format(), Step().KindText);
+        Assert.AreEqual(StepKind.Query, Step().Kind);
+        Assert.AreEqual(AppTexts.RunsKindSignIn.Format(), Of(StepKind.SignIn).KindText);
+        Assert.AreEqual(AppTexts.RunsKindElevate.Format(), Of(StepKind.Elevate).KindText);
+        Assert.AreEqual(AppTexts.RunsKindRecord.Format(), Of(StepKind.Record).KindText);
+        Assert.AreEqual("77", Of((StepKind)77).KindText);
+    }
+
+    [TestMethod]
+    public void A_state_this_build_does_not_know_is_shown_as_it_came()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", (StepState)77, null, null, TimeSpan.Zero));
+
+        Assert.AreEqual("77", step.StateText);
+        Assert.AreEqual("77", step.StatusLine);
+        Assert.AreEqual(string.Empty, step.Summary);
+    }
+
+    private static RunbookStepViewModel Step() => new(FakeStep.Passing("a"), 0, 0, 1);
+
+    private static RunbookStepViewModel Of(StepKind kind) => new(new KindStep(kind), 0, 0, 1);
+
+    private sealed class KindStep(StepKind kind) : RunbookStep("k", kind, What.With(), What.With(), [])
+    {
+        public override IReadOnlyList<StepFact> Plan => [new StepFact(Label.With(), "x")];
+
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            Task.FromResult(FakeStep.Outcome("k"));
+    }
+}

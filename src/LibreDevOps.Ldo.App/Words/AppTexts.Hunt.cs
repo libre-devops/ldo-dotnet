@@ -1,0 +1,52 @@
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Words;
+
+/// <summary>The app's own sentences. This part: the hunting page.</summary>
+public static partial class AppTexts
+{
+    /// <summary>The page's name in the list of pages.</summary>
+    public static readonly TextEntry HuntName = new("hunt.name", "Hunting");
+
+    /// <summary>The prompt line above the page's title.</summary>
+    public static readonly TextEntry HuntPrompt = new("hunt.prompt", "$ ldo xdr hunt", kind: TextKind.Decoration);
+
+    /// <summary>The page's title.</summary>
+    public static readonly TextEntry HuntTitle = new("hunt.title", "Advanced hunting");
+
+    /// <summary>What the page is for.</summary>
+    public static readonly TextEntry HuntIntro = new("hunt.intro", "Write KQL, have its shape checked as you type, and run it against Defender XDR.");
+
+    /// <summary>The button that runs the query.</summary>
+    public static readonly TextEntry HuntRun = new("hunt.run", "Run query");
+
+    /// <summary>The keys that run the query.</summary>
+    public static readonly TextEntry HuntRunKeys = new("hunt.run.keys", "Ctrl+Enter", kind: TextKind.Label);
+
+    /// <summary>The name on the editor's title bar.</summary>
+    public static readonly TextEntry HuntFile = new("hunt.file", "query.kql", kind: TextKind.Label);
+
+    /// <summary>The heading of the list of findings.</summary>
+    public static readonly TextEntry HuntProblems = new("hunt.problems", "problems", kind: TextKind.Label);
+
+    /// <summary>The checks found nothing.</summary>
+    public static readonly TextEntry HuntProblemsNone = new("hunt.problems.none", "No problems found.");
+
+    /// <summary>How many findings there are.</summary>
+    public static readonly TextEntry HuntProblemsCount = new("hunt.problems.count", "{count} problem", "{count} problems");
+
+    /// <summary>Where a finding is: its line and column.</summary>
+    public static readonly TextEntry HuntPosition = new("hunt.position", "{line}:{column}", kind: TextKind.Label);
+
+    /// <summary>The heading of the results.</summary>
+    public static readonly TextEntry HuntResults = new("hunt.results", "results", kind: TextKind.Label);
+
+    /// <summary>Shown where the results will be, before the query has been run.</summary>
+    public static readonly TextEntry HuntResultsNone = new("hunt.results.none", "Run the query to see its results.");
+
+    /// <summary>How many rows came back.</summary>
+    public static readonly TextEntry HuntResultsCount = new("hunt.results.count", "{count} row", "{count} rows");
+
+    /// <summary>How many rows came back, and how long the service took.</summary>
+    public static readonly TextEntry HuntResultsTimed = new("hunt.results.timed", "{count} row in {seconds} s", "{count} rows in {seconds} s");
+}
