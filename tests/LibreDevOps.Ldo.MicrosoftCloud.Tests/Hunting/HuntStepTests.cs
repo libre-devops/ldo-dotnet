@@ -19,10 +19,23 @@ public sealed class HuntStepTests
         Assert.AreEqual(StepKind.Query, step.Kind);
         Assert.AreEqual(Query, step.Query);
         Assert.AreEqual("pim", string.Join(' ', step.DependsOn));
-        Assert.HasCount(1, step.Plan);
+        Assert.HasCount(2, step.Plan);
         Assert.AreEqual("hunting.query", step.Plan[0].Label.Code);
         Assert.AreEqual(Query, step.Plan[0].Value);
         Assert.IsTrue(step.Plan[0].IsCode);
+        Assert.AreEqual(("looks back over", "the last 30 days", false), (step.Plan[1].Label.ToString(), step.Plan[1].Value, step.Plan[1].IsCode));
+        Assert.AreEqual(HuntWindow.LastMonth, step.Window);
+    }
+
+    [TestMethod]
+    public async Task A_step_given_a_window_says_so_and_runs_over_it()
+    {
+        StubRunner runner = new(1);
+        HuntStep step = new("hunt", Name.With(), Name.With(), Query, runner, [], HuntWindow.LastHour);
+
+        _ = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("the last hour", HuntWindow.LastHour), (step.Plan[1].Value, runner.Window));
     }
 
     [TestMethod]
@@ -52,9 +65,11 @@ public sealed class HuntStepTests
 
         public string? Asked { get; private set; }
 
+        public HuntWindow? Window { get; private set; }
+
         public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken)
         {
-            Asked = query;
+            (Asked, Window) = (query, window);
             return Task.FromResult(Answer);
         }
     }

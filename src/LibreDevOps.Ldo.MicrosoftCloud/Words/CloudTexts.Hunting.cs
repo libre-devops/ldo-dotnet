@@ -22,4 +22,19 @@ public static partial class CloudTexts
 
     /// <summary>Hint: hunting through Graph needs its own permission.</summary>
     public static readonly TextEntry HuntingHintScope = new("hunting.hint.scope", "Hunting through Graph needs ThreatHunting.Read.All on the sign-in, which the Azure CLI's sign-in never carries: sign in with an app that has it.");
+
+    /// <summary>A hunt step's window, as a fact's label.</summary>
+    public static readonly TextEntry HuntingWindow = new("hunting.window", "looks back over", kind: TextKind.Label);
+
+    /// <summary>The last hour, as a span.</summary>
+    public static readonly TextEntry HuntingSpanHour = new("hunting.span.hour", "the last hour");
+
+    /// <summary>The last 24 hours, as a span.</summary>
+    public static readonly TextEntry HuntingSpanDay = new("hunting.span.day", "the last 24 hours");
+
+    /// <summary>The last 7 days, as a span.</summary>
+    public static readonly TextEntry HuntingSpanWeek = new("hunting.span.week", "the last 7 days");
+
+    /// <summary>The last 30 days, as a span.</summary>
+    public static readonly TextEntry HuntingSpanMonth = new("hunting.span.month", "the last 30 days");
 }

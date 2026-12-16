@@ -21,6 +21,8 @@
   again. The demo tenant reads those lines too.
 - Choose how far back a hunt looks (30 days, 7 days, 24 hours or an hour), sent as Graph's
   `Timespan`; 30 days is Graph's default, so nothing extra is sent for it.
+- A team's hunt or a runbook's hunt step can say how far back it looks (`"window": "24h"`); opening
+  it chooses that window, and a query from earlier keeps the window it ran over.
 - Record a hunt's results on a Jira issue as a comment, shown exactly as it will be added: the
   issue's comments are read first, one saying the same already sends nothing, and it is sent once.
 

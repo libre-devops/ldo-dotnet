@@ -25,7 +25,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [
         new(AppTexts.PaletteHunt.Format(), Name, this, RunCommand),
         new(AppTexts.PaletteHuntPick.Format(), Name, this, OpenPickerCommand),
-        .. library.Entries.Select(entry => new PaletteItem(AppTexts.PaletteHuntOpen.Format(new TextValue("name", entry.Name)), FromText(entry), this, new RelayCommand(() => OpenQuery(entry.Query)))),
+        .. library.Entries.Select(entry => new PaletteItem(AppTexts.PaletteHuntOpen.Format(new TextValue("name", entry.Name)), FromText(entry), this, new RelayCommand(() => OpenQuery(entry.Query, entry.Window)))),
     ];
 
     // The most queries kept from earlier in the session: enough for a morning, small enough to scan.
@@ -161,8 +161,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand]
     private void OpenPicker()
     {
-        List<HuntChoice> choices = [.. library.Entries.Select(entry => new HuntChoice(entry.Name, FromText(entry), entry.Purpose ?? string.Empty, entry.Query, IsEarlier: false)), .. earlier];
-        Picker = new HuntPickerViewModel(choices, library.Problem is { } problem ? AppTexts.HuntPickProblem.Format(new TextValue("problem", string.Join(' ', new[] { problem.Text, problem.Hint }.OfType<string>()))) : string.Empty, choice => OpenQuery(choice.Query));
+        List<HuntChoice> choices = [.. library.Entries.Select(entry => new HuntChoice(entry.Name, FromText(entry), entry.Purpose ?? string.Empty, entry.Query, IsEarlier: false, entry.Window)), .. earlier];
+        Picker = new HuntPickerViewModel(choices, library.Problem is { } problem ? AppTexts.HuntPickProblem.Format(new TextValue("problem", string.Join(' ', new[] { problem.Text, problem.Hint }.OfType<string>()))) : string.Empty, choice => OpenQuery(choice.Query, choice.Window));
     }
 
     [RelayCommand]
@@ -170,9 +170,11 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     // The query in the editor is never lost: one that was changed and not yet kept is put with the
     // earlier ones before another takes its place. The last table belonged to it, so it goes too.
-    private void OpenQuery(string query)
+    // A hunt opened brings its window with it.
+    private void OpenQuery(string query, HuntWindow window)
     {
         Picker = null;
+        ChooseWindow(Windows.First(choice => choice.Window == window));
         if (query == Query)
         {
             return;
@@ -180,7 +182,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
         if (!string.IsNullOrWhiteSpace(Query) && !Kept(Query))
         {
-            Remember(Query, AppTexts.HuntEarlierPutAside.Format());
+            Remember(Query, AppTexts.HuntEarlierPutAside.Format(), Window);
         }
 
         Query = query;
@@ -191,12 +193,12 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     private bool Kept(string query) => library.Entries.Any(entry => entry.Query == query) || earlier.Any(choice => choice.Query == query);
 
-    private void Remember(string query, string outcome)
+    private void Remember(string query, string outcome, HuntWindow window)
     {
         _ = earlier.RemoveAll(choice => choice.Query == query);
         string first = query.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0 && !line.StartsWith("//", StringComparison.Ordinal)) ?? query.Trim();
         string when = clock.GetLocalNow().ToString("HH:mm", CultureInfo.InvariantCulture);
-        earlier.Insert(0, new HuntChoice(first, AppTexts.HuntEarlierFrom.Format(new TextValue("time", when), new TextValue("outcome", outcome)), string.Empty, query, IsEarlier: true));
+        earlier.Insert(0, new HuntChoice(first, AppTexts.HuntEarlierFrom.Format(new TextValue("time", when), new TextValue("outcome", outcome)), string.Empty, query, IsEarlier: true, window));
         if (earlier.Count > MostEarlier)
         {
             earlier.RemoveAt(earlier.Count - 1);
@@ -349,27 +351,27 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         using RootSpan command = Spans.StartRoot("hunt run");
         (ErrorText, ErrorHint, IsRunning) = (string.Empty, string.Empty, true);
         string query = Query;
+        HuntWindow window = Window;
         try
         {
-            HuntWindow window = Window;
             HuntResult result = await runner.RunAsync(query, window, cancellationToken);
             ran = (query, window);
             Result = result;
             ResultText = result.Took > TimeSpan.Zero
                 ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))
                 : AppTexts.HuntResultsCount.FormatCount(result.Rows.Count);
-            Remember(query, AppTexts.HuntEarlierRows.FormatCount(result.Rows.Count));
+            Remember(query, AppTexts.HuntEarlierRows.FormatCount(result.Rows.Count), window);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             ErrorText = AppTexts.HuntStopped.Format();
-            Remember(query, AppTexts.HuntEarlierStopped.Format());
+            Remember(query, AppTexts.HuntEarlierStopped.Format(), window);
         }
         catch (LdoException error)
         {
             Problem problem = Problem.From(error);
             (ErrorText, ErrorHint) = (problem.Text, problem.Hint ?? string.Empty);
-            Remember(query, AppTexts.HuntEarlierFailed.Format());
+            Remember(query, AppTexts.HuntEarlierFailed.Format(), window);
         }
         finally
         {

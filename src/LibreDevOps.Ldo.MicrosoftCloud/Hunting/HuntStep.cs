@@ -11,19 +11,27 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// <param name="query">The KQL to run.</param>
 /// <param name="runner">What runs the query.</param>
 /// <param name="dependsOn">The ids of the steps that must succeed first.</param>
-public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn)
+/// <param name="window">How far back the query looks; the last 30 days, Graph's default, when not given.</param>
+public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
     /// <summary>The KQL the step runs.</summary>
     public string Query { get; } = query;
 
+    /// <summary>How far back the query looks.</summary>
+    public HuntWindow Window { get; } = window;
+
     /// <inheritdoc />
-    public override IReadOnlyList<StepFact> Plan { get; } = [new StepFact(CloudTexts.HuntingQuery.With(), query, IsCode: true)];
+    public override IReadOnlyList<StepFact> Plan { get; } =
+    [
+        new StepFact(CloudTexts.HuntingQuery.With(), query, IsCode: true),
+        new StepFact(CloudTexts.HuntingWindow.With(), HuntWindows.Span(window).ToString()),
+    ];
 
     /// <inheritdoc />
     public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
     {
-        HuntResult result = await runner.RunAsync(Query, HuntWindow.LastMonth, cancellationToken).ConfigureAwait(false);
+        HuntResult result = await runner.RunAsync(Query, Window, cancellationToken).ConfigureAwait(false);
         return new StepOutcome(Summary(result.Rows.Count), [], new StepTable(result.Columns, result.Rows));
     }
 

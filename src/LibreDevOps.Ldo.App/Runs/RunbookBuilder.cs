@@ -49,7 +49,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 clock),
             PimReadStepSettings => new PimReadStep(basics.Id, Named(basics, AppTexts.StepPimReadName.With()), Meant(basics, AppTexts.StepPimReadPurpose.With()), basics.After, session),
             JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, Atlassian(basics)),
-            HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After),
+            HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After, hunt.Window),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };

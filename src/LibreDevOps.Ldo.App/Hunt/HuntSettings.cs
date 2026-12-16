@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Hunt;
 
@@ -15,7 +16,7 @@ public static partial class HuntSettings
     /// <summary>The settings file's table for hunts.</summary>
     public const string Section = "hunts";
 
-    private static readonly string[] Keys = ["name", "purpose", "query"];
+    private static readonly string[] Keys = ["name", "purpose", "query", "window"];
 
     /// <summary>Reads every hunt in the file, in the order written.</summary>
     /// <param name="root">The file's top level.</param>
@@ -37,7 +38,8 @@ public static partial class HuntSettings
         table.AllowOnly(Keys);
         string name = table.Required("name");
         string query = table.Lines("query") ?? table.Required("query");
-        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntEntry(table.Key, name, table.Text("purpose"), query);
+        HuntWindow window = HuntWindows.FromName(table.OneOf("window", HuntWindows.Names));
+        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntEntry(table.Key, name, table.Text("purpose"), query, Window: window);
     }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]

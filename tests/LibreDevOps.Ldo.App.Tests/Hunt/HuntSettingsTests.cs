@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Tests.Hunt;
 
@@ -14,6 +15,7 @@ public sealed class HuntSettingsTests
           "risky-sign-ins": {
             "name": "Risky sign-ins",
             "purpose": "Sign-ins Entra rated high risk in the last day.",
+            "window": "24h",
             "query": ["AADSignInEventsBeta", "| where Timestamp > ago(1d)", "| where RiskLevelDuringSignIn >= 100"]
           },
           "alerts": { "name": "Alerts", "query": "AlertInfo | take 10" }
@@ -25,7 +27,7 @@ public sealed class HuntSettingsTests
     {
         IReadOnlyList<HuntEntry> hunts = HuntSettings.AllFrom(File(Hunts));
 
-        Assert.AreEqual(new HuntEntry("risky-sign-ins", "Risky sign-ins", "Sign-ins Entra rated high risk in the last day.", "AADSignInEventsBeta\n| where Timestamp > ago(1d)\n| where RiskLevelDuringSignIn >= 100"), hunts[0]);
+        Assert.AreEqual(new HuntEntry("risky-sign-ins", "Risky sign-ins", "Sign-ins Entra rated high risk in the last day.", "AADSignInEventsBeta\n| where Timestamp > ago(1d)\n| where RiskLevelDuringSignIn >= 100", Window: HuntWindow.LastDay), hunts[0]);
         Assert.AreEqual(new HuntEntry("alerts", "Alerts", null, "AlertInfo | take 10"), hunts[1]);
     }
 
@@ -39,6 +41,7 @@ public sealed class HuntSettingsTests
     [DataRow("""{"r":{"name":"R"}}""", "hunts.r has no query.", DisplayName = "no query")]
     [DataRow("""{"r":{"name":"R","query":["  "]}}""", "hunts.r.query should be a KQL query.", DisplayName = "an empty query")]
     [DataRow("""{"r":{"name":"R","query":"T","owner":"x"}}""", "hunts.r.owner.", DisplayName = "a key it does not know")]
+    [DataRow("""{"r":{"name":"R","query":"T","window":"2d"}}""", "hunts.r.window should be 30d, 7d, 24h or 1h.", DisplayName = "a window it does not know")]
     public void A_hunt_that_cannot_be_used_is_refused_naming_the_key_in_full(string hunts, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => HuntSettings.AllFrom(File(hunts))).Message);
 
@@ -52,7 +55,7 @@ public sealed class HuntSettingsTests
         HuntLibrary library = HuntLibrary.From(team, runbooks, problem);
 
         Assert.AreEqual("risky-sign-ins alerts updates", string.Join(' ', library.Entries.Select(entry => entry.Id)));
-        Assert.AreEqual(("Devices behind on updates", "Windows 11 daily checks"), (library.Entries[2].Name, library.Entries[2].Runbook));
+        Assert.AreEqual(("Devices behind on updates", "Windows 11 daily checks", HuntWindow.LastWeek), (library.Entries[2].Name, library.Entries[2].Runbook, library.Entries[2].Window));
         Assert.AreSame(problem, library.Problem);
         Assert.IsEmpty(HuntLibrary.Empty.Entries);
     }

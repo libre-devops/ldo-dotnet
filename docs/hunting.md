@@ -39,7 +39,8 @@ belonged to. A query you changed and had not run is not lost: it goes into the e
 "not run" first.
 
 A team's hunts are written like this, each under an id of lower-case letters, digits and
-hyphens. The query is one string, or a list of lines:
+hyphens. The query is one string, or a list of lines, and `window` (`30d`, `7d`, `24h` or `1h`,
+30 days when not given) says how far back it looks; opening the hunt chooses that window:
 
 ```json
 {
@@ -47,6 +48,7 @@ hyphens. The query is one string, or a list of lines:
     "risky-sign-ins": {
       "name": "Risky sign-ins",
       "purpose": "Sign-ins Entra rated high risk in the last day.",
+      "window": "24h",
       "query": [
         "AADSignInEventsBeta",
         "| where Timestamp > ago(1d)",
@@ -71,7 +73,8 @@ The chips beside the editor's name (**30d**, **7d**, **24h**, **1h**) choose how
 looks, counted back from now. The choice goes to Graph as the query's `Timespan` (`P7D`, `P1D`,
 `PT1H`). 30 days is Graph's own default, so with **30d** chosen nothing extra is sent. If the query
 has a time filter of its own as well (`where Timestamp > ago(1d)`), Graph applies the shorter of
-the two. Runbook hunts look back the default 30 days.
+the two. A team's hunt or a runbook's hunt step can give its own `window`, which is chosen when it
+is opened; a query from earlier keeps the window it ran over.
 
 ## Reading the results
 

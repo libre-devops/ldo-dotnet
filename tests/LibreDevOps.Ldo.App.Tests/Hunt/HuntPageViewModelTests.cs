@@ -226,8 +226,31 @@ public sealed class HuntPageViewModelTests
     private static readonly HuntLibrary Library = new(
     [
         new HuntEntry("alerts", "Alerts in the last day", "Every alert since yesterday.", "AlertInfo\n| take 10"),
-        new HuntEntry("admins", "New local administrators", null, "DeviceEvents\n| take 5", "Windows 11 daily checks"),
+        new HuntEntry("admins", "New local administrators", null, "DeviceEvents\n| take 5", "Windows 11 daily checks", HuntWindow.LastWeek),
     ]);
+
+    [TestMethod]
+    public async Task Opening_a_hunt_chooses_its_window_and_an_earlier_query_keeps_the_window_it_ran_over()
+    {
+        StubRunner runner = new();
+        HuntPageViewModel page = new(runner, Clean, library: Library);
+        page.ChooseWindowCommand.Execute(page.Windows[3]);
+        await page.RunCommand.ExecuteAsync(null);
+
+        page.OpenPickerCommand.Execute(null);
+        page.Picker!.OpenCommand.Execute(page.Picker.Choices[1]);
+        Assert.AreEqual(("DeviceEvents\n| take 5", HuntWindow.LastWeek), (page.Query, page.Window));
+        Assert.AreEqual(1, page.Windows.Count(choice => choice.IsChosen));
+
+        page.OpenPickerCommand.Execute(null);
+        HuntChoice earlier = page.Picker!.Choices.Single(choice => choice.IsEarlier);
+        Assert.AreEqual((Clean, HuntWindow.LastHour), (earlier.Query, earlier.Window));
+        page.Picker.OpenCommand.Execute(earlier);
+        Assert.AreEqual(HuntWindow.LastHour, page.Window);
+
+        page.PaletteActions.Last().Action!.Execute(null);
+        Assert.AreEqual(HuntWindow.LastWeek, page.Window);
+    }
 
     [TestMethod]
     public async Task Each_query_run_is_kept_newest_first_with_what_it_gave_and_a_repeat_moves_to_the_top()

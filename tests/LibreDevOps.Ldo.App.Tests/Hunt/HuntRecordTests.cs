@@ -11,7 +11,7 @@ public sealed class HuntRecordTests
     [TestMethod]
     public void The_first_twenty_rows_shown_are_listed_and_the_rest_counted_with_the_window_and_the_query()
     {
-        HuntResult result = new(["Device", "Note"], [.. Enumerable.Range(1, 25).Select(row => (IReadOnlyList<string>)[$"dev-{row:00}", "line\nbreak"])], TimeSpan.Zero);
+        HuntResult result = new(["Device", "Note"], [.. Enumerable.Range(1, 25).Select(row => new[] { $"dev-{row:00}", "line\nbreak" })], TimeSpan.Zero);
         HuntTableViewModel table = new(result);
 
         string[] lines = HuntRecord.Text(Now, "Devices\n\n  | take 25  \n", HuntWindow.LastDay, table).Split('\n');

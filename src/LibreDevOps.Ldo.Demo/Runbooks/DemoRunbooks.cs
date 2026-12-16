@@ -48,10 +48,10 @@ public static class DemoRunbooks
     /// <summary>The made-up team's hunts, then the daily checks' own, as the settings file would give them.</summary>
     public static IReadOnlyList<DemoHunt> Hunts { get; } =
     [
-        new("logons", DemoTexts.LogonsName.Format(), DemoTexts.LogonsPurpose.Format(), DemoHunts.SampleQuery, null),
+        new("logons", DemoTexts.LogonsName.Format(), DemoTexts.LogonsPurpose.Format(), DemoHunts.SampleQuery, null, HuntWindow.LastDay),
         new("alerts", DemoTexts.AlertsName.Format(), DemoTexts.AlertsPurpose.Format(), AlertsQuery, null),
         new("script-hosts", DemoTexts.ScriptHostsName.Format(), DemoTexts.ScriptHostsPurpose.Format(), DemoHunts.ProcessQuery, null),
-        new("updates", DemoTexts.UpdatesName.Format(), DemoTexts.UpdatesPurpose.Format(), UpdatesQuery, DemoTexts.DailyName.Format()),
+        new("updates", DemoTexts.UpdatesName.Format(), DemoTexts.UpdatesPurpose.Format(), UpdatesQuery, DemoTexts.DailyName.Format(), HuntWindow.LastWeek),
         new("protection", DemoTexts.ProtectionName.Format(), DemoTexts.ProtectionPurpose.Format(), ProtectionQuery, DemoTexts.DailyName.Format()),
         new("admins", DemoTexts.AdminsName.Format(), DemoTexts.AdminsPurpose.Format(), AdminsQuery, DemoTexts.DailyName.Format()),
     ];
@@ -65,7 +65,7 @@ public static class DemoRunbooks
     {
         HuntStep[] hunts =
         [
-            new("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, session.Hunts, ["pim"]),
+            new("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, session.Hunts, ["pim"], HuntWindow.LastWeek),
             new("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, session.Hunts, ["pim"]),
             new("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, session.Hunts, ["pim"]),
         ];

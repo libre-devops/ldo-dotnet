@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Runs;
@@ -32,7 +33,8 @@ public sealed record PimStepSettings(StepBasics Basics, PimStepRole Role) : Step
 /// <summary>Running a hunting query.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Query">The KQL.</param>
-public sealed record HuntStepSettings(StepBasics Basics, string Query) : StepSettings(Basics);
+/// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 30d when not given.</param>
+public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth) : StepSettings(Basics);
 
 /// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -69,7 +71,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
-    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
@@ -173,7 +175,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     {
         table.AllowOnly(HuntKeys);
         string query = table.Lines("query") ?? table.Required("query");
-        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query);
+        HuntWindow window = HuntWindows.FromName(table.OneOf("window", HuntWindows.Names));
+        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window);
     }
 
     private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)

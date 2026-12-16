@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Hunt;
 
@@ -10,7 +11,8 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// <param name="Purpose">What it looks for, or empty.</param>
 /// <param name="Query">The KQL.</param>
 /// <param name="IsEarlier">Whether it is a query from earlier in the session.</param>
-public sealed record HuntChoice(string Name, string FromText, string Purpose, string Query, bool IsEarlier)
+/// <param name="Window">How far back it looks, or looked when it ran.</param>
+public sealed record HuntChoice(string Name, string FromText, string Purpose, string Query, bool IsEarlier, HuntWindow Window = HuntWindow.LastMonth)
 {
     /// <summary>Whether every word typed is in its name, where it comes from, what it is for or its query, case ignored.</summary>
     /// <param name="filter">The words typed.</param>

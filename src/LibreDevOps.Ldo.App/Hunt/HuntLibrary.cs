@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Hunt;
 
@@ -9,7 +10,8 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// <param name="Purpose">What it looks for, or null.</param>
 /// <param name="Query">The KQL.</param>
 /// <param name="Runbook">The name of the runbook it is a step of, or null for one of the team's own hunts.</param>
-public sealed record HuntEntry(string Id, string Name, string? Purpose, string Query, string? Runbook = null);
+/// <param name="Window">How far back it looks.</param>
+public sealed record HuntEntry(string Id, string Name, string? Purpose, string Query, string? Runbook = null, HuntWindow Window = HuntWindow.LastMonth);
 
 /// <summary>
 /// The hunts to open on the Hunting page: the team's own, from the settings file's hunts table,
@@ -37,7 +39,7 @@ public sealed record HuntLibrary(IReadOnlyList<HuntEntry> Entries, Problem? Prob
         {
             foreach (HuntStepSettings step in runbook.Steps.OfType<HuntStepSettings>())
             {
-                entries.Add(new HuntEntry(step.Basics.Id, step.Basics.Name ?? step.Basics.Id, step.Basics.Purpose, step.Query, runbook.Name));
+                entries.Add(new HuntEntry(step.Basics.Id, step.Basics.Name ?? step.Basics.Id, step.Basics.Purpose, step.Query, runbook.Name, step.Window));
             }
         }
 

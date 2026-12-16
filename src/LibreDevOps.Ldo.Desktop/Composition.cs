@@ -112,7 +112,7 @@ internal sealed class ComposedApp : IDisposable
         RunHistory runs = history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
         runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)];
-        huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook))]);
+        huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
         // The demo's zoom lasts as long as it does.

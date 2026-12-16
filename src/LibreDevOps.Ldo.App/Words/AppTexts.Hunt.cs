@@ -152,18 +152,6 @@ public static partial class AppTexts
     /// <summary>The window chip for the last 30 days.</summary>
     public static readonly TextEntry HuntWindowMonth = new("hunt.window.month", "30d");
 
-    /// <summary>The last hour, as a span.</summary>
-    public static readonly TextEntry HuntSpanHour = new("hunt.span.hour", "the last hour");
-
-    /// <summary>The last 24 hours, as a span.</summary>
-    public static readonly TextEntry HuntSpanDay = new("hunt.span.day", "the last 24 hours");
-
-    /// <summary>The last 7 days, as a span.</summary>
-    public static readonly TextEntry HuntSpanWeek = new("hunt.span.week", "the last 7 days");
-
-    /// <summary>The last 30 days, as a span.</summary>
-    public static readonly TextEntry HuntSpanMonth = new("hunt.span.month", "the last 30 days");
-
     /// <summary>A window chip's tooltip.</summary>
     public static readonly TextEntry HuntWindowTip = new("hunt.window.tip", "Look back over {span}");
 

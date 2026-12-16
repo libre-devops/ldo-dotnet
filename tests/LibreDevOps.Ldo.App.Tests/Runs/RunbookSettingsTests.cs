@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
@@ -16,7 +17,7 @@ public sealed class RunbookSettingsTests
             "steps": [
               { "id": "sign-in", "kind": "sign-in" },
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "entra", "role": "Security Reader", "reason": "Windows 11 daily checks", "duration": "1h" },
-              { "id": "updates", "kind": "hunt", "after": ["pim"], "name": "Devices behind on updates",
+              { "id": "updates", "kind": "hunt", "after": ["pim"], "name": "Devices behind on updates", "window": "7d",
                 "query": ["DeviceTvmSoftwareVulnerabilities", "| where OSPlatform == \"Windows11\"", "| summarize Missing = dcount(CveId) by DeviceName", "| where Missing > 25"] },
               { "id": "jira", "kind": "jira", "after": ["updates"], "issue": "soc-1042", "purpose": "Keeps the day's record." }
             ]
@@ -34,7 +35,7 @@ public sealed class RunbookSettingsTests
         PimStepSettings pim = Assert.IsInstanceOfType<PimStepSettings>(runbook.Steps[1]);
         Assert.AreEqual(new PimStepRole(PimArea.Entra, "Security Reader", null, "Windows 11 daily checks", "1h"), pim.Role);
         HuntStepSettings hunt = Assert.IsInstanceOfType<HuntStepSettings>(runbook.Steps[2]);
-        Assert.AreEqual(("Devices behind on updates", "pim", 4), (hunt.Basics.Name, hunt.Basics.After.Single(), hunt.Query.Split('\n').Length));
+        Assert.AreEqual(("Devices behind on updates", "pim", 4, HuntWindow.LastWeek), (hunt.Basics.Name, hunt.Basics.After.Single(), hunt.Query.Split('\n').Length, hunt.Window));
         JiraStepSettings jira = Assert.IsInstanceOfType<JiraStepSettings>(runbook.Steps[3]);
         Assert.AreEqual(("SOC-1042", "runbooks.windows-11-daily-checks.steps[3]", "Keeps the day's record."), (jira.Issue, jira.Basics.Place, jira.Basics.Purpose));
     }

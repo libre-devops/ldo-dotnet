@@ -13,13 +13,14 @@ public sealed partial class HuntWindowChoice : ObservableObject
     public HuntWindowChoice(HuntWindow window)
     {
         Window = window;
-        (Text, Span) = window switch
+        Text = window switch
         {
-            HuntWindow.LastHour => (AppTexts.HuntWindowHour.Format(), AppTexts.HuntSpanHour.Format()),
-            HuntWindow.LastDay => (AppTexts.HuntWindowDay.Format(), AppTexts.HuntSpanDay.Format()),
-            HuntWindow.LastWeek => (AppTexts.HuntWindowWeek.Format(), AppTexts.HuntSpanWeek.Format()),
-            HuntWindow.LastMonth or _ => (AppTexts.HuntWindowMonth.Format(), AppTexts.HuntSpanMonth.Format()),
+            HuntWindow.LastHour => AppTexts.HuntWindowHour.Format(),
+            HuntWindow.LastDay => AppTexts.HuntWindowDay.Format(),
+            HuntWindow.LastWeek => AppTexts.HuntWindowWeek.Format(),
+            HuntWindow.LastMonth or _ => AppTexts.HuntWindowMonth.Format(),
         };
+        Span = HuntWindows.Span(window).ToString();
         TextValue span = new("span", Span);
         Tip = window == HuntWindow.LastMonth ? AppTexts.HuntWindowDefaultTip.Format(span) : AppTexts.HuntWindowTip.Format(span);
     }

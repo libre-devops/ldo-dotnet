@@ -20,7 +20,7 @@ lower-case letters, digits and hyphens:
         { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "entra",
           "role": "Security Reader", "reason": "Daily checks", "duration": "1h" },
         { "id": "devices", "kind": "hunt", "after": ["pim"], "name": "Devices not seen today",
-          "query": ["DeviceInfo", "| summarize Last = max(Timestamp) by DeviceName",
+          "window": "7d", "query": ["DeviceInfo", "| summarize Last = max(Timestamp) by DeviceName",
                     "| where Last < ago(1d)"] },
         { "id": "jira", "kind": "jira", "after": ["devices"], "issue": "OPS-123" }
       ]
@@ -38,7 +38,7 @@ run side by side.
 |-----------|--------------------------------------------------------------|--------------|
 | `sign-in` | none (it waits for nothing)                                  | checks the Microsoft profile's sign-in before anything else starts |
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already |
-| `hunt`    | `query`: KQL, as one string or a list of lines               | runs the query through Microsoft Graph's advanced hunting |
+| `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h` | runs the query through Microsoft Graph's advanced hunting, looking that far back |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
