@@ -79,31 +79,6 @@
       </Style.Triggers>
     </Style>
 
-    <!-- A row's tick box: a rounded square that fills with the accent when ticked -->
-    <Style x:Key="Tick" TargetType="CheckBox">
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Box" Width="16" Height="16" Background="Transparent" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1.5" CornerRadius="4">
-              <Path x:Name="Mark" Data="M2.5 6.8 L5.4 9.6 L10.6 3.8" Stroke="{StaticResource Text.OnAccent}" StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeThickness="2" Visibility="Collapsed" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent.Fill}" />
-                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent.Fill}" />
-                <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- A chip that shows or hides something: filled in the accent's tint while on -->
     <Style x:Key="Chip" TargetType="ToggleButton">
       <Setter Property="Cursor" Value="Hand" />

@@ -13,6 +13,9 @@
 - Hunt results draw only the rows in view, so thousands stay quick; columns are sized to their
   text and scroll sideways; a click on a heading sorts by it (numbers as numbers); and a find box
   keeps the rows holding every word. Copy and Save take the rows as shown.
+- Approve or deny several PIM requests at once, under one reason: tick them, review a plan with a
+  line for each (any can be left out), and send each once. A request that cannot be read holds
+  the plan back until it is left out, and if PIM refuses one the rest are not sent.
 
 ## 0.1.0
 

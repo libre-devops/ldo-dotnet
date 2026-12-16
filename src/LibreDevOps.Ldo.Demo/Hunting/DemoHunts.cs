@@ -122,7 +122,7 @@ internal static class DemoHunts
         {
             (string file, string line) = Started[row % Started.Length];
             string device = string.Create(CultureInfo.InvariantCulture, $"LT-CON-{(row * 37 % 400) + 1:0000}");
-            rows[row] = [now.AddSeconds(-41 * row), device, Accounts[row % Accounts.Length], file, Parents[row % Parents.Length], line];
+            rows[row] = [now.AddSeconds(-41.0 * row), device, Accounts[row % Accounts.Length], file, Parents[row % Parents.Length], line];
         }
 
         return rows;

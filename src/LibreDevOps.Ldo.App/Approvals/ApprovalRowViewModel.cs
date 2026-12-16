@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
@@ -7,7 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 namespace LibreDevOps.Ldo.App.Approvals;
 
 /// <summary>One request waiting on the person to approve it, as the table shows it.</summary>
-public sealed class ApprovalRowViewModel
+public sealed partial class ApprovalRowViewModel : ObservableObject
 {
     private const string Dash = "-";
 
@@ -62,6 +63,10 @@ public sealed class ApprovalRowViewModel
 
     /// <summary>How long ago it was asked.</summary>
     public string AskedText { get; }
+
+    /// <summary>Whether the row is ticked, to be decided with the others ticked.</summary>
+    [ObservableProperty]
+    public partial bool IsTicked { get; set; }
 
     /// <summary>Everything it asked for, for the details panel.</summary>
     public IReadOnlyList<DetailFact> Facts { get; }

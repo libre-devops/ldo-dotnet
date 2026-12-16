@@ -114,6 +114,19 @@ A plan more than five minutes old is read again rather than sent, and if another
 it in the meantime the send fails saying so. The page is read again after each decision, and the
 profile cannot be switched while one is open.
 
+Several can be decided at once, under one reason: tick them (Ctrl+A ticks every one), then Approve
+or Deny on the bar under the table. Each request's approval is read and gets its own line of the
+plan, and the button says how many will be sent:
+
+- a request that cannot be read (withdrawn since the page was read, say) holds the whole plan
+  back until it is left out, so nothing is sent on a guess;
+- any request that would be sent can be left out, and put back, before sending;
+- no more than 20 are sent in one go;
+- they are sent one at a time, each once, and if PIM refuses one the rest are not sent. Each line
+  then says what became of its request.
+
+A ticked request stays ticked when the page is read again, for as long as it still waits.
+
 Microsoft has these only outside its stable APIs. Entra roles and groups use Graph beta
 (`roleAssignmentApprovals` and `assignmentApprovals`: the approval has the request's id, and the
 step is updated with `reviewResult` and `justification`), and Azure roles use Resource Manager's

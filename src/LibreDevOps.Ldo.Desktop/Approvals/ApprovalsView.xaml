@@ -14,6 +14,9 @@
       </Grid>
     </DataTemplate>
   </UserControl.Resources>
+  <UserControl.InputBindings>
+    <KeyBinding Command="{Binding TickAllCommand}" Gesture="Ctrl+A" />
+  </UserControl.InputBindings>
   <Grid>
     <Grid Margin="32,24,32,24">
       <Grid.RowDefinitions>
@@ -63,70 +66,88 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- The requests, the one waiting longest first -->
-        <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="38" />
-              <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.3*" />
-                <ColumnDefinition Width="1.8*" />
-                <ColumnDefinition Width="2.2*" />
-                <ColumnDefinition Width="52" />
-                <ColumnDefinition Width="112" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text approvals.who}" />
-              <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text approvals.role}" />
-              <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text approvals.scope}" />
-              <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text approvals.for}" />
-              <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text approvals.asked}" />
+        <DockPanel>
+          <!-- The selection bar: how many are ticked, and both decisions on all of them under one reason -->
+          <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
+            <DockPanel>
+              <Button Command="{Binding ApproveTickedCommand}" Content="{Binding ApproveTickedText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+              <Button Margin="0,0,8,0" Command="{Binding DenyTickedCommand}" Content="{Binding DenyTickedText}" DockPanel.Dock="Right" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Button.Quiet}" />
+              <Button Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SelectionText}" />
+            </DockPanel>
+          </Border>
+
+          <!-- The requests, the one waiting longest first -->
+          <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="30" />
+                  <ColumnDefinition Width="1.3*" />
+                  <ColumnDefinition Width="1.8*" />
+                  <ColumnDefinition Width="2.2*" />
+                  <ColumnDefinition Width="52" />
+                  <ColumnDefinition Width="112" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text approvals.who}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text approvals.role}" />
+                <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text approvals.scope}" />
+                <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text approvals.for}" />
+                <TextBlock Grid.Column="5" Style="{StaticResource Text.Label}" Text="{m:Text approvals.asked}" />
+              </Grid>
+              <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border x:Name="Row" Height="52" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                        <Border.InputBindings>
+                          <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                        </Border.InputBindings>
+                        <Grid Margin="18,0,14,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="1.3*" />
+                            <ColumnDefinition Width="1.8*" />
+                            <ColumnDefinition Width="2.2*" />
+                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="112" />
+                          </Grid.ColumnDefinitions>
+                          <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text approvals.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                          <TextBlock Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
+                          <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
+                            <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AreaText}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="3" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
+                          <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding ForText}" />
+                          <TextBlock Grid.Column="5" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding AskedText}" />
+                        </Grid>
+                      </Border>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsTicked}" Value="True">
+                          <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                        </DataTrigger>
+                        <DataTrigger Value="True">
+                          <DataTrigger.Binding>
+                            <MultiBinding Converter="{StaticResource Same}">
+                              <Binding />
+                              <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                            </MultiBinding>
+                          </DataTrigger.Binding>
+                          <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
             </Grid>
-            <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-              <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border x:Name="Row" Height="52" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                      <Border.InputBindings>
-                        <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                      </Border.InputBindings>
-                      <Grid Margin="18,0,14,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="1.3*" />
-                          <ColumnDefinition Width="1.8*" />
-                          <ColumnDefinition Width="2.2*" />
-                          <ColumnDefinition Width="52" />
-                          <ColumnDefinition Width="112" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                          <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
-                          <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AreaText}" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
-                        <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding ForText}" />
-                        <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding AskedText}" />
-                      </Grid>
-                    </Border>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Value="True">
-                        <DataTrigger.Binding>
-                          <MultiBinding Converter="{StaticResource Same}">
-                            <Binding />
-                            <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                          </MultiBinding>
-                        </DataTrigger.Binding>
-                        <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-          </Grid>
-        </Border>
+          </Border>
+        </DockPanel>
 
         <!-- What the chosen request asked for -->
         <Border Grid.Column="1" Width="330" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
@@ -155,12 +176,63 @@
       <Border MaxWidth="600" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Decision}" Style="{StaticResource Card}">
         <StackPanel Margin="18,14,18,16">
           <TextBlock FontSize="16" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" />
-          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" TextWrapping="Wrap">
-            <Run Text="{Binding Row.Role, Mode=OneWay}" />
-            <Run Text="  " />
-            <Run Foreground="{StaticResource Text.Secondary}" FontFamily="{StaticResource Font.Mono}" Text="{Binding Row.Scope, Mode=OneWay}" />
-          </TextBlock>
-          <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Row.Request.Reason}" TextWrapping="Wrap" />
+          <StackPanel Visibility="{Binding IsOne, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" TextWrapping="Wrap">
+              <Run Text="{Binding Row.Role, Mode=OneWay}" />
+              <Run Text="  " />
+              <Run Foreground="{StaticResource Text.Secondary}" FontFamily="{StaticResource Font.Mono}" Text="{Binding Row.Scope, Mode=OneWay}" />
+            </TextBlock>
+            <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Row.Request.Reason}" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- Several: each request, what the plan will do with it, and afterwards what happened -->
+          <ScrollViewer MaxHeight="300" Margin="0,10,0,0" Style="{StaticResource Scroll.Overlay}" Visibility="{Binding IsMany, Converter={StaticResource Show.WhenTrue}}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="0,8" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Margin="0,0,12,0">
+                        <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Row.Who}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Row.Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.Scope}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
+                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsLeftOut}" Value="True">
+                      <Setter TargetName="LeaveOut" Property="Visibility" Value="Collapsed" />
+                      <Setter TargetName="PutBack" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Quiet">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Done">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Success.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Waiting">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Warning.Text}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
 
           <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text approvals.reason}" />
           <TextBox IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />

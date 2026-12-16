@@ -98,4 +98,29 @@ public sealed class ApprovalsPageViewModelTests : IDisposable
         Assert.IsFalse(page.Rows.Any(row => row.Holds("nothing like it")));
         Assert.AreEqual("Read the PIM requests waiting on you", page.PaletteActions.Single().Name);
     }
+
+    [TestMethod]
+    public async Task Ticking_counts_the_requests_offers_both_decisions_on_them_and_a_withdrawn_one_drops_its_tick()
+    {
+        ApprovalsPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
+        await page.RefreshCommand.ExecuteAsync(null);
+        Assert.AreEqual((0, false), (page.TickedCount, page.ApproveTickedCommand.CanExecute(null)));
+
+        page.Rows[0].IsTicked = true;
+        page.Rows[2].IsTicked = true;
+        Assert.AreEqual(("2 selected", "Approve 2...", "Deny 2..."), (page.SelectionText, page.ApproveTickedText, page.DenyTickedText));
+
+        network.Approvals.Withdraw(DemoApprovals.GroupAsker);
+        await page.RefreshCommand.ExecuteAsync(null);
+        Assert.AreEqual(("1 selected", "Jordan Blake"), (page.SelectionText, page.Rows.Single(row => row.IsTicked).Who));
+
+        page.DenyTickedCommand.Execute(null);
+        Assert.AreEqual(("Deny Jordan Blake's request", false), (page.Decision!.Title, page.DenyTickedCommand.CanExecute(null)));
+        page.CloseDecisionCommand.Execute(null);
+
+        page.TickAllCommand.Execute(null);
+        Assert.AreEqual(2, page.TickedCount);
+        page.ClearSelectionCommand.Execute(null);
+        Assert.AreEqual((0, false), (page.TickedCount, page.HasTicked));
+    }
 }

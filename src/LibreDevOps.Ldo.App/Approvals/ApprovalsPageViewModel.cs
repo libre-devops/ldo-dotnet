@@ -70,23 +70,76 @@ public sealed partial class ApprovalsPageViewModel : PageViewModel, IPaletteActi
     /// <summary>The decision open over the page, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDecision))]
+    [NotifyCanExecuteChangedFor(nameof(ApproveTickedCommand), nameof(DenyTickedCommand))]
     public partial DecisionViewModel? Decision { get; private set; }
 
     /// <summary>Whether a decision is open.</summary>
     public bool HasDecision => Decision is not null;
 
-    [RelayCommand]
-    private void Approve(ApprovalRowViewModel? row) => Open(row, PimDecision.Approve);
+    /// <summary>How many requests are ticked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTicked), nameof(SelectionText), nameof(ApproveTickedText), nameof(DenyTickedText))]
+    [NotifyCanExecuteChangedFor(nameof(ApproveTickedCommand), nameof(DenyTickedCommand), nameof(ClearSelectionCommand))]
+    public partial int TickedCount { get; private set; }
+
+    /// <summary>Whether a request is ticked.</summary>
+    public bool HasTicked => TickedCount > 0;
+
+    /// <summary>How many are ticked, in words.</summary>
+    public string SelectionText => AppTexts.ApprovalsSelected.FormatCount(TickedCount);
+
+    /// <summary>The approve button's words for the ticked requests.</summary>
+    public string ApproveTickedText => AppTexts.ApprovalsApproveTicked.FormatCount(TickedCount);
+
+    /// <summary>The deny button's words for the ticked requests.</summary>
+    public string DenyTickedText => AppTexts.ApprovalsDenyTicked.FormatCount(TickedCount);
 
     [RelayCommand]
-    private void Deny(ApprovalRowViewModel? row) => Open(row, PimDecision.Deny);
+    private void Approve(ApprovalRowViewModel? row) => OpenOne(row, PimDecision.Approve);
+
+    [RelayCommand]
+    private void Deny(ApprovalRowViewModel? row) => OpenOne(row, PimDecision.Deny);
+
+    private bool CanDecideTicked() => HasTicked && Decision is null;
+
+    [RelayCommand(CanExecute = nameof(CanDecideTicked))]
+    private void ApproveTicked() => Open([.. Rows.Where(row => row.IsTicked)], PimDecision.Approve);
+
+    [RelayCommand(CanExecute = nameof(CanDecideTicked))]
+    private void DenyTicked() => Open([.. Rows.Where(row => row.IsTicked)], PimDecision.Deny);
+
+    [RelayCommand]
+    private void TickAll()
+    {
+        foreach (ApprovalRowViewModel row in Rows)
+        {
+            row.IsTicked = true;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTicked))]
+    private void ClearSelection()
+    {
+        foreach (ApprovalRowViewModel row in Rows)
+        {
+            row.IsTicked = false;
+        }
+    }
+
+    private void OpenOne(ApprovalRowViewModel? row, PimDecision decision)
+    {
+        if ((row ?? Selected) is { } chosen)
+        {
+            Open([chosen], decision);
+        }
+    }
 
     // One decision at a time: a second is not opened over the first.
-    private void Open(ApprovalRowViewModel? row, PimDecision decision)
+    private void Open(IReadOnlyList<ApprovalRowViewModel> rows, PimDecision decision)
     {
-        if (Decision is null && (row ?? Selected) is { } chosen)
+        if (Decision is null && rows.Count > 0)
         {
-            Decision = new DecisionViewModel(chosen, decision, session, clock, () => RefreshAsync(CancellationToken.None));
+            Decision = new DecisionViewModel(rows, decision, session, clock, () => RefreshAsync(CancellationToken.None));
         }
     }
 
@@ -128,11 +181,23 @@ public sealed partial class ApprovalsPageViewModel : PageViewModel, IPaletteActi
     {
         DateTimeOffset now = clock.GetUtcNow();
         string? chosen = Selected?.Request.Id;
+
+        // A request ticked stays ticked while it still waits.
+        HashSet<string> ticked = [.. Rows.Where(row => row.IsTicked).Select(row => row.Request.Id)];
+        foreach (ApprovalRowViewModel old in Rows)
+        {
+            old.PropertyChanged -= OnRowChanged;
+        }
+
         Rows.Clear();
         foreach (PimRequest request in reads.SelectMany(read => read.Requests).OrderBy(request => request.Created ?? DateTimeOffset.MaxValue))
         {
-            Rows.Add(new ApprovalRowViewModel(request, now, clock.LocalTimeZone));
+            ApprovalRowViewModel row = new(request, now, clock.LocalTimeZone) { IsTicked = ticked.Contains(request.Id) };
+            row.PropertyChanged += OnRowChanged;
+            Rows.Add(row);
         }
+
+        CountTicked();
 
         Warnings.Clear();
         foreach (ApprovalsRead read in reads.Where(read => read.Warning is not null))
@@ -150,4 +215,14 @@ public sealed partial class ApprovalsPageViewModel : PageViewModel, IPaletteActi
         // The request chosen stays chosen while it still waits.
         Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.Request.Id == chosen);
     }
+
+    private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ApprovalRowViewModel.IsTicked))
+        {
+            CountTicked();
+        }
+    }
+
+    private void CountTicked() => TickedCount = Rows.Count(row => row.IsTicked);
 }

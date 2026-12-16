@@ -220,6 +220,31 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void Several_ticked_are_decided_under_one_reason_each_with_its_own_line_of_the_plan() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ApprovalsPageViewModel approvals = app.Shell.Pages.OfType<ApprovalsPageViewModel>().Single();
+        app.Start();
+        UiThreadHost.Until(() => approvals.HasRows && !approvals.IsLoading);
+        app.Shell.CurrentPage = approvals;
+        approvals.TickAllCommand.Execute(null);
+        Picture ticked = Draw(app.Shell, "approvals-ticked");
+        approvals.ApproveTickedCommand.Execute(null);
+        DecisionViewModel decision = approvals.Decision!;
+        decision.Reason = "Agent update window, change CHG0031207";
+        decision.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => decision.IsPlanned);
+        decision.LeaveOutCommand.Execute(decision.Lines[0]);
+
+        Picture planned = Draw(app.Shell, "approvals-many");
+
+        Assert.AreEqual(("3 selected", "This approves 2 requests, one at a time, each sent once."), (approvals.SelectionText, decision.Said));
+        AssertDrawn(ticked);
+        AssertDrawnUnderRequest(planned);
+        approvals.CloseDecisionCommand.Execute(null);
+    });
+
+    [TestMethod]
     public void The_hunt_picker_lists_the_teams_hunts_the_runbooks_and_what_ran_earlier() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

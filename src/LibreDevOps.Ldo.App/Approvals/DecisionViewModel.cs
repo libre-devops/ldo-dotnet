@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
@@ -30,9 +31,11 @@ public enum DecisionStage
 }
 
 /// <summary>
-/// Approving or denying one request: the reason first, then the plan read from the request's
-/// approval, then the decision sent once. Nothing is sent before the plan is shown, and a plan
-/// more than five minutes old is read again rather than sent.
+/// Approving or denying one request, or several with one reason: the reason first, then the plan
+/// read from each request's approval, then the decisions sent once each. Nothing is sent before the
+/// plan is shown, a request that cannot be read is left out or nothing is sent, no more than the
+/// most changes at once are sent, and a plan more than five minutes old is read again rather than
+/// sent.
 /// </summary>
 public sealed partial class DecisionViewModel : ObservableObject
 {
@@ -42,27 +45,51 @@ public sealed partial class DecisionViewModel : ObservableObject
     private readonly Func<Task> afterSend;
     private Plan<DecisionChange>? plan;
 
-    /// <summary>Makes the decision for a request.</summary>
-    /// <param name="row">The request.</param>
+    /// <summary>Makes the decision for one request or several.</summary>
+    /// <param name="rows">The requests, in the order shown.</param>
     /// <param name="decision">Approve or deny.</param>
     /// <param name="session">The profile's session.</param>
     /// <param name="clock">Tells the time.</param>
     /// <param name="afterSend">Called once it is sent, to read the page again.</param>
-    public DecisionViewModel(ApprovalRowViewModel row, PimDecision decision, ProfileSession session, TimeProvider clock, Func<Task> afterSend)
+    /// <exception cref="ArgumentException">There is no request.</exception>
+    public DecisionViewModel(IReadOnlyList<ApprovalRowViewModel> rows, PimDecision decision, ProfileSession session, TimeProvider clock, Func<Task> afterSend)
     {
-        ArgumentNullException.ThrowIfNull(row);
-        Row = row;
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count == 0)
+        {
+            throw new ArgumentException("A decision is on one request at least.", nameof(rows));
+        }
+
+        Rows = rows;
         Decision = decision;
         this.session = session;
         this.clock = clock;
         this.afterSend = afterSend;
-        TextValue who = new("who", row.Who);
-        Title = (decision == PimDecision.Approve ? AppTexts.DecisionApproveTitle : AppTexts.DecisionDenyTitle).Format(who);
-        SendText = (decision == PimDecision.Approve ? AppTexts.DecisionApprove : AppTexts.DecisionDeny).Format();
+        bool approve = decision == PimDecision.Approve;
+        Title = IsOne
+            ? (approve ? AppTexts.DecisionApproveTitle : AppTexts.DecisionDenyTitle).Format(new TextValue("who", Row.Who))
+            : (approve ? AppTexts.DecisionApproveManyTitle : AppTexts.DecisionDenyManyTitle).FormatCount(rows.Count);
+        SendText = SendWords(rows.Count);
+        foreach (ApprovalRowViewModel row in rows)
+        {
+            Lines.Add(new DecisionLineViewModel(row));
+        }
     }
 
-    /// <summary>The request.</summary>
-    public ApprovalRowViewModel Row { get; }
+    /// <summary>The requests.</summary>
+    public IReadOnlyList<ApprovalRowViewModel> Rows { get; }
+
+    /// <summary>The first request: the only one, when there is one.</summary>
+    public ApprovalRowViewModel Row => Rows[0];
+
+    /// <summary>Whether it is on one request.</summary>
+    public bool IsOne => Rows.Count == 1;
+
+    /// <summary>Whether it is on several.</summary>
+    public bool IsMany => !IsOne;
+
+    /// <summary>Each request, with what the plan will do with it, and afterwards what happened.</summary>
+    public ObservableCollection<DecisionLineViewModel> Lines { get; } = [];
 
     /// <summary>Approve or deny.</summary>
     public PimDecision Decision { get; }
@@ -73,8 +100,9 @@ public sealed partial class DecisionViewModel : ObservableObject
     /// <summary>What is being decided, as a heading.</summary>
     public string Title { get; }
 
-    /// <summary>The send button's words.</summary>
-    public string SendText { get; }
+    /// <summary>The send button's words: on several, with how many the plan sends.</summary>
+    [ObservableProperty]
+    public partial string SendText { get; private set; }
 
     /// <summary>The reason PIM records with the decision.</summary>
     [ObservableProperty]
@@ -91,7 +119,7 @@ public sealed partial class DecisionViewModel : ObservableObject
     /// <summary>Where it has got to.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAsking), nameof(IsPlanned), nameof(IsBusy), nameof(IsSent))]
-    [NotifyCanExecuteChangedFor(nameof(ReviewCommand), nameof(SendCommand), nameof(BackCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReviewCommand), nameof(SendCommand), nameof(BackCommand), nameof(LeaveOutCommand), nameof(PutBackCommand))]
     public partial DecisionStage Stage { get; private set; }
 
     /// <summary>Whether the reason can be typed.</summary>
@@ -129,6 +157,8 @@ public sealed partial class DecisionViewModel : ObservableObject
 
     private bool CanGoBack() => Stage == DecisionStage.Planned;
 
+    private bool CanChangePlan(DecisionLineViewModel? line) => Stage == DecisionStage.Planned && line is { CanLeaveOut: true };
+
     [RelayCommand(CanExecute = nameof(CanReview))]
     private async Task ReviewAsync(CancellationToken cancellationToken)
     {
@@ -143,7 +173,7 @@ public sealed partial class DecisionViewModel : ObservableObject
         Stage = DecisionStage.Reading;
         try
         {
-            plan = await session.PimDecisions.PlanAsync([Row.Request], Decision, Reason, cancellationToken);
+            plan = await session.PimDecisions.PlanAsync([.. Rows.Select(row => row.Request)], Decision, Reason, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -151,13 +181,53 @@ public sealed partial class DecisionViewModel : ObservableObject
             return;
         }
 
-        ShowPlan(plan.Rows[0]);
+        foreach (DecisionLineViewModel line in Lines)
+        {
+            line.Planned(plan.Rows.First(change => change.Request.Id == line.Row.Request.Id));
+        }
+
         Stage = DecisionStage.Planned;
+        if (IsOne)
+        {
+            ShowPlan(plan.Rows[0]);
+        }
+        else
+        {
+            ShowPlanOfMany();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangePlan))]
+    private void LeaveOut(DecisionLineViewModel? line)
+    {
+        if (plan is not null && line is not null)
+        {
+            plan = plan.LeaveOut(line.Key);
+            line.LeaveOut(true);
+            ShowPlanOfMany();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangePlan))]
+    private void PutBack(DecisionLineViewModel? line)
+    {
+        if (plan is not null && line is not null)
+        {
+            plan = plan.PutBack(line.Key);
+            line.LeaveOut(false);
+            ShowPlanOfMany();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back()
     {
+        foreach (DecisionLineViewModel line in Lines)
+        {
+            line.Unplanned();
+        }
+
+        SendText = SendWords(Rows.Count);
         plan = null;
         CanSend = false;
         Said = SaidHint = string.Empty;
@@ -187,7 +257,26 @@ public sealed partial class DecisionViewModel : ObservableObject
         ChangeReport<DecisionChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.PimDecisionSender, new Progress<ChangeProgress>(), CancellationToken.None);
         plan = null;
         CanSend = false;
-        ChangeOutcome outcome = report.Rows[0].Outcome;
+        foreach (ChangeRow<DecisionChange> row in report.Rows)
+        {
+            Lines.First(line => line.Key == row.Change.Key).Finished(row.Outcome, Decision);
+        }
+
+        if (IsOne)
+        {
+            ShowSent(report.Rows[0].Outcome);
+        }
+        else
+        {
+            ShowSentOfMany(report);
+        }
+
+        Stage = DecisionStage.Sent;
+        await afterSend();
+    }
+
+    private void ShowSent(ChangeOutcome outcome)
+    {
         if (outcome.Result == ChangeResult.Changed)
         {
             Show(PageMark.Good, (IsApproval ? AppTexts.DecisionApproved : AppTexts.DecisionDenied).Format(new TextValue("who", Row.Who)), null);
@@ -196,9 +285,54 @@ public sealed partial class DecisionViewModel : ObservableObject
         {
             Show(PageMark.Problem, outcome.Problem?.Text ?? outcome.Result.ToString(), outcome.Problem?.Hint);
         }
+    }
 
-        Stage = DecisionStage.Sent;
-        await afterSend();
+    // Each request says what became of it; the summary says how many were sent, and whether one was refused.
+    private void ShowSentOfMany(ChangeReport<DecisionChange> report)
+    {
+        int sent = report.Rows.Count(row => row.Outcome.Result is not (ChangeResult.Failed or ChangeResult.NotAttempted or ChangeResult.Stopped));
+        if (report.Rows.Any(row => row.Outcome.Result == ChangeResult.Failed))
+        {
+            Show(PageMark.Problem, AppTexts.DecisionManyRefused.Format(new TextValue("sent", sent), new TextValue("count", report.Rows.Count)), AppTexts.DecisionManyRefusedHint.Format());
+        }
+        else
+        {
+            Show(PageMark.Good, (IsApproval ? AppTexts.DecisionManyApproved : AppTexts.DecisionManyDenied).FormatCount(sent), null);
+        }
+    }
+
+    private string SendWords(int count) => IsOne
+        ? (IsApproval ? AppTexts.DecisionApprove : AppTexts.DecisionDeny).Format()
+        : (IsApproval ? AppTexts.DecisionApproveMany : AppTexts.DecisionDenyMany).FormatCount(count);
+
+    // The plan as a whole: ready to send, or the first reason it is not.
+    private void ShowPlanOfMany()
+    {
+        Plan<DecisionChange> planned = plan!;
+        CanSend = false;
+        SendText = SendWords(planned.ToChange > 0 ? planned.ToChange : Rows.Count);
+        switch (planned.Check(clock))
+        {
+            case PlanCheck.Ready:
+                Show(PageMark.None, (IsApproval ? AppTexts.DecisionManyWillApprove : AppTexts.DecisionManyWillDeny).FormatCount(planned.ToChange), AppTexts.DecisionManyOnce.Format());
+                CanSend = true;
+                break;
+            case PlanCheck.HasProblems:
+                Show(PageMark.Problem, AppTexts.DecisionManyProblems.Format(), AppTexts.DecisionManyProblemsHint.Format());
+                break;
+            case PlanCheck.TooMany:
+                Show(PageMark.Problem, AppTexts.DecisionManyTooMany.Format(new TextValue("count", planned.ToChange), new TextValue("most", ChangeRules.MaxChanges)), null);
+                break;
+            case PlanCheck.Stale:
+                Back();
+                Said = AppTexts.PimPlanStale.Format();
+                break;
+            case PlanCheck.NothingToChange:
+            case PlanCheck.AlreadyConfirmed:
+            default:
+                Show(PageMark.Attention, AppTexts.DecisionManyNothing.Format(), null);
+                break;
+        }
     }
 
     private void ShowPlan(DecisionChange row)

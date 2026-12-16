@@ -76,6 +76,27 @@ public sealed class DemoApprovals
         }
     }
 
+    /// <summary>
+    /// Has the person who asked withdraw their request, as if between the list being read and the
+    /// decision being planned: it leaves the list, and its approval can no longer be read.
+    /// </summary>
+    /// <param name="asker">The asker's id: <see cref="EntraAsker" />, <see cref="GroupAsker" /> or <see cref="AzureAsker" />.</param>
+    /// <exception cref="ArgumentException">No request is theirs.</exception>
+    public void Withdraw(string asker)
+    {
+        Pending pending = asker switch
+        {
+            EntraAsker => entra,
+            GroupAsker => groups,
+            AzureAsker => azure,
+            _ => throw new ArgumentException($"No request is {asker}'s.", nameof(asker)),
+        };
+        lock (gate)
+        {
+            pending.Withdrawn = true;
+        }
+    }
+
     /// <summary>Answers a request, or gives null when it is not one of these.</summary>
     internal DemoAnswer? Answer(HttpMethod method, Uri url, string? body)
     {
@@ -93,6 +114,7 @@ public sealed class DemoApprovals
 
     private DemoAnswer? Read(Uri url, string path) => (url.Host, path) switch
     {
+        _ when Withdrawn(path) => Gone(),
         (Graph, EntraList) => entra.List(),
         (Graph, GroupList) => groups.List(),
         (ResourceManager, AzureList) when FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") == "asApprover()" => azure.List(),
@@ -102,6 +124,13 @@ public sealed class DemoApprovals
         (Graph, _) when path.StartsWith("/v1.0/users/", StringComparison.Ordinal) => Person(path["/v1.0/users/".Length..]),
         _ => null,
     };
+
+    // The approvals' paths differ between Graph and Resource Manager, so the path alone says whose it is.
+    private bool Withdrawn(string path) => new[] { entra, groups, azure }.Any(pending =>
+        pending.Withdrawn && (path == pending.Approval || path == pending.Approval + "/stages"));
+
+    private static DemoAnswer Gone() =>
+        new(404, new JsonObject { ["error"] = new JsonObject { ["code"] = "ResourceNotFound", ["message"] = "The approval was not found: the request may have been withdrawn." } }.ToJsonString());
 
     private DemoAnswer? Decide(string host, string path, string? body)
     {
@@ -216,9 +245,11 @@ public sealed class DemoApprovals
 
         public string? Decided { get; set; }
 
+        public bool Withdrawn { get; set; }
+
         public DemoAnswer List()
         {
-            JsonArray waiting = Decided is null ? [request.DeepClone()] : [];
+            JsonArray waiting = Decided is null && !Withdrawn ? [request.DeepClone()] : [];
             return new(200, new JsonObject { ["value"] = waiting }.ToJsonString());
         }
 
