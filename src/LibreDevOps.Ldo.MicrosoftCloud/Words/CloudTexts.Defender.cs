@@ -252,4 +252,10 @@ public static partial class CloudTexts
 
     /// <summary>Reading the tenant's indicators refused.</summary>
     public static readonly TextEntry IndicatorsHintScope = new("indicators.hint.scope", "Listing indicators needs Ti.ReadWrite.All for an app to see them all (with Ti.ReadWrite an app sees only those it made), or Ti.ReadWrite on a person's sign-in. Defender has no read-only permission for them, though this only reads.");
+
+    /// <summary>A timeline asked of no kind of event.</summary>
+    public static readonly TextEntry TimelineNoKinds = new("timeline.no.kinds", "No kind of event was chosen.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry TimelineNoKindsHint = new("timeline.no.kinds.hint", "Choose at least one: processes, network, files, registry, logons, image loads, other events or alerts.");
 }

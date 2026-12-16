@@ -50,6 +50,7 @@ edges in a real one.
 | Indicators | The tenant's custom indicators in Defender for Endpoint, newest first: what each blocks, allows, warns on or audits, by type and words typed, with those expired or expiring within a week marked, and the one chosen with its device groups, maker and value to copy. |
 | Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has, and for the one chosen what looks wrong across Defender, Entra and Intune, its open alerts and vulnerabilities, its Entra objects and groups, and its Intune records. |
 | Device checks | A list of devices checked against what you expect of them in Entra, Defender and Intune (in Entra, onboarded, active, tags, device groups, Entra groups, enrolled, compliant, antivirus up to date, a signature version), once or watched every few minutes until every one is right, a column a check, copied as CSV. |
+| Timeline | One device's events from Advanced Hunting, newest first: processes, network, files, registry, logons, image loads, other events and alerts, over the last hour, day, week or month, narrowed by kind and words typed, and the one chosen with its IDs. Opened from the Devices page too. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -75,6 +76,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![The alerts page: the week's alerts, newest first, and one chosen with the rest of it](docs/images/alerts.png)
 
 ![The indicators page: each custom indicator with what it does and when it expires, and one chosen](docs/images/indicators.png)
+
+![The timeline page: a device's events of the last day, newest first, with each kind's count and one alert chosen](docs/images/timeline.png)
 
 ![Device checks: five devices checked against Entra, Defender, an Entra group and Intune, a column a check](docs/images/device-checks.png)
 
@@ -161,6 +164,8 @@ just screens       # draw every page off screen, with no window, and list the pi
 - [Devices](docs/devices.md): looking devices up in Defender for Endpoint, those not seen
   lately, a device across Defender, Entra and Intune, checking a list of devices against what is
   expected of them, and what reading them needs.
+- [Timeline](docs/timeline.md): one device's events from Advanced Hunting, the kinds asked for,
+  and what the portal's own timeline has that this cannot.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
   the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.

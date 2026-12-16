@@ -28,14 +28,17 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
     private readonly TimeProvider clock;
     private readonly Func<string, bool> copy;
     private int reading;
+    private readonly Func<string, Task>? openTimeline;
 
     /// <summary>Makes the page.</summary>
     /// <param name="session">The profile's session: it reads its devices.</param>
     /// <param name="clock">The clock "how long ago" counts from.</param>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
-    public DevicesPageViewModel(ProfileSession session, TimeProvider clock, Func<string, bool> copy)
+    /// <param name="openTimeline">Opens a device's timeline on its own page, or null where there is none.</param>
+    public DevicesPageViewModel(ProfileSession session, TimeProvider clock, Func<string, bool> copy, Func<string, Task>? openTimeline = null)
         : base("devices", AppTexts.DevicesName.Format())
     {
+        this.openTimeline = openTimeline;
         ArgumentNullException.ThrowIfNull(session);
         reader = session.Machines;
         findings = session.DeviceFindings;
@@ -121,6 +124,16 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
         using RootSpan command = Spans.StartRoot("devices show");
         await Task.WhenAll(found?.ReadAsync(CancellationToken.None) ?? Task.CompletedTask, records?.ReadAsync(CancellationToken.None) ?? Task.CompletedTask);
     }
+
+    /// <summary>Whether a device's timeline can be opened from here.</summary>
+    public bool CanOpenTimeline => openTimeline is not null;
+
+    // Opens the chosen device's timeline on the Timeline page, by the name Defender knows it by.
+    [RelayCommand]
+    private Task OpenTimelineAsync(DeviceRowViewModel? row) =>
+        openTimeline is { } open && (row ?? Selected) is { Machine: { } machine }
+            ? open(machine.Name)
+            : Task.CompletedTask;
 
     [RelayCommand]
     private void CopyId(DeviceRowViewModel? row)

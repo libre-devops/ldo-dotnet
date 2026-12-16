@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A Timeline page shows one device's events from Advanced Hunting, the newest first, as
+  `ldo xdr timeline` does: processes, network connections, files, registry, logons, image loads,
+  other device events and alerts, over the last hour, day, week or month. The kinds chosen go into
+  the query; after a read they and a filter narrow what is shown, with each kind's count. It says
+  when the newest 1,000 were reached and when the events come from more than one device of the
+  name. Choose an event for its IDs, and copy its detail. The Devices page's **Timeline** button
+  opens it on the device chosen. It only reads.
 - An Indicators page lists the tenant's custom indicators in Defender for Endpoint, as
   `ldo xdr indicators` does, the newest first: what each blocks, allows, warns on or audits,
   narrowed by type and by words typed. An indicator expired, or expiring within a week, is marked,

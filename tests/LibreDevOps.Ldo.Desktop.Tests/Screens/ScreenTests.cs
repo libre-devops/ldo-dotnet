@@ -12,6 +12,7 @@ using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Timeline;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
@@ -311,6 +312,26 @@ public sealed class ScreenTests
         Picture drawn = Draw(app.Shell, "indicators");
 
         Assert.AreEqual("7 indicators: 3 block, 2 allow, 1 expired. 7 shown.", indicators.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_timeline_page_draws_a_devices_events_and_the_one_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        DevicesPageViewModel devices = app.Shell.Pages.OfType<DevicesPageViewModel>().Single();
+        TimelinePageViewModel timeline = app.Shell.Pages.OfType<TimelinePageViewModel>().Single();
+        devices.NamesText = "lt-con-0142";
+        devices.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => devices.HasRows && devices.Rows[0].IsFound);
+        devices.Selected = devices.Rows[0];
+        devices.OpenTimelineCommand.Execute(null);
+        UiThreadHost.Until(() => timeline.HasRows && !timeline.IsLoading);
+        timeline.ChooseCommand.Execute(timeline.Rows.First(row => row.Event.Id == "da4127-1"));
+        Picture drawn = Draw(app.Shell, "timeline");
+
+        Assert.AreSame(timeline, app.Shell.CurrentPage, "The Devices page's Timeline button opens the Timeline page.");
+        Assert.AreEqual("14 events on lt-con-0142.contoso.example in the last 24 hours. 14 shown.", timeline.CountText);
         AssertDrawn(drawn);
     });
 

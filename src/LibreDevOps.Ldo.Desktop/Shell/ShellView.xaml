@@ -27,6 +27,8 @@
              xmlns:alertsView="clr-namespace:LibreDevOps.Ldo.Desktop.Alerts"
              xmlns:indicators="clr-namespace:LibreDevOps.Ldo.App.Indicators;assembly=LibreDevOps.Ldo.App"
              xmlns:indicatorsView="clr-namespace:LibreDevOps.Ldo.Desktop.Indicators"
+             xmlns:timeline="clr-namespace:LibreDevOps.Ldo.App.Timeline;assembly=LibreDevOps.Ldo.App"
+             xmlns:timelineView="clr-namespace:LibreDevOps.Ldo.Desktop.Timeline"
              xmlns:builder="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
              xmlns:builderView="clr-namespace:LibreDevOps.Ldo.Desktop.Builder"
              Background="{StaticResource Bg.Base}"
@@ -53,6 +55,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type indicators:IndicatorsPageViewModel}">
       <indicatorsView:IndicatorsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type timeline:TimelinePageViewModel}">
+      <timelineView:TimelineView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type builder:BuilderPageViewModel}">
       <builderView:BuilderView />
@@ -272,6 +277,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="indicators">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Indicators}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="timeline">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="device-checks">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.DeviceChecks}" />

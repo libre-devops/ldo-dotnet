@@ -360,7 +360,10 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-            <Button Margin="0,18,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.copy.id}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}" />
+            <StackPanel Margin="0,18,0,0" Orientation="Horizontal" Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
+              <Button Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.copy.id}" Style="{StaticResource Button.Quiet}" />
+              <Button Margin="8,0,0,0" Command="{Binding DataContext.OpenTimelineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.open.timeline}" Style="{StaticResource Button.Quiet}" Visibility="{Binding DataContext.CanOpenTimeline, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>

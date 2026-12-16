@@ -243,6 +243,27 @@ public sealed class DevicesPageViewModelTests : IDisposable
         Assert.AreEqual("List devices not seen lately", page.PaletteActions.Single().Name);
     }
 
+    [TestMethod]
+    public async Task The_timeline_button_opens_the_chosen_devices_timeline_by_its_defender_name()
+    {
+        List<string> opened = [];
+        DevicesPageViewModel page = new(sessions.For(DemoTenant.Profile), clock, Copy, name =>
+        {
+            opened.Add(name);
+            return Task.CompletedTask;
+        });
+        Assert.IsTrue(page.CanOpenTimeline);
+        await page.OpenTimelineCommand.ExecuteAsync(null);
+        page.NamesText = "lt-con-0142";
+        await page.LookUpCommand.ExecuteAsync(null);
+
+        page.Selected = page.Rows[0];
+        await page.OpenTimelineCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("lt-con-0142.contoso.example", opened.Single());
+        Assert.IsFalse(Page().CanOpenTimeline);
+    }
+
     private DevicesPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, Copy);
 
     private bool Copy(string text)

@@ -40,6 +40,7 @@ public sealed class ProfileSession : IDisposable
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Timelines = new TimelineReader(Hunts, parts.Clock);
         Antivirus = new AntivirusReader(Hunts);
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
         Incidents = new IncidentReader(Graph);
@@ -96,6 +97,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads the tenant's custom indicators in Defender for Endpoint.</summary>
     public IndicatorReader Indicators { get; }
+
+    /// <summary>Reads a device's timeline from Advanced Hunting.</summary>
+    public TimelineReader Timelines { get; }
 
     /// <summary>Reads its tenant's devices in Entra ID, and the groups they are in.</summary>
     public EntraDeviceReader EntraDevices { get; }

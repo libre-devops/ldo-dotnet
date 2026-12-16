@@ -15,6 +15,7 @@ using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Timeline;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
@@ -436,8 +437,18 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
+            TimelinePageViewModel timeline = new(session, clock!, Copy);
+
+            // The Devices page's Timeline button: the Timeline page, shown, reading that device.
+            ShellViewModel? shell = null;
+            Task ShowTimelineAsync(string device)
+            {
+                shell?.CurrentPage = timeline;
+                return timeline.OpenAsync(device);
+            }
+
             HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy), new DeviceChecksPageViewModel(session, clock!, Copy), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), timeline, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);
@@ -449,7 +460,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(Diagnostics!);
             pages.Add(Settings);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock, Settings.Zoom), pim);
+            shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock, Settings.Zoom);
+            frame = (shell, pim);
             opened[profile.Name] = frame;
         }
 

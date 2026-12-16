@@ -113,6 +113,16 @@ person who knows the other tools is not surprised.
   groups, description and recommended actions when it is chosen. It sorts newest first, where the
   CLI keeps Defender's order unless `--sort` is given.
 
+## Timeline
+
+- **`xdr timeline` is the Timeline page.** It sends the CLI's query, with the names in capitals,
+  which Advanced Hunting matches either way. The window is the last hour, day, week or month,
+  where the CLI takes `--today`, `--yesterday`, `--since`, `--from` and `--to`; the newest 1,000
+  are read, where the CLI takes `--limit`. It asks Graph's hunting API only: `--endpoint`
+  (Defender for Endpoint's own, which has no alert tables) is not here. The kinds are chips, and
+  after a read they and a filter narrow what is shown without reading again; each kind's count, a
+  chosen event's details, and the Devices page's **Timeline** button are the app's own.
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open
