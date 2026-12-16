@@ -48,9 +48,11 @@ Security issues are the exception: report those privately, as described in
    Every test starts on the UI thread, which the real app is not on until WPF runs, and none may
    open a menu, so the UI tests (`tests/LibreDevOps.Ldo.Desktop.UiTests`) start the published
    demo on CI's Windows runner, one for each test, and drive it with the real mouse and keyboard
-   through Windows' own UI Automation. They skip themselves anywhere but CI, as they show the
-   window and take the mouse. A test fails if the app stops, says it failed, or something to
-   click cannot be found, and keeps a picture of the screen. A new part of the window people
+   through Windows' own UI Automation. They show the window and take the mouse, so they skip
+   themselves anywhere but CI unless asked: `just ui-test` runs them on your own Windows (from
+   WSL too), and stops rather than type into another program you click into. A test fails if the
+   app stops, says it failed, or something to click cannot be found, and keeps pictures of the
+   app's window, and of nothing else on the screen. A new part of the window people
    click gets an `AutomationProperties.AutomationId`, and a UI test.
 7. A public type or member gets a documentation comment saying what it gives. One type to a
    file. The analysers run at their strictest and a warning fails the build: fix the code

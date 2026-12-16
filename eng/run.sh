@@ -9,4 +9,5 @@ source "$here/windows.sh"
 
 out=$1
 shift
-windows_dotnet "$out/bin/LibreDevOps.Ldo.Desktop/debug_win-x64/LibreDevOps.Ldo.Desktop.dll" "$@"
+app=$(windows_copy "$out/bin/LibreDevOps.Ldo.Desktop/debug_win-x64" app)
+windows_dotnet "$app/LibreDevOps.Ldo.Desktop.dll" "$@"

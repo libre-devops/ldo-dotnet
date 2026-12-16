@@ -8,9 +8,12 @@ using Condition = System.Windows.Automation.Condition;
 namespace LibreDevOps.Ldo.Desktop.UiTests.Harness;
 
 /// <summary>
-/// The published app, started over the demo on its own home and driven through UI Automation. It
-/// starts only on a CI runner, as it shows a window and takes the mouse and the keyboard, and
-/// fails a test at the first step after which the app has stopped or said it failed.
+/// The app, started over the demo on its own home and driven through UI Automation, the mouse and
+/// the keyboard. It shows a window and takes the mouse and the keyboard, so it starts only on a CI
+/// runner, or where LDO_UI_RUN asks for it; and it sends no key while another program has the
+/// keyboard, and no click where another program's window is, so a person's own Windows is safe if
+/// they click away: the test stops instead. A test fails at the first step after which the app has
+/// stopped or said it failed.
 /// </summary>
 internal sealed class DemoApp : IDisposable
 {
@@ -53,9 +56,10 @@ internal sealed class DemoApp : IDisposable
     public static DemoApp Start()
     {
         string? path = Environment.GetEnvironmentVariable("LDO_UI_APP");
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) || string.IsNullOrEmpty(path))
+        bool asked = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) || Environment.GetEnvironmentVariable("LDO_UI_RUN") == "1";
+        if (!asked || string.IsNullOrEmpty(path))
         {
-            Assert.Inconclusive("The UI tests start the app and take the mouse and the keyboard: they run on a CI runner only, with LDO_UI_APP naming the app.");
+            Assert.Inconclusive("The UI tests start the app and take the mouse and the keyboard: they run on a CI runner, or with LDO_UI_RUN=1 (just ui-test), with LDO_UI_APP naming the app.");
         }
 
         string home = Path.Join(Path.GetTempPath(), $"ldo-ui-{Guid.NewGuid():N}");
@@ -145,10 +149,49 @@ internal sealed class DemoApp : IDisposable
     /// <summary>Opens a line's right-click menu from the keyboard, as Shift+F10 does, and chooses an item.</summary>
     public void Menu(AutomationElement line, string item)
     {
+        ArgumentNullException.ThrowIfNull(line);
         line.SetFocus();
-        Input.Press(Input.Shift, Input.F10);
+        Keys("+{F10}", $"opening the menu of {line.Current.Name}");
         Invoke(Find(All(Of(ControlType.MenuItem), Named(item)), $"the menu item '{item}'"), item);
     }
+
+    /// <summary>Presses keys, as Windows Forms writes them ("^k" is Ctrl+K), once the app has the keyboard.</summary>
+    public void Keys(string keys, string step)
+    {
+        HasKeyboard(step);
+        Input.Keys(keys);
+        AssertRunning(step);
+    }
+
+    /// <summary>Types text, once the app has the keyboard.</summary>
+    public void Type(string text, string step)
+    {
+        HasKeyboard(step);
+        Input.Type(text);
+        AssertRunning(step);
+    }
+
+    /// <summary>Clicks a point, once the app has the keyboard and its window is under the point.</summary>
+    public void Click(Point at, string step)
+    {
+        HasKeyboard(step);
+        IsOver(at, step);
+        Input.Click(at);
+        AssertRunning(step);
+    }
+
+    /// <summary>Drags from one point to another, both over the app's window, once it has the keyboard.</summary>
+    public void Drag(Point from, Point to, string step)
+    {
+        HasKeyboard(step);
+        IsOver(from, step);
+        IsOver(to, step);
+        Input.Drag(from, to);
+        AssertRunning(step);
+    }
+
+    /// <summary>Saves a picture of the app's window, named for the moment.</summary>
+    public string Picture(string name) => ScreenShot.Save(Window.Current.BoundingRectangle, name);
 
     /// <summary>Waits for the element with an automation id to have the keyboard, as a person would type into it.</summary>
     public AutomationElement WaitForKeyboard(string id) =>
@@ -199,6 +242,25 @@ internal sealed class DemoApp : IDisposable
         if (Directory.Exists(home))
         {
             Directory.Delete(home, recursive: true);
+        }
+    }
+
+    // Nothing is typed while another program has the keyboard: on a person's own Windows, that is
+    // them, working, and the test stops rather than type into their window.
+    private void HasKeyboard(string step)
+    {
+        AssertRunning(step);
+        if (AutomationElement.FocusedElement is not { } focused || focused.Current.ProcessId != process.Id)
+        {
+            Assert.Fail($"Another program has the keyboard, so nothing was sent, at: {step}");
+        }
+    }
+
+    private void IsOver(Point at, string step)
+    {
+        if (AutomationElement.FromPoint(at).Current.ProcessId != process.Id)
+        {
+            Assert.Fail($"Another program's window is over the app at {at}, so nothing was clicked, at: {step}");
         }
     }
 

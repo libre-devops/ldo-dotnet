@@ -24,12 +24,12 @@ public sealed partial class ShellView : UserControl
 
     private ProfilePickerViewModel? Profiles => (DataContext as ShellViewModel)?.Profiles;
 
-    // Typing goes straight into the filter as the picker opens.
+    // Typing goes straight into the filter as the picker opens: once it is drawn, as for the palette.
     private void OnProfilesShown(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.NewValue is true)
         {
-            _ = ProfilesQuery.Focus();
+            FocusSoon(ProfilesQuery);
         }
     }
 
@@ -146,11 +146,13 @@ public sealed partial class ShellView : UserControl
     }
 
     // Typing goes straight into the palette as it opens.
+    // As the palette is shown its box is not yet visible itself, and a box that is not visible
+    // cannot take the keyboard: so it takes it once the palette is drawn.
     private void OnPaletteShown(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.NewValue is true)
         {
-            _ = PaletteQuery.Focus();
+            FocusSoon(PaletteQuery);
         }
     }
 

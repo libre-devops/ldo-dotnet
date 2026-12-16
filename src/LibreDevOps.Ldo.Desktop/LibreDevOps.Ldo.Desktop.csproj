@@ -7,6 +7,8 @@
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The app is in English: WPF's own messages in 13 other languages cost 9 MB unpacked. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- CA1515: XAML needs public types. -->
     <NoWarn>$(NoWarn);CA1515</NoWarn>
   </PropertyGroup>

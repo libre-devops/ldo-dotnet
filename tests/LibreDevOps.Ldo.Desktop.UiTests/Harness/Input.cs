@@ -1,49 +1,35 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
+using Forms = System.Windows.Forms;
 
 namespace LibreDevOps.Ldo.Desktop.UiTests.Harness;
 
-/// <summary>The mouse and the keyboard, moved and pressed as a person would, with a little time between.</summary>
+/// <summary>
+/// The mouse and the keyboard, moved and pressed as a person would, with a little time between.
+/// Only <see cref="DemoApp"/> uses it, after checking the app has the keyboard and the point.
+/// </summary>
 internal static class Input
 {
-    public const ushort Shift = 0x10;
-    public const ushort Control = 0x11;
-    public const ushort Enter = 0x0D;
-    public const ushort Escape = 0x1B;
-    public const ushort F10 = 0x79;
-    public const ushort K = 0x4B;
-
-    /// <summary>Presses keys together, as Shift and F10 for a menu, and lets them go in turn.</summary>
-    public static void Press(params ushort[] keys)
+    /// <summary>Presses keys as Windows Forms writes them: "+{F10}" is Shift+F10, "^k" Ctrl+K, "{ENTER}" Enter.</summary>
+    public static void Keys(string keys)
     {
-        List<NativeInput> inputs = [];
-        foreach (ushort key in keys)
-        {
-            inputs.Add(Key(key, 0));
-        }
-
-        for (int index = keys.Length - 1; index >= 0; index--)
-        {
-            inputs.Add(Key(keys[index], NativeMethods.KeyUp));
-        }
-
-        Send(inputs);
+        Forms.SendKeys.SendWait(keys);
         Thread.Sleep(300);
     }
 
-    /// <summary>Types text into whatever has the keyboard.</summary>
+    /// <summary>Types text as it is, whatever it holds.</summary>
     public static void Type(string text)
     {
-        List<NativeInput> inputs = [];
+        StringBuilder keys = new();
         foreach (char letter in text)
         {
-            inputs.Add(Unicode(letter, 0));
-            inputs.Add(Unicode(letter, NativeMethods.KeyUp));
+            // These mean something to SendKeys: braced, each is itself.
+            _ = "+^%~(){}[]".Contains(letter, StringComparison.Ordinal) ? keys.Append('{').Append(letter).Append('}') : keys.Append(letter);
         }
 
-        Send(inputs);
-        Thread.Sleep(300);
+        Keys(keys.ToString());
     }
 
     /// <summary>Clicks the left button at a point on the screen.</summary>
@@ -51,9 +37,9 @@ internal static class Input
     {
         MoveTo(at);
         Thread.Sleep(150);
-        Button(NativeMethods.MouseLeftDown);
+        Mouse(NativeMethods.MouseLeftDown, at);
         Thread.Sleep(80);
-        Button(NativeMethods.MouseLeftUp);
+        Mouse(NativeMethods.MouseLeftUp, at);
         Thread.Sleep(400);
     }
 
@@ -62,7 +48,7 @@ internal static class Input
     {
         MoveTo(from);
         Thread.Sleep(200);
-        Button(NativeMethods.MouseLeftDown);
+        Mouse(NativeMethods.MouseLeftDown, from);
         Thread.Sleep(200);
         const int steps = 25;
         for (int step = 1; step <= steps; step++)
@@ -75,40 +61,26 @@ internal static class Input
         Thread.Sleep(400);
         MoveTo(to);
         Thread.Sleep(400);
-        Button(NativeMethods.MouseLeftUp);
+        Mouse(NativeMethods.MouseLeftUp, to);
         Thread.Sleep(600);
     }
 
-    private static void MoveTo(Point at)
+    private static void MoveTo(Point at) => Mouse(NativeMethods.MouseMove, at);
+
+    // Absolute points run from 0 to 65535 across every screen, wherever the window is.
+    private static void Mouse(uint action, Point at)
     {
-        // Absolute moves are given in 0 to 65535 across the primary screen.
-        double width = NativeMethods.GetSystemMetrics(NativeMethods.ScreenWidth) - 1;
-        double height = NativeMethods.GetSystemMetrics(NativeMethods.ScreenHeight) - 1;
-        MouseInput move = new()
+        System.Drawing.Rectangle screens = Forms.SystemInformation.VirtualScreen;
+        MouseInput mouse = new()
         {
-            X = (int)Math.Round(at.X * 65535 / width),
-            Y = (int)Math.Round(at.Y * 65535 / height),
-            Flags = NativeMethods.MouseMove | NativeMethods.MouseAbsolute,
+            X = (int)Math.Round((at.X - screens.Left) * 65535 / (screens.Width - 1)),
+            Y = (int)Math.Round((at.Y - screens.Top) * 65535 / (screens.Height - 1)),
+            Flags = action | NativeMethods.MouseMove | NativeMethods.MouseAbsolute | NativeMethods.MouseVirtualDesk,
         };
-        Send([new NativeInput { Type = NativeMethods.InputMouse, Data = new InputUnion { Mouse = move } }]);
-    }
-
-    private static void Button(uint flags) =>
-        Send([new NativeInput { Type = NativeMethods.InputMouse, Data = new InputUnion { Mouse = new MouseInput { Flags = flags } } }]);
-
-    private static NativeInput Key(ushort key, uint flags) =>
-        new() { Type = NativeMethods.InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Key = key, Flags = flags } } };
-
-    private static NativeInput Unicode(char letter, uint flags) =>
-        new() { Type = NativeMethods.InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Scan = letter, Flags = NativeMethods.KeyUnicode | flags } } };
-
-    private static void Send(List<NativeInput> inputs)
-    {
-        NativeInput[] all = [.. inputs];
-        uint sent = NativeMethods.SendInput((uint)all.Length, all, Marshal.SizeOf<NativeInput>());
-        if (sent != all.Length)
+        NativeInput[] inputs = [new NativeInput { Type = NativeMethods.InputMouse, Mouse = mouse }];
+        if (NativeMethods.SendInput(1, inputs, Marshal.SizeOf<NativeInput>()) != 1)
         {
-            throw new Win32Exception(Marshal.GetLastPInvokeError(), "Windows took only part of the input.");
+            throw new Win32Exception(Marshal.GetLastPInvokeError(), "Windows did not take the mouse input.");
         }
     }
 }

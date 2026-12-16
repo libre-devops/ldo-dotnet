@@ -105,16 +105,6 @@
       <settingsView:SettingsView />
     </DataTemplate>
   </UserControl.Resources>
-  <UserControl.InputBindings>
-    <KeyBinding Key="K" Command="{Binding Palette.OpenCommand}" Modifiers="Control" />
-    <KeyBinding Key="P" Command="{Binding OpenProfilesCommand}" Modifiers="Control" />
-    <KeyBinding Key="OemPlus" Command="{Binding Zoom.ZoomInCommand}" Modifiers="Control" />
-    <KeyBinding Key="Add" Command="{Binding Zoom.ZoomInCommand}" Modifiers="Control" />
-    <KeyBinding Key="OemMinus" Command="{Binding Zoom.ZoomOutCommand}" Modifiers="Control" />
-    <KeyBinding Key="Subtract" Command="{Binding Zoom.ZoomOutCommand}" Modifiers="Control" />
-    <KeyBinding Key="D0" Command="{Binding Zoom.ResetCommand}" Modifiers="Control" />
-    <KeyBinding Key="NumPad0" Command="{Binding Zoom.ResetCommand}" Modifiers="Control" />
-  </UserControl.InputBindings>
   <Grid>
     <!-- The whole window is laid out at the zoom, so text reflows rather than being cut off -->
     <Grid.LayoutTransform>

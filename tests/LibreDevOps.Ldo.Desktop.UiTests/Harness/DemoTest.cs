@@ -10,7 +10,7 @@ public abstract class DemoTest
     private protected DemoApp App => app ?? throw new InvalidOperationException("The demo has not started.");
 
     /// <summary>Keeps a picture of the screen as it is now, named for the test and the moment.</summary>
-    private protected void Picture(string moment) => _ = Screen.Save($"{TestContext.TestName}-{moment}");
+    private protected void Picture(string moment) => _ = App.Picture($"{TestContext.TestName}-{moment}");
 
     [TestInitialize]
     public void StartDemo() => app = DemoApp.Start();
@@ -25,7 +25,7 @@ public abstract class DemoTest
 
         if (TestContext.CurrentTestOutcome != UnitTestOutcome.Passed)
         {
-            TestContext.WriteLine($"The screen: {Screen.Save($"{TestContext.TestName}-failed")}");
+            TestContext.WriteLine($"The window: {app.Picture($"{TestContext.TestName}-failed")}");
             TestContext.WriteLine(app.Describe());
         }
 

@@ -43,8 +43,8 @@ public sealed class RailTests : DemoTest
     {
         App.Menu(App.Line("RailPage", "My runbooks"), "New folder");
         _ = App.WaitForKeyboard("RailFolderName");
-        Input.Type("Monthly");
-        Input.Press(Input.Enter);
+        App.Type("Monthly", "naming the folder");
+        App.Keys("{ENTER}", "keeping the name");
 
         _ = App.Line("RailGroup", "Monthly");
         Picture("made");
@@ -55,14 +55,14 @@ public sealed class RailTests : DemoTest
     {
         App.Menu(App.Line("RailPage", DailyChecks), "Move to a new folder");
         _ = App.WaitForKeyboard("RailFolderName");
-        Input.Type("Smoke");
-        Input.Press(Input.Enter);
+        App.Type("Smoke", "naming the folder");
+        App.Keys("{ENTER}", "keeping the name");
         App.WaitUntil(() => Lines(DailyChecks).All(line => line.Current.ItemStatus == "Smoke"), "the runbook in the folder named Smoke");
 
         App.Menu(App.Line("RailGroup", "Smoke"), "Rename");
         _ = App.WaitForKeyboard("RailFolderName");
-        Input.Type("Weekly");
-        Input.Press(Input.Enter);
+        App.Type("Weekly", "renaming the folder to one taken");
+        App.Keys("{ENTER}", "keeping the name");
         _ = App.Find(DemoApp.Named("There is a folder called Weekly already."), "the note refusing the name");
         Picture("refused");
     }
@@ -70,11 +70,11 @@ public sealed class RailTests : DemoTest
     [TestMethod]
     public void A_runbook_dragged_onto_my_runbooks_comes_out_of_its_folder_and_dragged_onto_the_folder_goes_back()
     {
-        Input.Drag(Point(Handover, "RailPage"), Point("My runbooks", "RailPage"));
+        App.Drag(Point(Handover, "RailPage"), Point("My runbooks", "RailPage"), "dragging the runbook onto My runbooks");
         App.WaitUntil(() => InFolder(Handover, string.Empty), "the runbook out of Weekly");
         Picture("out");
 
-        Input.Drag(Point(Handover, "RailPage"), Point("Weekly", "RailGroup"));
+        App.Drag(Point(Handover, "RailPage"), Point("Weekly", "RailGroup"), "dragging the runbook onto Weekly");
         App.WaitUntil(() => InFolder(Handover, "Weekly"), "the runbook back in Weekly");
         Picture("in");
     }

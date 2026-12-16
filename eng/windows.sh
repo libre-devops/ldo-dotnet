@@ -3,6 +3,25 @@
 # given a Windows path to a file built here; on Windows itself, dotnet is already the one.
 # Usage: source eng/windows.sh; windows_dotnet <assembly.dll> [arguments]
 
+# Windows reads a file across the WSL share from a cache it keeps by path, and can go on reading
+# an old build after a new one is written over it (it started a build two commits old). So a build
+# is copied into Windows' own temporary folder, under ldo-dotnet/<name>, and run from there. On
+# Windows itself the folder is used as it is. Prints the folder to run from.
+# Usage: windows_copy <folder> <name>
+windows_copy() {
+    local from=$1 name=$2
+    if ! command -v wslpath > /dev/null 2>&1; then
+        echo "$from"
+        return
+    fi
+    local temp to
+    temp=$(cd /mnt/c && cmd.exe /d /c "echo %TEMP%" | tr -d '\r')
+    to="$(wslpath -u "$temp")/ldo-dotnet/$name"
+    mkdir -p "$to"
+    rsync -rt --delete "$from/" "$to/"
+    echo "$to"
+}
+
 windows_dotnet() {
     local assembly=$1
     shift

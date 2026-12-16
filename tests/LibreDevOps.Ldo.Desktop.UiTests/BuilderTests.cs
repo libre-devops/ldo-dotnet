@@ -43,7 +43,7 @@ public sealed class BuilderTests : DemoTest
         block.SetFocus();
         Rect first = App.FindAll(DemoApp.Id("BuilderStepRemove"))[0].Current.BoundingRectangle;
 
-        Input.Drag(DemoApp.Centre(block), new Point(first.Left - 160, first.Top + (first.Height / 2)));
+        App.Drag(DemoApp.Centre(block), new Point(first.Left - 160, first.Top + (first.Height / 2)), "dragging Record in Jira under the sign-in");
         App.WaitUntil(() => Steps() > before, "the step dropped in");
         Thread.Sleep(1000);
 
@@ -64,8 +64,7 @@ public sealed class BuilderTests : DemoTest
     {
         AutomationElement button = App.InSight(Block(block));
         button.SetFocus();
-        Input.Click(DemoApp.Centre(button));
-        App.AssertRunning($"clicking {block}");
+        App.Click(DemoApp.Centre(button), $"clicking {block}");
     }
 
     // A kind of step in Steps to add.

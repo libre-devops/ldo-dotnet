@@ -1,9 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Drives the published app with UI Automation, the mouse and the keyboard: CI only. -->
+  <!-- Drives the app with UI Automation, the mouse and the keyboard: on CI, or on a person's own
+       Windows when they ask for it (just ui-test). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- A Windows program even when built on Linux, so it can be started on Windows from there. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
     <UseWPF>true</UseWPF>
+    <!-- The screen, the cursor and the keyboard through .NET's own Windows Forms, not Windows' API. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Points in the screen's own pixels, as UI Automation gives them, at any scaling. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- SendInput's generated marshalling pins the array of inputs. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Their Point, Screen and Button would clash with WPF's and UI Automation's. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 </Project>

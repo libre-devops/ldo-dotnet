@@ -41,6 +41,14 @@ test-windows:
     dotnet build tests/LibreDevOps.Ldo.Desktop.Tests {{ props }}
     eng/windows-tests.sh "{{ out }}"
 
+# Drive the demo with the real mouse and keyboard on this machine's Windows, as CI does. It takes
+# both for a few minutes, and stops rather than type into another program clicked into.
+# `just ui-test --filter "FullyQualifiedName~Rail"` runs some.
+ui-test *args:
+    dotnet build src/LibreDevOps.Ldo.Desktop {{ props }}
+    dotnet build tests/LibreDevOps.Ldo.Desktop.UiTests {{ props }}
+    eng/ui-tests.sh "{{ out }}" {{ args }}
+
 # Format the code.
 # The views' code that WPF generates from XAML is read too, and only a build writes it: so build first.
 fmt: build

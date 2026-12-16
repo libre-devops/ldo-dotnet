@@ -7,10 +7,19 @@
   dragged. Right-click My runbooks or a folder for a new, empty folder, named as it is made.
 - In the builder, a drag can no longer begin while another is under way, nor from a mouse move
   after a press somewhere else.
+- Ctrl+K, Ctrl+P and the zoom keys work as soon as the app opens. They belonged to the frame
+  inside the window, so they did nothing until something in it had been clicked.
+- The builder fits a narrow window, down to one snapped to half a 1920 screen: below 1000 pixels
+  your runbooks go above the runbook in a row that wraps, and Save and Code above its name, so
+  the name and the steps keep their room. The name box is read out by name to a screen reader.
+- The app is a little smaller: WPF's own messages in 13 other languages are left out (9 MB
+  unpacked, about 3 MB in the package), as the app is in English.
 - UI tests now start the published demo on CI's Windows runner and drive it with the real mouse
   and keyboard, in place of the click-through script: the rail, its menus and folders, dragging
-  runbooks between folders, the builder's steps clicked and dragged, and the palette. They keep
-  pictures of the screen, and skip themselves anywhere but CI.
+  runbooks between folders, the builder's steps clicked and dragged, and the palette opened as
+  the app opens. They keep pictures of the app's window, and skip themselves anywhere but CI
+  unless asked: `just ui-test` runs them on your own Windows, and stops rather than type into
+  another program you click into.
 - The app no longer stops as the first note shows in the corner. A note's frame had no UI
   Automation peer, so reading it out to a screen reader asked for one and got nothing; notes are
   now drawn in a frame a screen reader sees, so they are read out as they come, as was meant.

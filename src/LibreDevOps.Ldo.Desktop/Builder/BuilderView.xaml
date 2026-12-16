@@ -236,6 +236,29 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- The person's runbooks and the team's: a column on the left, or a row that wraps above when narrow -->
+    <Style x:Key="YoursList" TargetType="ItemsControl">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+          <Setter Property="ItemsPanel">
+            <Setter.Value>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </Setter.Value>
+          </Setter>
+          <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+              <Style TargetType="ContentPresenter">
+                <Setter Property="Width" Value="200" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+              </Style>
+            </Setter.Value>
+          </Setter>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <!-- A runbook in the lists on the left -->
     <Style x:Key="ListRow" TargetType="Border">
       <Setter Property="Padding" Value="10,7" />
@@ -266,6 +289,11 @@
     <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text builder.intro}" TextWrapping="Wrap" />
 
     <Grid Grid.Row="3" Margin="0,20,0,0">
+      <Grid.RowDefinitions>
+        <!-- The person's runbooks go up here, in a row that wraps, when the page is narrow -->
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
@@ -273,10 +301,20 @@
       </Grid.ColumnDefinitions>
 
       <!-- The person's own runbooks, and the team's to start from; put away while the code is shown, to give the runbook room -->
-      <ScrollViewer Width="200" Margin="0,0,20,0">
+      <ScrollViewer x:Name="Yours">
         <ScrollViewer.Style>
           <Style TargetType="ScrollViewer" BasedOn="{StaticResource Scroll.Overlay}">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Width" Value="200" />
+            <Setter Property="Margin" Value="0,0,20,0" />
             <Style.Triggers>
+              <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="MaxHeight" Value="150" />
+                <Setter Property="Margin" Value="0,0,0,14" />
+              </DataTrigger>
               <DataTrigger Binding="{Binding ShowsCode}" Value="True">
                 <Setter Property="Visibility" Value="Collapsed" />
               </DataTrigger>
@@ -285,7 +323,7 @@
         </ScrollViewer.Style>
         <StackPanel>
           <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.mine.label}" />
-          <ItemsControl Focusable="False" ItemsSource="{Binding Mine}">
+          <ItemsControl Focusable="False" ItemsSource="{Binding Mine}" Style="{StaticResource YoursList}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Style="{StaticResource ListRow}">
@@ -314,7 +352,7 @@
           <Button Margin="0,6,0,0" HorizontalAlignment="Left" Command="{Binding NewCommand}" Content="{m:Text builder.new}" Style="{StaticResource Button.Quiet}" />
           <StackPanel Margin="0,24,0,0" Visibility="{Binding HasTeam, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.team.label}" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Team}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Team}" Style="{StaticResource YoursList}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Style="{StaticResource ListRow}" ToolTip="{Binding CopyTip}">
@@ -334,10 +372,23 @@
       </ScrollViewer>
 
       <!-- The runbook being built -->
-      <ScrollViewer x:Name="Editor" Grid.Column="1" Style="{StaticResource Scroll.Overlay}">
+      <ScrollViewer x:Name="Editor" Grid.Row="1" Grid.Column="1" Style="{StaticResource Scroll.Overlay}">
         <StackPanel Margin="0,0,8,24">
           <DockPanel>
-            <StackPanel VerticalAlignment="Top" DockPanel.Dock="Right" Orientation="Horizontal">
+            <!-- Beside the name, or above it when the page is narrow, so the name keeps its room -->
+            <StackPanel VerticalAlignment="Top" Orientation="Horizontal">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Setter Property="DockPanel.Dock" Value="Right" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                      <Setter Property="DockPanel.Dock" Value="Top" />
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="Margin" Value="0,0,0,10" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
               <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
               <ToggleButton Margin="0,0,8,0" Content="{m:Text builder.show.code}" IsChecked="{Binding ShowsCode}" Style="{StaticResource Chip}" ToolTip="{m:Text builder.show.code.tip}" />
               <Button Margin="0,0,8,0" Command="{Binding DeleteCommand}" Content="{m:Text builder.delete}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsSaved, Converter={StaticResource Show.WhenTrue}}" />
@@ -345,7 +396,7 @@
             </StackPanel>
             <StackPanel Margin="0,0,16,0">
               <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.name.label}" />
-              <TextBox FontSize="16" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.AutomationId="BuilderName" AutomationProperties.Name="{m:Text builder.name.label}" FontSize="16" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
           </DockPanel>
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
@@ -451,10 +502,16 @@
       </ScrollViewer>
 
       <!-- The steps to add: drag one in, or choose it -->
-      <Border Grid.Column="2" Width="240" Margin="20,0,0,0" Padding="14,12,6,12" VerticalAlignment="Stretch">
+      <Border Grid.Row="1" Grid.Column="2" Padding="14,12,6,12" VerticalAlignment="Stretch">
         <Border.Style>
           <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Width" Value="240" />
+            <Setter Property="Margin" Value="20,0,0,0" />
             <Style.Triggers>
+              <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                <Setter Property="Width" Value="208" />
+                <Setter Property="Margin" Value="14,0,0,0" />
+              </DataTrigger>
               <DataTrigger Binding="{Binding ShowsCode}" Value="True">
                 <Setter Property="Visibility" Value="Collapsed" />
               </DataTrigger>

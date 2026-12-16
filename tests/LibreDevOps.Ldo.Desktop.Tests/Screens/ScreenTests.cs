@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
@@ -27,6 +28,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo.Runbooks;
+using LibreDevOps.Ldo.Desktop.Builder;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -262,6 +264,34 @@ public sealed class ScreenTests
         AssertDrawn(building);
         AssertDrawn(code);
         AssertDrawn(saved);
+    });
+
+    // A window snapped to half a 1920 screen is 960 wide, the least it may be: the runbook keeps
+    // its room there, with the person's runbooks above it, and the buttons above its name.
+    [TestMethod]
+    public void The_builder_in_a_narrow_window_puts_your_runbooks_above_the_runbook_so_its_name_keeps_its_room() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning MDE check";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("pim"));
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+
+        foreach ((int width, bool narrow) in new[] { (960, true), (Width, false) })
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, width, 700, $"builder-{width}");
+            BuilderView page = Find<BuilderView>(view);
+            ScrollViewer yours = (ScrollViewer)page.FindName("Yours");
+            TextBox name = Find<TextBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderName");
+
+            Assert.AreEqual(narrow, page.IsNarrow, $"At {width}");
+            Assert.AreEqual(narrow ? 0 : 1, Grid.GetRow(yours), $"At {width}");
+            Assert.IsGreaterThan(narrow ? 280 : 200, name.ActualWidth, $"The name box at {width}");
+            Assert.IsTrue(File.Exists(picture.Path));
+        }
     });
 
     [TestMethod]
@@ -996,6 +1026,24 @@ public sealed class ScreenTests
         }
 
         return names;
+    }
+
+    private static T Find<T>(DependencyObject under, Func<T, bool>? matches = null)
+        where T : DependencyObject =>
+        Descendants(under).OfType<T>().FirstOrDefault(found => matches?.Invoke(found) ?? true)
+        ?? throw new AssertFailedException($"There is no {typeof(T).Name} drawn.");
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject under)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(under); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(under, index);
+            yield return child;
+            foreach (DependencyObject below in Descendants(child))
+            {
+                yield return below;
+            }
+        }
     }
 
     private static string States(RunbookPageViewModel runs) => string.Join(' ', runs.Steps.Select(step => step.State));

@@ -14,10 +14,30 @@ public sealed partial class BuilderView : UserControl
 {
     private const string Format = "ldo-dotnet/step";
 
+    /// <summary>
+    /// Below this width the page is narrow, as in a window snapped to half a 1920 screen: the
+    /// person's runbooks go above the runbook, in a row that wraps, to give it room.
+    /// </summary>
+    public const double NarrowBelow = 1000;
+
+    /// <summary>Whether the page is narrow.</summary>
+    public static readonly DependencyProperty IsNarrowProperty = DependencyProperty.Register(nameof(IsNarrow), typeof(bool), typeof(BuilderView));
+
     private readonly DragStart drag = new();
 
     /// <summary>Makes the view.</summary>
-    public BuilderView() => InitializeComponent();
+    public BuilderView()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => IsNarrow = e.NewSize.Width < NarrowBelow;
+    }
+
+    /// <summary>Gets whether the page is narrow, which the layout follows.</summary>
+    public bool IsNarrow
+    {
+        get => (bool)GetValue(IsNarrowProperty);
+        private set => SetValue(IsNarrowProperty, value);
+    }
 
     private BuilderPageViewModel? Page => DataContext as BuilderPageViewModel;
 
