@@ -3,12 +3,14 @@ using System.Text;
 using System.Text.Json.Nodes;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Demo.Hunting;
+using LibreDevOps.Ldo.Demo.Jira;
 
 namespace LibreDevOps.Ldo.Demo.Network;
 
 /// <summary>
-/// The made-up tenant's network. The engine sends its requests here instead of to Microsoft, so
-/// demo mode runs the real readers, planners and senders, and nothing leaves the machine.
+/// The made-up tenant's network. The engine sends its requests here instead of to Microsoft and
+/// Atlassian, so demo mode runs the real readers, planners and senders, and nothing leaves the
+/// machine.
 /// </summary>
 public sealed class DemoNetwork : ITransportSource, IDisposable
 {
@@ -24,11 +26,15 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         (IReadOnlyList<FixtureReply> replies, string me) = FixtureReplies.Load(clock);
         Me = me;
         DemoPimTenant tenant = new(replies, clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, clock, strict, latency), disposeHandler: true));
+        Jira = new DemoJiraSite(clock);
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, clock, strict, latency), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
     public string Me { get; }
+
+    /// <summary>The made-up Jira site.</summary>
+    public DemoJiraSite Jira { get; }
 
     /// <inheritdoc />
     public HttpMessageInvoker GetInvoker() => invoker.Value;
@@ -42,7 +48,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
     {
         private const string Hunting = "/v1.0/security/runHuntingQuery";
 
@@ -56,6 +62,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
 
             string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             DemoAnswer answer = Hunt(request.Method, url, body)
+                ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString())
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

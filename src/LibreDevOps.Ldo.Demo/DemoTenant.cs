@@ -1,4 +1,8 @@
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Profiles;
+using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Demo.Hunting;
+using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -34,5 +38,25 @@ public static class DemoTenant
     {
         ArgumentNullException.ThrowIfNull(network);
         return new EngineParts { Clock = clock, Transport = network, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/demo" };
+    }
+
+    /// <summary>The made-up Jira site's profile. Nothing in it is real.</summary>
+    public static AtlassianProfile JiraProfile { get; } = new("contoso-demo", new Uri($"https://{DemoJiraSite.Host}"), DemoJiraSite.Email)
+    {
+        Description = "A made-up Jira site. Nothing here is real.",
+    };
+
+    /// <summary>
+    /// Gives the Atlassian layer the made-up network, and a secret store that holds the made-up
+    /// site's token for as long as the app runs, so the demo starts signed in.
+    /// </summary>
+    /// <param name="clock">Tells the time.</param>
+    /// <param name="network">The made-up network.</param>
+    /// <returns>The parts.</returns>
+    public static AtlassianParts JiraParts(TimeProvider clock, DemoNetwork network)
+    {
+        MemorySecretStore secrets = new();
+        secrets.Write(JiraProfile.SecretName, JiraProfile.Email, DemoJiraSite.Token);
+        return new AtlassianParts { Clock = clock, Transport = network, Secrets = secrets, UserAgent = "ldo-dotnet/demo" };
     }
 }

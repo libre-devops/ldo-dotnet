@@ -38,3 +38,14 @@ person who knows the other tools is not surprised.
 - **Only two sign-in methods**: `azure-cli` and `interactive`. A profile set to one of the
   CLI's others (`device-code`, `client-secret`, `workload-identity`, `managed-identity`) is
   refused with a line saying so, rather than opened and failing at its first call.
+
+## Jira
+
+- **The API token is kept in Windows Credential Manager**, given once on the Jira page, rather
+  than read from `JIRA_TOKEN` (or a profile's `token_env`) each run. A desktop app has no shell
+  to export a variable in, and Credential Manager is protected by the person's own sign-in. The
+  CLI's `token_env` key is let be.
+- **A token the site refuses is forgotten**, so a wrong or revoked token is never sent again;
+  the CLI sends whatever its variable holds.
+- **There is no profile from the environment** (`JIRA_INSTANCE` and `JIRA_EMAIL`): the app reads
+  only its settings file.

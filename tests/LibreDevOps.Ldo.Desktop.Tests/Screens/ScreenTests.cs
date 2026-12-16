@@ -1,10 +1,12 @@
 using System.IO;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
@@ -152,6 +154,30 @@ public sealed class ScreenTests
         AssertDrawn(failed);
         AssertDrawn(recorded);
         AssertDrawn(done);
+    });
+
+    [TestMethod]
+    public void The_jira_page_draws_who_the_token_reads_as_and_an_issue_looked_up() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        JiraPageViewModel jira = app.Jira ?? throw new AssertFailedException("The demo has a Jira page.");
+        UiThreadHost.Until(() => jira.State == AtlassianState.SignedIn);
+        app.Shell.CurrentPage = jira;
+        jira.IssueKey = "SOC-1042";
+        jira.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasIssue);
+
+        Picture picture = Draw(app.Shell, "jira");
+
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_jira_page_draws_how_to_add_a_profile_when_there_is_none() => UiThreadHost.Run(() =>
+    {
+        ShellViewModel shell = new([new JiraPageViewModel(null, null)], null, isDemo: false, "0.1.0");
+
+        AssertDrawn(Draw(shell, "jira-none"));
     });
 
     [TestMethod]

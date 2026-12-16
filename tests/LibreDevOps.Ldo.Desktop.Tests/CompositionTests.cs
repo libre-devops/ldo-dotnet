@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -71,11 +72,38 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("hunt pim", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(app.Shell.IsDemo);
+        Assert.IsFalse(app.Jira?.HasProfile);
         Assert.AreEqual(("prod", SignInState.NotChecked), (app.Shell.SignIn?.ProfileName, app.Shell.SignIn?.State));
         Assert.AreEqual(HuntPageViewModel.Starter, app.Shell.Pages.OfType<HuntPageViewModel>().Single().Query);
         Assert.IsNotNull(app.Pim);
+    }
+
+    [TestMethod]
+    public void An_atlassian_profile_gives_the_jira_page_its_site_and_asks_nothing_of_it_or_of_the_credential_store()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "atlassian":{"profiles":{"work":{"site":"contoso","email":"a.fraser@contoso.example"}}}}
+            """);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        Assert.AreEqual((true, "contoso.atlassian.net", AtlassianState.NotChecked, false), (app.Jira?.HasProfile, app.Jira?.Site, app.Jira?.State, app.Jira?.HasToken));
+    }
+
+    [TestMethod]
+    public void A_broken_atlassian_table_shows_on_the_jira_page_and_the_microsoft_profile_still_opens()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "atlassian":{"profiles":{"work":{"site":"contoso"}}}}
+            """);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        Assert.AreEqual(("prod", false, true), (app.Shell.SignIn?.ProfileName, app.Jira?.HasProfile, app.Jira?.HasSettingsProblem));
     }
 
     [TestMethod]
@@ -84,6 +112,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
+        Assert.AreEqual("runs hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }

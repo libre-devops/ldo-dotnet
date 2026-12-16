@@ -1,16 +1,19 @@
 using System.Diagnostics.CodeAnalysis;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
+using LibreDevOps.Ldo.Desktop.Secrets;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
@@ -37,21 +40,19 @@ internal static class Composition
     /// <returns>The frame with its pages, and what it runs on.</returns>
     public static ComposedApp FromSettings(AppFolders folders, TimeProvider clock, Action openDemo)
     {
-        ProfileSettings settings;
-        Problem? problem = null;
+        AppSettings settings;
         try
         {
-            settings = AppSettings.Load(folders.SettingsFile).Microsoft;
+            settings = AppSettings.Load(folders.SettingsFile);
         }
         catch (LdoException error)
         {
-            settings = ProfileSettings.Empty;
-            problem = Problem.From(error);
+            return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo));
         }
 
-        return settings.Default is { } profile
-            ? new ComposedApp(profile, folders, clock)
-            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, problem, openDemo));
+        return settings.Microsoft.Default is { } profile
+            ? new ComposedApp(profile, settings, folders, clock)
+            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo));
     }
 }
 
@@ -69,24 +70,34 @@ internal sealed class ComposedApp : IDisposable
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
+        Jira = new JiraPageViewModel(new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo)), null);
         Open(sessions.For(DemoTenant.Profile), clock, isDemo: true);
     }
 
-    /// <summary>Makes the pages over a real profile: the network, and sign-in through Azure.Identity.</summary>
-    /// <param name="profile">The profile.</param>
+    /// <summary>
+    /// Makes the pages over a real profile: the network, sign-in through Azure.Identity, and Jira
+    /// with its token in the person's Credential Manager.
+    /// </summary>
+    /// <param name="profile">The Microsoft profile.</param>
+    /// <param name="settings">The settings, for the Atlassian profile.</param>
     /// <param name="folders">Where the sign-in records are kept.</param>
     /// <param name="clock">Tells the time.</param>
-    public ComposedApp(TenantProfile profile, AppFolders folders, TimeProvider clock)
+    public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
     {
         HttpTransport transport = new();
         network = transport;
+        string userAgent = $"ldo-dotnet/{Version}";
         sessions = new ProfileSessions(new EngineParts
         {
             Clock = clock,
             Transport = transport,
             Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock),
-            UserAgent = $"ldo-dotnet/{Version}",
+            UserAgent = userAgent,
         });
+        AtlassianSession? atlassian = settings.Atlassian.Default is { } site
+            ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
+            : null;
+        Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
         Open(sessions.For(profile), clock, isDemo: false);
     }
 
@@ -100,12 +111,16 @@ internal sealed class ComposedApp : IDisposable
     /// <summary>The PIM page, when a profile is open.</summary>
     public PimPageViewModel? Pim { get; private set; }
 
+    /// <summary>The Jira page, when a profile is open.</summary>
+    public JiraPageViewModel? Jira { get; }
+
     private static string Version => typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
-    /// <summary>Looks at the sign-in and reads the roles, as the app opens. Neither waits for the other.</summary>
+    /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
     public void Start()
     {
         Shell.SignIn?.CheckCommand.Execute(null);
+        Jira?.CheckCommand.Execute(null);
         Pim?.RefreshCommand.Execute(null);
     }
 
@@ -126,6 +141,11 @@ internal sealed class ComposedApp : IDisposable
         List<PageViewModel> pages = isDemo
             ? [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, clock), new RunbookRunner(clock), clock), hunt, Pim]
             : [hunt, Pim];
+        if (Jira is not null)
+        {
+            pages.Add(Jira);
+        }
+
         Shell = new ShellViewModel(pages, new SignInViewModel(session.SignIn, session.Profile.Name), isDemo, Version);
     }
 }

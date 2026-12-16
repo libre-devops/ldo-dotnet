@@ -1,6 +1,8 @@
 using System.Net;
 using LibreDevOps.Ldo.Atlassian.SignIn;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Secrets;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Testing.Http;
 
 namespace LibreDevOps.Ldo.Atlassian.Tests.SignIn;
@@ -35,7 +37,7 @@ public sealed class AtlassianSignInTests : IDisposable
 
         AtlassianStatus status = await signIn.CheckAsync(CancellationToken.None);
 
-        Assert.AreEqual((AtlassianState.SignedIn, "Ada Fraser"), (status.State, status.Who?.DisplayName));
+        Assert.AreEqual((AtlassianState.SignedIn, "Ada Fraser", true), (status.State, status.Who?.DisplayName, status.TokenKept));
         Assert.AreEqual("Checking SignedIn", string.Join(' ', seen));
     }
 
@@ -50,7 +52,7 @@ public sealed class AtlassianSignInTests : IDisposable
 
         AtlassianStatus status = await signIn.CheckAsync(CancellationToken.None);
 
-        Assert.AreEqual(AtlassianState.Refused, status.State);
+        Assert.AreEqual((AtlassianState.Refused, false), (status.State, status.TokenKept));
         Assert.IsNotNull(status.Problem?.Hint);
         Assert.IsNull(secrets.Read(Sites.Work.SecretName));
         Assert.AreEqual(0, network.Left);
@@ -65,7 +67,7 @@ public sealed class AtlassianSignInTests : IDisposable
 
         AtlassianStatus status = await Sites.Session(network, secrets).SignIn.CheckAsync(CancellationToken.None);
 
-        Assert.AreEqual(AtlassianState.Failed, status.State);
+        Assert.AreEqual((AtlassianState.Failed, true), (status.State, status.TokenKept));
         Assert.AreEqual(Sites.Token, secrets.Read(Sites.Work.SecretName));
     }
 
@@ -79,7 +81,8 @@ public sealed class AtlassianSignInTests : IDisposable
         Task<AtlassianStatus> checking = signIn.CheckAsync(stop.Token);
         await stop.CancelAsync();
 
-        Assert.AreEqual(AtlassianState.NotChecked, (await checking).State);
+        AtlassianStatus stopped = await checking;
+        Assert.AreEqual((AtlassianState.NotChecked, true), (stopped.State, stopped.TokenKept));
     }
 
     [TestMethod]
@@ -96,5 +99,30 @@ public sealed class AtlassianSignInTests : IDisposable
         signIn.Forget();
         Assert.AreEqual((AtlassianState.NoToken, false), (signIn.Status.State, signIn.HasToken));
         _ = await Assert.ThrowsExactlyAsync<ArgumentException>(() => signIn.UseTokenAsync(" ", CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task A_credential_store_that_cannot_be_used_leaves_the_sign_in_failed_and_never_throws()
+    {
+        AtlassianSignIn signIn = Sites.Session(network, new BrokenStore()).SignIn;
+
+        Assert.IsFalse(signIn.HasToken);
+        AtlassianStatus checkedStatus = await signIn.CheckAsync(CancellationToken.None);
+        Assert.AreEqual((AtlassianState.Failed, false), (checkedStatus.State, checkedStatus.TokenKept));
+        Assert.AreEqual("secrets.failed", (await signIn.UseTokenAsync("pasted", CancellationToken.None)).Problem?.Code);
+        signIn.Forget();
+        Assert.AreEqual((AtlassianState.Failed, true), (signIn.Status.State, signIn.Status.TokenKept));
+        Assert.IsEmpty(network.Sent);
+    }
+
+    private sealed class BrokenStore : ISecretStore
+    {
+        public string? Read(string name) => throw Broken();
+
+        public void Write(string name, string account, string secret) => throw Broken();
+
+        public void Delete(string name) => throw Broken();
+
+        private static ConfigException Broken() => new(CoreTexts.SecretsFailed.With(new TextValue("problem", "Element not found.")), CoreTexts.SecretsFailedHint.With());
     }
 }

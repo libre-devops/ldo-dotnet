@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 
@@ -32,6 +33,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Whether a profile is open, and so a sign-in to show.</summary>
     public bool HasSignIn => SignIn is not null;
 
+    /// <summary>The Jira page, whose sign-in the header shows beside Microsoft's, or null when the app has none.</summary>
+    public JiraPageViewModel? Jira => Pages.OfType<JiraPageViewModel>().FirstOrDefault();
+
+    /// <summary>Whether the app has a Jira page.</summary>
+    public bool HasJira => Jira is not null;
+
     /// <summary>Whether the app is running over the made-up tenant.</summary>
     public bool IsDemo { get; }
 
@@ -47,4 +54,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [RelayCommand]
     private void Show(PageViewModel page) => CurrentPage = page;
+
+    [RelayCommand]
+    private void ShowJira()
+    {
+        if (Jira is { } jira)
+        {
+            CurrentPage = jira;
+        }
+    }
 }

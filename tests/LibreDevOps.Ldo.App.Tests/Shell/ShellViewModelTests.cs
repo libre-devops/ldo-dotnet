@@ -1,3 +1,4 @@
+using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
@@ -51,6 +52,21 @@ public sealed class ShellViewModelTests
 
         Assert.IsFalse(shell.IsDemo);
         Assert.AreEqual(string.Empty, shell.StatusText);
+    }
+
+    [TestMethod]
+    public void The_header_shows_the_jira_page_when_there_is_one_and_opens_it()
+    {
+        StubPage first = new("hunt", "Hunting");
+        JiraPageViewModel jira = new(null, null);
+        ShellViewModel with = new([first, jira], null, isDemo: false, "1.2.3");
+        ShellViewModel without = new([first], null, isDemo: false, "1.2.3");
+
+        with.ShowJiraCommand.Execute(null);
+        without.ShowJiraCommand.Execute(null);
+
+        Assert.AreEqual((true, jira), (with.HasJira, with.CurrentPage));
+        Assert.AreEqual((false, first), (without.HasJira, without.CurrentPage));
     }
 
     [TestMethod]

@@ -11,4 +11,7 @@ public sealed record AtlassianStatus(AtlassianState State, JiraPerson? Who, Prob
 {
     /// <summary>Not looked at yet.</summary>
     public static AtlassianStatus NotChecked { get; } = new(AtlassianState.NotChecked, null, null);
+
+    /// <summary>Whether a token was kept when this was seen: false until a check has looked, so nothing has to read the secret store to show it.</summary>
+    public bool TokenKept { get; init; }
 }

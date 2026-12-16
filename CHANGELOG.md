@@ -114,4 +114,9 @@
   token sent as HTTP Basic. The token is never in the settings file: it is kept in a secret
   store, and one the site refuses is forgotten so it is never sent again. Jira's own error
   messages are shown as they are. A broken `atlassian` table is that vendor's problem alone:
-  the Microsoft profiles still open. Nothing in the window uses it yet.
+  the Microsoft profiles still open.
+- A Jira page, and a Jira pill in the header beside the Microsoft sign-in that opens it. The
+  page shows the site and account, whether the site takes the token, a box to paste a new one
+  (kept in Windows Credential Manager on this machine, as `ldo-dotnet/atlassian/NAME`), a
+  button to forget it, and an issue looked up by its key. With no Atlassian profile it shows
+  what to add to the settings file. The demo has a made-up Jira site that starts signed in.

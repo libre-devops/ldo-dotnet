@@ -33,7 +33,7 @@ public enum SignInTone
 public sealed partial class SignInViewModel : ObservableObject
 {
     private readonly ProfileSignIn signIn;
-    private readonly SynchronizationContext? context;
+    private readonly UiThread page = new();
 
     /// <summary>Makes it over a profile's sign-in, showing the sign-in as last seen.</summary>
     /// <param name="signIn">The profile's sign-in.</param>
@@ -45,10 +45,7 @@ public sealed partial class SignInViewModel : ObservableObject
         ProfileName = profileName;
         Text = string.Empty;
         Detail = string.Empty;
-
-        // The sign-in says it changed on whichever thread changed it; the page is told on its own.
-        context = SynchronizationContext.Current;
-        signIn.StatusChanged += OnStatusChanged;
+        signIn.StatusChanged += (_, _) => page.Run(() => Show(signIn.Status));
         Show(signIn.Status);
     }
 
@@ -90,22 +87,6 @@ public sealed partial class SignInViewModel : ObservableObject
         SignInState.Failed => (SignInTone.Bad, AppTexts.ShellSignInFailed.Format()),
         _ => (SignInTone.Quiet, state.ToString()),
     };
-
-    private void OnStatusChanged(object? sender, EventArgs e)
-    {
-        if (context is null || SynchronizationContext.Current == context)
-        {
-            Show(signIn.Status);
-        }
-        else
-        {
-            // Post queues the update and returns at once, so it cannot deadlock; the app has no
-            // JoinableTaskFactory to switch with.
-#pragma warning disable VSTHRD001
-            context.Post(_ => Show(signIn.Status), null);
-#pragma warning restore VSTHRD001
-        }
-    }
 
     private void Show(SignInStatus status)
     {

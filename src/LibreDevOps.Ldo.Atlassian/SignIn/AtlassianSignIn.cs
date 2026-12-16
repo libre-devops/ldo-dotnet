@@ -8,7 +8,8 @@ namespace LibreDevOps.Ldo.Atlassian.SignIn;
 /// <summary>
 /// An Atlassian profile's sign-in: whether an API token is kept for it, and whether the site takes
 /// it. A token the site refuses is forgotten, so it is never sent again; one that could not be
-/// checked, because the site could not be reached, is kept.
+/// checked, because the site could not be reached, is kept. A secret store that cannot be used
+/// leaves the sign-in failed, saying why; it never throws.
 /// </summary>
 /// <param name="profile">The profile.</param>
 /// <param name="secrets">Where its token is kept.</param>
@@ -23,37 +24,50 @@ public sealed class AtlassianSignIn(AtlassianProfile profile, ISecretStore secre
     /// <summary>Where the sign-in stands.</summary>
     public AtlassianStatus Status => Volatile.Read(ref status);
 
-    /// <summary>Whether a token is kept for the profile. It says nothing of whether the site takes it.</summary>
-    public bool HasToken => secrets.Read(profile.SecretName) is { Length: > 0 };
+    /// <summary>Whether a token is kept for the profile, as far as the secret store can say. It says nothing of whether the site takes it.</summary>
+    public bool HasToken
+    {
+        get
+        {
+            try
+            {
+                return secrets.Read(profile.SecretName) is { Length: > 0 };
+            }
+            catch (LdoException)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <summary>Asks the site who the kept token reads as.</summary>
     /// <param name="cancellationToken">Stops the check.</param>
     /// <returns>Where the sign-in stands.</returns>
     public async Task<AtlassianStatus> CheckAsync(CancellationToken cancellationToken)
     {
-        if (!HasToken)
-        {
-            return Set(new AtlassianStatus(AtlassianState.NoToken, null, null));
-        }
-
-        _ = Set(new AtlassianStatus(AtlassianState.Checking, null, null));
         try
         {
+            if (secrets.Read(profile.SecretName) is not { Length: > 0 })
+            {
+                return Set(new AtlassianStatus(AtlassianState.NoToken, null, null));
+            }
+
+            _ = Set(new AtlassianStatus(AtlassianState.Checking, null, null) { TokenKept = true });
             JiraPerson who = await jira.MyselfAsync(cancellationToken).ConfigureAwait(false);
-            return Set(new AtlassianStatus(AtlassianState.SignedIn, who, null));
+            return Set(new AtlassianStatus(AtlassianState.SignedIn, who, null) { TokenKept = true });
         }
         catch (ApiException refused) when (refused.Status == 401)
         {
-            secrets.Delete(profile.SecretName);
-            return Set(new AtlassianStatus(AtlassianState.Refused, null, Problem.From(refused)));
+            return Forgotten(new AtlassianStatus(AtlassianState.Refused, null, Problem.From(refused)));
         }
         catch (OperationCanceledException)
         {
-            return Set(AtlassianStatus.NotChecked);
+            return Set(AtlassianStatus.NotChecked with { TokenKept = Status.TokenKept });
         }
         catch (LdoException error)
         {
-            return Set(new AtlassianStatus(AtlassianState.Failed, null, Problem.From(error)));
+            // A site that could not be asked leaves the token kept; a store that could not be read does not say.
+            return Set(new AtlassianStatus(AtlassianState.Failed, null, Problem.From(error)) { TokenKept = Status.TokenKept });
         }
     }
 
@@ -65,15 +79,36 @@ public sealed class AtlassianSignIn(AtlassianProfile profile, ISecretStore secre
     public Task<AtlassianStatus> UseTokenAsync(string token, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
-        secrets.Write(profile.SecretName, profile.Email, token.Trim());
+        try
+        {
+            secrets.Write(profile.SecretName, profile.Email, token.Trim());
+        }
+        catch (LdoException error)
+        {
+            return Task.FromResult(Set(new AtlassianStatus(AtlassianState.Failed, null, Problem.From(error))));
+        }
+
         return CheckAsync(cancellationToken);
     }
 
     /// <summary>Forgets the profile's token.</summary>
-    public void Forget()
+    public void Forget() => _ = Forgotten(new AtlassianStatus(AtlassianState.NoToken, null, null));
+
+    // The token is forgotten before the new status is set, so a token the store would not let go
+    // of is never said to be gone.
+    private AtlassianStatus Forgotten(AtlassianStatus next)
     {
-        secrets.Delete(profile.SecretName);
-        _ = Set(new AtlassianStatus(AtlassianState.NoToken, null, null));
+        try
+        {
+            secrets.Delete(profile.SecretName);
+        }
+        catch (LdoException error)
+        {
+            // The store would not let go of it, so it is still there.
+            return Set(new AtlassianStatus(AtlassianState.Failed, null, Problem.From(error)) { TokenKept = true });
+        }
+
+        return Set(next);
     }
 
     private AtlassianStatus Set(AtlassianStatus next)

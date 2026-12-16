@@ -279,6 +279,12 @@
         "resolved": "4.5.0",
         "contentHash": "wLBKzFnDCxP12VL9ANydSYhk59fC4cvOr9ypYQLPnAj48NQIhqnjdD2yhP8yEKyBJEjERWS9DisKL7rX5eU25Q=="
       },
+      "libredevops.ldo.atlassian": {
+        "type": "Project",
+        "dependencies": {
+          "LibreDevOps.Ldo.Core": "[0.1.0, )"
+        }
+      },
       "libredevops.ldo.core": {
         "type": "Project",
         "dependencies": {
@@ -288,6 +294,7 @@
       "libredevops.ldo.demo": {
         "type": "Project",
         "dependencies": {
+          "LibreDevOps.Ldo.Atlassian": "[0.1.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
           "LibreDevOps.Ldo.MicrosoftCloud": "[0.1.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )"

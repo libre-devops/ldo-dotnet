@@ -33,7 +33,9 @@ its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up
 `Pim/pim-read-fixture.json`) and its `PimPlanner` and `PimSender`, which plan and send activations
 and deactivations on the change rules, the Atlassian layer (`LibreDevOps.Ldo.Atlassian`: profiles,
 `JiraClient`, `AtlassianSignIn`; an API token from `Core/Secrets/ISecretStore` goes as HTTP Basic
-through `AccessToken.Basic`), and three pages over a
+through `AccessToken.Basic`; on Windows the store is `Desktop/Secrets/WindowsCredentialStore`, and
+tests never touch it: they use `MemorySecretStore`, and a composed app reads nothing from the
+store until it is started), a Jira page, and three pages over a
 made-up tenant (a runbook, hunting, PIM). The pages run on a profile's session. The app opens
 the default profile of its settings file (JSON laid out as the CLI's config: `Core/Settings`
 reads it as tables, each vendor reads its own, such as `MicrosoftCloud/Profiles/ProfileSettings`,

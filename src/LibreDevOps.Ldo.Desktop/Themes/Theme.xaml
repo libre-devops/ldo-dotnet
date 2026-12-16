@@ -240,6 +240,33 @@
     </Setter>
   </Style>
 
+  <!-- A secret's box: the one-line box's look, with nothing to bind (a password box never gives its text to a binding). -->
+  <Style x:Key="Input.Secret" TargetType="PasswordBox">
+    <Setter Property="Background" Value="{StaticResource Bg.Base}" />
+    <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Border.Default}" />
+    <Setter Property="CaretBrush" Value="{StaticResource Text.Primary}" />
+    <Setter Property="SelectionBrush" Value="{StaticResource Accent}" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="PasswordBox">
+          <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center" Focusable="False" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- The code editor's box: its own text is clear, and the coloured copy under it shows through. -->
   <Style x:Key="Input.Code" TargetType="TextBox">
     <Setter Property="Background" Value="Transparent" />

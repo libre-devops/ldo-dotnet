@@ -304,6 +304,7 @@
       "libredevops.ldo.demo": {
         "type": "Project",
         "dependencies": {
+          "LibreDevOps.Ldo.Atlassian": "[0.1.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
           "LibreDevOps.Ldo.MicrosoftCloud": "[0.1.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )"
