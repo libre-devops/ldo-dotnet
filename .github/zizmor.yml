@@ -1,0 +1,7 @@
+# zizmor, the GitHub Actions linter the Security workflow runs.
+rules:
+  # It asks for a "$/..." form for calling a workflow in the same repository. GitHub's own docs
+  # (Reusable workflows, checked 2026-12-16) give only ./.github/workflows/..., which runs the
+  # workflow from the same commit as its caller, so release.yml keeps that.
+  self-repository:
+    disable: true

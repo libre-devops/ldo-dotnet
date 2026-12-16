@@ -13,6 +13,7 @@ A Windows desktop app that runs a security team's daily checks on rails, with re
 
 [![Lint and Test](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml)
+[![Security](https://github.com/libre-devops/ldo-dotnet/actions/workflows/security.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/security.yml)
 [![Release](https://img.shields.io/github/v/release/libre-devops/ldo-dotnet?label=release&color=1793D1)](https://github.com/libre-devops/ldo-dotnet/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](global.json)
 [![Windows](https://img.shields.io/badge/Windows-WPF-0078D4?logo=windows&logoColor=white)](src/LibreDevOps.Ldo.Desktop)

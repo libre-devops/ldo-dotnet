@@ -43,6 +43,25 @@ Out of scope:
 - Vulnerabilities in dependencies that already carry a public advisory: the build fails on
   those (NuGet's audit runs on every restore) and Dependabot tracks them.
 
+## How the code is checked
+
+Every push to `main`, every pull request and a weekly run go through free scanners, whose
+findings land in the repository's code scanning:
+
+- **CodeQL** for the C# and for the workflows.
+- **gitleaks** over every commit, for secrets.
+- **Trivy** for known vulnerabilities in the NuGet packages (each project's lock file) and in the
+  app as published with its own .NET runtime, as the MSIX carries it, and for secrets and
+  misconfiguration. A high or critical vulnerability with a fix fails the run.
+- **zizmor** for the workflows and Dependabot's settings: every action is pinned to a commit,
+  each job has only the permissions it needs, and no tool version floats.
+- **OpenSSF Scorecard** for how the repository is kept. Its results stay in the repository.
+- Restoring checks every package against the known advisories, and Dependabot offers updates a
+  week after they are published, so one from a hijacked account is usually pulled first.
+
+Trivy and zizmor are pinned release downloads checked against their published SHA-256 and their
+build attestations, never their actions: Trivy's action had its tags hijacked in March 2026.
+
 ## Reporting a Vulnerability
 
 Report privately using GitHub's private vulnerability reporting:

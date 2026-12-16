@@ -10,6 +10,10 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/London
+    # A new version waits a week before it is offered: one published from a hijacked account
+    # (as Trivy's action was in March 2026) is usually caught and pulled by then.
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -36,6 +40,10 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/London
+    # A new version waits a week before it is offered: one published from a hijacked account
+    # (as Trivy's action was in March 2026) is usually caught and pulled by then.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

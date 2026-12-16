@@ -58,8 +58,9 @@ demo *args:
 screens: test-windows
     @ls -1 "{{ out }}"/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/*.png
 
-# Draw the pages again and copy the README's pictures into docs/images.
 # Plain lines, not a script: WSL's temporary folder may not let a script run.
+
+# Draw the pages again and copy the README's pictures into docs/images.
 pictures: test-windows
     mkdir -p docs/images
     for name in runs-recorded builder incidents triage-plan cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals-decision; do cp "{{ out }}/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/$name.png" "docs/images/$name.png"; done
