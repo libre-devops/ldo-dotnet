@@ -1,9 +1,11 @@
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Hunt;
 
@@ -137,6 +139,73 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual(AppTexts.HuntResultsNone.Format(), page.StatusText);
         Assert.IsFalse(page.IsRunning);
         Assert.IsNull(page.Result);
+    }
+
+    [TestMethod]
+    public async Task The_results_are_copied_as_a_table_and_a_busy_clipboard_says_so()
+    {
+        List<string> copied = [];
+        bool free = true;
+        HuntPageViewModel page = new(new StubRunner(), Clean, copy: text =>
+        {
+            copied.Add(text);
+            return free;
+        });
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        Assert.AreEqual((false, false), (page.HasRows, page.CopyResultsCommand.CanExecute(null)));
+
+        await page.RunCommand.ExecuteAsync(null);
+        page.CopyResultsCommand.Execute(null);
+        free = false;
+        page.CopyResultsCommand.Execute(null);
+
+        Assert.AreEqual(("Name\nweb01\nweb02".ReplaceLineEndings(), true), (copied[0], page.HasRows));
+        Assert.AreEqual(("Copied 2 rows, with their column names.", false), (toasts[0].Text, toasts[0].IsFailure));
+        Assert.AreEqual((AppTexts.HuntCopyFailed.Format(), true), (toasts[1].Text, toasts[1].IsFailure));
+    }
+
+    [TestMethod]
+    [DataRow(SaveOutcome.Saved, "Saved 2 rows as CSV.")]
+    [DataRow(SaveOutcome.Failed, "The file could not be written there. Choose another place.")]
+    [DataRow(SaveOutcome.Cancelled, null)]
+    public async Task The_results_are_offered_as_a_csv_named_for_the_time_and_what_became_of_it_is_said(SaveOutcome outcome, string? said)
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        StubSaver saver = new(outcome);
+        HuntPageViewModel page = new(new StubRunner(), Clean, clock, saver: saver);
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        Assert.IsFalse(page.SaveResultsCommand.CanExecute(null));
+
+        await page.RunCommand.ExecuteAsync(null);
+        page.SaveResultsCommand.Execute(null);
+
+        Assert.AreEqual(new FileOffer("hunt-20261216-0930.csv", "CSV", "csv", "Name\r\nweb01\r\nweb02\r\n"), saver.Offered);
+        Assert.AreEqual(said, toasts.SingleOrDefault()?.Text);
+        Assert.AreEqual(outcome == SaveOutcome.Failed, toasts.SingleOrDefault()?.IsFailure ?? false);
+    }
+
+    [TestMethod]
+    public async Task With_nowhere_to_save_only_copying_is_offered()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((true, false, true, false), (page.HasRows, page.CanSave, page.CopyResultsCommand.CanExecute(null), page.SaveResultsCommand.CanExecute(null)));
+    }
+
+    private sealed class StubSaver(SaveOutcome outcome) : IFileSaver
+    {
+        public FileOffer? Offered { get; private set; }
+
+        public SaveOutcome Save(FileOffer offer)
+        {
+            Offered = offer;
+            return outcome;
+        }
     }
 
     private sealed class StubRunner : IHuntRunner

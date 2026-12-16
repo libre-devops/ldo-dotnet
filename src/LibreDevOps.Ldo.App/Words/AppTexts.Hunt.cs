@@ -58,4 +58,22 @@ public static partial class AppTexts
 
     /// <summary>How many rows came back, and how long the service took.</summary>
     public static readonly TextEntry HuntResultsTimed = new("hunt.results.timed", "{count} row in {seconds} s", "{count} rows in {seconds} s");
+
+    /// <summary>The copy button.</summary>
+    public static readonly TextEntry HuntCopy = new("hunt.copy", "Copy");
+
+    /// <summary>The save button.</summary>
+    public static readonly TextEntry HuntSave = new("hunt.save", "Save as CSV...");
+
+    /// <summary>The results were copied.</summary>
+    public static readonly TextEntry HuntCopied = new("hunt.copied", "Copied {count} row, with its column names.", "Copied {count} rows, with their column names.");
+
+    /// <summary>The clipboard was busy.</summary>
+    public static readonly TextEntry HuntCopyFailed = new("hunt.copy.failed", "The clipboard is busy with another program. Try again.");
+
+    /// <summary>The results were saved.</summary>
+    public static readonly TextEntry HuntSaved = new("hunt.saved", "Saved {count} row as CSV.", "Saved {count} rows as CSV.");
+
+    /// <summary>The file could not be written.</summary>
+    public static readonly TextEntry HuntSaveFailed = new("hunt.save.failed", "The file could not be written there. Choose another place.");
 }

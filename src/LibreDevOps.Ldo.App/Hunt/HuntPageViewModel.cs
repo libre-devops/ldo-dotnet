@@ -32,14 +32,23 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         """;
 
     private readonly IHuntRunner runner;
+    private readonly TimeProvider clock;
+    private readonly Func<string, bool> copy;
+    private readonly IFileSaver? saver;
 
     /// <summary>Makes the page.</summary>
     /// <param name="runner">What runs a query.</param>
     /// <param name="query">The query the editor starts with.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query)
+    /// <param name="clock">Tells the time, for a saved file's name.</param>
+    /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
+    /// <param name="saver">Saves a file where the person chooses; with none, results cannot be saved.</param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
         this.runner = runner;
+        this.clock = clock ?? TimeProvider.System;
+        this.copy = copy ?? (_ => false);
+        this.saver = saver;
         Findings = [];
         LineNumbers = string.Empty;
         ProblemsText = string.Empty;
@@ -96,6 +105,45 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>Whether the last run failed.</summary>
     public bool HasError => ErrorText.Length > 0;
+
+    /// <summary>Whether the last results have a row to copy or save.</summary>
+    public bool HasRows => Result is { Rows.Count: > 0 };
+
+    /// <summary>Whether results can be saved to a file here.</summary>
+    public bool CanSave => saver is not null;
+
+    partial void OnResultChanged(HuntResult? value)
+    {
+        OnPropertyChanged(nameof(HasRows));
+        CopyResultsCommand.NotifyCanExecuteChanged();
+        SaveResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    // The clipboard gets tab-separated text, which pastes as a table into a spreadsheet, a Jira
+    // comment or a chat.
+    [RelayCommand(CanExecute = nameof(HasRows))]
+    private void CopyResults()
+    {
+        HuntResult result = Result!;
+        bool copied = copy(TableText.Tsv(result.Columns, result.Rows));
+        Toast(new ToastEventArgs(copied ? AppTexts.HuntCopied.FormatCount(result.Rows.Count) : AppTexts.HuntCopyFailed.Format(), !copied));
+    }
+
+    private bool CanSaveRows() => HasRows && CanSave;
+
+    // A file is CSV, named for when it is saved; a cancelled dialog says nothing.
+    [RelayCommand(CanExecute = nameof(CanSaveRows))]
+    private void SaveResults()
+    {
+        HuntResult result = Result!;
+        string name = $"hunt-{clock.GetLocalNow():yyyyMMdd-HHmm}.csv";
+        SaveOutcome outcome = saver!.Save(new FileOffer(name, "CSV", "csv", TableText.Csv(result.Columns, result.Rows)));
+        if (outcome != SaveOutcome.Cancelled)
+        {
+            bool saved = outcome == SaveOutcome.Saved;
+            Toast(new ToastEventArgs(saved ? AppTexts.HuntSaved.FormatCount(result.Rows.Count) : AppTexts.HuntSaveFailed.Format(), !saved));
+        }
+    }
 
     partial void OnQueryChanged(string value)
     {

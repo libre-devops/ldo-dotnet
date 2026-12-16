@@ -21,6 +21,7 @@ using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
+using LibreDevOps.Ldo.Desktop.Files;
 using LibreDevOps.Ldo.Desktop.Secrets;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -345,7 +346,7 @@ internal sealed class ComposedApp : IDisposable
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver());
             List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {

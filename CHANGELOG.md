@@ -4,6 +4,8 @@
 
 - A README that says what the app is for, how it changes things, and how to install it, with
   pictures that `just pictures` draws again.
+- Hunt results can be copied as a table or saved as CSV. A saved cell that a spreadsheet would
+  read as a formula gets a `'` in front, so opening the file never runs what a hunt found.
 
 ## 0.1.0
 

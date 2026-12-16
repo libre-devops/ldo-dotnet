@@ -131,6 +131,7 @@ just screens       # draw every page off screen, with no window, and list the pi
   switching between them.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file, and the Setup
   check.
+- [Hunting](docs/hunting.md): the KQL editor, its checks, and copying or saving the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.
 - [Telemetry](docs/telemetry.md): sending spans and metrics to an OpenTelemetry collector, and
   what they hold.
