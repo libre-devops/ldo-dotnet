@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.Time.Testing;
@@ -20,6 +21,27 @@ internal static class UiThreadHost
     /// it, bindings, layout. Call it from inside <see cref="Run" />.
     /// </summary>
     public static void Settle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    /// <summary>
+    /// Lets the WPF thread take its turns until something is true: for work the engine does on
+    /// the thread pool, which posts its answer back. Call it from inside <see cref="Run" />.
+    /// </summary>
+    /// <exception cref="TimeoutException">It was not true within ten seconds.</exception>
+    public static void Until(Func<bool> done)
+    {
+        long started = Stopwatch.GetTimestamp();
+        Settle();
+        while (!done())
+        {
+            if (Stopwatch.GetElapsedTime(started) > TimeSpan.FromSeconds(10))
+            {
+                throw new TimeoutException("The page did not catch up within ten seconds.");
+            }
+
+            Thread.Sleep(5);
+            Settle();
+        }
+    }
 
     /// <summary>Moves a fake clock on, then lets the page catch up. Call it from inside <see cref="Run" />.</summary>
     /// <remarks>

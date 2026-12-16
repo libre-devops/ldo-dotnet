@@ -82,3 +82,9 @@
   and activates and deactivates roles as PIM does (approval where the role's policy wants it,
   and refusing a role active already, one waiting, or one activated less than five minutes ago).
   Its dates move to the day it runs on, and nothing leaves the machine.
+- The PIM page runs on the real engine. It reads your roles in Entra ID, Azure and groups, and
+  each role's Activate or Deactivate opens a request: give a reason, how long and a ticket,
+  Review shows the plan (what Microsoft will check, such as approval and MFA, and why a role is
+  left alone or cannot be planned), and Send sends it once and reads the roles again. A plan
+  more than five minutes old is reviewed again rather than sent. An area that cannot be read
+  says why, and the others are shown. In demo mode all of it runs over the made-up tenant.

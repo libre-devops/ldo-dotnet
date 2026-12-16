@@ -1,0 +1,130 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Pim;
+
+/// <summary>How a line of a plan should look.</summary>
+public enum LineTone
+{
+    /// <summary>It will change.</summary>
+    Change,
+
+    /// <summary>Nothing will be sent for it.</summary>
+    Quiet,
+
+    /// <summary>It cannot be planned, or it failed.</summary>
+    Problem,
+
+    /// <summary>It was done.</summary>
+    Done,
+
+    /// <summary>It was sent and waits.</summary>
+    Waiting,
+}
+
+/// <summary>One role of a plan: what will happen to it, what Microsoft will check, and afterwards what happened.</summary>
+public sealed partial class PlanLineViewModel : ObservableObject
+{
+    private PlanLineViewModel(PimChange change, string what, LineTone tone)
+    {
+        Key = change.Key;
+        Name = change.Name;
+        Notes = change.Problem is { } problem ? [.. Shown(problem)] : change.Notes;
+        What = what;
+        Tone = tone;
+    }
+
+    /// <summary>The role's key.</summary>
+    public string Key { get; }
+
+    /// <summary>The role, by name.</summary>
+    public string Name { get; }
+
+    /// <summary>What will happen, or why nothing will.</summary>
+    [ObservableProperty]
+    public partial string What { get; set; }
+
+    /// <summary>How it should look.</summary>
+    [ObservableProperty]
+    public partial LineTone Tone { get; set; }
+
+    /// <summary>What Microsoft will check that the app cannot, or what to do about a problem.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Notes { get; set; }
+
+    /// <summary>Makes the line for a planned role.</summary>
+    /// <param name="change">The role's plan.</param>
+    /// <returns>The line.</returns>
+    public static PlanLineViewModel Of(PimChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return change.State switch
+        {
+            PlannedState.WillChange when change.Action == PimAction.Deactivate => new(change, AppTexts.PimLineDeactivate.Format(), LineTone.Change),
+            PlannedState.WillChange => new(change, Activation(change), LineTone.Change),
+            PlannedState.AsAskedAlready => new(change, (change.Action == PimAction.Activate ? AppTexts.PimLineActiveAlready : AppTexts.PimLineInactiveAlready).Format(), LineTone.Quiet),
+            PlannedState.LeftAlone => new(change, LeftAlone(change.Why), LineTone.Quiet),
+            PlannedState.CannotPlan => new(change, change.Problem?.Text ?? string.Empty, LineTone.Problem),
+            _ => new(change, change.State.ToString(), LineTone.Quiet),
+        };
+    }
+
+    /// <summary>Shows what became of the role once it was sent.</summary>
+    /// <param name="outcome">What became of it.</param>
+    public void Finished(ChangeOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        (TextEntry words, LineTone tone) = outcome.Result switch
+        {
+            ChangeResult.Changed => (AppTexts.PimResultChanged, LineTone.Done),
+            ChangeResult.WaitingForApproval => (AppTexts.PimResultWaiting, LineTone.Waiting),
+            ChangeResult.AcceptedAnswerUnread => (AppTexts.PimResultUnread, LineTone.Waiting),
+            ChangeResult.Failed => (AppTexts.PimResultFailed, LineTone.Problem),
+            ChangeResult.NotAttempted => (AppTexts.PimResultNotAttempted, LineTone.Quiet),
+            ChangeResult.Stopped => (AppTexts.PimResultStopped, LineTone.Quiet),
+            _ => (AppTexts.PimResultFailed, LineTone.Problem),
+        };
+        What = words.Format();
+        Tone = tone;
+        List<string> notes = [];
+        if (outcome.ServiceStatus is { Length: > 0 } status)
+        {
+            notes.Add(AppTexts.PimResultStatus.Format(new TextValue("status", status)));
+        }
+
+        if (outcome.Problem is { } problem)
+        {
+            notes.AddRange(Shown(problem));
+        }
+
+        Notes = notes;
+    }
+
+    private static string Activation(PimChange change)
+    {
+        TextValue duration = new("duration", Durations.Compact(change.Duration ?? TimeSpan.Zero));
+        return (change.DurationWasChosen ? AppTexts.PimLineActivate : AppTexts.PimLineActivateLongest).Format(duration);
+    }
+
+    private static string LeftAlone(LeftAloneWhy why) => why switch
+    {
+        LeftAloneWhy.WaitingForApproval => AppTexts.PimLineWaiting.Format(),
+        LeftAloneWhy.AssignedOutright => AppTexts.PimLineAssigned.Format(),
+        LeftAloneWhy.ActivatedTooRecently => AppTexts.PimLineTooSoon.Format(),
+        LeftAloneWhy.None => string.Empty,
+        _ => why.ToString(),
+    };
+
+    private static IEnumerable<string> Shown(Problem problem)
+    {
+        yield return problem.Text;
+        if (problem.Hint is { Length: > 0 } hint)
+        {
+            yield return hint;
+        }
+    }
+}

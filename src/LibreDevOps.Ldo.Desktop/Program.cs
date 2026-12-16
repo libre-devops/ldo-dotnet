@@ -8,7 +8,8 @@ internal static class Program
     {
         DesktopApp app = new();
 
-        // Until sign-in is written there is only the made-up tenant to open over.
-        return app.Run(new MainWindow(Composition.Demo(TimeProvider.System)));
+        // Until profiles are written there is only the made-up tenant to open over.
+        using ComposedApp composed = Composition.Demo(TimeProvider.System);
+        return app.Run(new MainWindow(composed.Shell));
     }
 }

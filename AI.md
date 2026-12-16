@@ -32,7 +32,8 @@ a `ProfileSession` for each profile with its Graph and Resource Manager clients,
 its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up replies in
 `Pim/pim-read-fixture.json`) and its `PimPlanner` and `PimSender`, which plan and send activations
 and deactivations on the change rules, and three pages over a
-made-up tenant (a runbook, hunting, PIM). The pages are not joined to a real profile yet, so nothing
+made-up tenant (a runbook, hunting, PIM). The PIM page runs on a profile's session; the app opens
+only over the made-up tenant (`Composition.Demo`, on `Demo/Network/DemoNetwork`), so nothing
 reaches a real service. Tests never ask Azure.Identity for a token (it would run az or open a
 browser): they use `FakeCredential`. Never add an action that changes a tenant without being asked.
 Where the app deliberately does something other than `ldo` and `ldo-go`, say so in

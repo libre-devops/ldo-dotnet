@@ -1,100 +1,144 @@
+using System.Net;
+using System.Text;
 using LibreDevOps.Ldo.App.Pim;
-using LibreDevOps.Ldo.App.Words;
-using LibreDevOps.Ldo.Core.Words;
-using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.Demo.SignIn;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Pim;
 
 [TestClass]
-public sealed class PimPageViewModelTests
+public sealed class PimPageViewModelTests : IDisposable
 {
-    private static readonly DateTimeOffset Now = new(2026, 1, 12, 9, 0, 0, TimeSpan.Zero);
+    private readonly FakeTimeProvider clock = new(PimPages.Morning);
+    private readonly DemoNetwork network;
+    private readonly ProfileSessions sessions;
 
-    [TestMethod]
-    public void It_shows_every_role_and_counts_them()
+    public PimPageViewModelTests()
     {
-        PimPageViewModel page = Page();
+        network = new DemoNetwork(clock, strict: true);
+        sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
+    }
 
-        Assert.AreEqual("pim", page.Id);
-        Assert.AreEqual(AppTexts.PimName.Format(), page.Name);
-        Assert.HasCount(3, page.Rows);
-        Assert.AreEqual(AppTexts.PimCountActive.FormatCount(1), page.ActiveText);
-        Assert.AreEqual(AppTexts.PimCountEligible.FormatCount(2), page.EligibleText);
-        Assert.IsFalse(page.HasPlan);
+    public void Dispose()
+    {
+        sessions.Dispose();
+        network.Dispose();
     }
 
     [TestMethod]
-    [DataRow("reader", "Security Reader")]
-    [DataRow("CONTOSO", "Contributor")]
-    [DataRow("  groups ", "Member")]
-    public void The_filter_keeps_a_role_by_its_name_its_scope_or_its_area_whatever_the_case(string filter, string kept)
+    public async Task Nothing_is_read_until_asked_then_every_area_is_read_with_the_real_reader()
     {
-        PimPageViewModel page = Page();
+        PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
+        Assert.IsEmpty(page.Rows);
+
+        await page.RefreshCommand.ExecuteAsync(null);
+
+        Assert.HasCount(14, page.Rows);
+        Assert.AreEqual("Entra Exchange Administrator Waiting", $"{page.Rows[0].AreaText} {page.Rows[0].Role} {page.Rows[0].State}");
+        Assert.AreEqual("8 eligible", page.EligibleText);
+        Assert.AreEqual("5 active", page.ActiveText);
+        Assert.IsFalse(page.HasWarnings);
+        Assert.IsFalse(page.IsLoading);
+    }
+
+    [TestMethod]
+    [DataRow("reader", 5)]
+    [DataRow("AZURE", 4)]
+    [DataRow("Platform Admins", 2)]
+    [DataRow("  ", 14)]
+    [DataRow("nothing like it", 0)]
+    public async Task The_filter_keeps_a_role_whose_name_area_or_scope_holds_the_text(string filter, int count)
+    {
+        PimPageViewModel page = await LoadedAsync();
 
         page.FilterText = filter;
 
-        Assert.HasCount(1, page.Rows);
-        Assert.AreEqual(kept, page.Rows[0].Role);
+        Assert.HasCount(count, page.Rows);
     }
 
     [TestMethod]
-    public void A_filter_nothing_matches_leaves_no_rows_and_clearing_it_brings_them_back()
+    public async Task A_rows_action_opens_a_request_for_it_and_a_row_without_one_opens_nothing()
     {
-        PimPageViewModel page = Page();
+        PimPageViewModel page = await LoadedAsync();
+        PimRoleRowViewModel assigned = page.Rows.First(row => row.State == PimRowState.Assigned);
+        PimRoleRowViewModel active = page.Rows.First(row => row.State == PimRowState.Active);
 
-        page.FilterText = "nothing like this";
-        Assert.IsEmpty(page.Rows);
+        page.ActCommand.Execute(assigned);
+        Assert.IsFalse(page.HasRequest);
+        page.ActCommand.Execute(active);
 
-        page.FilterText = " ";
-        Assert.HasCount(3, page.Rows);
+        Assert.AreEqual(active, page.Request?.Row);
+        Assert.IsFalse(page.Request?.IsActivation);
+        page.CloseRequestCommand.Execute(null);
+        Assert.IsFalse(page.HasRequest);
     }
 
     [TestMethod]
-    public void Asking_to_activate_only_says_what_it_would_do()
+    public async Task A_request_in_flight_is_not_closed_or_replaced()
     {
-        PimPageViewModel page = Page();
+        PimPageViewModel page = await LoadedAsync();
+        page.ActCommand.Execute(page.Rows[1]);
+        PimRequestViewModel request = page.Request!;
 
-        page.ShowPlanCommand.Execute(page.Rows[0]);
+        request.Stage = RequestStage.Sending;
+        page.CloseRequestCommand.Execute(null);
+        page.ActCommand.Execute(page.Rows[2]);
 
-        Assert.IsTrue(page.HasPlan);
-        Assert.AreEqual(
-            AppTexts.PimPlanActivate.Format(new TextValue("role", "Security Reader"), new TextValue("scope", "Directory")),
-            page.PlanText);
+        Assert.AreSame(request, page.Request);
+        Assert.IsFalse(request.CanClose);
     }
 
     [TestMethod]
-    public void Asking_to_deactivate_only_says_what_it_would_do()
+    public async Task An_area_that_cannot_be_read_says_why_and_the_others_are_shown()
     {
-        PimPageViewModel page = Page();
+        using GraphRefused refused = new(network);
+        using ProfileSessions limited = new(new EngineParts { Clock = clock, Transport = refused, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/test" });
+        PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
 
-        page.ShowPlanCommand.Execute(page.Rows[1]);
+        await page.RefreshCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(
-            AppTexts.PimPlanDeactivate.Format(new TextValue("role", "Contributor"), new TextValue("scope", "sub-contoso-platform-prod")),
-            page.PlanText);
+        Assert.IsTrue(page.HasWarnings);
+        Assert.HasCount(2, page.Warnings);
+        Assert.StartsWith("Entra could not be read: ", page.Warnings[0]);
+        Assert.StartsWith("Groups could not be read: ", page.Warnings[1]);
+        Assert.IsTrue(page.Rows.All(row => row.AreaText == "Azure"));
+        Assert.HasCount(4, page.Rows);
     }
 
-    [TestMethod]
-    public void Dismissing_puts_the_dry_run_away_and_says_so()
+    private async Task<PimPageViewModel> LoadedAsync()
     {
-        PimPageViewModel page = Page();
-        page.ShowPlanCommand.Execute(page.Rows[0]);
-        List<string?> changed = [];
-        page.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
-
-        page.DismissPlanCommand.Execute(null);
-
-        Assert.IsFalse(page.HasPlan);
-        Assert.AreEqual(string.Empty, page.PlanText);
-        Assert.Contains(nameof(PimPageViewModel.HasPlan), changed);
+        PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
+        await page.RefreshCommand.ExecuteAsync(null);
+        return page;
     }
 
-    private static PimPageViewModel Page() => new(
-        [
-            new PimRole(PimArea.Entra, "Security Reader", "Directory", null),
-            new PimRole(PimArea.Azure, "Contributor", "sub-contoso-platform-prod", Now.AddHours(2)),
-            new PimRole(PimArea.Groups, "Member", "sg-soc-analysts", null),
-        ],
-        new FakeTimeProvider(Now));
+    // Graph refuses as it does a sign-in without the PIM permissions; Resource Manager answers as the made-up tenant does.
+    private sealed class GraphRefused(DemoNetwork demo) : ITransportSource, IDisposable
+    {
+        private readonly HttpMessageInvoker invoker = new(new Handler(demo));
+
+        public HttpMessageInvoker GetInvoker() => invoker;
+
+        public void Dispose() => invoker.Dispose();
+
+        private sealed class Handler(DemoNetwork demo) : HttpMessageHandler
+        {
+#pragma warning disable CA2000 // A handler hands its response to the caller, which disposes it.
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+                request.RequestUri?.Host == "graph.microsoft.com"
+                    ? Task.FromResult(Refused(request))
+                    : demo.GetInvoker().SendAsync(request, cancellationToken);
+#pragma warning restore CA2000
+
+            private static HttpResponseMessage Refused(HttpRequestMessage request) => new(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent("""{"error":{"code":"UnknownError","message":"{\"errorCode\":\"PermissionScopeNotGranted\",\"message\":\"missing scope\"}"}}""", Encoding.UTF8, "application/json"),
+                RequestMessage = request,
+            };
+        }
+    }
 }

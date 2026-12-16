@@ -1,0 +1,247 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Pim;
+
+/// <summary>Where a request stands.</summary>
+public enum RequestStage
+{
+    /// <summary>The person is filling it in.</summary>
+    Asking,
+
+    /// <summary>The planner is reading what it needs.</summary>
+    Reading,
+
+    /// <summary>The plan is shown, waiting for the person to send it.</summary>
+    Planned,
+
+    /// <summary>It is being sent: it cannot be stopped or closed now.</summary>
+    Sending,
+
+    /// <summary>It was sent, and each role shows what became of it.</summary>
+    Sent,
+}
+
+/// <summary>
+/// Activating or deactivating one role: the person fills it in, reviews the plan the real
+/// planner makes, and sends it. Nothing is sent before Send, and a plan is sent once.
+/// </summary>
+public sealed partial class PimRequestViewModel : ObservableObject
+{
+    private readonly ProfileSession session;
+    private readonly TimeProvider clock;
+    private readonly Func<Task> afterSend;
+    private Plan<PimChange>? plan;
+
+    /// <summary>Makes the request for a row's action.</summary>
+    /// <param name="row">The role.</param>
+    /// <param name="session">The profile's session, whose planner and sender it uses.</param>
+    /// <param name="clock">Tells the time, for when a plan is too old.</param>
+    /// <param name="afterSend">What to do once it was sent: the page reads the roles again.</param>
+    public PimRequestViewModel(PimRoleRowViewModel row, ProfileSession session, TimeProvider clock, Func<Task> afterSend)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        Row = row;
+        this.session = session;
+        this.clock = clock;
+        this.afterSend = afterSend;
+        Action = row.Action;
+        Title = (IsActivation ? AppTexts.PimRequestActivate : AppTexts.PimRequestDeactivate).Format(new TextValue("role", row.Role));
+        Where = AppTexts.PimRequestOn.Format(new TextValue("scope", row.Scope));
+        Reason = Duration = Ticket = TicketSystem = string.Empty;
+        ReasonError = DurationError = TicketError = SystemError = Summary = string.Empty;
+        Note = AppTexts.PimSentOnce.Format();
+    }
+
+    /// <summary>The role.</summary>
+    public PimRoleRowViewModel Row { get; }
+
+    /// <summary>Activate or deactivate.</summary>
+    public PimAction Action { get; }
+
+    /// <summary>Whether it is an activation, which takes a reason, a duration and a ticket.</summary>
+    public bool IsActivation => Action == PimAction.Activate;
+
+    /// <summary>The panel's title.</summary>
+    public string Title { get; }
+
+    /// <summary>Where the role is held.</summary>
+    public string Where { get; }
+
+    /// <summary>The reason PIM records.</summary>
+    [ObservableProperty]
+    public partial string Reason { get; set; }
+
+    /// <summary>How long, as typed: empty for the role's longest.</summary>
+    [ObservableProperty]
+    public partial string Duration { get; set; }
+
+    /// <summary>The ticket's number.</summary>
+    [ObservableProperty]
+    public partial string Ticket { get; set; }
+
+    /// <summary>The ticket system's name.</summary>
+    [ObservableProperty]
+    public partial string TicketSystem { get; set; }
+
+    /// <summary>What is wrong with the reason, or nothing.</summary>
+    [ObservableProperty]
+    public partial string ReasonError { get; set; }
+
+    /// <summary>What is wrong with the duration, or nothing.</summary>
+    [ObservableProperty]
+    public partial string DurationError { get; set; }
+
+    /// <summary>What is wrong with the ticket, or nothing.</summary>
+    [ObservableProperty]
+    public partial string TicketError { get; set; }
+
+    /// <summary>What is wrong with the ticket system, or nothing.</summary>
+    [ObservableProperty]
+    public partial string SystemError { get; set; }
+
+    /// <summary>Where it stands.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsPlanned), nameof(IsSent), nameof(CanEdit), nameof(BusyText))]
+    [NotifyCanExecuteChangedFor(nameof(ReviewCommand), nameof(SendCommand))]
+    public partial RequestStage Stage { get; set; }
+
+    /// <summary>Whether something is being read or sent.</summary>
+    public bool IsBusy => Stage is RequestStage.Reading or RequestStage.Sending;
+
+    /// <summary>What is being done, in words.</summary>
+    public string BusyText => Stage == RequestStage.Sending ? AppTexts.PimSending.Format() : AppTexts.PimReading.Format();
+
+    /// <summary>Whether a plan is shown.</summary>
+    public bool IsPlanned => Stage == RequestStage.Planned;
+
+    /// <summary>Whether it was sent.</summary>
+    public bool IsSent => Stage == RequestStage.Sent;
+
+    /// <summary>Whether the fields can be changed.</summary>
+    public bool CanEdit => Stage is RequestStage.Asking or RequestStage.Planned;
+
+    /// <summary>Whether the panel may be closed: never while a request is in flight.</summary>
+    public bool CanClose => Stage != RequestStage.Sending;
+
+    /// <summary>The plan's roles, and afterwards what became of each.</summary>
+    public ObservableCollection<PlanLineViewModel> Lines { get; } = [];
+
+    /// <summary>How many roles the plan changes, in words.</summary>
+    [ObservableProperty]
+    public partial string Summary { get; set; }
+
+    /// <summary>What the person should know before sending.</summary>
+    [ObservableProperty]
+    public partial string Note { get; set; }
+
+    partial void OnReasonChanged(string value) => Edited();
+
+    partial void OnDurationChanged(string value) => Edited();
+
+    partial void OnTicketChanged(string value) => Edited();
+
+    partial void OnTicketSystemChanged(string value) => Edited();
+
+    partial void OnStageChanged(RequestStage value) => OnPropertyChanged(nameof(CanClose));
+
+    // A change to what is asked makes the plan shown no longer the one that would be sent.
+    private void Edited()
+    {
+        if (Stage == RequestStage.Planned)
+        {
+            plan = null;
+            Lines.Clear();
+            Summary = string.Empty;
+            Stage = RequestStage.Asking;
+        }
+    }
+
+    private bool CanReview() => Stage is RequestStage.Asking or RequestStage.Planned;
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task ReviewAsync(CancellationToken cancellationToken)
+    {
+        PimAsk ask = new(Action, [Row.Key], IsActivation ? Reason : string.Empty, Typed(Duration), Typed(Ticket), Typed(TicketSystem));
+        IReadOnlyList<AskProblem> problems = AskRules.Check(ask, PimOptions.Default);
+        ShowProblems(problems);
+        if (problems.Count > 0)
+        {
+            return;
+        }
+
+        Stage = RequestStage.Reading;
+        Lines.Clear();
+        try
+        {
+            plan = await session.PimPlans.PlanAsync(ask, new Progress<PlanReadStep>(), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            Stage = RequestStage.Asking;
+            return;
+        }
+
+        foreach (PimChange change in plan.Rows)
+        {
+            Lines.Add(PlanLineViewModel.Of(change));
+        }
+
+        int already = plan.Rows.Count(change => change.State == PlannedState.AsAskedAlready);
+        Summary = AppTexts.PimPlanCount.Format(new TextValue("count", plan.ToChange), new TextValue("already", already));
+        Note = AppTexts.PimSentOnce.Format();
+        Stage = RequestStage.Planned;
+    }
+
+    private bool CanSend() => Stage == RequestStage.Planned && plan?.Check(clock) is PlanCheck.Ready or PlanCheck.Stale;
+
+    [RelayCommand(CanExecute = nameof(CanSend))]
+    private async Task SendAsync()
+    {
+        if (plan is null)
+        {
+            return;
+        }
+
+        // A plan more than five minutes old is read again rather than sent.
+        if (plan.Check(clock) != PlanCheck.Ready)
+        {
+            Note = AppTexts.PimPlanStale.Format();
+            plan = null;
+            Lines.Clear();
+            Stage = RequestStage.Asking;
+            return;
+        }
+
+        Stage = RequestStage.Sending;
+        ChangeReport<PimChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.PimChanges, new Progress<ChangeProgress>(), CancellationToken.None);
+        plan = null;
+        foreach (ChangeRow<PimChange> row in report.Rows)
+        {
+            Lines.FirstOrDefault(line => line.Key == row.Change.Key)?.Finished(row.Outcome);
+        }
+
+        Note = AppTexts.PimSentDone.Format();
+        Stage = RequestStage.Sent;
+        await afterSend();
+    }
+
+    private void ShowProblems(IReadOnlyList<AskProblem> problems)
+    {
+        ReasonError = Problem(problems, AskField.Reason);
+        DurationError = Problem(problems, AskField.Duration);
+        TicketError = Problem(problems, AskField.Ticket);
+        SystemError = Problem(problems, AskField.TicketSystem);
+    }
+
+    private static string Problem(IReadOnlyList<AskProblem> problems, AskField field) =>
+        string.Join(' ', problems.Where(problem => problem.Field == field).Select(problem => problem.Problem.Text));
+
+    private static string? Typed(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
+}

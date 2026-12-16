@@ -71,15 +71,135 @@ public static partial class AppTexts
     /// <summary>When an active role ends: a time left of under an hour.</summary>
     public static readonly TextEntry PimEndsInMinutes = new("pim.ends.minutes", "in {minutes} min");
 
-    /// <summary>What activating a role would do. Shown in place of doing it.</summary>
-    public static readonly TextEntry PimPlanActivate = new("pim.plan.activate", "Dry run: this would activate {role} on {scope}. Nothing has been sent.");
-
-    /// <summary>What deactivating a role would do. Shown in place of doing it.</summary>
-    public static readonly TextEntry PimPlanDeactivate = new("pim.plan.deactivate", "Dry run: this would deactivate {role} on {scope}. Nothing has been sent.");
-
-    /// <summary>The button that puts the dry run's note away.</summary>
-    public static readonly TextEntry PimPlanDismiss = new("pim.plan.dismiss", "Dismiss");
-
     /// <summary>The ends column for a role that is not active.</summary>
     public static readonly TextEntry PimEndsNever = new("pim.ends.never", "not active");
+
+    /// <summary>A role whose activation waits for approval.</summary>
+    public static readonly TextEntry PimWaiting = new("pim.state.waiting", "Waiting for approval");
+
+    /// <summary>An Entra role's scope when it is the whole directory.</summary>
+    public static readonly TextEntry PimScopeDirectory = new("pim.scope.directory", "Directory");
+
+    /// <summary>A role held outright, not activated.</summary>
+    public static readonly TextEntry PimAssigned = new("pim.state.assigned", "Assigned");
+
+    /// <summary>When a role held without an end ends.</summary>
+    public static readonly TextEntry PimEndsNoEnd = new("pim.ends.no.end", "no end");
+
+    /// <summary>A group's member access.</summary>
+    public static readonly TextEntry PimAccessMember = new("pim.access.member", "Member");
+
+    /// <summary>A group's owner access.</summary>
+    public static readonly TextEntry PimAccessOwner = new("pim.access.owner", "Owner");
+
+    /// <summary>Shown while the roles are read.</summary>
+    public static readonly TextEntry PimLoading = new("pim.loading", "Reading your roles");
+
+    /// <summary>An area that could not be read.</summary>
+    public static readonly TextEntry PimWarning = new("pim.warning", "{area} could not be read: {problem}");
+
+    /// <summary>The request panel's title for an activation.</summary>
+    public static readonly TextEntry PimRequestActivate = new("pim.request.activate", "Activate {role}");
+
+    /// <summary>The request panel's title for a deactivation.</summary>
+    public static readonly TextEntry PimRequestDeactivate = new("pim.request.deactivate", "Deactivate {role}");
+
+    /// <summary>Where the role in the request panel is held.</summary>
+    public static readonly TextEntry PimRequestOn = new("pim.request.on", "on {scope}");
+
+    /// <summary>The reason field's label.</summary>
+    public static readonly TextEntry PimFieldReason = new("pim.field.reason", "Reason");
+
+    /// <summary>The hint inside the reason field.</summary>
+    public static readonly TextEntry PimFieldReasonHint = new("pim.field.reason.hint", "What you need it for. PIM keeps it, and approvers see it.");
+
+    /// <summary>The duration field's label.</summary>
+    public static readonly TextEntry PimFieldDuration = new("pim.field.duration", "For how long");
+
+    /// <summary>The hint inside the duration field.</summary>
+    public static readonly TextEntry PimFieldDurationHint = new("pim.field.duration.hint", "The longest it allows");
+
+    /// <summary>The ticket field's label.</summary>
+    public static readonly TextEntry PimFieldTicket = new("pim.field.ticket", "Ticket");
+
+    /// <summary>The hint inside the ticket field.</summary>
+    public static readonly TextEntry PimFieldTicketHint = new("pim.field.ticket.hint", "If the role wants one");
+
+    /// <summary>The ticket system field's label.</summary>
+    public static readonly TextEntry PimFieldSystem = new("pim.field.system", "Ticket system");
+
+    /// <summary>The hint inside the ticket system field.</summary>
+    public static readonly TextEntry PimFieldSystemHint = new("pim.field.system.hint", "Optional");
+
+    /// <summary>The button that plans the change.</summary>
+    public static readonly TextEntry PimReview = new("pim.review", "Review");
+
+    /// <summary>The button that sends a planned change.</summary>
+    public static readonly TextEntry PimSend = new("pim.send", "Send");
+
+    /// <summary>The button that closes the request panel.</summary>
+    public static readonly TextEntry PimClose = new("pim.close", "Close");
+
+    /// <summary>Shown while a change is planned.</summary>
+    public static readonly TextEntry PimReading = new("pim.reading", "Reading what the change needs");
+
+    /// <summary>Shown while a change is sent.</summary>
+    public static readonly TextEntry PimSending = new("pim.sending", "Sending");
+
+    /// <summary>What the panel says before anything is sent.</summary>
+    public static readonly TextEntry PimSentOnce = new("pim.sent.once", "Nothing has been sent yet. Each request is sent once, and never again after a timeout or a server error.");
+
+    /// <summary>What the panel says once the request was sent.</summary>
+    public static readonly TextEntry PimSentDone = new("pim.sent.done", "Sent once. Your roles have been read again.");
+
+    /// <summary>How many roles a plan changes.</summary>
+    public static readonly TextEntry PimPlanCount = new("pim.plan.count", "{count} to change, {already} as asked already");
+
+    /// <summary>A plan too old to send.</summary>
+    public static readonly TextEntry PimPlanStale = new("pim.plan.stale", "This plan is more than five minutes old. Review it again before sending.");
+
+    /// <summary>A planned activation.</summary>
+    public static readonly TextEntry PimLineActivate = new("pim.line.activate", "Activate for {duration}");
+
+    /// <summary>A planned activation for the role's longest.</summary>
+    public static readonly TextEntry PimLineActivateLongest = new("pim.line.activate.longest", "Activate for {duration}, the longest it allows");
+
+    /// <summary>A planned deactivation.</summary>
+    public static readonly TextEntry PimLineDeactivate = new("pim.line.deactivate", "Deactivate");
+
+    /// <summary>An activation of a role active already.</summary>
+    public static readonly TextEntry PimLineActiveAlready = new("pim.line.active.already", "Active already: nothing to send");
+
+    /// <summary>A deactivation of a role not active.</summary>
+    public static readonly TextEntry PimLineInactiveAlready = new("pim.line.inactive.already", "Not active: nothing to send");
+
+    /// <summary>A role whose activation waits already.</summary>
+    public static readonly TextEntry PimLineWaiting = new("pim.line.waiting", "Waiting for approval already: left alone");
+
+    /// <summary>A role held outright.</summary>
+    public static readonly TextEntry PimLineAssigned = new("pim.line.assigned", "Assigned outright, not activated: left alone");
+
+    /// <summary>A role activated too recently to deactivate.</summary>
+    public static readonly TextEntry PimLineTooSoon = new("pim.line.too.soon", "Activated less than five minutes ago: left alone");
+
+    /// <summary>A change PIM made.</summary>
+    public static readonly TextEntry PimResultChanged = new("pim.result.changed", "Done");
+
+    /// <summary>A change waiting for approval.</summary>
+    public static readonly TextEntry PimResultWaiting = new("pim.result.waiting", "Sent: waiting for approval");
+
+    /// <summary>A change taken whose answer could not be read.</summary>
+    public static readonly TextEntry PimResultUnread = new("pim.result.unread", "Sent and taken, but its answer could not be read");
+
+    /// <summary>A change that failed.</summary>
+    public static readonly TextEntry PimResultFailed = new("pim.result.failed", "Failed");
+
+    /// <summary>A change not sent after a failure.</summary>
+    public static readonly TextEntry PimResultNotAttempted = new("pim.result.not.attempted", "Not sent: an earlier request failed");
+
+    /// <summary>A change not sent after a stop.</summary>
+    public static readonly TextEntry PimResultStopped = new("pim.result.stopped", "Not sent: stopped");
+
+    /// <summary>What PIM answered.</summary>
+    public static readonly TextEntry PimResultStatus = new("pim.result.status", "PIM answered {status}");
 }

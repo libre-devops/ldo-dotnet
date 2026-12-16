@@ -1,6 +1,4 @@
 using LibreDevOps.Ldo.App.Pim;
-using LibreDevOps.Ldo.App.Words;
-using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Tests.Pim;
@@ -8,77 +6,65 @@ namespace LibreDevOps.Ldo.App.Tests.Pim;
 [TestClass]
 public sealed class PimRoleRowViewModelTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 1, 12, 9, 0, 0, TimeSpan.Zero);
+    private static readonly PimAssignment Eligible = PimPages.Held("Assigned", null) with { State = PimState.Eligible };
 
     [TestMethod]
-    public void An_eligible_role_offers_to_be_activated()
+    public void An_eligible_role_offers_to_activate()
     {
-        PimRoleRowViewModel row = new(new PimRole(PimArea.Entra, "Security Reader", "Directory", null), Now);
+        PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "Global Reader", Eligible), PimPages.Morning);
 
-        Assert.IsFalse(row.IsActive);
-        Assert.AreEqual("Security Reader", row.Role);
-        Assert.AreEqual("Directory", row.Scope);
-        Assert.AreEqual(AppTexts.PimEligible.Format(), row.StateText);
-        Assert.AreEqual(AppTexts.PimActivate.Format(), row.ActionText);
-        Assert.AreEqual(AppTexts.PimEndsNever.Format(), row.EndsText);
+        Assert.AreEqual("Global Reader | Entra | Eligible | not active | Activate | True | Activate", Shown(row));
     }
 
     [TestMethod]
-    public void An_active_role_offers_to_be_deactivated()
+    public void An_activated_role_says_when_it_ends_and_offers_to_deactivate()
     {
-        PimRoleRowViewModel row = Active(TimeSpan.FromMinutes(5));
+        PimRoleRowViewModel row = new(PimPages.Role(PimArea.Azure, "Owner", Eligible, PimPages.Held("Activated", PimPages.Morning.AddMinutes(150.5))), PimPages.Morning);
 
+        Assert.AreEqual("Owner | Azure | Active | in 2 h 31 min | Deactivate | True | Deactivate", Shown(row));
         Assert.IsTrue(row.IsActive);
-        Assert.AreEqual(AppTexts.PimActive.Format(), row.StateText);
-        Assert.AreEqual(AppTexts.PimDeactivate.Format(), row.ActionText);
     }
 
     [TestMethod]
-    [DataRow(102, 1, 42)]
-    [DataRow(60, 1, 0)]
-    [DataRow(365, 6, 5)]
-    public void An_hour_or_more_left_is_given_in_hours_and_minutes(int minutesLeft, int hours, int minutes) =>
-        Assert.AreEqual(
-            AppTexts.PimEndsInHours.Format(new TextValue("hours", hours), new TextValue("minutes", minutes)),
-            Active(TimeSpan.FromMinutes(minutesLeft)).EndsText);
-
-    [TestMethod]
-    [DataRow(59 * 60, 59)]
-    [DataRow(90, 2)]
-    [DataRow(1, 1)]
-    public void Under_an_hour_left_is_given_in_minutes_and_a_part_minute_counts_as_one(int secondsLeft, int minutes) =>
-        Assert.AreEqual(
-            AppTexts.PimEndsInMinutes.Format(new TextValue("minutes", minutes)),
-            Active(TimeSpan.FromSeconds(secondsLeft)).EndsText);
-
-    [TestMethod]
-    [DataRow(0)]
-    [DataRow(-30)]
-    public void A_role_whose_time_has_run_out_is_not_active(int minutesLeft)
+    public void A_role_held_outright_offers_nothing_and_may_have_no_end()
     {
-        PimRoleRowViewModel row = Active(TimeSpan.FromMinutes(minutesLeft));
+        PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "Directory Readers", null, PimPages.Held("Assigned", null)), PimPages.Morning);
 
-        Assert.IsFalse(row.IsActive);
-        Assert.AreEqual(AppTexts.PimEligible.Format(), row.StateText);
-        Assert.AreEqual(AppTexts.PimActivate.Format(), row.ActionText);
-        Assert.AreEqual(AppTexts.PimEndsNever.Format(), row.EndsText);
+        Assert.AreEqual("Directory Readers | Entra | Assigned | no end |  | False | Activate", Shown(row));
+        Assert.IsTrue(row.IsActive);
     }
 
     [TestMethod]
-    public void Each_area_has_its_name()
+    public void A_role_waiting_for_approval_offers_nothing()
     {
-        Assert.AreEqual(AppTexts.PimAreaEntra.Format(), In(PimArea.Entra).AreaText);
-        Assert.AreEqual(AppTexts.PimAreaAzure.Format(), In(PimArea.Azure).AreaText);
-        Assert.AreEqual(AppTexts.PimAreaGroups.Format(), In(PimArea.Groups).AreaText);
-        Assert.AreEqual(PimArea.Azure, In(PimArea.Azure).Area);
+        PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "Exchange Administrator", Eligible, waiting: PimPages.Waits()), PimPages.Morning);
+
+        Assert.AreEqual("Exchange Administrator | Entra | Waiting for approval | not active |  | False | Activate", Shown(row));
     }
 
     [TestMethod]
-    public void An_area_this_build_does_not_know_is_shown_as_it_came() =>
-        Assert.AreEqual("99", In((PimArea)99).AreaText);
+    [DataRow("member", "Member")]
+    [DataRow("owner", "Owner")]
+    [DataRow("other", "other")]
+    public void A_groups_role_is_its_access(string access, string shown) =>
+        Assert.AreEqual(shown, new PimRoleRowViewModel(PimPages.Role(PimArea.Groups, access, Eligible), PimPages.Morning).Role);
 
-    private static PimRoleRowViewModel Active(TimeSpan left) =>
-        new(new PimRole(PimArea.Azure, "Reader", "mg-contoso", Now + left), Now);
+    [TestMethod]
+    [DataRow(-1.0, "not active")]
+    [DataRow(0.2, "in 1 min")]
+    [DataRow(59.0, "in 59 min")]
+    [DataRow(60.0, "in 1 h 0 min")]
+    public void Time_left_is_counted_in_whole_minutes_rounded_up(double minutes, string ends)
+    {
+        PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "r", Eligible, PimPages.Held("Activated", PimPages.Morning.AddMinutes(minutes))), PimPages.Morning);
 
-    private static PimRoleRowViewModel In(PimArea area) => new(new PimRole(area, "Role", "Scope", null), Now);
+        Assert.AreEqual(ends, row.EndsText);
+    }
+
+    [TestMethod]
+    public void An_area_has_its_name() =>
+        Assert.AreEqual("Entra Azure Groups 9", string.Join(' ', new[] { PimArea.Entra, PimArea.Azure, PimArea.Groups, (PimArea)9 }.Select(PimRoleRowViewModel.AreaName)));
+
+    private static string Shown(PimRoleRowViewModel row) =>
+        $"{row.Role} | {row.AreaText} | {row.StateText} | {row.EndsText} | {row.ActionText} | {row.CanAct} | {row.Action}";
 }

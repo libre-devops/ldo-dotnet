@@ -4,44 +4,130 @@ using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Pim;
 
-/// <summary>One role in the PIM table.</summary>
-/// <param name="role">The role.</param>
-/// <param name="now">The moment to count an active role's time left from.</param>
-public sealed class PimRoleRowViewModel(PimRole role, DateTimeOffset now)
+/// <summary>Where a role stands, as the table shows it.</summary>
+public enum PimRowState
 {
+    /// <summary>It can be activated.</summary>
+    Eligible,
+
+    /// <summary>It was activated, and can be deactivated.</summary>
+    Active,
+
+    /// <summary>It is held outright: there is nothing to activate or deactivate.</summary>
+    Assigned,
+
+    /// <summary>An activation of it waits for approval.</summary>
+    Waiting,
+}
+
+/// <summary>One role in the PIM table, from how the reader found it.</summary>
+public sealed class PimRoleRowViewModel
+{
+    /// <summary>Makes the row.</summary>
+    /// <param name="role">The role as read.</param>
+    /// <param name="now">The moment to count an active role's time left from.</param>
+    public PimRoleRowViewModel(Standing role, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        Standing = role;
+        State = StateOf(role);
+        Role = role.Key.Area == PimArea.Groups ? Access(role.Role) : role.Role;
+        Scope = role.Key.Area == PimArea.Entra && role.Scope == "/" ? AppTexts.PimScopeDirectory.Format() : role.Scope;
+        AreaText = AreaName(role.Key.Area);
+        StateText = State switch
+        {
+            PimRowState.Active => AppTexts.PimActive.Format(),
+            PimRowState.Assigned => AppTexts.PimAssigned.Format(),
+            PimRowState.Waiting => AppTexts.PimWaiting.Format(),
+            PimRowState.Eligible => AppTexts.PimEligible.Format(),
+            _ => State.ToString(),
+        };
+        EndsText = role.Active is { } active ? Ends(active.Ends, now) : AppTexts.PimEndsNever.Format();
+        ActionText = State switch
+        {
+            PimRowState.Eligible => AppTexts.PimActivate.Format(),
+            PimRowState.Active => AppTexts.PimDeactivate.Format(),
+            PimRowState.Assigned or PimRowState.Waiting => string.Empty,
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>The role as read.</summary>
+    public Standing Standing { get; }
+
+    /// <summary>The role's key, which a plan asks for.</summary>
+    public RoleKey Key => Standing.Key;
+
     /// <summary>Where the role is held.</summary>
-    public PimArea Area { get; } = role.Area;
+    public PimArea Area => Standing.Key.Area;
 
     /// <summary>The area's name.</summary>
-    public string AreaText { get; } = role.Area switch
+    public string AreaText { get; }
+
+    /// <summary>The role's name; a group's access for a group.</summary>
+    public string Role { get; }
+
+    /// <summary>What the role covers, by name: the whole directory is called so.</summary>
+    public string Scope { get; }
+
+    /// <summary>The exact place the request names: a directory scope, an Azure scope or a group's id.</summary>
+    public string Place => Standing.Place;
+
+    /// <summary>Where it stands.</summary>
+    public PimRowState State { get; }
+
+    /// <summary>Whether it is active now.</summary>
+    public bool IsActive => State is PimRowState.Active or PimRowState.Assigned;
+
+    /// <summary>Where it stands, in words.</summary>
+    public string StateText { get; }
+
+    /// <summary>When an active role ends, in words.</summary>
+    public string EndsText { get; }
+
+    /// <summary>The action the row offers, or nothing.</summary>
+    public string ActionText { get; }
+
+    /// <summary>Whether the row offers an action.</summary>
+    public bool CanAct => State is PimRowState.Eligible or PimRowState.Active;
+
+    /// <summary>What the row's action asks for.</summary>
+    public PimAction Action => State == PimRowState.Active ? PimAction.Deactivate : PimAction.Activate;
+
+    /// <summary>An area's name.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>Its name.</returns>
+    public static string AreaName(PimArea area) => area switch
     {
         PimArea.Entra => AppTexts.PimAreaEntra.Format(),
         PimArea.Azure => AppTexts.PimAreaAzure.Format(),
         PimArea.Groups => AppTexts.PimAreaGroups.Format(),
-        _ => role.Area.ToString(),
+        _ => area.ToString(),
     };
 
-    /// <summary>The role's name.</summary>
-    public string Role { get; } = role.RoleName;
-
-    /// <summary>What the role covers.</summary>
-    public string Scope { get; } = role.ScopeName;
-
-    /// <summary>Whether the role is active now. A role whose time has run out is not.</summary>
-    public bool IsActive { get; } = role.ActiveUntil > now;
-
-    /// <summary>Active or eligible, in words.</summary>
-    public string StateText { get; } = role.ActiveUntil > now ? AppTexts.PimActive.Format() : AppTexts.PimEligible.Format();
-
-    /// <summary>When an active role ends, in words.</summary>
-    public string EndsText { get; } = Ends(role.ActiveUntil, now);
-
-    /// <summary>The name of the action this row offers: deactivate an active role, activate an eligible one.</summary>
-    public string ActionText { get; } = role.ActiveUntil > now ? AppTexts.PimDeactivate.Format() : AppTexts.PimActivate.Format();
-
-    private static string Ends(DateTimeOffset? activeUntil, DateTimeOffset now)
+    private static PimRowState StateOf(Standing role) => role switch
     {
-        if (activeUntil is not DateTimeOffset until || until <= now)
+        { Active.Activated: true } => PimRowState.Active,
+        { Active: not null } => PimRowState.Assigned,
+        { Waiting: not null } => PimRowState.Waiting,
+        _ => PimRowState.Eligible,
+    };
+
+    private static string Access(string access) => access switch
+    {
+        "member" => AppTexts.PimAccessMember.Format(),
+        "owner" => AppTexts.PimAccessOwner.Format(),
+        _ => access,
+    };
+
+    private static string Ends(DateTimeOffset? ends, DateTimeOffset now)
+    {
+        if (ends is not DateTimeOffset until)
+        {
+            return AppTexts.PimEndsNoEnd.Format();
+        }
+
+        if (until <= now)
         {
             return AppTexts.PimEndsNever.Format();
         }

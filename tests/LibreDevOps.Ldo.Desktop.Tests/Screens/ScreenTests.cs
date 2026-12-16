@@ -25,7 +25,8 @@ public sealed class ScreenTests
     [TestMethod]
     public void The_hunting_page_draws_its_editor_and_the_table_a_run_gives() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = Shell();
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
         HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
         shell.CurrentPage = hunt;
         hunt.RunCommand.Execute(null);
@@ -39,7 +40,8 @@ public sealed class ScreenTests
     [TestMethod]
     public void The_hunting_page_draws_what_the_checks_found() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = Shell();
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
         HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
         shell.CurrentPage = hunt;
         hunt.Query = "DeviceLogonEvents\n| where AccountName == \"a.fraser\n| summarize Logons = count( by DeviceName\n| ";
@@ -52,36 +54,52 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
-    public void The_pim_page_draws_its_roles() => UiThreadHost.Run(() =>
+    public void The_pim_page_draws_the_roles_the_real_reader_read() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = Shell();
-        PimPageViewModel pim = shell.Pages.OfType<PimPageViewModel>().Single();
-        shell.CurrentPage = pim;
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
 
-        Picture picture = Draw(shell, "pim");
+        Picture picture = Draw(app.Shell, "pim");
 
-        Assert.HasCount(8, pim.Rows);
+        Assert.HasCount(14, pim.Rows);
         AssertDrawn(picture);
     });
 
     [TestMethod]
-    public void The_pim_page_draws_what_an_action_would_do() => UiThreadHost.Run(() =>
+    public void The_pim_page_draws_a_reviewed_request_with_what_microsoft_will_check() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = Shell();
-        PimPageViewModel pim = shell.Pages.OfType<PimPageViewModel>().Single();
-        shell.CurrentPage = pim;
-        pim.ShowPlanCommand.Execute(pim.Rows[1]);
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
+        PimRequestViewModel request = Reviewed(pim, "Security Administrator", "Incident 4471: suspicious sign-ins", string.Empty);
 
-        Picture picture = Draw(shell, "pim-plan");
+        Picture picture = Draw(app.Shell, "pim-request");
 
-        Assert.IsTrue(pim.HasPlan);
+        Assert.IsTrue(request.SendCommand.CanExecute(null));
+        Assert.HasCount(2, request.Lines[0].Notes);
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_pim_page_draws_what_a_send_did_and_reads_the_roles_again() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
+        PimRequestViewModel request = Reviewed(pim, "Global Reader", "Morning checks", "2h");
+
+        request.SendCommand.Execute(null);
+        UiThreadHost.Until(() => request.Stage == RequestStage.Sent && !pim.IsLoading);
+        Picture picture = Draw(app.Shell, "pim-sent");
+
+        Assert.AreEqual(LineTone.Done, request.Lines[0].Tone);
+        Assert.AreEqual(PimRowState.Active, pim.Rows.Single(row => row.Role == "Global Reader").State);
         AssertDrawn(picture);
     });
 
     [TestMethod]
     public void The_runbook_page_draws_its_steps_as_a_diagram() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = Shell(Clock());
+        using ComposedApp app = Compose(Clock());
+        ShellViewModel shell = app.Shell;
         RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
         shell.CurrentPage = runs;
 
@@ -96,7 +114,8 @@ public sealed class ScreenTests
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>
     {
         FakeTimeProvider clock = Clock();
-        ShellViewModel shell = Shell(clock);
+        using ComposedApp app = Compose(clock);
+        ShellViewModel shell = app.Shell;
         RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
         shell.CurrentPage = runs;
 
@@ -131,9 +150,28 @@ public sealed class ScreenTests
 
     private static FakeTimeProvider Clock() => new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
-    private static ShellViewModel Shell() => Shell(Clock());
+    private static ComposedApp Compose() => Compose(Clock());
 
-    private static ShellViewModel Shell(FakeTimeProvider clock) => Composition.Demo(clock);
+    private static ComposedApp Compose(FakeTimeProvider clock) => Composition.Demo(clock);
+
+    // The real engine reads the made-up tenant on the thread pool: the page is drawn once it has.
+    private static PimPageViewModel Loaded(ComposedApp app)
+    {
+        app.Shell.CurrentPage = app.Pim;
+        UiThreadHost.Until(() => !app.Pim.IsLoading && app.Pim.Rows.Count > 0);
+        return app.Pim;
+    }
+
+    private static PimRequestViewModel Reviewed(PimPageViewModel pim, string role, string reason, string duration)
+    {
+        pim.ActCommand.Execute(pim.Rows.First(row => row.Role == role));
+        PimRequestViewModel request = pim.Request!;
+        request.Reason = reason;
+        request.Duration = duration;
+        request.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => request.Stage == RequestStage.Planned);
+        return request;
+    }
 
     // Time goes by in small steps, as it would, and the page catches up after each.
     private static void Pass(FakeTimeProvider clock, double seconds)
