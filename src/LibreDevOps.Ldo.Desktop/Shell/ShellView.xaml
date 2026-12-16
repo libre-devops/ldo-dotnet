@@ -399,7 +399,7 @@
                   <!-- A folder's name being changed: Enter keeps it, Escape leaves it as it was -->
                   <DockPanel Visibility="{Binding IsRenaming, Converter={StaticResource Show.WhenTrue}}">
                     <Border Width="{Binding Indent}" />
-                    <TextBox Margin="14,0,4,0" VerticalAlignment="Center" AutomationProperties.AutomationId="RailFolderName" AutomationProperties.Name="{m:Text rail.folder.rename}" IsVisibleChanged="OnRenameShown" LostKeyboardFocus="OnRenameLeft" MaxLength="40" Style="{StaticResource Input.Line}" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox Margin="14,0,4,0" VerticalAlignment="Center" AutomationProperties.AutomationId="RailFolderName" AutomationProperties.Name="{m:Text rail.folder.rename}" IsVisibleChanged="OnRenameShown" Loaded="OnRenameLoaded" LostKeyboardFocus="OnRenameLeft" MaxLength="40" Style="{StaticResource Input.Line}" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}">
                       <TextBox.InputBindings>
                         <KeyBinding Key="Enter" Command="{Binding CommitRenameCommand}" />
                         <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />

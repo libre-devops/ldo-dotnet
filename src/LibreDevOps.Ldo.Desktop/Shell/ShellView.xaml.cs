@@ -26,23 +26,38 @@ public sealed partial class ShellView : UserControl
         }
     }
 
-    // A folder's name is ready to be typed over as its box appears.
+    // An existing folder's box shows when its name is to be changed.
     private void OnRenameShown(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.NewValue is true && sender is TextBox box)
         {
-            // Once everything else is done (the menu that asked for the folder closed and focus given
-            // back, the rail's new lines laid out and loaded), or the box would lose the keyboard at
-            // once, keeping "New folder" before a key is typed.
-            _ = box.Dispatcher.InvokeAsync(
-                () =>
+            FocusSoon(box);
+        }
+    }
+
+    // A new folder's line is made already being named, so its box is loaded showing and no
+    // change of visibility tells of it: CI's click-through found the box never had the keyboard.
+    private void OnRenameLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box)
+        {
+            FocusSoon(box);
+        }
+    }
+
+    // Once everything else is done (a menu closed and the keyboard given back, the rail's new
+    // lines laid out and loaded), so nothing takes the keyboard from the box before a key is typed.
+    private static void FocusSoon(TextBox box) =>
+        _ = box.Dispatcher.InvokeAsync(
+            () =>
+            {
+                if (box.IsVisible && !box.IsKeyboardFocused)
                 {
                     _ = box.Focus();
                     box.SelectAll();
-                },
-                DispatcherPriority.ContextIdle);
-        }
-    }
+                }
+            },
+            DispatcherPriority.ContextIdle);
 
     // A rail menu's choice is carried out once its menu has closed and given the keyboard back. A
     // choice can remake the rail's lines, the one the menu belongs to among them: carried out with
