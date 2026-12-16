@@ -40,8 +40,7 @@ public sealed record IncidentAsk
     /// <returns>The problem, or null.</returns>
     public Phrase? Problem()
     {
-        bool asked = OwnerIsMe || Owner is not null || Status is not null || Classification is not null || Determination is not null || ResolvingComment is not null
-            || AddTags.Count > 0 || RemoveTags.Count > 0 || !string.IsNullOrWhiteSpace(Comment);
+        bool asked = AsksFields() || AsksVerdict() || AsksTagsOrComment();
         return !asked ? CloudTexts.IncidentAskNothing.With()
             : Status is not null && !IncidentVerdicts.Statuses.Contains(Status, StringComparer.Ordinal) ? CloudTexts.IncidentAskStatus.With(new TextValue("status", Status))
             : VerdictProblem()
@@ -49,6 +48,12 @@ public sealed record IncidentAsk
             ?? (OneLine(Owner) && AddTags.Concat(RemoveTags).All(tag => tag.Trim().Length > 0 && OneLine(tag)) ? null : CloudTexts.IncidentAskOneLine.With())
             ?? (AddTags.Intersect(RemoveTags, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } both ? CloudTexts.IncidentAskTagBoth.With(new TextValue("tag", both)) : null);
     }
+
+    private bool AsksFields() => OwnerIsMe || Owner is not null || Status is not null;
+
+    private bool AsksVerdict() => Classification is not null || Determination is not null || ResolvingComment is not null;
+
+    private bool AsksTagsOrComment() => AddTags.Count > 0 || RemoveTags.Count > 0 || !string.IsNullOrWhiteSpace(Comment);
 
     private Phrase? VerdictProblem()
     {

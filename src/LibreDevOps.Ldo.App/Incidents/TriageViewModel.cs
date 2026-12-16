@@ -65,9 +65,19 @@ public sealed partial class TriageViewModel : ObservableObject
         Title = rows.Count == 1
             ? AppTexts.TriageTitle.Format(new TextValue("id", rows[0].Id), new TextValue("title", rows[0].Title))
             : AppTexts.TriageTitleMany.Format(new TextValue("count", rows.Count));
-        Owners = Choices(TriageGroup.Owner, [(null, AppTexts.TriageLeave), (Me, AppTexts.TriageMe), (Nobody, AppTexts.TriageNobody), (Named, AppTexts.TriageNamed)]);
-        Statuses = Choices(TriageGroup.Status, [(null, AppTexts.TriageLeave), .. IncidentVerdicts.Statuses.Select(status => ((string?)status, (TextEntry?)null))]);
-        Classifications = Choices(TriageGroup.Classification, [(null, AppTexts.TriageLeave), .. IncidentVerdicts.Classifications.Where(value => value != IncidentVerdicts.NotSet).Select(value => ((string?)value, (TextEntry?)null))]);
+        Owners =
+        [
+            Leave(TriageGroup.Owner),
+            new(TriageGroup.Owner, Me, AppTexts.TriageMe.Format()),
+            new(TriageGroup.Owner, Nobody, AppTexts.TriageNobody.Format()),
+            new(TriageGroup.Owner, Named, AppTexts.TriageNamed.Format()),
+        ];
+        Statuses = [Leave(TriageGroup.Status), .. IncidentVerdicts.Statuses.Select(status => new TriageChoice(TriageGroup.Status, status, IncidentWords.Status(status)))];
+        Classifications =
+        [
+            Leave(TriageGroup.Classification),
+            .. IncidentVerdicts.Classifications.Where(value => value != IncidentVerdicts.NotSet).Select(value => new TriageChoice(TriageGroup.Classification, value, IncidentWords.Verdict(value))),
+        ];
         SendText = AppTexts.TriageSend.FormatCount(rows.Count);
         foreach (IncidentRowViewModel row in rows)
         {
@@ -412,17 +422,8 @@ public sealed partial class TriageViewModel : ObservableObject
         SaidHint = hint ?? string.Empty;
     }
 
-    private static List<TriageChoice> Choices(TriageGroup group, IEnumerable<(string? Value, TextEntry? Text)> choices)
-    {
-        List<TriageChoice> made = [];
-        foreach ((string? value, TextEntry? text) in choices)
-        {
-            string words = text?.Format() ?? (group == TriageGroup.Status ? IncidentWords.Status(value!) : IncidentWords.Verdict(value!));
-            made.Add(new TriageChoice(group, value, words) { IsChosen = made.Count == 0 });
-        }
-
-        return made;
-    }
+    // "Leave as it is", chosen to start with.
+    private static TriageChoice Leave(TriageGroup group) => new(group, null, AppTexts.TriageLeave.Format()) { IsChosen = true };
 
     private static string? Chosen(IEnumerable<TriageChoice> row) => row.FirstOrDefault(choice => choice.IsChosen)?.Value;
 

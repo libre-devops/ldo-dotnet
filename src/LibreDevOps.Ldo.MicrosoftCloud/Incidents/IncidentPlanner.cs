@@ -147,12 +147,10 @@ public sealed class IncidentPlanner
         }
 
         List<string> tags = [.. current.Where(tag => !ask.RemoveTags.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase))];
-        foreach (string tag in ask.AddTags.Select(tag => tag.Trim()))
+        // The check runs as each tag comes, so a tag asked twice is added once.
+        foreach (string tag in ask.AddTags.Select(tag => tag.Trim()).Where(tag => !tags.Contains(tag, StringComparer.OrdinalIgnoreCase)))
         {
-            if (!tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
-            {
-                tags.Add(tag);
-            }
+            tags.Add(tag);
         }
 
         return tags.SequenceEqual(current, StringComparer.Ordinal) ? null : tags;
