@@ -59,6 +59,7 @@ public sealed class AppHostTests : IDisposable
         Assert.IsNull(host.Reload());
 
         Assert.AreEqual(("dev", 2), (host.Shell.SignIn?.ProfileName, changes));
+        Assert.AreEqual(AppTexts.SettingsReloaded.Format(), host.Shell.Toasts.Items.Single().Text);
     }
 
     [TestMethod]

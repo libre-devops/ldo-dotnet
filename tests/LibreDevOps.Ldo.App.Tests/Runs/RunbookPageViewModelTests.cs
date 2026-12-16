@@ -49,6 +49,27 @@ public sealed class RunbookPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_run_that_ends_while_its_page_is_not_on_show_leaves_a_note_saying_how_it_went()
+    {
+        int tries = 0;
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), flaky);
+        ShellViewModel shell = new([page, Page(FakeStep.Passing("other"))], null, isDemo: true, "1.2.3", clock: clock);
+
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.IsEmpty(shell.Toasts.Items);
+
+        shell.CurrentPage = shell.Pages[1];
+        await page.RunAgainCommand.ExecuteAsync(null);
+        ToastViewModel done = shell.Toasts.Items.Single();
+        Assert.AreEqual((AppTexts.RunsToast.Format(new TextValue("name", page.Name), new TextValue("summary", page.SummaryText)), false), (done.Text, done.IsFailure));
+
+        tries = 0;
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.IsTrue(shell.Toasts.Items[^1].IsFailure);
+    }
+
+    [TestMethod]
     public async Task Checks_last_run_before_today_are_said_not_to_have_run_today()
     {
         _ = await history.AddAsync(new RunRecord("book", Morning.AddDays(-1), TimeSpan.FromSeconds(3), false, [new StepRecord("a", StepState.Succeeded, null, null, TimeSpan.Zero)]), CancellationToken.None);

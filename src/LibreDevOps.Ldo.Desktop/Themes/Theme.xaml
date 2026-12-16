@@ -76,6 +76,7 @@
   <Geometry x:Key="Icon.Running">M12 5 A7 7 0 1 0 12 19 A7 7 0 1 0 12 5 Z M12 8.5 V12 L14.5 13.5</Geometry>
   <Geometry x:Key="Icon.Chevron">M7 10 L12 15 L17 10</Geometry>
   <Geometry x:Key="Icon.Skipped">M12 5 A7 7 0 1 0 12 19 A7 7 0 1 0 12 5 Z M9 12 H15</Geometry>
+  <Geometry x:Key="Icon.Close">M7 7 L17 17 M17 7 L7 17</Geometry>
   <Geometry x:Key="Icon.Fine">M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z M8.5 12.2 L11 14.7 L15.5 9.8</Geometry>
 
   <Style x:Key="Icon" TargetType="Path">

@@ -56,6 +56,9 @@ public sealed partial class PlanLineViewModel : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<string> Notes { get; set; }
 
+    /// <summary>Whether the change was sent, or left unsent once others were: it has an outcome.</summary>
+    public bool IsFinished { get; private set; }
+
     /// <summary>Makes the line for a planned role.</summary>
     /// <param name="change">The role's plan.</param>
     /// <returns>The line.</returns>
@@ -90,6 +93,7 @@ public sealed partial class PlanLineViewModel : ObservableObject
         };
         What = words.Format();
         Tone = tone;
+        IsFinished = true;
         List<string> notes = [];
         if (outcome.ServiceStatus is { Length: > 0 } status)
         {

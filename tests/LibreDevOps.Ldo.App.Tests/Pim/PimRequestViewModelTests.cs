@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -60,6 +61,8 @@ public sealed class PimRequestViewModelTests : IDisposable
     public async Task A_role_that_wants_approval_says_who_approves_and_then_waits()
     {
         PimPageViewModel page = await PageAsync();
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
         PimRequestViewModel request = Open(page, "Security Administrator");
         request.Reason = "Incident 42";
 
@@ -71,6 +74,7 @@ public sealed class PimRequestViewModelTests : IDisposable
         await request.SendCommand.ExecuteAsync(null);
 
         Assert.AreEqual(("Security Administrator: Sent: waiting for approval", LineTone.Waiting), (Line(request), request.Lines[0].Tone));
+        Assert.AreEqual(("Security Administrator: Sent: waiting for approval", false), (toasts.Single().Text, toasts.Single().IsFailure));
         Assert.AreEqual(PimRowState.Waiting, page.Rows.Single(row => row.Role == "Security Administrator").State);
     }
 

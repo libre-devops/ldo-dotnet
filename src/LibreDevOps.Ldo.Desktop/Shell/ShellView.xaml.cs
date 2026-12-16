@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using LibreDevOps.Ldo.App.Shell;
@@ -54,6 +55,31 @@ public sealed partial class ShellView : UserControl
         if (e.OriginalSource is FrameworkElement { DataContext: PaletteItem item })
         {
             Commands?.RunCommand.Execute(item);
+        }
+    }
+
+    // Each note is read out once, as it comes.
+    private void OnToastShown(object sender, RoutedEventArgs e)
+    {
+        if (sender is UIElement note)
+        {
+            UIElementAutomationPeer.CreatePeerForElement(note).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+    }
+
+    private void OnToastPointer(object sender, MouseEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ToastViewModel toast } note)
+        {
+            toast.IsPointedAt = note.IsMouseOver;
+        }
+    }
+
+    private void OnToastFocus(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ToastViewModel toast } note)
+        {
+            toast.HasFocus = note.IsKeyboardFocusWithin;
         }
     }
 }

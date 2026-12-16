@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Words;
 
 namespace LibreDevOps.Ldo.Desktop;
 
@@ -54,6 +55,7 @@ internal sealed class AppHost : IDisposable
         Current = next;
         Current.ShellChanged += OnShellChanged;
         ShellChanged?.Invoke(this, EventArgs.Empty);
+        next.Shell.Toasts.Show(new ToastEventArgs(AppTexts.SettingsReloaded.Format()));
         if (before.Started)
         {
             next.Start();

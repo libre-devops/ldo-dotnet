@@ -60,6 +60,13 @@ and starts nothing more. What finished is kept; the steps that were stopped say 
 again runs them and whatever had not started. Only Stop does this: a request that times out
 inside a step fails that step, and the steps that do not need it carry on.
 
+## Notes in the corner
+
+A run that ends while you are on another page leaves a note at the bottom right saying how it
+went, and so does each role a PIM request was sent for. A note goes after six seconds, or stays
+while the pointer or the keyboard is on it; a note about a failure stays until you close it. At
+most three show. Each says what the page it came from also says, so closing one loses nothing.
+
 ## The runs kept
 
 Each run of a runbook is kept on this computer, the last 30 of them, in

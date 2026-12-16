@@ -255,6 +255,23 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void Notes_stack_in_the_corner_newest_lowest_with_a_failure_marked() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
+        shell.Toasts.Show(new ToastEventArgs("Global Reader: Done"));
+        shell.Toasts.Show(new ToastEventArgs("Windows 11 daily checks: 5 of 6 steps done.", isFailure: true));
+
+        Picture picture = Draw(shell, "toasts");
+
+        // The notes sit over the page at the bottom right, above the status bar, lighter than what is under them.
+        Assert.AreEqual("#21262d", picture.ColourAt(Width - 100, Height - 60));
+        Assert.AreEqual("#21262d", picture.ColourAt(Width - 100, Height - 122));
+        Assert.AreNotEqual("#21262d", picture.ColourAt(Width - 100, Height - 180));
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
     public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
     {
         Problem problem = Problem.Of(

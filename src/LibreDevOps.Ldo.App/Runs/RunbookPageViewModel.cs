@@ -182,6 +182,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             SelectedStep = leftOver;
         }
+
+        // Someone who moved to another page while it ran is told how it went.
+        if (!IsShown)
+        {
+            Toast(new ToastEventArgs(AppTexts.RunsToast.Format(new TextValue("name", Name), new TextValue("summary", SummaryText)), Steps.Any(step => step.IsFailed)));
+        }
     }
 
     // A run that cannot be kept is still a run: the page says so and carries on.

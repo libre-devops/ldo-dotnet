@@ -49,6 +49,9 @@ public static partial class AppTexts
     /// <summary>A reload refused while something runs.</summary>
     public static readonly TextEntry SettingsReloadBusy = new("settings.reload.busy", "Not read again: {reason}");
 
+    /// <summary>The note in the corner once the settings file has been read again.</summary>
+    public static readonly TextEntry SettingsReloaded = new("settings.reloaded", "Read the settings file again.");
+
     /// <summary>The palette's group for the profiles.</summary>
     public static readonly TextEntry PaletteProfiles = new("palette.profiles", "Profiles");
 

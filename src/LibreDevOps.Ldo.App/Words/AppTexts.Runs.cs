@@ -93,6 +93,10 @@ public static partial class AppTexts
     public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "All {count} steps done in {seconds} s.");
 
     /// <summary>The run's summary when a step did not finish.</summary>
+    /// <summary>The note in the corner when a run ends while its page is not on show.</summary>
+    public static readonly TextEntry RunsToast = new("runs.toast", "{name}: {summary}");
+
+    /// <summary>The summary when a run was stopped.</summary>
     public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} steps done. Put right what failed, then run again from that step: the rest is kept.");
 
     /// <summary>The run's summary before any run this session, when the last kept run was today.</summary>

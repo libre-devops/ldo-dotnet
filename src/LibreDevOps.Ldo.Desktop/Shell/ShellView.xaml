@@ -268,6 +268,34 @@
       </Grid>
     </Border>
 
+    <!-- Notes in the corner, newest lowest: a failure stays until closed, the rest go after six seconds unless the pointer or the focus is on them -->
+    <ItemsControl x:Name="Toasts" Grid.Row="1" Width="360" Margin="0,0,16,12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False" ItemsSource="{Binding Toasts.Items}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type shell:ToastViewModel}">
+          <Border Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Path x:Name="Mark" Margin="0,1,10,0" VerticalAlignment="Top" Data="{StaticResource Icon.Fine}" Stroke="{StaticResource Success.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
+              <Button Grid.Column="2" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text toast.close}" Command="{Binding CloseCommand}" Style="{StaticResource Button.Quiet}">
+                <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon}" />
+              </Button>
+            </Grid>
+          </Border>
+          <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsFailure}" Value="True">
+              <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
+              <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Danger.Text}" />
+            </DataTrigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <!-- The command palette, over everything: Ctrl+K or the search pill opens it -->
     <Grid x:Name="Palette" Grid.RowSpan="3" IsVisibleChanged="OnPaletteShown" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Show.WhenTrue}}">
       <Border Background="#A0000000" MouseLeftButtonDown="OnPaletteBackdrop" />

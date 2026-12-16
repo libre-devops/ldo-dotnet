@@ -202,4 +202,7 @@ public static partial class AppTexts
 
     /// <summary>What PIM answered.</summary>
     public static readonly TextEntry PimResultStatus = new("pim.result.status", "PIM answered {status}");
+
+    /// <summary>The note in the corner for each role a request was sent for.</summary>
+    public static readonly TextEntry PimToast = new("pim.toast", "{role}: {result}");
 }

@@ -169,6 +169,8 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- Notes in the corner of the window: a run that ends while you are on another page, each role a
+  PIM request was sent for, and the settings file read again. A failure stays until closed.
 - The status bar counts the requests since the app opened and how many failed, and opens the
   Diagnostics page on a click; a failure not yet looked at puts a red dot beside Diagnostics.
 - Read the settings file again without closing the app, from the welcome page, the daily

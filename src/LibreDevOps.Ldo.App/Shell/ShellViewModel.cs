@@ -17,9 +17,16 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="version">The app's version.</param>
     /// <param name="profiles">The profile picker, or null when there is nothing to switch between.</param>
     /// <param name="reload">Reads the settings file again and opens the app on it: gives null once it has, or why it would not. Null when there is no file to read (the demo).</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null)
+    /// <param name="clock">Tells the time, for how long a note stays in the corner; the system's when null.</param>
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null)
     {
         Pages = pages;
+        Toasts = new ToastsViewModel(clock ?? TimeProvider.System);
+        foreach (PageViewModel page in pages)
+        {
+            page.Toasted += (_, note) => Toasts.Show(note);
+        }
+
         SignIn = signIn;
         Profiles = profiles;
         this.reload = reload;
@@ -34,6 +41,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; }
+
+    /// <summary>The notes in the corner of the window.</summary>
+    public ToastsViewModel Toasts { get; }
 
     /// <summary>Whether the settings file can be read again.</summary>
     public bool CanReload => reload is not null;

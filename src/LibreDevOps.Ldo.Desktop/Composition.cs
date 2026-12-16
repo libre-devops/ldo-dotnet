@@ -325,7 +325,7 @@ internal sealed class ComposedApp : IDisposable
 
             pages.Add(Diagnostics!);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload), pim);
+            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock), pim);
             opened[profile.Name] = frame;
         }
 

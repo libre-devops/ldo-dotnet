@@ -112,8 +112,19 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     {
         if (row.CanAct && Request?.CanClose != false)
         {
-            Request = new PimRequestViewModel(row, session, clock, () => RefreshCommand.ExecuteAsync(null));
+            Request = new PimRequestViewModel(row, session, clock, SentAsync);
         }
+    }
+
+    // Each role sent for gets a note in the corner, so the outcome is seen from any page.
+    private Task SentAsync()
+    {
+        foreach (PlanLineViewModel line in Request?.Lines.Where(line => line.IsFinished && line.Tone != LineTone.Quiet) ?? [])
+        {
+            Toast(new ToastEventArgs(AppTexts.PimToast.Format(new TextValue("role", line.Name), new TextValue("result", line.What)), line.Tone == LineTone.Problem));
+        }
+
+        return RefreshCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]

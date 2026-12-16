@@ -20,6 +20,9 @@ public abstract partial class PageViewModel(string id, string name) : Observable
     [ObservableProperty]
     public partial bool IsShown { get; internal set; }
 
+    /// <summary>Raised with a note for the corner of the window: the frame shows it.</summary>
+    public event EventHandler<ToastEventArgs>? Toasted;
+
     /// <summary>The dot beside the page's name in the rail.</summary>
     [ObservableProperty]
     public partial PageMark Mark { get; protected set; }
@@ -27,4 +30,8 @@ public abstract partial class PageViewModel(string id, string name) : Observable
     /// <summary>What the dot means, in a sentence: shown when the pointer rests on it.</summary>
     [ObservableProperty]
     public partial string MarkText { get; protected set; } = string.Empty;
+
+    /// <summary>Asks the frame to show a note in the corner.</summary>
+    /// <param name="note">The note.</param>
+    protected void Toast(ToastEventArgs note) => Toasted?.Invoke(this, note);
 }
