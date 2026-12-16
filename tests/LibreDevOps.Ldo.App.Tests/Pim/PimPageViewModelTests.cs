@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Pim;
@@ -30,40 +31,103 @@ public sealed class PimPageViewModelTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Nothing_is_read_until_asked_then_every_area_is_read_with_the_real_reader()
+    public async Task Nothing_is_read_until_asked_then_every_area_is_read_and_each_tab_counts_its_own()
     {
         PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
         Assert.IsEmpty(page.Rows);
+        Assert.AreEqual(("Eligible ..", "Active ..", "Pending .."), (page.EligibleTabText, page.ActiveTabText, page.PendingTabText));
 
         await page.RefreshCommand.ExecuteAsync(null);
 
-        Assert.HasCount(14, page.Rows);
-        Assert.AreEqual("Entra Exchange Administrator Waiting", $"{page.Rows[0].AreaText} {page.Rows[0].Role} {page.Rows[0].State}");
-        Assert.AreEqual("8 eligible", page.EligibleText);
-        Assert.AreEqual("5 active", page.ActiveText);
+        // The made-up tenant has 14 roles: 8 to activate, 1 waiting for approval, and 5 held, some activated and some assigned outright.
+        Assert.AreEqual(PimTab.Eligible, page.Tab);
+        Assert.IsTrue(page.Rows.All(row => row.Standing.Eligible is not null));
+        List<PimRoleRowViewModel> eligible = [.. page.Rows];
+        page.Tab = PimTab.Active;
+        Assert.HasCount(5, page.Rows);
+        Assert.IsTrue(page.Rows.All(row => row.IsActive));
+        int activated = page.Rows.Count(row => row.State == PimRowState.Active);
+        Assert.IsTrue(activated is > 0 and < 5);
+        Assert.HasCount(9 + activated, eligible);
+        page.Tab = PimTab.Pending;
+        Assert.AreEqual("Entra Exchange Administrator Waiting", $"{page.Rows.Single().AreaText} {page.Rows.Single().Role} {page.Rows.Single().State}");
+        Assert.AreEqual(($"Eligible {9 + activated}", "Active 5", "Pending 1", false), (page.EligibleTabText, page.ActiveTabText, page.PendingTabText, page.IsPartlyCounted));
         Assert.IsFalse(page.HasWarnings);
         Assert.IsFalse(page.IsLoading);
+
+        // Grouped Azure, Entra, Groups; roles by name then scope, and a group's by its name.
+        Assert.AreEqual("Azure Entra Groups", string.Join(' ', eligible.Select(row => row.AreaText).Distinct()));
+        foreach (IGrouping<PimArea, PimRoleRowViewModel> area in eligible.GroupBy(row => row.Area))
+        {
+            string[] names = [.. area.Select(row => area.Key == PimArea.Groups ? row.Scope : row.Role)];
+            CollectionAssert.AreEqual(names.Order(StringComparer.OrdinalIgnoreCase).ToArray(), names, area.Key.ToString());
+        }
     }
 
     [TestMethod]
-    [DataRow("reader", 5)]
-    [DataRow("AZURE", 4)]
-    [DataRow("Platform Admins", 2)]
-    [DataRow("  ", 14)]
+    [DataRow("exchange waiting", 1)]
+    [DataRow("exchange active", 0)]
+    [DataRow("PLATFORM admins", 2)]
     [DataRow("nothing like it", 0)]
-    public async Task The_filter_keeps_a_role_whose_name_area_or_scope_holds_the_text(string filter, int count)
+    public async Task Each_word_typed_must_be_in_the_row_and_the_page_says_how_many_are_shown(string filter, int count)
     {
         PimPageViewModel page = await LoadedAsync();
+        int all = page.Rows.Count;
+        Assert.AreEqual((string.Empty, false), (page.ShownText, page.ClearFiltersCommand.CanExecute(null)));
 
         page.FilterText = filter;
 
         Assert.HasCount(count, page.Rows);
+        Assert.AreEqual($"{count} of {all} eligible roles shown", page.ShownText);
+        page.FilterText = "   ";
+        Assert.AreEqual((all, false), (page.Rows.Count, page.IsFiltered));
+    }
+
+    [TestMethod]
+    public async Task The_area_chips_hide_an_area_and_turning_the_last_off_turns_the_other_two_on()
+    {
+        PimPageViewModel page = await LoadedAsync();
+
+        page.ShowAzure = false;
+        Assert.IsFalse(page.Rows.Any(row => row.Area == PimArea.Azure));
+        page.ShowEntra = false;
+        Assert.IsTrue(page.Rows.All(row => row.Area == PimArea.Groups));
+        page.ShowGroups = false;
+
+        Assert.AreEqual((true, true, false), (page.ShowAzure, page.ShowEntra, page.ShowGroups));
+        Assert.AreEqual("Azure Entra", string.Join(' ', page.Rows.Select(row => row.AreaText).Distinct()));
+    }
+
+    [TestMethod]
+    public async Task Each_tab_keeps_its_own_filter_and_permanent_only_keeps_roles_with_no_end_and_clear_puts_all_back()
+    {
+        PimPageViewModel page = await LoadedAsync();
+        page.FilterText = "reader";
+        page.ChooseTabCommand.Execute(PimTab.Active);
+        Assert.AreEqual((string.Empty, true), (page.FilterText, page.IsActiveTab));
+
+        page.PermanentOnly = true;
+        Assert.IsNotEmpty(page.Rows);
+        Assert.IsTrue(page.Rows.All(row => row.Standing.Active!.Permanent));
+        Assert.IsLessThan(5, page.Rows.Count);
+        page.ChooseTabCommand.Execute(PimTab.Eligible);
+        Assert.AreEqual(("reader", false), (page.FilterText, page.PermanentOnly));
+        page.ShowGroups = false;
+        page.ChooseTabCommand.Execute(PimTab.Active);
+        Assert.AreEqual((true, true), (page.PermanentOnly, page.ShowGroups));
+
+        page.ClearFiltersCommand.Execute(null);
+
+        Assert.AreEqual((false, 5, string.Empty), (page.PermanentOnly, page.Rows.Count, page.ShownText));
+        page.ChooseTabCommand.Execute(PimTab.Eligible);
+        Assert.AreEqual(("reader", false), (page.FilterText, page.ShowGroups));
     }
 
     [TestMethod]
     public async Task A_rows_action_opens_a_request_for_it_and_a_row_without_one_opens_nothing()
     {
         PimPageViewModel page = await LoadedAsync();
+        page.Tab = PimTab.Active;
         PimRoleRowViewModel assigned = page.Rows.First(row => row.State == PimRowState.Assigned);
         PimRoleRowViewModel active = page.Rows.First(row => row.State == PimRowState.Active);
 
@@ -105,8 +169,23 @@ public sealed class PimPageViewModelTests : IDisposable
         Assert.HasCount(2, page.Warnings);
         Assert.StartsWith("Entra could not be read: ", page.Warnings[0]);
         Assert.StartsWith("Groups could not be read: ", page.Warnings[1]);
+        Assert.IsNotEmpty(page.Rows);
         Assert.IsTrue(page.Rows.All(row => row.AreaText == "Azure"));
-        Assert.HasCount(4, page.Rows);
+        Assert.AreEqual(($"Eligible {page.Rows.Count}", "Not counting Entra and Groups, which could not be read", true), (page.EligibleTabText, page.UncountedText, page.IsPartlyCounted));
+    }
+
+    [TestMethod]
+    public async Task When_no_area_can_be_read_the_tabs_count_nothing()
+    {
+        using GraphRefused refused = new(network, everything: true);
+        using ProfileSessions limited = new(new EngineParts { Clock = clock, Transport = refused, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/test" });
+        PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
+
+        await page.RefreshCommand.ExecuteAsync(null);
+
+        Assert.HasCount(3, page.Warnings);
+        Assert.IsEmpty(page.Rows);
+        Assert.AreEqual(("Eligible -", "Active -", "Pending -"), (page.EligibleTabText, page.ActiveTabText, page.PendingTabText));
     }
 
     private async Task<PimPageViewModel> LoadedAsync()
@@ -116,20 +195,21 @@ public sealed class PimPageViewModelTests : IDisposable
         return page;
     }
 
-    // Graph refuses as it does a sign-in without the PIM permissions; Resource Manager answers as the made-up tenant does.
-    private sealed class GraphRefused(DemoNetwork demo) : ITransportSource, IDisposable
+    // Graph refuses as it does a sign-in without the PIM permissions; Resource Manager answers as the made-up tenant does,
+    // unless everything is refused.
+    private sealed class GraphRefused(DemoNetwork demo, bool everything = false) : ITransportSource, IDisposable
     {
-        private readonly HttpMessageInvoker invoker = new(new Handler(demo));
+        private readonly HttpMessageInvoker invoker = new(new Handler(demo, everything));
 
         public HttpMessageInvoker GetInvoker() => invoker;
 
         public void Dispose() => invoker.Dispose();
 
-        private sealed class Handler(DemoNetwork demo) : HttpMessageHandler
+        private sealed class Handler(DemoNetwork demo, bool everything) : HttpMessageHandler
         {
 #pragma warning disable CA2000 // A handler hands its response to the caller, which disposes it.
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-                request.RequestUri?.Host == "graph.microsoft.com"
+                everything || request.RequestUri?.Host == "graph.microsoft.com"
                     ? Task.FromResult(Refused(request))
                     : demo.GetInvoker().SendAsync(request, cancellationToken);
 #pragma warning restore CA2000

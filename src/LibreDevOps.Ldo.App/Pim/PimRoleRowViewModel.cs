@@ -52,6 +52,13 @@ public sealed class PimRoleRowViewModel
         };
     }
 
+    /// <summary>Whether a word typed in the filter is in the row: its role, scope, where it applies, area, state, or a waiting request's status or reason, case ignored.</summary>
+    /// <param name="word">The word.</param>
+    /// <returns>Whether it is.</returns>
+    public bool Holds(string word) =>
+        new[] { Role, Scope, Place, AreaText, StateText, Standing.Waiting?.Status, Standing.Waiting?.Reason }
+            .Any(text => text?.Contains(word, StringComparison.OrdinalIgnoreCase) == true);
+
     /// <summary>The role as read.</summary>
     public Standing Standing { get; }
 

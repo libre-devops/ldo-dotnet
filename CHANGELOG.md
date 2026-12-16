@@ -169,6 +169,10 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- The PIM page has Eligible, Active and Pending tabs with their counts (Ctrl+1 to Ctrl+3), rows
+  grouped by area, chips to show and hide Azure, Entra and Groups, Permanent only on the Active
+  tab, a filter that matches every word typed (Ctrl+F), and Clear filters. Each tab keeps its own
+  choices. Long tables scroll inside their card, under a thin dark scroll bar.
 - Notes in the corner of the window: a run that ends while you are on another page, each role a
   PIM request was sent for, and the settings file read again. A failure stays until closed.
 - The status bar counts the requests since the app opened and how many failed, and opens the

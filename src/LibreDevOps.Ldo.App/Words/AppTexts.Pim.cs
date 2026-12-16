@@ -59,11 +59,38 @@ public static partial class AppTexts
     /// <summary>The area's name: groups.</summary>
     public static readonly TextEntry PimAreaGroups = new("pim.area.groups", "Groups");
 
-    /// <summary>How many roles can be activated.</summary>
-    public static readonly TextEntry PimCountEligible = new("pim.count.eligible", "{count} eligible");
+    /// <summary>The Eligible tab, with its count, or two dots while reading, or a dash when nothing could be read.</summary>
+    public static readonly TextEntry PimTabEligible = new("pim.tab.eligible", "Eligible {count}");
 
-    /// <summary>How many roles are active.</summary>
-    public static readonly TextEntry PimCountActive = new("pim.count.active", "{count} active");
+    /// <summary>The Active tab, with its count.</summary>
+    public static readonly TextEntry PimTabActive = new("pim.tab.active", "Active {count}");
+
+    /// <summary>The Pending tab, with its count.</summary>
+    public static readonly TextEntry PimTabPending = new("pim.tab.pending", "Pending {count}");
+
+    /// <summary>The tabs' tooltip when an area could not be read.</summary>
+    public static readonly TextEntry PimTabUncounted = new("pim.tab.uncounted", "Not counting {areas}, which could not be read");
+
+    /// <summary>Two areas named together.</summary>
+    public static readonly TextEntry PimAreasTwo = new("pim.areas.two", "{first} and {second}");
+
+    /// <summary>The check that keeps roles with no end date, on the Active tab.</summary>
+    public static readonly TextEntry PimPermanent = new("pim.permanent", "Permanent only");
+
+    /// <summary>What Permanent only does.</summary>
+    public static readonly TextEntry PimPermanentHint = new("pim.permanent.hint", "Only standing access: roles with no end date");
+
+    /// <summary>What the Eligible tab shows when something is filtered out.</summary>
+    public static readonly TextEntry PimShownEligible = new("pim.shown.eligible", "{shown} of {count} eligible roles shown");
+
+    /// <summary>What the Active tab shows when something is filtered out.</summary>
+    public static readonly TextEntry PimShownActive = new("pim.shown.active", "{shown} of {count} active roles shown");
+
+    /// <summary>What the Pending tab shows when something is filtered out.</summary>
+    public static readonly TextEntry PimShownPending = new("pim.shown.pending", "{shown} of {count} pending requests shown");
+
+    /// <summary>The button that clears the filter, the area chips and Permanent only.</summary>
+    public static readonly TextEntry PimClearFilters = new("pim.clear.filters", "Clear filters");
 
     /// <summary>When an active role ends: a time left of an hour or more.</summary>
     public static readonly TextEntry PimEndsInHours = new("pim.ends.hours", "in {hours} h {minutes} min");

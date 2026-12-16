@@ -1,0 +1,39 @@
+# PIM
+
+The PIM page lists your Privileged Identity Management roles in Azure, Entra and PIM for Groups,
+read for the profile that is open. Nothing is read until the page asks, and a refresh reads all
+three areas side by side; an area that cannot be read says why, and the others are still shown.
+
+## Tabs
+
+| Tab | What it lists |
+| --- | --- |
+| Eligible | the roles you can activate, with how each stands now |
+| Active | the roles you hold now, activated or assigned outright |
+| Pending | your requests still waiting for approval, newest first |
+
+Each tab shows its count: two dots while the first read is under way, a dash when no area could
+be read, and otherwise the count of the areas that could, with a tooltip naming the ones left
+out. Ctrl+1, Ctrl+2 and Ctrl+3 choose a tab.
+
+Rows are grouped by area, Azure, then Entra, then Groups: roles by name and then scope, and a
+group's by the group's name, member before owner.
+
+## Filtering
+
+- The filter box (Ctrl+F from anywhere on the page) narrows the rows as you type, with no
+  request. Each word must be somewhere in the row: its role, scope, area, state, or a waiting
+  request's status or reason, case ignored. Esc clears it.
+- The Azure, Entra and Groups chips show and hide an area. Turning the last one off turns the
+  other two back on, so the list is never of nothing.
+- Permanent only, on the Active tab, keeps the roles with no end date: standing access.
+- When anything is filtered out, the line beside the chips says how many of the tab's rows are
+  shown, and Clear filters puts everything back.
+
+Each tab keeps its own filter, chips and Permanent only while the app runs.
+
+## Activating and deactivating
+
+Activate or Deactivate on a row opens a request beside the table: it is checked and planned
+first, says what it will change, and sends only when you say so, once. Each role sent for also
+leaves a note in the corner of the window.

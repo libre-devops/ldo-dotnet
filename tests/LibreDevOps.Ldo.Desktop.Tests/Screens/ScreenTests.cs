@@ -74,8 +74,15 @@ public sealed class ScreenTests
 
         Picture picture = Draw(app.Shell, "pim");
 
-        Assert.HasCount(14, pim.Rows);
+        // The Eligible tab: the 8 roles to activate, the 1 waiting for approval and the 3 activated.
+        Assert.HasCount(12, pim.Rows);
         AssertDrawn(picture);
+
+        pim.ChooseTabCommand.Execute(PimTab.Active);
+        pim.PermanentOnly = true;
+        Picture active = Draw(app.Shell, "pim-active");
+        Assert.IsTrue(pim.IsFiltered);
+        AssertDrawn(active);
     });
 
     [TestMethod]
