@@ -32,3 +32,7 @@
   is more than five minutes old, holds a row that could not be planned, or would change more
   than 20 things; and it is confirmed once. Each change is then sent once, in order, and
   after one fails the rest are not attempted. Nothing uses them yet.
+- A hunt runner that sends a query to Microsoft Graph's runHuntingQuery through that client,
+  and reads the answer into the same table the hunting page and the runbook steps show. A
+  refused sign-in says hunting needs ThreatHunting.Read.All. Nothing signs in yet, so the
+  app still runs the made-up tenant's hunts.

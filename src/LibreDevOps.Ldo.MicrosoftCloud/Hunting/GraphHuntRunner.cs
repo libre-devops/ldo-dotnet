@@ -1,0 +1,90 @@
+using System.Buffers;
+using System.Text.Json;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Fields;
+using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+
+/// <summary>
+/// Runs a hunting query over the whole Defender XDR schema, through Microsoft Graph's
+/// runHuntingQuery. It only reads: the POST asks a question and changes nothing, so it is sent
+/// again after a failure like any read.
+/// </summary>
+/// <param name="graph">A client for Microsoft Graph, signed in with ThreatHunting.Read.All.</param>
+/// <param name="clock">Tells the time, to say how long a query took.</param>
+public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHuntRunner
+{
+    private const string Path = "/v1.0/security/runHuntingQuery";
+
+    /// <inheritdoc />
+    /// <exception cref="InputException">The query is empty.</exception>
+    /// <exception cref="ApiException">Graph refused it, or did not answer.</exception>
+    public async Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            throw new InputException(CloudTexts.HuntingEmpty.With());
+        }
+
+        long started = clock.GetTimestamp();
+        ApiResponse answer;
+        try
+        {
+            answer = await graph.GetAsync(ReadRequest.Post(Path, Path, Body(query)), cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException error) when (NeedsScopeHint(error))
+        {
+            throw new ApiException(error.What, CloudTexts.HuntingHintScope.With(), error)
+            {
+                Api = error.Api,
+                Status = error.Status,
+                ServiceCode = error.ServiceCode,
+                RequestId = error.RequestId,
+            };
+        }
+
+        return Read(answer.Body, clock.GetElapsedTime(started));
+    }
+
+    /// <summary>Reads Graph's answer: the columns from its schema, and each row's cells in that order.</summary>
+    /// <param name="body">The answer.</param>
+    /// <param name="took">How long the query took.</param>
+    /// <returns>The result.</returns>
+    internal static HuntResult Read(JsonElement body, TimeSpan took)
+    {
+        List<JsonElement> rows = [.. JsonFields.Items(body, "results").Where(row => row.ValueKind == JsonValueKind.Object)];
+        List<string> columns = [.. JsonFields.Items(body, "schema").Select(column => JsonFields.Text(column, "name")).Where(name => name.Length > 0)];
+        if (columns.Count == 0)
+        {
+            // No schema: the columns in the order they were first seen.
+            columns = [.. rows.SelectMany(row => row.EnumerateObject().Select(property => property.Name)).Distinct(StringComparer.Ordinal)];
+        }
+
+        List<IReadOnlyList<string>> cells = [.. rows.Select(row => (IReadOnlyList<string>)[.. columns.Select(column => JsonFields.Text(row, column))])];
+        return new HuntResult(columns, cells, took);
+    }
+
+    // The general hint cannot know that hunting needs a permission of its own. Graph's own hint
+    // for its code, a suspended service, and a demand for a stronger sign-in each say more.
+    private static bool NeedsScopeHint(ApiException error) =>
+        error.Status is 401 or 403
+        && error.Challenge is null
+        && error.Hint?.Code is not "http.hint.suspended"
+        && !GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty);
+
+    private static byte[] Body(string query)
+    {
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("Query", query);
+            writer.WriteEndObject();
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+}

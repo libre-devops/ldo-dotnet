@@ -1,0 +1,119 @@
+using System.Net;
+using System.Text.Json;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.Testing.Http;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.Hunting;
+
+[TestClass]
+public sealed class GraphHuntRunnerTests : IDisposable
+{
+    private const string Query = "DeviceEvents\n| where ActionType == \"x\"\n| take 2";
+    private readonly FakeTimeProvider clock = new();
+    private readonly FakeTransport network = new();
+    private readonly GraphHuntRunner runner;
+
+    public GraphHuntRunnerTests() =>
+        runner = new GraphHuntRunner(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), clock);
+
+    public void Dispose() => network.Dispose();
+
+    [TestMethod]
+    public async Task It_posts_the_query_to_graph_and_reads_the_columns_in_the_schemas_order()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"@odata.context": "https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.security.huntingQueryResults",
+             "schema": [{"name": "Timestamp", "type": "DateTime"}, {"name": "DeviceName", "type": "String"}, {"name": "Count", "type": "Int64"}],
+             "results": [{"DeviceName": "LT-CON-0142", "Timestamp": "2026-12-16T02:00:00Z", "Count": 3},
+                         {"Timestamp": "2026-12-16T02:05:00Z", "DeviceName": "WS-CON-0019"}]}
+            """);
+
+        HuntResult result = await runner.RunAsync(Query, CancellationToken.None);
+
+        SentRequest sent = network.Sent.Single();
+        Assert.AreEqual("POST", sent.Method);
+        Assert.AreEqual("https://graph.microsoft.com/v1.0/security/runHuntingQuery", sent.Url.AbsoluteUri);
+        Assert.AreEqual(Query, JsonDocument.Parse(sent.BodyText!).RootElement.GetProperty("Query").GetString());
+        Assert.AreEqual("Timestamp DeviceName Count", string.Join(' ', result.Columns));
+        Assert.AreEqual("2026-12-16T02:00:00Z|LT-CON-0142|3", string.Join('|', result.Rows[0]));
+        Assert.AreEqual("2026-12-16T02:05:00Z|WS-CON-0019|", string.Join('|', result.Rows[1]));
+    }
+
+    [TestMethod]
+    public void With_no_schema_the_columns_come_in_the_order_they_are_first_seen()
+    {
+        JsonElement body = JsonDocument.Parse("""{"results": [{"A": 1, "B": 2}, {"C": 3, "A": 4}, "stray"]}""").RootElement;
+
+        HuntResult result = GraphHuntRunner.Read(body, TimeSpan.FromSeconds(2));
+
+        Assert.AreEqual("A B C", string.Join(' ', result.Columns));
+        Assert.AreEqual("4||3", string.Join('|', result.Rows[1]));
+        Assert.HasCount(2, result.Rows);
+        Assert.AreEqual(TimeSpan.FromSeconds(2), result.Took);
+    }
+
+    [TestMethod]
+    public void No_results_is_an_empty_table() =>
+        Assert.IsEmpty(GraphHuntRunner.Read(JsonDocument.Parse("""{"schema": [], "results": []}""").RootElement, TimeSpan.Zero).Rows);
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("  \n ")]
+    public async Task An_empty_query_is_refused_before_anything_is_sent(string query)
+    {
+        InputException error = await Assert.ThrowsExactlyAsync<InputException>(() => runner.RunAsync(query, CancellationToken.None));
+
+        Assert.AreEqual("hunting.empty", error.Code);
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    [DataRow(HttpStatusCode.Forbidden)]
+    [DataRow(HttpStatusCode.Unauthorized)]
+    public async Task A_refusal_of_the_sign_in_says_hunting_needs_its_own_permission(HttpStatusCode status)
+    {
+        network.Answer(status, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""").Answer(status, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+
+        Assert.AreEqual("hunting.hint.scope", error.Hint?.Code);
+        Assert.AreEqual((int)status, error.Status);
+        Assert.AreEqual("Forbidden", error.ServiceCode);
+        Assert.AreEqual(GraphApi.Name, error.Api);
+    }
+
+    [TestMethod]
+    public async Task A_suspended_service_keeps_the_hint_that_says_so()
+    {
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "The tenant is suspended."}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+
+        Assert.AreEqual("http.hint.suspended", error.Hint?.Code);
+    }
+
+    [TestMethod]
+    public async Task A_bad_query_keeps_graphs_own_words()
+    {
+        network.Answer(HttpStatusCode.BadRequest, """{"error": {"code": "BadRequest", "message": "Query could not be parsed at 'whre' on line [2,3]"}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+
+        Assert.AreEqual("Microsoft Graph refused POST /v1.0/security/runHuntingQuery (HTTP 400 BadRequest): Query could not be parsed at 'whre' on line [2,3]", error.Message);
+        Assert.IsNull(error.Hint);
+    }
+
+    [TestMethod]
+    public async Task A_licence_refusal_gets_graphs_own_hint()
+    {
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Authentication_RequestFromNonPremiumTenantOrB2CTenant", "message": "no"}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+
+        Assert.AreEqual("graph.hint.premium", error.Hint?.Code);
+    }
+}

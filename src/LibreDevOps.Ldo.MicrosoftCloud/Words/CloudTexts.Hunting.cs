@@ -16,4 +16,10 @@ public static partial class CloudTexts
 
     /// <summary>A query that gave several rows back.</summary>
     public static readonly TextEntry HuntingRowsMany = new("hunting.rows.many", "The query gave {count} rows.");
+
+    /// <summary>A hunt with no query.</summary>
+    public static readonly TextEntry HuntingEmpty = new("hunting.empty", "There is no query to run.");
+
+    /// <summary>Hint: hunting through Graph needs its own permission.</summary>
+    public static readonly TextEntry HuntingHintScope = new("hunting.hint.scope", "Hunting through Graph needs ThreatHunting.Read.All on the sign-in, which the Azure CLI's sign-in never carries: sign in with an app that has it.");
 }
