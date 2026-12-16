@@ -121,6 +121,10 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <summary>Whether the last results have a row to copy or save.</summary>
     public bool HasRows => Result is { Rows.Count: > 0 };
 
+    /// <summary>The last results as they are looked at: sorted, and narrowed by the find box; null before a run.</summary>
+    [ObservableProperty]
+    public partial HuntTableViewModel? Table { get; private set; }
+
     /// <summary>Whether results can be saved to a file here.</summary>
     public bool CanSave => saver is not null;
 
@@ -188,6 +192,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     partial void OnResultChanged(HuntResult? value)
     {
+        Table = value is null ? null : new HuntTableViewModel(value);
         OnPropertyChanged(nameof(HasRows));
         CopyResultsCommand.NotifyCanExecuteChanged();
         SaveResultsCommand.NotifyCanExecuteChanged();
@@ -198,9 +203,9 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(HasRows))]
     private void CopyResults()
     {
-        HuntResult result = Result!;
-        bool copied = copy(TableText.Tsv(result.Columns, result.Rows));
-        Toast(new ToastEventArgs(copied ? AppTexts.HuntCopied.FormatCount(result.Rows.Count) : AppTexts.HuntCopyFailed.Format(), !copied));
+        HuntTableViewModel table = Table!;
+        bool copied = copy(TableText.Tsv(table.ColumnNames, table.ShownRows));
+        Toast(new ToastEventArgs(copied ? AppTexts.HuntCopied.FormatCount(table.ShownRows.Count) : AppTexts.HuntCopyFailed.Format(), !copied));
     }
 
     private bool CanSaveRows() => HasRows && CanSave;
@@ -209,13 +214,13 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(CanSaveRows))]
     private void SaveResults()
     {
-        HuntResult result = Result!;
+        HuntTableViewModel table = Table!;
         string name = $"hunt-{clock.GetLocalNow():yyyyMMdd-HHmm}.csv";
-        SaveOutcome outcome = saver!.Save(new FileOffer(name, "CSV", "csv", TableText.Csv(result.Columns, result.Rows)));
+        SaveOutcome outcome = saver!.Save(new FileOffer(name, "CSV", "csv", TableText.Csv(table.ColumnNames, table.ShownRows)));
         if (outcome != SaveOutcome.Cancelled)
         {
             bool saved = outcome == SaveOutcome.Saved;
-            Toast(new ToastEventArgs(saved ? AppTexts.HuntSaved.FormatCount(result.Rows.Count) : AppTexts.HuntSaveFailed.Format(), !saved));
+            Toast(new ToastEventArgs(saved ? AppTexts.HuntSaved.FormatCount(table.ShownRows.Count) : AppTexts.HuntSaveFailed.Format(), !saved));
         }
     }
 

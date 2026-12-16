@@ -65,9 +65,22 @@ the runbooks' hunts are still offered: it never stops the app opening.
 Run sends the query; Stop gives up waiting. A run that fails or is stopped leaves the last table
 as it was and says why, and the rest of the app carries on.
 
+## Reading the results
+
+The table grows to the bottom of the page and then scrolls, and only the rows in view are drawn,
+so a hunt that gives thousands of rows stays quick. Each column is as wide as its longest text
+(within reason), and a table wider than the page scrolls sideways, headings and rows together. A
+cell cut short shows in full when the pointer rests on it.
+
+- Click a column's heading to sort by it, smallest first; click again to turn it round. A column
+  whose every cell is a number sorts as numbers (9 before 41), anything else as text, case
+  ignored. Times sort in order, since Defender writes them as `2026-12-16T08:44:00Z`.
+- **Find in the results** keeps the rows holding every word typed, each in any cell, case
+  ignored, and says how many of how many are shown.
+
 ## Taking the results elsewhere
 
-Once a run has rows:
+Copy and Save take the rows as they are shown: sorted, and narrowed by the find box.
 
 - **Copy** puts them on the clipboard as tab-separated text with the column names first, which
   pastes as a table into a spreadsheet, a Jira comment or a chat. A tab or a line break inside a

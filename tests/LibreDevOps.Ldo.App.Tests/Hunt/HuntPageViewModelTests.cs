@@ -188,6 +188,32 @@ public sealed class HuntPageViewModelTests
     }
 
     [TestMethod]
+    public async Task Copying_takes_the_rows_as_they_are_shown_sorted_and_found()
+    {
+        List<string> copied = [];
+        HuntPageViewModel page = new(new StubRunner(), Clean, copy: text =>
+        {
+            copied.Add(text);
+            return true;
+        });
+
+        await page.RunCommand.ExecuteAsync(null);
+        HuntTableViewModel table = page.Table!;
+        table.SortByCommand.Execute(table.Columns[0]);
+        table.SortByCommand.Execute(table.Columns[0]);
+        page.CopyResultsCommand.Execute(null);
+        table.Find = "web01";
+        page.CopyResultsCommand.Execute(null);
+
+        Assert.AreEqual("Name\nweb02\nweb01".ReplaceLineEndings(), copied[0]);
+        Assert.AreEqual("Name\nweb01".ReplaceLineEndings(), copied[1]);
+        page.Query = "Other | take 1";
+        page.OpenPickerCommand.Execute(null);
+        page.Picker!.OpenCommand.Execute(page.Picker.Choices.First(choice => choice.Query == Clean));
+        Assert.IsNull(page.Table);
+    }
+
+    [TestMethod]
     public async Task With_nowhere_to_save_only_copying_is_offered()
     {
         HuntPageViewModel page = new(new StubRunner(), Clean);

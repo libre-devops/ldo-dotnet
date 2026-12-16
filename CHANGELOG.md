@@ -10,6 +10,9 @@
   settings file, the hunts in its runbooks, and the queries run earlier in the session. Opening one
   never loses an edited query, which is kept as "not run". The team's hunts are in the command
   palette too.
+- Hunt results draw only the rows in view, so thousands stay quick; columns are sized to their
+  text and scroll sideways; a click on a heading sorts by it (numbers as numbers); and a find box
+  keeps the rows holding every word. Copy and Save take the rows as shown.
 
 ## 0.1.0
 

@@ -115,4 +115,13 @@ public static partial class AppTexts
 
     /// <summary>A query put aside by opening another.</summary>
     public static readonly TextEntry HuntEarlierPutAside = new("hunt.earlier.put.aside", "not run", kind: TextKind.Label);
+
+    /// <summary>The find box's hint.</summary>
+    public static readonly TextEntry HuntFind = new("hunt.find", "Find in the results");
+
+    /// <summary>How many rows the find box leaves.</summary>
+    public static readonly TextEntry HuntShown = new("hunt.shown", "{shown} of {count} rows shown", kind: TextKind.Label);
+
+    /// <summary>A heading's tooltip.</summary>
+    public static readonly TextEntry HuntSortTip = new("hunt.sort.tip", "Sort by this column; click again to turn it round");
 }

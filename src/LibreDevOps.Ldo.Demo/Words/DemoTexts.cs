@@ -58,4 +58,10 @@ public static class DemoTexts
 
     /// <summary>What it looks for.</summary>
     public static readonly TextEntry AlertsPurpose = new("demo.alerts.purpose", "Every alert raised since yesterday, newest first, to read before the hunts.");
+
+    /// <summary>A made-up team hunt's name.</summary>
+    public static readonly TextEntry ScriptHostsName = new("demo.script.hosts.name", "Processes started by script hosts");
+
+    /// <summary>What it looks for.</summary>
+    public static readonly TextEntry ScriptHostsPurpose = new("demo.script.hosts.purpose", "Everything PowerShell, cmd, wscript or mshta started in the last day: a wide net to sort and search.");
 }

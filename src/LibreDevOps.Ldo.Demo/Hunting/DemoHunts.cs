@@ -21,7 +21,39 @@ internal static class DemoHunts
         | top 10 by Logons desc
         """;
 
+    /// <summary>A query on process starts, whose answer is big and wide: two thousand rows with long command lines.</summary>
+    public const string ProcessQuery = """
+        // Every process started from a script host or a shell in the last day.
+        DeviceProcessEvents
+        | where Timestamp > ago(1d)
+        | where InitiatingProcessFileName in~ ("powershell.exe", "cmd.exe", "wscript.exe", "mshta.exe")
+        | project Timestamp, DeviceName, AccountName, FileName, InitiatingProcessFileName, ProcessCommandLine
+        """;
+
+    private const int ProcessRows = 2000;
+
     private static readonly Column[] LogonColumns = [new("AccountName", "String"), new("Logons", "Int64"), new("Devices", "Int64"), new("LastSeen", "DateTime")];
+
+    private static readonly Column[] ProcessColumns =
+    [
+        new("Timestamp", "DateTime"), new("DeviceName", "String"), new("AccountName", "String"),
+        new("FileName", "String"), new("InitiatingProcessFileName", "String"), new("ProcessCommandLine", "String"),
+    ];
+
+    private static readonly string[] Accounts = ["a.fraser", "j.okafor", "svc-backup", "m.lindqvist", "t.nakamura", "r.costa"];
+
+    private static readonly string[] Parents = ["powershell.exe", "cmd.exe", "wscript.exe", "mshta.exe"];
+
+    private static readonly (string File, string Line)[] Started =
+    [
+        ("whoami.exe", "whoami.exe /all"),
+        ("net.exe", "net.exe localgroup administrators"),
+        ("powershell.exe", "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\Contoso\\Scripts\\Get-Inventory.ps1"),
+        ("reg.exe", "reg.exe query HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run"),
+        ("certutil.exe", "certutil.exe -urlcache -split -f http://updates.contoso.example/agent.cab C:\\Windows\\Temp\\agent.cab"),
+        ("schtasks.exe", "schtasks.exe /Create /SC DAILY /TN ContosoInventory /TR C:\\ProgramData\\Contoso\\inventory.cmd"),
+        ("nltest.exe", "nltest.exe /dclist:contoso.example"),
+    ];
 
     /// <summary>The answer as Graph would send it: the columns and their types, then the rows.</summary>
     /// <param name="query">The query.</param>
@@ -69,6 +101,7 @@ internal static class DemoHunts
             [["LT-CON-0142", 41], ["LT-CON-0087", 33], ["WS-CON-0019", 27]]),
         "DeviceTvmSecureConfigurationAssessment" => ([new("DeviceName", "String")], []),
         "AlertInfo" => ([new("Timestamp", "DateTime")], [[now.AddHours(-2).AddMinutes(-41)]]),
+        "DeviceProcessEvents" => (ProcessColumns, Processes(now)),
         "DeviceEvents" => (
             [new("Timestamp", "DateTime"), new("DeviceName", "String"), new("AccountName", "String")],
             [[now.AddHours(-7).AddMinutes(-13), "LT-CON-0142", "t.nakamura"]]),
@@ -80,6 +113,20 @@ internal static class DemoHunts
                 ["m.lindqvist", 4, 1, now.AddHours(-11).AddMinutes(-59)],
             ]),
     };
+
+    // The same rows every time: each one a step back in time, on one of four hundred devices.
+    private static object[][] Processes(DateTimeOffset now)
+    {
+        object[][] rows = new object[ProcessRows][];
+        for (int row = 0; row < ProcessRows; row++)
+        {
+            (string file, string line) = Started[row % Started.Length];
+            string device = string.Create(CultureInfo.InvariantCulture, $"LT-CON-{(row * 37 % 400) + 1:0000}");
+            rows[row] = [now.AddSeconds(-41 * row), device, Accounts[row % Accounts.Length], file, Parents[row % Parents.Length], line];
+        }
+
+        return rows;
+    }
 
     private static JsonValue Value(object value) => value switch
     {

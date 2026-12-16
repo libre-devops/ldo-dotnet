@@ -231,9 +231,36 @@ public sealed class ScreenTests
 
         Picture picture = Draw(app.Shell, "hunt-library");
 
-        Assert.AreEqual(6, hunt.Picker!.Matches.Count);
+        Assert.AreEqual(7, hunt.Picker!.Matches.Count);
         Assert.IsTrue(hunt.Picker.Matches[^1].IsEarlier);
         AssertDrawnUnderRequest(picture);
+    });
+
+    [TestMethod]
+    public void Two_thousand_rows_draw_quickly_sorted_and_found_and_the_table_scrolls_sideways() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        app.Shell.CurrentPage = hunt;
+        hunt.OpenPickerCommand.Execute(null);
+        hunt.Picker!.Filter = "script hosts";
+        hunt.Picker.OpenCommand.Execute(null);
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => hunt.HasRows);
+        Picture all = Draw(app.Shell, "hunt-table");
+        hunt.Table!.SortByCommand.Execute(hunt.Table.Columns[1]);
+        hunt.Table.Find = "certutil";
+
+        System.Diagnostics.Stopwatch drawing = System.Diagnostics.Stopwatch.StartNew();
+        Picture found = Draw(app.Shell, "hunt-table-found");
+        drawing.Stop();
+
+        Assert.AreEqual((2000, "286 of 2000 rows shown"), (hunt.Result!.Rows.Count, hunt.Table.ShownText));
+        Assert.AreEqual("LT-CON-0001", hunt.Table.ShownRows[0][1]);
+        Assert.IsGreaterThan(1000.0, hunt.Table.TotalWidth);
+        Assert.IsLessThan(5000, drawing.ElapsedMilliseconds);
+        AssertDrawn(all);
+        AssertDrawn(found);
     });
 
     [TestMethod]

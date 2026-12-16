@@ -50,6 +50,7 @@ public static class DemoRunbooks
     [
         new("logons", DemoTexts.LogonsName.Format(), DemoTexts.LogonsPurpose.Format(), DemoHunts.SampleQuery, null),
         new("alerts", DemoTexts.AlertsName.Format(), DemoTexts.AlertsPurpose.Format(), AlertsQuery, null),
+        new("script-hosts", DemoTexts.ScriptHostsName.Format(), DemoTexts.ScriptHostsPurpose.Format(), DemoHunts.ProcessQuery, null),
         new("updates", DemoTexts.UpdatesName.Format(), DemoTexts.UpdatesPurpose.Format(), UpdatesQuery, DemoTexts.DailyName.Format()),
         new("protection", DemoTexts.ProtectionName.Format(), DemoTexts.ProtectionPurpose.Format(), ProtectionQuery, DemoTexts.DailyName.Format()),
         new("admins", DemoTexts.AdminsName.Format(), DemoTexts.AdminsPurpose.Format(), AdminsQuery, DemoTexts.DailyName.Format()),
