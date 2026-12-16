@@ -1,6 +1,0 @@
-name: ldo-dotnet
-
-# The build's output folder holds generated code only: the classes WPF writes from XAML and
-# the source generators' files. A finding there has nothing a person can change.
-paths-ignore:
-  - artifacts

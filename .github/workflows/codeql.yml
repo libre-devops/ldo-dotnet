@@ -53,8 +53,6 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           # security-and-quality catches both vulnerability patterns and bad practices
           queries: security-and-quality
-          # Leaves out what the build writes (the code WPF generates from XAML): not ours to fix.
-          config-file: .github/codeql/codeql-config.yml
 
       # No incremental build and no build server: CodeQL has to watch every compiler run.
       - name: Build
@@ -64,4 +62,24 @@ jobs:
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4
         with:
+          category: /language:${{ matrix.language }}
+          # Kept here and uploaded below, once the findings in generated code are taken out.
+          upload: never
+          output: sarif-results
+
+      # The build writes code of its own under artifacts/ (the classes WPF makes from XAML, the
+      # source generators' files), and CodeQL has to watch that build. A finding there has
+      # nothing a person can change, and a path filter in a CodeQL config does not apply to a
+      # compiled language, so the results are filtered here.
+      - name: Leave out findings in generated code
+        env:
+          SARIF: sarif-results/${{ matrix.language }}.sarif
+        run: |
+          jq '.runs[].results |= map(select(((.locations[0].physicalLocation.artifactLocation.uri // "") | startswith("artifacts/")) | not))' "$SARIF" > "$SARIF.kept"
+          mv "$SARIF.kept" "$SARIF"
+
+      - name: Upload the findings
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-results/${{ matrix.language }}.sarif
           category: /language:${{ matrix.language }}
