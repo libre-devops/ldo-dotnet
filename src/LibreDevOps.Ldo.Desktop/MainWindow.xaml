@@ -9,6 +9,8 @@
         MinWidth="960"
         MinHeight="600"
         Background="{DynamicResource Bg.Base}"
+        FontFamily="{DynamicResource Font.Text}"
+        FontSize="{DynamicResource Size.12}"
         WindowStartupLocation="CenterScreen">
   <!-- The window's, not the frame's: they work as it opens, before anything inside has the keyboard -->
   <Window.InputBindings>

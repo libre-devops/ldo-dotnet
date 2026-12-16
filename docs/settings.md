@@ -43,7 +43,20 @@ in all of them.
 Every colour the app draws with, in both themes and with every set of code colours, meets WCAG
 2.2's AA contrast (4.5 to 1 for words, 3 to 1 for a control's edge), and tests keep it so.
 
-The theme and the code colours are kept with the zoom, in `look.json`.
+## Fonts and text size
+
+| Setting | What it does |
+| --- | --- |
+| Text font | The font words are set in: the app's own (Segoe UI Variable), then fonts made for reading on a screen (Segoe UI, Verdana, Sitka Text, Calibri, Tahoma, Arial), then every other font on the computer. Each is shown in its own face. |
+| Code font | The font KQL, ids and other code are set in: the app's own (Cascadia Mono), then fixed-width fonts (Cascadia Code, Consolas, Lucida Console, Courier New), then the rest. |
+| Text size | How large words are drawn, from 90% to 200%, in steps of a tenth with minus and plus. Until you choose, it follows Windows' own text size (Settings, Accessibility, Text size), which Windows' own apps follow; As Windows follows it again. |
+
+Text size makes the words larger and lets the pages reflow around them, where Zoom makes
+everything larger, pictures and spacing too. Use whichever reads better, or both.
+
+A font kept that the computer no longer has is the app's own again.
+
+The theme, the code colours, the fonts and the text size are kept with the zoom, in `look.json`.
 
 ## Keys
 

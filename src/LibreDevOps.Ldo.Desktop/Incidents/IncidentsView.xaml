@@ -6,11 +6,11 @@
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="118" />
+          <ColumnDefinition Width="{DynamicResource Column.118}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- A severity's badge: red for high, amber for medium, blue for low, grey otherwise -->
@@ -108,7 +108,7 @@
 
       <!-- The filter, Ctrl+F from anywhere on the page, the severity chips with their counts, and the services -->
       <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
-        <TextBox x:Name="FilterBox" Width="300" PreviewKeyDown="OnFilterKey" Style="{StaticResource Input.Line}" Tag="{m:Text incidents.filter}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox x:Name="FilterBox" Width="{DynamicResource Width.300}" PreviewKeyDown="OnFilterKey" Style="{StaticResource Input.Line}" Tag="{m:Text incidents.filter}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
         <ItemsControl Margin="16,0,0,0" VerticalAlignment="Center" Focusable="False" ItemsSource="{Binding Severities}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -155,15 +155,15 @@
       <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" MinHeight="38" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="30" />
-              <ColumnDefinition Width="104" />
+              <ColumnDefinition Width="{DynamicResource Column.104}" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="176" />
+              <ColumnDefinition Width="{DynamicResource Column.176}" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text incidents.severity}" />
             <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text incidents.incident}" />
@@ -173,16 +173,16 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" MinHeight="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="30" />
-                        <ColumnDefinition Width="104" />
+                        <ColumnDefinition Width="{DynamicResource Column.104}" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="{DynamicResource Column.176}" />
                       </Grid.ColumnDefinitions>
                       <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text triage.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
                       <Border Grid.Column="1" Style="{StaticResource SeverityBadge}">
@@ -191,7 +191,7 @@
                       <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
-                          <Run FontFamily="{StaticResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
+                          <Run FontFamily="{DynamicResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
                           <Run Text="  " />
                           <Run Text="{Binding SourcesText, Mode=OneWay}" />
                           <Run Text="  ·  " />
@@ -199,7 +199,7 @@
                         </TextBlock>
                       </StackPanel>
                       <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                        <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Owner}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Owner}" />
+                        <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Owner}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Owner}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RaisedText}" />
                       </StackPanel>
                     </Grid>
@@ -225,13 +225,13 @@
       </DockPanel>
 
       <!-- The incident chosen: what it is, its alerts and what they name, and its comments -->
-      <Border Grid.Column="1" Width="340" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Grid.Column="1" Width="{DynamicResource Width.340}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <Border Style="{StaticResource SeverityBadge}">
               <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
             </Border>
-            <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,0" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
             <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text incidents.details.incident}" />
             <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
             <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text incidents.details.alerts}" />
@@ -240,9 +240,9 @@
                 <DataTemplate>
                   <Border Padding="0,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                     <StackPanel>
-                      <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+                      <TextBlock FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
                       <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Line}" />
-                      <TextBlock Foreground="{DynamicResource Text.Secondary}" FontFamily="{StaticResource Font.Mono}" FontSize="12" Text="{Binding Named}" TextWrapping="Wrap" Visibility="{Binding HasNamed, Converter={StaticResource Show.WhenTrue}}" />
+                      <TextBlock Foreground="{DynamicResource Text.Secondary}" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Text="{Binding Named}" TextWrapping="Wrap" Visibility="{Binding HasNamed, Converter={StaticResource Show.WhenTrue}}" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>
@@ -253,7 +253,7 @@
               <ItemsControl Focusable="False" ItemsSource="{Binding Comments}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Margin="0,3" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,3" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding}" TextWrapping="Wrap" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -277,7 +277,7 @@
       <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Triage}" Style="{StaticResource Card}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
-            <TextBlock FontSize="16" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock FontSize="{DynamicResource Size.16}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextWrapping="Wrap" />
 
             <!-- Each incident: what the plan will do with it, and afterwards what became of it -->
             <ItemsControl Margin="0,10,0,0" Focusable="False" ItemsSource="{Binding Lines}" Visibility="{Binding ShowsLines, Converter={StaticResource Show.WhenTrue}}">
@@ -326,7 +326,7 @@
             <!-- The form: each field left as it is unless a chip says otherwise -->
             <Grid Margin="0,12,0,0" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="{DynamicResource Column.120}" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>

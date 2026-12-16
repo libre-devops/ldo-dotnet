@@ -24,5 +24,6 @@ public sealed class DesktopApp : Application
         // The dark, until the look the person chose is followed (Program): a test's views, which
         // never ask Windows, are always drawn the same.
         Appearance.Paint(Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        Appearance.PaintText(Resources, textFont: null, codeFont: null, size: 100);
     }
 }

@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace LibreDevOps.Ldo.App.Settings;
 
 /// <summary>
-/// Reads and keeps how the app looks for this person (its zoom, its theme, the code's colours), in
+/// Reads and keeps how the app looks for this person (its zoom, theme, colours, fonts and text size), in
 /// a small file of its own. It is a nicety: a file that cannot be read is the app's own look, one
 /// that cannot be written is not kept, and neither stops the app.
 /// </summary>
@@ -42,6 +42,12 @@ public static class LookFile
             json.WriteNumber("zoom", look.Zoom);
             json.WriteString("theme", Look.Word(look.Theme));
             json.WriteString("code", Look.Word(look.Code));
+            Write(json, "text_font", look.TextFont);
+            Write(json, "code_font", look.CodeFont);
+            if (look.TextSize is int size)
+            {
+                json.WriteNumber("text_size", size);
+            }
             json.WriteEndObject();
         }
 
@@ -78,7 +84,21 @@ public static class LookFile
             look = look with { Code = colours };
         }
 
-        return look;
+        return look with
+        {
+            TextFont = Word(kept, "text_font") is { Length: > 0 } text ? text : null,
+            CodeFont = Word(kept, "code_font") is { Length: > 0 } mono ? mono : null,
+            TextSize = kept.TryGetProperty("text_size", out JsonElement size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt32(out int percent) ? percent : null,
+        };
+    }
+
+    // A font is kept only when one is chosen: none written is the app's own.
+    private static void Write(Utf8JsonWriter json, string name, string? value)
+    {
+        if (value is not null)
+        {
+            json.WriteString(name, value);
+        }
     }
 
     private static string? Word(JsonElement kept, string name) =>

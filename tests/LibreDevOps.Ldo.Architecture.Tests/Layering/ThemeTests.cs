@@ -17,18 +17,9 @@ public sealed partial class ThemeTests
         foreach (string file in Directory.EnumerateFiles(views, "*.xaml", SearchOption.AllDirectories))
         {
             string text = File.ReadAllText(file);
-            foreach (Match match in StaticReference().Matches(text))
-            {
-                if (colours.Contains(match.Groups[1].Value))
-                {
-                    fixedOnce.Add($"{Path.GetFileName(file)}: {match.Value}");
-                }
-            }
-
-            foreach (Match match in Literal().Matches(text))
-            {
-                fixedOnce.Add($"{Path.GetFileName(file)}: {match.Value}");
-            }
+            string name = Path.GetFileName(file);
+            fixedOnce.AddRange(StaticReference().Matches(text).Where(match => colours.Contains(match.Groups[1].Value)).Select(match => $"{name}: {match.Value}"));
+            fixedOnce.AddRange(Literal().Matches(text).Select(match => $"{name}: {match.Value}"));
         }
 
         Assert.IsEmpty(fixedOnce, $"Take these by DynamicResource, from the palettes:{Environment.NewLine}{string.Join(Environment.NewLine, fixedOnce)}");
@@ -37,14 +28,10 @@ public sealed partial class ThemeTests
     [TestMethod]
     public void Code_takes_its_colours_by_name_too()
     {
-        List<string> looked = [];
-        foreach (string file in Directory.EnumerateFiles(views, "*.cs", SearchOption.AllDirectories))
-        {
-            if (File.ReadAllText(file).Contains("FindResource(", StringComparison.Ordinal))
-            {
-                looked.Add(Path.GetFileName(file));
-            }
-        }
+        List<string> looked = [.. Directory.EnumerateFiles(views, "*.cs", SearchOption.AllDirectories)
+            .Where(file => File.ReadAllText(file).Contains("FindResource(", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .OfType<string>()];
 
         Assert.IsEmpty(looked, "A colour looked up once keeps the old theme's: use SetResourceReference.");
     }

@@ -84,7 +84,7 @@
             <TextBlock Margin="0,8,0,0" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Text="{m:Text welcome.starter.note}" TextWrapping="Wrap" />
             <Border Margin="0,8,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="6">
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <TextBlock FontSize="12" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding Preview}" />
+                <TextBlock FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding Preview}" />
               </ScrollViewer>
             </Border>
           </DockPanel>

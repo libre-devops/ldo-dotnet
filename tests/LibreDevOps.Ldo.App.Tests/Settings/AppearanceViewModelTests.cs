@@ -14,6 +14,8 @@ public sealed class AppearanceViewModelTests
         Assert.AreEqual("As Windows", look.Themes.Single(option => option.IsChosen).Name);
         Assert.AreEqual("The app's", look.Codes.Single(option => option.IsChosen).Name);
         Assert.IsTrue(look.Codes.All(option => option.About.Length > 0), "Each set of code colours says what it is.");
+        Assert.IsTrue(look.Text.FollowsWindows);
+        Assert.HasCount(1, look.Text.TextFonts, "No fonts were given: the app's own alone.");
     }
 
     [TestMethod]

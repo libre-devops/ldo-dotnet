@@ -31,7 +31,7 @@
       <Border Margin="0,20,0,0" Style="{StaticResource Card}" Visibility="{Binding HasProfile, Converter={StaticResource Show.WhenTrue}}">
         <Grid Margin="18,14">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="120" />
+            <ColumnDefinition Width="{DynamicResource Column.120}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
@@ -74,7 +74,7 @@
           <TextBlock Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.token}" />
           <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal">
-              <PasswordBox x:Name="Token" Width="280" AutomationProperties.Name="{m:Text jira.token}" Style="{StaticResource Input.Secret}" />
+              <PasswordBox x:Name="Token" Width="{DynamicResource Width.280}" AutomationProperties.Name="{m:Text jira.token}" Style="{StaticResource Input.Secret}" />
               <Button Margin="10,0,0,0" Click="OnUseToken" Content="{m:Text jira.token.use}" Style="{StaticResource Button.Primary}" />
               <Button Margin="8,0,0,0" Command="{Binding ForgetCommand}" Content="{m:Text jira.token.forget}" Style="{StaticResource Button.Quiet}" />
               <Button Margin="8,0,0,0" Command="{Binding CheckCommand}" Content="{m:Text jira.check}" Style="{StaticResource Button.Quiet}" />
@@ -89,7 +89,7 @@
         <StackPanel Margin="18,14">
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text jira.issue}" />
           <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-            <TextBox Width="200" Style="{StaticResource Input.Line}" Tag="OPS-123" Text="{Binding IssueKey, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox Width="{DynamicResource Width.200}" Style="{StaticResource Input.Line}" Tag="OPS-123" Text="{Binding IssueKey, UpdateSourceTrigger=PropertyChanged}">
               <TextBox.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding LookUpCommand}" />
               </TextBox.InputBindings>
@@ -102,7 +102,7 @@
           </StackPanel>
           <Grid Margin="0,14,0,0" Visibility="{Binding HasIssue, Converter={StaticResource Show.WhenTrue}}">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="120" />
+              <ColumnDefinition Width="{DynamicResource Column.120}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>

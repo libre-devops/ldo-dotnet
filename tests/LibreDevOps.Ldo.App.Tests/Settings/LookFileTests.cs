@@ -22,7 +22,7 @@ public sealed class LookFileTests : IDisposable
     {
         Assert.AreEqual(new Look(), LookFile.Read(File));
 
-        Look look = new(1.3, ThemeChoice.Light, CodeColours.ColourSafe);
+        Look look = new(1.3, ThemeChoice.Light, CodeColours.ColourSafe, "Verdana", "Consolas", 130);
         Assert.IsTrue(LookFile.Keep(File, look));
 
         Assert.AreEqual(look, LookFile.Read(File));
@@ -36,6 +36,25 @@ public sealed class LookFileTests : IDisposable
         Write("""{"version":1,"zoom":1.2}""");
 
         Assert.AreEqual(new Look(1.2, ThemeChoice.System, CodeColours.App), LookFile.Read(File));
+    }
+
+    [TestMethod]
+    public void A_look_with_the_apps_own_fonts_and_windows_text_size_writes_neither()
+    {
+        Assert.IsTrue(LookFile.Keep(File, new Look()));
+
+        string text = System.IO.File.ReadAllText(File);
+        Assert.DoesNotContain("font", text);
+        Assert.DoesNotContain("text_size", text);
+        Assert.AreEqual(new Look(), LookFile.Read(File));
+    }
+
+    [TestMethod]
+    public void Fonts_named_by_nothing_and_a_size_not_a_whole_number_are_the_apps_own()
+    {
+        Write("""{"text_font":"","code_font":7,"text_size":1.5}""");
+
+        Assert.AreEqual(new Look(), LookFile.Read(File));
     }
 
     [TestMethod]

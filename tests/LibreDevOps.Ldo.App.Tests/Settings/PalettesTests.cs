@@ -7,6 +7,11 @@ namespace LibreDevOps.Ldo.App.Tests.Settings;
 [TestClass]
 public sealed class PalettesTests
 {
+    private static readonly string[] Kinds = ["Success", "Warning", "Danger", "Info"];
+    private static readonly string[] Bands = ["Band.From", "Band.To"];
+    private static readonly string[] Fills = ["Accent.Fill", "Accent.Fill.Hover", "Accent.Fill.Pressed"];
+    private static readonly string[] Outlines = ["Border.Strong", "Accent"];
+
     // AA: 4.5 to 1 for words, 3 to 1 for the edge of a control (WCAG 1.4.3 and 1.4.11).
     private const double Words = 4.5;
     private const double Edges = 3.0;
@@ -54,7 +59,7 @@ public sealed class PalettesTests
     {
         IReadOnlyDictionary<string, string> colours = Palettes.For(theme, code);
         List<string> faint = [];
-        foreach (string kind in (string[])["Success", "Warning", "Danger", "Info"])
+        foreach (string kind in Kinds)
         {
             Expect(faint, colours, $"{kind}.Text", Over(colours[$"{kind}.Tint"], colours["Bg.Raised"]), Words);
             Expect(faint, colours, $"{kind}.Text", Over(colours[$"{kind}.Tint"], colours["Bg.Base"]), Words);
@@ -62,12 +67,12 @@ public sealed class PalettesTests
 
         Expect(faint, colours, "Text.Accent", Over(colours["Accent.Tint"], colours["Bg.Raised"]), Words);
         Expect(faint, colours, "Text.Primary", Over(colours["Neutral.Tint"], colours["Bg.Raised"]), Words);
-        foreach (string fill in (string[])["Accent.Fill", "Accent.Fill.Hover", "Accent.Fill.Pressed"])
+        foreach (string fill in Fills)
         {
             Expect(faint, colours, "Text.OnAccent", fill, Words);
         }
 
-        foreach (string band in (string[])["Band.From", "Band.To"])
+        foreach (string band in Bands)
         {
             Expect(faint, colours, "Text.Primary", Over(colours["Glass.Fill"], colours[band]), Words);
             Expect(faint, colours, "Text.Accent", Over(colours["Glass.Fill"], colours[band]), Words);
@@ -82,7 +87,7 @@ public sealed class PalettesTests
     {
         IReadOnlyDictionary<string, string> colours = Palettes.For(theme, code);
         List<string> faint = [];
-        foreach (string edge in (string[])["Border.Strong", "Accent"])
+        foreach (string edge in Outlines)
         {
             foreach (string ground in Grounds)
             {

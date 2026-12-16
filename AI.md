@@ -167,6 +167,16 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
   are taken by `DynamicResource`, or `SetResourceReference` in code, never `StaticResource`,
   `FindResource` or a `#colour` in XAML: those keep the old theme's when it changes. A test
   checks. A new colour goes in both palettes.
+- Text sizes and fonts are named too: `{DynamicResource Size.13}` (13 points at a text size of
+  100%), `Line.20`, `Font.Text`, `Font.Display` and `Font.Mono`, which `Themes/Appearance.cs`
+  gives as the person chose. A new size goes in `TextViewModel.Sizes`. Widths of 40 or more
+  are named as well (`Width.300`, `Column.112`, from `TextViewModel.Widths`), and a width the
+  app layer works out (a table's column) is drawn with `m:Grow.Width`, so they grow with the
+  text. Anything holding words takes a MinHeight, not a Height (a row: `Height="Auto"` and a
+  MinHeight), so larger text grows it rather than being cut off. Tests check the views. A
+  scroller that only goes sideways inside a page takes `m:Wheel.PassOn`, or it keeps the wheel.
+- `dotnet format` fills in a missing interface member with one that throws
+  NotImplementedException, and the build then passes: a test fails on any left.
 - A `TextBlock` made of `Run`s has an empty `Text`: a trigger or converter on `Text` would hide
   it. `Show.WhenSaid` is for a text set by its `Text` alone.
 - A resource dictionary takes one entry for a key: a brush and a style cannot share a name

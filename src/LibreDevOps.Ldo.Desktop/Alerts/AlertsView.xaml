@@ -6,11 +6,11 @@
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="112" />
+          <ColumnDefinition Width="{DynamicResource Column.112}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- An alert's severity: red high, amber medium, blue low, grey informational -->
@@ -90,7 +90,7 @@
         </StackPanel>
       </StackPanel>
       <StackPanel Margin="0,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
-        <TextBox Width="300" Style="{StaticResource Input.Line}" Tag="{m:Text alerts.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox Width="{DynamicResource Width.300}" Style="{StaticResource Input.Line}" Tag="{m:Text alerts.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
         <Button Margin="10,0,0,0" Command="{Binding ReadCommand}" Content="{m:Text alerts.read}" Style="{StaticResource Button.Primary}" />
       </StackPanel>
     </WrapPanel>
@@ -119,15 +119,15 @@
       <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" MinHeight="38" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="104" />
+              <ColumnDefinition Width="{DynamicResource Column.104}" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="96" />
-              <ColumnDefinition Width="96" />
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text alerts.severity}" />
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text alerts.alert}" />
@@ -138,16 +138,16 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" MinHeight="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="104" />
+                        <ColumnDefinition Width="{DynamicResource Column.104}" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="96" />
-                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="{DynamicResource Column.96}" />
+                        <ColumnDefinition Width="{DynamicResource Column.96}" />
                       </Grid.ColumnDefinitions>
                       <Border Style="{StaticResource SeverityBadge}">
                         <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
@@ -162,8 +162,8 @@
                           <Run Text="{Binding IncidentText, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <TextBlock x:Name="Status" Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding StatusText}" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding RaisedText}" />
+                      <TextBlock x:Name="Status" Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding StatusText}" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding RaisedText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -191,13 +191,13 @@
       </Border>
 
       <!-- The alert chosen -->
-      <Border Grid.Column="1" Width="370" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Grid.Column="1" Width="{DynamicResource Width.370}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <Border Style="{StaticResource SeverityBadge}">
               <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
             </Border>
-            <TextBlock Margin="0,8,0,10" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,10" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
             <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text alerts.copy.id}" Style="{StaticResource Button.Quiet}" />
           </StackPanel>

@@ -23,8 +23,9 @@ public sealed class CodeSample : Border
     /// <summary>Makes the sample, in the app's own colours on the dark.</summary>
     public CodeSample()
     {
-        KqlTextBlock line = new() { Query = Query, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+        KqlTextBlock line = new() { Query = Query, TextTrimming = TextTrimming.CharacterEllipsis };
         line.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Mono");
+        line.SetResourceReference(TextBlock.FontSizeProperty, "Size.12");
         line.SetResourceReference(TextBlock.ForegroundProperty, "Syntax.Text");
         Child = line;
         Paint();

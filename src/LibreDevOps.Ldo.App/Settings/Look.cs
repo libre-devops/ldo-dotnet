@@ -43,7 +43,16 @@ public enum CodeColours
 /// <param name="Zoom">How large the whole window is drawn, 1 for the actual size.</param>
 /// <param name="Theme">The theme chosen.</param>
 /// <param name="Code">The code's colours.</param>
-public sealed record Look(double Zoom = 1.0, ThemeChoice Theme = ThemeChoice.System, CodeColours Code = CodeColours.App)
+/// <param name="TextFont">The words' font, or null for the app's own.</param>
+/// <param name="CodeFont">The code's font, or null for the app's own.</param>
+/// <param name="TextSize">How large words are drawn, in percent, or null to follow Windows' text size.</param>
+public sealed record Look(
+    double Zoom = 1.0,
+    ThemeChoice Theme = ThemeChoice.System,
+    CodeColours Code = CodeColours.App,
+    string? TextFont = null,
+    string? CodeFont = null,
+    int? TextSize = null)
 {
     /// <summary>The word a theme choice is kept as.</summary>
     /// <param name="theme">The choice.</param>

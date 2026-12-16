@@ -36,7 +36,7 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Soft}">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,7,0,0" />
     </Style>
@@ -73,7 +73,7 @@
     <DataTemplate x:Key="NameField">
       <Grid Style="{StaticResource Field}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="96" />
+          <ColumnDefinition Width="{DynamicResource Column.96}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
@@ -88,7 +88,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.area}" />
@@ -96,7 +96,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
@@ -104,7 +104,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsScope, Converter={StaticResource Show.WhenTrue}}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.scope}" />
@@ -112,7 +112,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.reason}" />
@@ -120,7 +120,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.duration}" />
@@ -132,7 +132,7 @@
       <StackPanel>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
@@ -140,15 +140,15 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.query}" />
-          <TextBox Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{StaticResource Font.Mono}" FontSize="13" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
+          <TextBox Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
@@ -156,7 +156,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -169,7 +169,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
@@ -177,7 +177,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
@@ -185,7 +185,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
@@ -193,7 +193,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -206,7 +206,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.days}" />
@@ -214,7 +214,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -227,11 +227,11 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
-          <TextBox Grid.Column="1" Width="160" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox Grid.Column="1" Width="{DynamicResource Width.160}" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
       </StackPanel>
     </DataTemplate>
@@ -250,7 +250,7 @@
           <Setter Property="ItemContainerStyle">
             <Setter.Value>
               <Style TargetType="ContentPresenter">
-                <Setter Property="Width" Value="200" />
+                <Setter Property="Width" Value="{DynamicResource Width.200}" />
                 <Setter Property="Margin" Value="0,0,6,0" />
               </Style>
             </Setter.Value>
@@ -305,7 +305,7 @@
         <ScrollViewer.Style>
           <Style TargetType="ScrollViewer" BasedOn="{StaticResource Scroll.Overlay}">
             <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Width" Value="200" />
+            <Setter Property="Width" Value="{DynamicResource Width.200}" />
             <Setter Property="Margin" Value="0,0,20,0" />
             <Style.Triggers>
               <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
@@ -396,7 +396,7 @@
             </StackPanel>
             <StackPanel Margin="0,0,16,0">
               <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.name.label}" />
-              <TextBox AutomationProperties.AutomationId="BuilderName" AutomationProperties.Name="{m:Text builder.name.label}" FontSize="16" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.AutomationId="BuilderName" AutomationProperties.Name="{m:Text builder.name.label}" FontSize="{DynamicResource Size.16}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
           </DockPanel>
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
@@ -505,11 +505,11 @@
       <Border Grid.Row="1" Grid.Column="2" Padding="14,12,6,12" VerticalAlignment="Stretch">
         <Border.Style>
           <Style TargetType="Border" BasedOn="{StaticResource Card}">
-            <Setter Property="Width" Value="240" />
+            <Setter Property="Width" Value="{DynamicResource Width.240}" />
             <Setter Property="Margin" Value="20,0,0,0" />
             <Style.Triggers>
               <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                <Setter Property="Width" Value="208" />
+                <Setter Property="Width" Value="{DynamicResource Width.208}" />
                 <Setter Property="Margin" Value="14,0,0,0" />
               </DataTrigger>
               <DataTrigger Binding="{Binding ShowsCode}" Value="True">
@@ -561,14 +561,14 @@
       </Border>
 
       <!-- The code behind it, as it is saved, in place of the steps to add -->
-      <Border Grid.Column="2" Width="460" Margin="20,0,0,0" Padding="16,12" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding ShowsCode, Converter={StaticResource Show.WhenTrue}}">
+      <Border Grid.Column="2" Width="{DynamicResource Width.460}" Margin="20,0,0,0" Padding="16,12" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding ShowsCode, Converter={StaticResource Show.WhenTrue}}">
         <DockPanel>
           <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
             <Button Command="{Binding CopyCodeCommand}" Content="{m:Text builder.copy.code}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.code.label}" />
           </DockPanel>
           <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
-          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12.5}" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
         </DockPanel>
       </Border>
     </Grid>

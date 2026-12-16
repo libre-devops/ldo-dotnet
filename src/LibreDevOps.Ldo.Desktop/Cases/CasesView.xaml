@@ -6,17 +6,17 @@
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="{DynamicResource Column.84}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" TextWrapping="Wrap" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <DataTemplate x:Key="Sla">
       <StackPanel Margin="0,3,0,5">
-        <TextBlock FontSize="12" Style="{StaticResource Text.Soft}" Text="{Binding Label}" TextWrapping="Wrap" />
-        <TextBlock FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </StackPanel>
     </DataTemplate>
     <ItemsPanelTemplate x:Key="Across">
@@ -89,7 +89,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBox Width="280" DockPanel.Dock="Right" Style="{StaticResource Input.Line}" Tag="{m:Text cases.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox Width="{DynamicResource Width.280}" DockPanel.Dock="Right" Style="{StaticResource Input.Line}" Tag="{m:Text cases.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
       </DockPanel>
     </StackPanel>
 
@@ -116,15 +116,15 @@
       <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" MinHeight="38" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="96" />
-              <ColumnDefinition Width="164" />
-              <ColumnDefinition Width="84" />
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
+              <ColumnDefinition Width="{DynamicResource Column.164}" />
+              <ColumnDefinition Width="{DynamicResource Column.84}" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text cases.case}" />
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text cases.status}" />
@@ -135,16 +135,16 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="60" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" MinHeight="60" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="96" />
-                        <ColumnDefinition Width="164" />
-                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="{DynamicResource Column.96}" />
+                        <ColumnDefinition Width="{DynamicResource Column.164}" />
+                        <ColumnDefinition Width="{DynamicResource Column.84}" />
                       </Grid.ColumnDefinitions>
                       <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
@@ -154,11 +154,11 @@
                           <Run x:Name="Who" Text="{Binding AssignedText, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" />
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" />
                       <Border Grid.Column="2" Style="{StaticResource SlaBadge}">
                         <TextBlock Style="{StaticResource SlaWord}" Text="{Binding SlaText}" />
                       </Border>
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ChangedText}" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ChangedText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -186,12 +186,12 @@
       </Border>
 
       <!-- The case chosen: its facts, service levels, tasks and activity -->
-      <Border Grid.Column="1" Width="340" Margin="16,14,0,0" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding HasSelected, Converter={StaticResource Show.WhenTrue}}">
+      <Border Grid.Column="1" Width="{DynamicResource Width.340}" Margin="16,14,0,0" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding HasSelected, Converter={StaticResource Show.WhenTrue}}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <StackPanel DataContext="{Binding Selected}">
               <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
-              <TextBlock Margin="0,6,0,10" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding About}" TextWrapping="Wrap" Visibility="{Binding HasAbout, Converter={StaticResource Show.WhenTrue}}" />
+              <TextBlock Margin="0,6,0,10" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding About}" TextWrapping="Wrap" Visibility="{Binding HasAbout, Converter={StaticResource Show.WhenTrue}}" />
               <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
               <StackPanel Visibility="{Binding HasSlas, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Margin="0,14,0,4" Style="{StaticResource Text.Label}" Text="{m:Text cases.slas}" />
@@ -221,7 +221,7 @@
                     <StackPanel Grid.Column="1">
                       <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding StatusText}" />
-                        <TextBlock x:Name="Title" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="Title" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
                       </DockPanel>
                       <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Subline}" TextWrapping="Wrap" />
                     </StackPanel>
@@ -245,12 +245,12 @@
                       <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Text.Muted}" Text="{Binding WhenText}" />
                       <TextBlock Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <TextBlock x:Name="Said" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Text}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Said" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Text}" TextWrapping="Wrap" />
                   </StackPanel>
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsComment}" Value="False">
                       <Setter TargetName="Said" Property="Foreground" Value="{DynamicResource Text.Muted}" />
-                      <Setter TargetName="Said" Property="FontSize" Value="12" />
+                      <Setter TargetName="Said" Property="FontSize" Value="{DynamicResource Size.12}" />
                     </DataTrigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>

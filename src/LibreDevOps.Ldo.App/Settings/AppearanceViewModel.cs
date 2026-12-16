@@ -4,8 +4,8 @@ using LibreDevOps.Ldo.App.Words;
 namespace LibreDevOps.Ldo.App.Settings;
 
 /// <summary>
-/// The theme and the code's colours, chosen on the Settings page, applied at once and kept for
-/// next time. What Windows is set to (light or dark apps, a contrast theme) is told to it by the
+/// The theme, the code's colours, the fonts and the text size, chosen on the Settings page,
+/// applied at once and kept for next time. What Windows is set to (light or dark apps, a contrast theme) is told to it by the
 /// window, which draws the app.
 /// </summary>
 public sealed partial class AppearanceViewModel : ObservableObject
@@ -16,9 +16,11 @@ public sealed partial class AppearanceViewModel : ObservableObject
     /// <param name="theme">The theme chosen.</param>
     /// <param name="code">The code's colours.</param>
     /// <param name="keep">Keeps a change for next time; nothing when null.</param>
-    public AppearanceViewModel(ThemeChoice theme = ThemeChoice.System, CodeColours code = CodeColours.App, Action<ThemeChoice, CodeColours>? keep = null)
+    /// <param name="text">The fonts and the text size; the app's own, as Windows' size, when null.</param>
+    public AppearanceViewModel(ThemeChoice theme = ThemeChoice.System, CodeColours code = CodeColours.App, Action<ThemeChoice, CodeColours>? keep = null, TextViewModel? text = null)
     {
         this.keep = keep ?? ((_, _) => { });
+        Text = text ?? new TextViewModel(() => []);
         chosenTheme = theme;
         chosenCode = code;
         Themes =
@@ -66,6 +68,9 @@ public sealed partial class AppearanceViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>The fonts and the text size.</summary>
+    public TextViewModel Text { get; }
 
     /// <summary>The themes to choose from.</summary>
     public IReadOnlyList<LookOption<ThemeChoice>> Themes { get; }

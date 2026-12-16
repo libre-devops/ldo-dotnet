@@ -70,8 +70,8 @@
           <Path x:Name="Kind" HorizontalAlignment="Center" Data="{StaticResource Icon.Hunt}" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon}" />
         </Border>
         <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
-          <TextBlock MaxHeight="34" FontSize="13" FontWeight="SemiBold" LineHeight="17" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
-          <TextBlock x:Name="Line" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding StatusLine}" />
+          <TextBlock MaxHeight="{DynamicResource Height.34}" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" LineHeight="{DynamicResource Line.17}" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+          <TextBlock x:Name="Line" FontSize="{DynamicResource Size.11}" Style="{StaticResource Text.Label}" Text="{Binding StatusLine}" />
         </StackPanel>
         <Path x:Name="Mark" Grid.Column="2" Data="{StaticResource Icon.Waiting}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
       </Grid>
@@ -123,13 +123,13 @@
     <DataTemplate x:Key="Run.Fact">
       <Grid Margin="0,0,0,6">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="76" />
+          <ColumnDefinition Width="{DynamicResource Column.76}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock Margin="0,2,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" />
-        <TextBlock x:Name="Plain" Grid.Column="1" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock x:Name="Plain" Grid.Column="1" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextWrapping="Wrap" />
         <Border x:Name="Code" Grid.Column="1" Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
-          <hunt:KqlTextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Syntax.Text}" LineHeight="18" LineStackingStrategy="BlockLineHeight" Query="{Binding Value}" />
+          <hunt:KqlTextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Syntax.Text}" LineHeight="{DynamicResource Line.18}" LineStackingStrategy="BlockLineHeight" Query="{Binding Value}" />
         </Border>
       </Grid>
       <DataTemplate.Triggers>
@@ -144,13 +144,18 @@
     <DataTemplate x:Key="Run.Detail">
       <Grid>
         <Grid.RowDefinitions>
-          <RowDefinition Height="46" />
+          <RowDefinition Height="Auto" MinHeight="46" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Border BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
-          <Grid Margin="18,0,12,0">
-            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-              <TextBlock FontSize="15" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+          <!-- Two columns, so larger text shortens the name rather than drawing it under the buttons -->
+          <Grid Margin="18,6,12,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" ClipToBounds="True" Orientation="Horizontal">
+              <TextBlock FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
               <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="10">
                 <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
               </Border>
@@ -158,20 +163,20 @@
                 <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
               </Border>
             </StackPanel>
-            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
               <Button Command="{Binding DataContext.TurnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       CommandParameter="{Binding}"
                       Content="{Binding TurnText}"
-                      FontSize="13"
-                      Height="30"
+                      FontSize="{DynamicResource Size.13}"
+                      MinHeight="30"
                       Style="{StaticResource Button.Quiet}" />
               <Button Margin="8,0,0,0"
                       Command="{Binding DataContext.RunAgainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       Content="{m:Text runs.again}"
                       Foreground="{DynamicResource Text.OnAccent}"
-                      Height="30"
+                      MinHeight="30"
                       Style="{StaticResource Button.Primary}"
-                      FontSize="13"
+                      FontSize="{DynamicResource Size.13}"
                       Visibility="{Binding IsLeftOver, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
           </Grid>
@@ -184,15 +189,15 @@
           </Grid.ColumnDefinitions>
           <StackPanel Margin="18,14,18,12">
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
-            <TextBlock Margin="0,4,0,14" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,4,0,14" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
             <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
           </StackPanel>
           <Border Grid.Column="1" Background="{DynamicResource Border.Default}" />
           <StackPanel Grid.Column="2" Margin="18,14,18,12">
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.result}" />
-            <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,6,0,0" FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
             <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
             <Border Margin="0,6,0,0" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1,0,1,1" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
               <parts:ResultTable Columns="{Binding Table.Columns}" RowHeight="28" Rows="{Binding Table.Rows}" />
@@ -238,10 +243,10 @@
           <StackPanel Grid.Column="1">
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Caption}" Text="{Binding TookText}" />
-              <TextBlock FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding WhenText}" />
+              <TextBlock FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding WhenText}" />
             </DockPanel>
             <WrapPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Text.Soft}" FontSize="12" Text="{Binding OutcomeText}" />
+              <TextBlock Style="{StaticResource Text.Soft}" FontSize="{DynamicResource Size.12}" Text="{Binding OutcomeText}" />
               <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding IsAgain, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding AgainText}" />
               </Border>
@@ -255,7 +260,7 @@
                 <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding LookText}" />
               </Border>
             </WrapPanel>
-            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock Margin="0,2,0,0" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
         </Grid>
       </Border>
@@ -287,13 +292,13 @@
     <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
 
     <StackPanel Grid.Row="3" Margin="0,18,0,0" Orientation="Horizontal">
-      <Button Height="36" Padding="14,0" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+      <Button MinHeight="36" Padding="14,0" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
         <StackPanel Orientation="Horizontal">
           <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Text.OnAccent}" Stroke="{DynamicResource Text.OnAccent}" Style="{StaticResource Icon}" />
           <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
         </StackPanel>
       </Button>
-      <Button Margin="10,0,0,0" Height="36" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+      <Button Margin="10,0,0,0" MinHeight="36" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
       <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" />
     </StackPanel>
 
@@ -301,6 +306,8 @@
     <Border Grid.Row="4" Margin="0,16,0,0" Padding="18,12,18,18" Style="{StaticResource Card}">
       <StackPanel>
         <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text runs.diagram}" />
+        <!-- Larger text grows the steps' boxes past the card: it scrolls sideways, the wheel still scrolls the page -->
+        <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <ListBox HorizontalAlignment="Center"
                  AutomationProperties.Name="{m:Text runs.diagram}"
                  ItemContainerStyle="{StaticResource Run.Node}"
@@ -314,6 +321,7 @@
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
         </ListBox>
+        </ScrollViewer>
       </StackPanel>
     </Border>
 
@@ -321,7 +329,7 @@
     <Grid Grid.Row="5" Margin="0,16,0,0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="300" />
+        <ColumnDefinition Width="{DynamicResource Column.300}" />
       </Grid.ColumnDefinitions>
       <Border Style="{StaticResource Card}">
         <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
@@ -329,8 +337,8 @@
       <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text runs.history}" />
-          <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
-          <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" FontSize="12" Text="{m:Text runs.history.none}" TextWrapping="Wrap">
+          <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" FontSize="{DynamicResource Size.12}" Text="{m:Text runs.history.none}" TextWrapping="Wrap">
             <TextBlock.Style>
               <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
                 <Style.Triggers>

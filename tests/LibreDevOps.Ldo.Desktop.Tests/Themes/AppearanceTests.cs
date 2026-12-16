@@ -101,7 +101,7 @@ public sealed class AppearanceTests
         (Border page, Border card) = Drawn();
         FakeWindows windows = new();
         AppearanceViewModel look = new(ThemeChoice.System);
-        Appearance appearance = new(page.Resources, windows);
+        using Appearance appearance = new(page.Resources, windows);
         appearance.Follow(look);
 
         appearance.Dispose();
@@ -151,6 +151,45 @@ public sealed class AppearanceTests
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => new WindowsLook(null!));
     });
 
+    [TestMethod]
+    public void Words_take_windows_text_size_and_the_fonts_chosen_and_follow_a_change() => UiThreadHost.Run(() =>
+    {
+        (Border page, _) = Drawn();
+        TextBlock words = new();
+        words.SetResourceReference(TextBlock.FontSizeProperty, "Size.13");
+        words.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Text");
+        ((Border)page.Child).Child = words;
+        FakeWindows windows = new() { TextSize = 150 };
+        using Appearance appearance = new(page.Resources, windows);
+        TextViewModel text = new(() => ["Verdana", "Consolas"]);
+        AppearanceViewModel look = new(text: text);
+
+        appearance.Follow(look);
+        Assert.AreEqual(19.5, words.FontSize);
+        Assert.AreEqual(Appearance.TextFont, words.FontFamily.Source);
+
+        text.TextFont = text.TextFonts.Single(font => font.Family == "Verdana");
+        text.CodeFont = text.CodeFonts.Single(font => font.Family == "Consolas");
+        text.LargerCommand.Execute(null);
+
+        Assert.AreEqual(("Verdana", 20.8), (words.FontFamily.Source, Math.Round(words.FontSize, 1)));
+        Assert.AreEqual("Consolas", ((FontFamily)page.Resources["Font.Mono"]).Source);
+        Assert.AreEqual(Math.Round(20 * 1.6), (double)page.Resources["Line.20"]);
+    });
+
+    [TestMethod]
+    public void The_apps_own_fonts_and_sizes_are_there_before_anything_is_chosen() => UiThreadHost.Run(() =>
+    {
+        ResourceDictionary resources = [];
+
+        Appearance.PaintText(resources, textFont: null, codeFont: null, size: 100);
+
+        Assert.AreEqual(Appearance.DisplayFont, ((FontFamily)resources["Font.Display"]).Source);
+        Assert.AreEqual(Appearance.CodeFont, ((FontFamily)resources["Font.Mono"]).Source);
+        Assert.IsTrue(TextViewModel.Sizes.All(size => (double)resources[$"Size.{size.ToString(System.Globalization.CultureInfo.InvariantCulture)}"] == size));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => Appearance.PaintText(null!, null, null, 100));
+    });
+
     // A page with a card on it, the card taking its colour by name as the views do.
     private static (Border Page, Border Card) Drawn()
     {
@@ -173,6 +212,8 @@ public sealed class AppearanceTests
         public bool AppsUseLight { get; set; }
 
         public bool HighContrast { get; set; }
+
+        public int TextSize { get; set; } = 100;
 
         public void Change() => Changed?.Invoke(this, EventArgs.Empty);
     }

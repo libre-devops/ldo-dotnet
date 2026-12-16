@@ -6,11 +6,11 @@
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="112" />
+          <ColumnDefinition Width="{DynamicResource Column.112}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- What an indicator does: red blocks, green allows, amber watches (warn, audit, alert) -->
@@ -71,7 +71,7 @@
         </ItemsControl>
       </StackPanel>
       <StackPanel Margin="0,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
-        <TextBox Width="300" Style="{StaticResource Input.Line}" Tag="{m:Text indicators.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox Width="{DynamicResource Width.300}" Style="{StaticResource Input.Line}" Tag="{m:Text indicators.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
         <Button Margin="10,0,0,0" Command="{Binding ReadCommand}" Content="{m:Text indicators.read}" Style="{StaticResource Button.Primary}" />
       </StackPanel>
     </WrapPanel>
@@ -100,15 +100,15 @@
       <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" MinHeight="38" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="150" />
+              <ColumnDefinition Width="{DynamicResource Column.150}" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="90" />
-              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="{DynamicResource Column.90}" />
+              <ColumnDefinition Width="{DynamicResource Column.110}" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text indicators.action}" />
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text indicators.indicator}" />
@@ -119,30 +119,30 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" MinHeight="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="{DynamicResource Column.150}" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="{DynamicResource Column.90}" />
+                        <ColumnDefinition Width="{DynamicResource Column.110}" />
                       </Grid.ColumnDefinitions>
                       <Border Style="{StaticResource ActionBadge}">
                         <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" TextTrimming="CharacterEllipsis" />
                       </Border>
                       <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                        <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
                           <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Title, Mode=OneWay}" />
                           <Run Text="  " />
                           <Run Text="{Binding Caption, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding TypeText}" />
-                      <TextBlock x:Name="Expiry" Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ExpiresText}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding TypeText}" />
+                      <TextBlock x:Name="Expiry" Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ExpiresText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -173,14 +173,14 @@
       </Border>
 
       <!-- The indicator chosen -->
-      <Border Grid.Column="1" Width="370" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Grid.Column="1" Width="{DynamicResource Width.370}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <Border Style="{StaticResource ActionBadge}">
               <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" />
             </Border>
-            <TextBlock Margin="0,8,0,2" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,0,0,10" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Value}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,2" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,0,0,10" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Value}" TextWrapping="Wrap" />
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
             <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyValueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text indicators.copy.value}" Style="{StaticResource Button.Quiet}" />
           </StackPanel>

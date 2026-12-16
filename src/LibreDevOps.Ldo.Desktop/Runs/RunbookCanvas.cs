@@ -25,18 +25,35 @@ public sealed class RunbookCanvas : Panel
     /// <summary>The property behind <see cref="WaitingColour" />.</summary>
     public static readonly DependencyProperty WaitingColourProperty = Colour(nameof(WaitingColour), Brushes.Gray);
 
+    /// <summary>The property behind <see cref="TextScale" />.</summary>
+    public static readonly DependencyProperty TextScaleProperty = DependencyProperty.Register(
+        nameof(TextScale), typeof(double), typeof(RunbookCanvas), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
+    // At a text size of 100%: a step's box grows with the text, the gaps between them do not.
     private const double NodeWidth = 206;
     private const double NodeHeight = 64;
     private const double StageGap = 44;
     private const double LaneGap = 12;
 
-    /// <summary>Takes the theme's colours, and is drawn again whenever they change.</summary>
+    /// <summary>Takes the theme's colours and the text size, and is drawn again whenever they change.</summary>
     public RunbookCanvas()
     {
+        SetResourceReference(TextScaleProperty, "Text.Scale");
         SetResourceReference(DoneColourProperty, "Success.Text");
         SetResourceReference(EndedColourProperty, "Border.Default");
         SetResourceReference(WaitingColourProperty, "Border.Strong");
     }
+
+    /// <summary>How much larger than at 100% words are drawn: a step's box grows by as much.</summary>
+    public double TextScale
+    {
+        get => (double)GetValue(TextScaleProperty);
+        set => SetValue(TextScaleProperty, value);
+    }
+
+    private double Wide => Math.Round(NodeWidth * TextScale);
+
+    private double High => Math.Round(NodeHeight * TextScale);
 
     /// <summary>A line's colour from a step that has done its part.</summary>
     public Brush DoneColour
@@ -73,7 +90,7 @@ public sealed class RunbookCanvas : Panel
         int lanes = 0;
         foreach (UIElement child in InternalChildren)
         {
-            child.Measure(new Size(NodeWidth, NodeHeight));
+            child.Measure(new Size(Wide, High));
             if (StepOf(child) is RunbookStepViewModel step)
             {
                 stages = Math.Max(stages, step.Stage + 1);
@@ -81,8 +98,8 @@ public sealed class RunbookCanvas : Panel
             }
         }
 
-        double width = (stages * NodeWidth) + ((stages - 1) * StageGap);
-        double height = (lanes * NodeHeight) + ((lanes - 1) * LaneGap);
+        double width = (stages * Wide) + ((stages - 1) * StageGap);
+        double height = (lanes * High) + ((lanes - 1) * LaneGap);
         return new Size(Math.Max(0, width), Math.Max(0, height));
     }
 
@@ -123,11 +140,11 @@ public sealed class RunbookCanvas : Panel
 
     // A column's steps sit round the middle of the diagram, so a lone step lines up with the
     // middle one of three.
-    private static Rect Slot(RunbookStepViewModel step, double height)
+    private Rect Slot(RunbookStepViewModel step, double height)
     {
-        double block = (step.LanesInStage * NodeHeight) + ((step.LanesInStage - 1) * LaneGap);
-        double top = ((height - block) / 2) + (step.Lane * (NodeHeight + LaneGap));
-        return new Rect(step.Stage * (NodeWidth + StageGap), top, NodeWidth, NodeHeight);
+        double block = (step.LanesInStage * High) + ((step.LanesInStage - 1) * LaneGap);
+        double top = ((height - block) / 2) + (step.Lane * (High + LaneGap));
+        return new Rect(step.Stage * (Wide + StageGap), top, Wide, High);
     }
 
     private void DrawLine(DrawingContext dc, RunbookStepViewModel from, RunbookStepViewModel to)

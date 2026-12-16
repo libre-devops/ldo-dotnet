@@ -12,8 +12,13 @@
 - Every colour, in both themes and with every set of code colours, meets WCAG 2.2's AA contrast:
   tests check each pair of words and ground. The dark theme's quietest text and red on its tint
   are a little lighter for it.
-- The theme and the code colours are kept with the zoom in `look.json`; one written by an
-  earlier version keeps its zoom.
+- Fonts and text size. Settings has Text font (the app's own, then those made for reading, such
+  as Verdana and Sitka Text, then every other on the computer, each shown in its own face), Code
+  font (fixed-width ones first) and Text size: it follows Windows' own (Accessibility, Text size)
+  until you choose with minus and plus, from 90% to 200%, and As Windows follows it again. Pages
+  reflow to the larger text rather than cutting words off: buttons and boxes grow with it.
+- The theme, the code colours, the fonts and the text size are kept with the zoom in `look.json`;
+  one written by an earlier version keeps its zoom.
 
 - On the rail, drag one of your own runbooks onto a folder, or onto a runbook in one, to move it
   there, and onto My runbooks to take it out of its folder; where it would go is lit as it is

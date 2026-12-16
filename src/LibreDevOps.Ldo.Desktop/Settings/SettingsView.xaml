@@ -2,13 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
-             xmlns:settings="clr-namespace:LibreDevOps.Ldo.Desktop.Settings">
+             xmlns:settings="clr-namespace:LibreDevOps.Ldo.Desktop.Settings"
+             xmlns:themes="clr-namespace:LibreDevOps.Ldo.Desktop.Themes">
   <UserControl.Resources>
     <!-- A key, and what it does -->
     <DataTemplate x:Key="Key">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="108" />
+          <ColumnDefinition Width="{DynamicResource Column.108}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Keys}" />
@@ -28,9 +29,9 @@
         <StackPanel Margin="18,14">
           <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="64" />
+              <ColumnDefinition Width="{DynamicResource Column.64}" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -41,9 +42,51 @@
             <Button Grid.Column="4" Margin="12,0,0,0" Command="{Binding Zoom.ResetCommand}" Content="{m:Text settings.zoom.reset}" Style="{StaticResource Button.Quiet}" />
           </Grid>
 
+          <!-- The fonts, each drawn in its own face, and how large words are drawn -->
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
+              <ColumnDefinition Width="{DynamicResource Column.320}" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.text.font}" />
+            <ComboBox Grid.Column="1" AutomationProperties.AutomationId="TextFont" AutomationProperties.Name="{m:Text settings.text.font}" ItemsSource="{Binding Appearance.Text.TextFonts}" SelectedItem="{Binding Appearance.Text.TextFont}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Name">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock FontFamily="{Binding Family, TargetNullValue={x:Static themes:Appearance.TextFont}}" Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.code.font}" />
+            <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" AutomationProperties.AutomationId="CodeFont" AutomationProperties.Name="{m:Text settings.code.font}" ItemsSource="{Binding Appearance.Text.CodeFonts}" SelectedItem="{Binding Appearance.Text.CodeFont}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Name">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock FontFamily="{Binding Family, TargetNullValue={x:Static themes:Appearance.CodeFont}}" Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="{DynamicResource Column.64}" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.text.size}" />
+            <Button Grid.Column="1" AutomationProperties.AutomationId="TextSmaller" AutomationProperties.Name="{m:Text settings.text.smaller}" Command="{Binding Appearance.Text.SmallerCommand}" Content="-" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text settings.text.smaller}" />
+            <TextBlock Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.AutomationId="TextSize" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Appearance.Text.SizeText}" />
+            <Button Grid.Column="3" AutomationProperties.AutomationId="TextLarger" AutomationProperties.Name="{m:Text settings.text.larger}" Command="{Binding Appearance.Text.LargerCommand}" Content="+" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text settings.text.larger}" />
+            <Button Grid.Column="4" Margin="12,0,0,0" Command="{Binding Appearance.Text.AsWindowsCommand}" Content="{Binding Appearance.Text.WindowsText}" Style="{StaticResource Button.Quiet}" />
+          </Grid>
+
           <Grid Margin="0,16,0,0" IsEnabled="{Binding Appearance.CanChoose}">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.theme}" />
@@ -64,7 +107,7 @@
 
           <Grid Margin="0,16,0,0" IsEnabled="{Binding Appearance.CanChoose}">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Margin="0,10,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Body}" Text="{m:Text settings.code}" />
@@ -129,7 +172,7 @@
           </Grid>
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="{DynamicResource Column.160}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text settings.file}" />

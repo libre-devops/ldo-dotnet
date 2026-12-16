@@ -77,6 +77,27 @@ public static partial class AppTexts
     /// <summary>A line on code in one colour.</summary>
     public static readonly TextEntry SettingsCodePlainAbout = new("settings.code.plain.about", "One colour, with comments quieter.");
 
+    /// <summary>The words' font's label.</summary>
+    public static readonly TextEntry SettingsTextFont = new("settings.text.font", "Text font");
+
+    /// <summary>The code's font's label.</summary>
+    public static readonly TextEntry SettingsCodeFont = new("settings.code.font", "Code font");
+
+    /// <summary>The app's own font, first in each list of fonts.</summary>
+    public static readonly TextEntry SettingsFontApp = new("settings.font.app", "The app's ({font})");
+
+    /// <summary>The text size's label.</summary>
+    public static readonly TextEntry SettingsTextSize = new("settings.text.size", "Text size");
+
+    /// <summary>The button that makes words larger.</summary>
+    public static readonly TextEntry SettingsTextLarger = new("settings.text.larger", "Larger text");
+
+    /// <summary>The button that makes words smaller.</summary>
+    public static readonly TextEntry SettingsTextSmaller = new("settings.text.smaller", "Smaller text");
+
+    /// <summary>The button that has the text size follow Windows' own again, with what that gives.</summary>
+    public static readonly TextEntry SettingsTextSizeWindows = new("settings.text.size.windows", "As Windows ({percent}%)");
+
     /// <summary>The heading over the keyboard shortcuts.</summary>
     public static readonly TextEntry SettingsKeys = new("settings.keys", "keys", kind: TextKind.Label);
 

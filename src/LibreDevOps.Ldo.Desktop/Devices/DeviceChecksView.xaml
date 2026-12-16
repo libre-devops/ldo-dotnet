@@ -5,10 +5,10 @@
   <UserControl.Resources>
     <!-- One check on one device: green met, amber not, red not read -->
     <DataTemplate x:Key="Cell">
-      <StackPanel Width="122" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Detail}">
+      <StackPanel Width="{DynamicResource Width.122}" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Detail}">
         <StackPanel Orientation="Horizontal">
           <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Success.Text}" />
-          <TextBlock x:Name="Word" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="108" />
+          <TextBlock x:Name="Word" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="108" />
         </StackPanel>
       </StackPanel>
       <DataTemplate.Triggers>
@@ -23,7 +23,7 @@
       </DataTemplate.Triggers>
     </DataTemplate>
     <DataTemplate x:Key="Column">
-      <StackPanel Width="122" Margin="0,0,8,0" VerticalAlignment="Center">
+      <StackPanel Width="{DynamicResource Width.122}" Margin="0,0,8,0" VerticalAlignment="Center">
         <TextBlock Style="{StaticResource Text.Label}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
         <TextBlock x:Name="Count" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CountText}" />
       </StackPanel>
@@ -53,7 +53,7 @@
     <!-- The devices, and what is expected of every one -->
     <Grid Grid.Row="3" Margin="0,20,0,0">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="300" />
+        <ColumnDefinition Width="{DynamicResource Column.300}" />
         <ColumnDefinition Width="24" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
@@ -138,16 +138,16 @@
     <Border Grid.Row="5" Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" Style="{StaticResource Scroll.Overlay}">
         <StackPanel>
-          <StackPanel Height="48" Margin="18,0,14,0" Orientation="Horizontal">
-            <TextBlock Width="190" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.device}" />
+          <StackPanel MinHeight="48" Margin="18,0,14,0" Orientation="Horizontal">
+            <TextBlock Width="{DynamicResource Width.190}" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.device}" />
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Column}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Columns}" />
           </StackPanel>
           <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Height="40" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                <Border MinHeight="40" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                   <StackPanel Margin="18,0,14,0" Orientation="Horizontal">
-                    <StackPanel Width="190" VerticalAlignment="Center" Orientation="Horizontal">
+                    <StackPanel Width="{DynamicResource Width.190}" VerticalAlignment="Center" Orientation="Horizontal">
                       <Ellipse x:Name="Done" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" />
                       <TextBlock FontWeight="SemiBold" MaxWidth="166" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                     </StackPanel>

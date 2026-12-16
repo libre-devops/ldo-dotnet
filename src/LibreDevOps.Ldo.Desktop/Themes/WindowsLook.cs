@@ -15,12 +15,16 @@ public interface IWindowsLook
 
     /// <summary>Whether one of Windows' contrast themes is on.</summary>
     bool HighContrast { get; }
+
+    /// <summary>Windows' own text size (Accessibility, Text size), in percent: 100 to 225.</summary>
+    int TextSize { get; }
 }
 
 /// <summary>Reads what Windows is set to, and says when the person changes it.</summary>
 public sealed class WindowsLook : IWindowsLook, IDisposable
 {
     private const string Personalise = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string Accessibility = @"Software\Microsoft\Accessibility";
     private readonly Dispatcher dispatcher;
 
     /// <summary>Starts listening for changes.</summary>
@@ -47,6 +51,17 @@ public sealed class WindowsLook : IWindowsLook, IDisposable
 
     /// <inheritdoc />
     public bool HighContrast => SystemParameters.HighContrast;
+
+    /// <inheritdoc />
+    /// <remarks>WPF does not apply it by itself, as Windows' own apps do. Never set is 100.</remarks>
+    public int TextSize
+    {
+        get
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(Accessibility);
+            return key?.GetValue("TextScaleFactor") is int size ? Math.Clamp(size, 100, 225) : 100;
+        }
+    }
 
     /// <inheritdoc />
     public void Dispose() => SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;

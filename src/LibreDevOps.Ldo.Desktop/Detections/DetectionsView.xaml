@@ -6,11 +6,11 @@
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="{DynamicResource Column.84}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <ItemsPanelTemplate x:Key="Across">
@@ -73,7 +73,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBox Width="280" DockPanel.Dock="Right" Style="{StaticResource Input.Line}" Tag="{m:Text detections.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox Width="{DynamicResource Width.280}" DockPanel.Dock="Right" Style="{StaticResource Input.Line}" Tag="{m:Text detections.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
       </DockPanel>
     </StackPanel>
 
@@ -102,15 +102,15 @@
       <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" MinHeight="38" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="112" />
+              <ColumnDefinition Width="{DynamicResource Column.112}" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="92" />
-              <ColumnDefinition Width="112" />
+              <ColumnDefinition Width="{DynamicResource Column.92}" />
+              <ColumnDefinition Width="{DynamicResource Column.112}" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text detections.status}" />
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text detections.rule}" />
@@ -121,16 +121,16 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="56" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" MinHeight="56" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="{DynamicResource Column.112}" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="92" />
-                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="{DynamicResource Column.92}" />
+                        <ColumnDefinition Width="{DynamicResource Column.112}" />
                       </Grid.ColumnDefinitions>
                       <Border Style="{StaticResource StatusBadge}">
                         <TextBlock Style="{StaticResource StatusWord}" Text="{Binding BadgeText}" ToolTip="{Binding StatusText}" />
@@ -139,9 +139,9 @@
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Subline}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding ScheduleText}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding ScheduleText}" />
                       <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                        <TextBlock FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ChangedText}" />
+                        <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ChangedText}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ChangedBy}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ChangedBy}" />
                       </StackPanel>
                     </Grid>
@@ -168,13 +168,13 @@
       </Border>
 
       <!-- The rule chosen: its settings, its query, and it as YAML -->
-      <Border Grid.Column="1" Width="350" Margin="16,14,0,0" VerticalAlignment="Stretch" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Grid.Column="1" Width="{DynamicResource Width.350}" Margin="16,14,0,0" VerticalAlignment="Stretch" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
             <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text detections.query}" />
             <Border Padding="10,8" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
-              <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
+              <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
             </Border>
             <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
               <Button Command="{Binding DataContext.CopyQueryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text detections.copy.query}" Style="{StaticResource Button.Quiet}" />
@@ -186,14 +186,14 @@
               <ItemsControl Focusable="False" ItemsSource="{Binding DataContext.Notes, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Margin="0,0,0,4" FontSize="12" Foreground="{DynamicResource Warning.Text}" Text="{Binding}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,0,0,4" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Warning.Text}" Text="{Binding}" TextWrapping="Wrap" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
             <Border MaxHeight="260" Padding="10,8" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
               <ScrollViewer HorizontalScrollBarVisibility="Auto" Style="{StaticResource Scroll.Overlay}">
-                <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{DynamicResource Text.Secondary}" Text="{Binding DataContext.YamlText, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.11}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding DataContext.YamlText, RelativeSource={RelativeSource AncestorType=UserControl}}" />
               </ScrollViewer>
             </Border>
             <StackPanel Margin="0,10,0,0" Orientation="Horizontal">

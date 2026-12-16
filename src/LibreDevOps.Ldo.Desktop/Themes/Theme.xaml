@@ -6,10 +6,9 @@
        App project's Settings/Palettes.cs, dark or light, before any view is made. Every view takes
        them by DynamicResource, so a change of theme shows at once (a test keeps it so). -->
 
-  <!-- Type -->
-  <FontFamily x:Key="Font.Text">Segoe UI Variable Text, Segoe UI</FontFamily>
-  <FontFamily x:Key="Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-  <FontFamily x:Key="Font.Mono">Cascadia Mono, Cascadia Code, Consolas</FontFamily>
+  <!-- The fonts (Font.Text, Font.Display, Font.Mono) and the sizes words are set in (Size.13 is
+       13 points at a text size of 100%, Line.20 a line of 20) are not here either: Appearance.cs
+       gives them as the person chose, and every view takes them by DynamicResource. -->
 
   <BooleanToVisibilityConverter x:Key="Show.WhenTrue" />
   <m:SameConverter x:Key="Same" />
@@ -161,9 +160,9 @@
 
   <!-- Text -->
   <Style x:Key="Text.Body" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.14}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Line.20}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -172,20 +171,20 @@
     <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
   </Style>
   <Style x:Key="Text.Caption" BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="LineHeight" Value="16" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.12}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Line.16}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
   </Style>
   <Style x:Key="Text.Title" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource Font.Display}" />
-    <Setter Property="FontSize" Value="24" />
-    <Setter Property="LineHeight" Value="32" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.24}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Line.32}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
   </Style>
   <Style x:Key="Text.Mono" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -201,7 +200,7 @@
   </Style>
   <!-- A heading in the terminal's voice: small, mono, quiet. -->
   <Style x:Key="Text.Label" BasedOn="{StaticResource Text.Mono}" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.12}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
   </Style>
   <Style x:Key="Text.Prompt" BasedOn="{StaticResource Text.Mono}" TargetType="TextBlock">
@@ -224,11 +223,11 @@
     <Setter Property="Background" Value="{DynamicResource Accent.Fill}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
-    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.14}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Padding" Value="12,0" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
     <Setter Property="Template">
@@ -257,11 +256,11 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Padding" Value="12,0" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
     <Setter Property="Template">
@@ -284,9 +283,9 @@
     </Setter>
   </Style>
   <Style x:Key="Button.Row" BasedOn="{StaticResource Button.Quiet}" TargetType="Button">
-    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
     <Setter Property="Padding" Value="10,0" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.12}" />
   </Style>
 
   <!-- A box to type one line in. Its Tag is the hint shown while it is empty. -->
@@ -298,9 +297,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
     <Setter Property="CaretBrush" Value="{DynamicResource Text.Primary}" />
     <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.14}" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -362,9 +361,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
     <Setter Property="CaretBrush" Value="{DynamicResource Text.Primary}" />
     <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.14}" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -393,8 +392,8 @@
     <Setter Property="SelectionOpacity" Value="0.35" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
     <Setter Property="AcceptsReturn" Value="True" />
     <Setter Property="AcceptsTab" Value="True" />
     <Setter Property="TextWrapping" Value="NoWrap" />
@@ -415,8 +414,8 @@
     <Setter Property="Background" Value="{DynamicResource Bg.Raised}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
-    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
     <Setter Property="HasDropShadow" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
@@ -459,7 +458,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
           <Border x:Name="Chip" Padding="12,4" VerticalAlignment="Center" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="12">
-            <ContentPresenter TextElement.FontSize="12" TextElement.Foreground="{TemplateBinding Foreground}" />
+            <ContentPresenter TextElement.FontSize="{DynamicResource Size.12}" TextElement.Foreground="{TemplateBinding Foreground}" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
@@ -476,6 +475,82 @@
     </Setter>
   </Style>
 
+  <!-- A drop-down to pick one of a list: a box like the text boxes, its list in a raised card -->
+  <Style x:Key="Input.Pick" TargetType="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource Bg.Base}" />
+    <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Size.14}" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="MaxDropDownHeight" Value="320" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="ItemContainerStyle">
+      <Setter.Value>
+        <Style TargetType="ComboBoxItem">
+          <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+          <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ComboBoxItem">
+                <Border x:Name="Row" Padding="10,6" Background="Transparent" CornerRadius="4">
+                  <ContentPresenter />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                  </Trigger>
+                  <Trigger Property="IsSelected" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ComboBox">
+          <Grid>
+            <ToggleButton Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" ClickMode="Press" Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+                    <Path Margin="0,0,12,0" HorizontalAlignment="Right" VerticalAlignment="Center" Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource Text.Secondary}" StrokeThickness="1.5" />
+                  </Border>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" IsHitTestVisible="False" />
+            <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" PopupAnimation="None">
+              <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Margin="0,4,0,0" Padding="4" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8">
+                <ScrollViewer>
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- A radio button drawn as a chip, for a choice of a few words -->
   <Style x:Key="Choice" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand" />
@@ -485,7 +560,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
           <Border x:Name="Chip" Padding="12,5" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="14">
-            <ContentPresenter TextElement.FontSize="12.5" TextElement.Foreground="{TemplateBinding Foreground}" />
+            <ContentPresenter TextElement.FontSize="{DynamicResource Size.12.5}" TextElement.Foreground="{TemplateBinding Foreground}" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
@@ -548,7 +623,7 @@
             <Border x:Name="Box" Width="16" Height="16" Background="Transparent" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1.5" CornerRadius="4">
               <Path x:Name="Mark" Data="M2.5 6.8 L5.4 9.6 L10.6 3.8" Stroke="{DynamicResource Text.OnAccent}" StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeThickness="2" Visibility="Collapsed" />
             </Border>
-            <ContentPresenter x:Name="Words" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False" TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Text.Secondary}" />
+            <ContentPresenter x:Name="Words" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False" TextElement.FontSize="{DynamicResource Size.13}" TextElement.Foreground="{DynamicResource Text.Secondary}" />
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="HasContent" Value="False">
@@ -633,7 +708,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid Height="34">
+          <Grid MinHeight="34">
             <Border x:Name="Back" Background="Transparent" CornerRadius="6" />
             <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="1.5" Visibility="Collapsed" />
             <ContentPresenter Margin="14,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
@@ -687,7 +762,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
-          <Grid Height="36">
+          <Grid MinHeight="36">
             <Border x:Name="Back" Background="Transparent" CornerRadius="6" />
             <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="1.5" Visibility="Collapsed" />
             <ContentPresenter Margin="14,0" VerticalAlignment="Center" />

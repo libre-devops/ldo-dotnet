@@ -1100,6 +1100,46 @@ public sealed class ScreenTests
         }
     });
 
+    [TestMethod]
+    public void Larger_text_in_another_font_reflows_the_pages_rather_than_cutting_words_off() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
+        TextViewModel text = app.Settings.Appearance.Text;
+        using Appearance appearance = new(Application.Current.Resources, new DarkWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            text.TextFont = text.TextFonts.FirstOrDefault(font => font.Family == "Verdana") ?? text.TextFonts[0];
+            for (int step = 0; step < 5; step++)
+            {
+                text.LargerCommand.Execute(null);
+            }
+
+            Assert.AreEqual(150, text.Size);
+            Assert.AreEqual(19.5, (double)Application.Current.Resources["Size.13"]);
+
+            shell.CurrentPage = app.Settings;
+            AssertDrawn(Draw(shell, "text-150-settings"));
+
+            HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+            shell.CurrentPage = hunt;
+            hunt.RunCommand.Execute(null);
+            UiThreadHost.Until(() => hunt.Result is not null && !hunt.IsRunning);
+            AssertDrawn(Draw(shell, "text-150-hunt"));
+
+            shell.CurrentPage = Loaded(app);
+            AssertDrawn(Draw(shell, "text-150-pim"));
+
+            shell.CurrentPage = shell.Pages.OfType<RunbookPageViewModel>().First();
+            AssertDrawn(Draw(shell, "text-150-runs"));
+        }
+        finally
+        {
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+    });
+
     private static void AssertLight(Picture picture)
     {
         IReadOnlyDictionary<string, string> light = Palettes.For(Theme.Light, CodeColours.App);
@@ -1124,6 +1164,21 @@ public sealed class ScreenTests
         Assert.IsGreaterThan(200, picture.Colours);
     }
 
+    private sealed class DarkWindows : IWindowsLook
+    {
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public bool AppsUseLight => false;
+
+        public bool HighContrast => false;
+
+        public int TextSize => 100;
+    }
+
     private sealed class LightWindows : IWindowsLook
     {
         public event EventHandler? Changed
@@ -1135,6 +1190,8 @@ public sealed class ScreenTests
         public bool AppsUseLight => true;
 
         public bool HighContrast => false;
+
+        public int TextSize => 100;
     }
 
     private static void AssertDrawn(Picture picture)

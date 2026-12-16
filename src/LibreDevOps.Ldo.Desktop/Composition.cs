@@ -154,7 +154,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
         // The demo's zoom lasts as long as it does.
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy);
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)));
         Open(DemoTenant.Profile);
     }
 
@@ -464,13 +464,18 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         }
     }
 
+    // The fonts on this computer, by family name, as the font lists show them.
+    private static IReadOnlyCollection<string> InstalledFonts() =>
+        [.. System.Windows.Media.Fonts.SystemFontFamilies.Select(family => family.Source).Distinct(StringComparer.OrdinalIgnoreCase)];
+
     // The look read from the person's own file, and kept there whenever a part of it changes.
     private static SettingsPageViewModel SettingsPage(AppFolders folders)
     {
         LookKeeper keeper = new(folders.LookFile);
         Look look = keeper.Current;
         ZoomViewModel zoom = new(look.Zoom, level => _ = keeper.Change(kept => kept with { Zoom = level }));
-        AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }));
+        TextViewModel text = new(InstalledFonts, look.TextFont, look.CodeFont, look.TextSize, (textFont, codeFont, size) => _ = keeper.Change(kept => kept with { TextFont = textFont, CodeFont = codeFont, TextSize = size }));
+        AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance);
     }
 
