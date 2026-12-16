@@ -1,0 +1,7 @@
+# Findings gitleaks reads as secrets that are not, kept to the one commit and line each was
+# found at, so the same text anywhere else is still caught.
+#
+# The made-up tenant's sign-in wrote an unsigned token's header as a literal:
+# eyJhbGciOiJub25lIn0 is {"alg":"none"} in base64url, a public constant that every unsigned
+# token begins with. The code now builds it at run time.
+a9f4cd55c9388aea9448f4465a8c4080adf1f6f2:src/LibreDevOps.Ldo.Demo/SignIn/DemoCredentials.cs:generic-api-key:27

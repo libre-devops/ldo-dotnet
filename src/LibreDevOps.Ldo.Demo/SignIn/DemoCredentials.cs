@@ -21,15 +21,19 @@ public sealed class DemoCredentials(TimeProvider clock, string me) : ICredential
 
     private sealed class Credential(TimeProvider clock, string me, string tenantId) : IProfileCredential
     {
+        // An unsigned token's header, written out at run time: the demo network takes it, and nothing else would.
+        private static readonly string Header = Encoded(new JsonObject { ["alg"] = "none" });
+
         public Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
         {
             JsonObject payload = new() { ["oid"] = me, ["tid"] = tenantId, ["name"] = "Avery Quinn", ["idtyp"] = "user", ["scp"] = "demo" };
-            string token = "eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(payload.ToJsonString())) + ".demo";
-            return Task.FromResult(new BearerToken(token, clock.GetUtcNow().AddHours(1)));
+            return Task.FromResult(new BearerToken($"{Header}.{Encoded(payload)}.demo", clock.GetUtcNow().AddHours(1)));
         }
 
         public Task SignInAsync(string scope, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        private static string Encoded(JsonObject part) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(part.ToJsonString()));
     }
 }
