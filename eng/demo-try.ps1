@@ -1,18 +1,81 @@
-# Proves the demo starts and keeps running, on a throwaway machine such as a CI runner: never on a
-# person's own, as it shows the app's window. The demo reads the made-up tenant as it opens, so a
-# crash drawing the first page, or in a first read, stops it here, as it would for a person.
-# Usage: eng/demo-try.ps1 -App <the published app's folder> [-Seconds <how long to watch>]
+# Proves the demo starts and can be clicked about, on a throwaway machine such as a CI runner:
+# never on a person's own, as it shows the app's window and types into it. The demo reads the
+# made-up tenant as it opens, then Windows' own UI Automation clicks it as a person would: every
+# line of the rail, a runbook's right-click menu, a folder named by typing, and the palette. It
+# fails at the first step the app stops after, says it failed, or cannot be found.
+# Usage: eng/demo-try.ps1 -App <the published app's folder> [-Seconds <how long to watch after>]
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $App,
-    [int] $Seconds = 60
+    [int] $Seconds = 20
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-if (-not $env:CI) { throw 'This starts the app and shows its window: it runs on a CI runner only.' }
+if (-not $env:CI) { throw 'This starts the app, shows its window and types into it: it runs on a CI runner only.' }
 $executable = Join-Path $App 'LibreDevOps.Ldo.Desktop.exe'
 if (-not (Test-Path $executable)) { throw "There is no app at $executable." }
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+$A = [Windows.Automation.AutomationElement]
+$C = [Windows.Automation.ControlType]
+$S = [Windows.Automation.TreeScope]
+
+function Assert-Running([string] $step) {
+    if ($demo.HasExited) {
+        Get-Content -Raw -ErrorAction SilentlyContinue $errors | Write-Host
+        throw "The demo stopped, with exit code $($demo.ExitCode), at: $step"
+    }
+    $said = Get-Content -Raw -ErrorAction SilentlyContinue $errors
+    if ($said -match 'Unhandled exception') {
+        Write-Host $said
+        throw "The demo said it failed, at: $step"
+    }
+}
+
+function Get-AppWindows {
+    $A::RootElement.FindAll($S::Children, [Windows.Automation.PropertyCondition]::new($A::ProcessIdProperty, $demo.Id))
+}
+
+function New-Condition([Windows.Automation.AutomationProperty] $property, $value) {
+    [Windows.Automation.PropertyCondition]::new($property, $value)
+}
+
+# Looks in every window of the app, as a menu is a window of its own, until the element is there.
+function Find-Element([Windows.Automation.Condition] $condition, [string] $what, [string] $step) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Assert-Running $step
+        foreach ($window in Get-AppWindows) {
+            $found = $window.FindFirst($S::Descendants, $condition)
+            if ($found) { return $found }
+        }
+        Start-Sleep -Milliseconds 250
+    } while ($watch.Elapsed.TotalSeconds -lt 15)
+    throw "There is no $what, at: $step"
+}
+
+function Find-Row([string] $id, [string] $name, [string] $step) {
+    $condition = [Windows.Automation.AndCondition]::new((New-Condition $A::AutomationIdProperty $id), (New-Condition $A::NameProperty $name))
+    Find-Element $condition "rail line '$name'" $step
+}
+
+function Invoke-Element([Windows.Automation.AutomationElement] $element, [string] $step) {
+    $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 500
+    Assert-Running $step
+}
+
+function Invoke-MenuItem([string] $row, [string] $item, [string] $step) {
+    $line = Find-Row 'RailPage' $row $step
+    $line.SetFocus()
+    [Windows.Forms.SendKeys]::SendWait('+{F10}')
+    $condition = [Windows.Automation.AndCondition]::new((New-Condition $A::ControlTypeProperty $C::MenuItem), (New-Condition $A::NameProperty $item))
+    Invoke-Element (Find-Element $condition "menu item '$item'" $step) $step
+}
+
+function Get-RowNames([Windows.Automation.AutomationElement] $rail, [string] $id) {
+    @($rail.FindAll($S::Descendants, (New-Condition $A::AutomationIdProperty $id)) | ForEach-Object { $_.Current.Name } | Select-Object -Unique)
+}
 
 # Its own home, so nothing of the runner's is read and nothing is left behind.
 $env:LDO_DOTNET_HOME = Join-Path ([IO.Path]::GetTempPath()) "ldo-demo-$([guid]::NewGuid())"
@@ -20,23 +83,34 @@ $errors = Join-Path ([IO.Path]::GetTempPath()) "ldo-demo-$([guid]::NewGuid()).tx
 $demo = $null
 try {
     $demo = Start-Process $executable -ArgumentList '--demo' -PassThru -RedirectStandardError $errors
-    $watched = [Diagnostics.Stopwatch]::StartNew()
-    while ($watched.Elapsed.TotalSeconds -lt $Seconds) {
-        Start-Sleep -Seconds 1
-        if ($demo.HasExited) {
-            Get-Content -Raw -ErrorAction SilentlyContinue $errors | Write-Host
-            throw "The demo stopped after $([int] $watched.Elapsed.TotalSeconds) seconds, with exit code $($demo.ExitCode)."
-        }
+    $rail = Find-Element (New-Condition $A::AutomationIdProperty 'Rail') 'rail' 'opening'
+
+    # Every page, then every group closed and opened again, so the lines inside stay in sight.
+    $pages = Get-RowNames $rail 'RailPage'
+    foreach ($page in $pages) { Invoke-Element (Find-Row 'RailPage' $page "showing $page") "showing $page" }
+    foreach ($group in Get-RowNames $rail 'RailGroup') {
+        Invoke-Element (Find-Row 'RailGroup' $group "closing $group") "closing $group"
+        Invoke-Element (Find-Row 'RailGroup' $group "opening $group") "opening $group"
     }
-    # Still running, but having said it failed, or with no window to show for it, is a failure too.
-    $said = Get-Content -Raw -ErrorAction SilentlyContinue $errors
-    if ($said -match 'Unhandled exception') {
-        Write-Host $said
-        throw 'The demo is still running, but has said it failed.'
-    }
-    $demo.Refresh()
-    if ($demo.MainWindowHandle -eq [IntPtr]::Zero) { throw "The demo ran for $Seconds seconds without showing its window." }
-    Write-Host "The demo kept running for $Seconds seconds, with its window up."
+
+    Invoke-MenuItem 'Friday handover' 'Pin to the top' 'pinning a runbook from its menu'
+    Invoke-MenuItem 'Friday handover' 'Unpin' 'unpinning it, which its menu now offers'
+
+    Invoke-MenuItem 'Windows 11 daily checks' 'Move to a new folder' 'moving a runbook to a new folder'
+    $null = Find-Element (New-Condition $A::AutomationIdProperty 'RailFolderName') 'box for the folder name' 'naming the folder'
+    [Windows.Forms.SendKeys]::SendWait('Smoke{ENTER}')
+    $null = Find-Row 'RailGroup' 'Smoke' 'the folder named by typing'
+
+    $step = 'opening and closing the palette'
+    (Find-Row 'RailPage' 'Incidents' $step).SetFocus()
+    [Windows.Forms.SendKeys]::SendWait('^k')
+    Start-Sleep -Milliseconds 500
+    [Windows.Forms.SendKeys]::SendWait('{ESC}')
+
+    # Then left alone a while, as the demo's reads and notes' timers come back.
+    Start-Sleep -Seconds $Seconds
+    Assert-Running 'left alone'
+    Write-Host "The demo opened, showed $($pages.Count) pages from the rail, pinned and unpinned a runbook, made and named a folder, opened the palette, and kept running."
 }
 finally {
     if ($demo -and -not $demo.HasExited) { Stop-Process -Id $demo.Id -Force }

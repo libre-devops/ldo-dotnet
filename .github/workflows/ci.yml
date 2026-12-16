@@ -163,9 +163,9 @@ jobs:
       - name: Publish the app with its runtime
         run: dotnet publish src/LibreDevOps.Ldo.Desktop -c Release --self-contained true -o "${{ runner.temp }}/app"
 
-      # The demo, started as a person starts it: it opens on the incident queue and reads the
-      # made-up tenant, so a crash drawing a page or in a first read stops it within the minute.
-      - name: Start the demo and keep it running
+      # The demo, started as a person starts it, then clicked about with UI Automation: every
+      # line of the rail, a runbook's menu, a folder named by typing, and the palette.
+      - name: Start the demo and click about it
         shell: pwsh
         run: eng/demo-try.ps1 -App "$env:RUNNER_TEMP/app"
 

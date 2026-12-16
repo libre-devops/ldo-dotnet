@@ -1,4 +1,7 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Media;
 using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
@@ -378,7 +381,8 @@ public sealed class ScreenTests
     {
         using ComposedApp app = Compose();
         app.Shell.CurrentPage = app.Shell.Pages.Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.HandoverId));
-        Picture drawn = Draw(app.Shell, "rail");
+        ShellView view = new() { DataContext = app.Shell };
+        Picture drawn = Picture.Of(view, Width, Height, "rail");
 
         Assert.AreEqual(
             "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|App",
@@ -391,6 +395,12 @@ public sealed class ScreenTests
             }).OfType<string>()));
         Assert.IsTrue(app.Shell.Rail.Entries.OfType<RailPageEntry>().Single(entry => entry.IsCurrent).IsInFolder);
         AssertDrawn(drawn);
+
+        // Each line says what it is to a screen reader, and to the click-through CI runs on the demo.
+        Assert.AreEqual(
+            string.Join('|', app.Shell.Rail.Entries.OfType<RailPageEntry>().Select(entry => entry.Page.Name)),
+            string.Join('|', Named(view, "RailPage")));
+        Assert.AreEqual("Weekly", string.Join('|', Named(view, "RailGroup")));
     });
 
     [TestMethod]
@@ -968,6 +978,24 @@ public sealed class ScreenTests
         }
 
         Assert.AreEqual(states, States(runs));
+    }
+
+    // The names UI Automation reads, of the elements with an automation id, in the order drawn.
+    private static List<string> Named(DependencyObject under, string automationId)
+    {
+        List<string> names = [];
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(under); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(under, index);
+            if (AutomationProperties.GetAutomationId(child) == automationId)
+            {
+                names.Add(AutomationProperties.GetName(child));
+            }
+
+            names.AddRange(Named(child, automationId));
+        }
+
+        return names;
     }
 
     private static string States(RunbookPageViewModel runs) => string.Join(' ', runs.Steps.Select(step => step.State));

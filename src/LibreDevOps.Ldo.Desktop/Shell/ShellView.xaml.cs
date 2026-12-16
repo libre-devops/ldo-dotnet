@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Shell;
 
 namespace LibreDevOps.Ldo.Desktop.Shell;
@@ -30,8 +31,15 @@ public sealed partial class ShellView : UserControl
     {
         if (e.NewValue is true && sender is TextBox box)
         {
-            _ = box.Focus();
-            box.SelectAll();
+            // Once the menu that asked for the folder has closed and given focus back to where it
+            // was, or the box would lose it at once, and keep "New folder" before a key is typed.
+            _ = box.Dispatcher.InvokeAsync(
+                () =>
+                {
+                    _ = box.Focus();
+                    box.SelectAll();
+                },
+                DispatcherPriority.Input);
         }
     }
 
