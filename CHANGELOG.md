@@ -58,3 +58,7 @@
   gives a warning and no rows, and the others are read all the same: a sign-in through the Azure
   CLI, which never has Graph's PIM permissions, still shows the Azure roles. Entra role names
   and group names are read once for a session.
+- The checks on what a PIM activation asks, field by field so a form can show each beside its
+  field: a reason always (one line, at most 500 characters), whole minutes, a ticket system only
+  with a ticket. Durations are read as a person types them (8h, 1h 30m) or as PIM writes them
+  (PT8H); a bare number is refused rather than guessed at.
