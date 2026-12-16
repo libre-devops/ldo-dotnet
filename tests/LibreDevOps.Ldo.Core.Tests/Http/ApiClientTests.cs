@@ -423,6 +423,8 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual(503, spans[0].GetTagItem(SpanTags.StatusCode));
         Assert.AreEqual(1, spans[1].GetTagItem(SpanTags.ResendCount));
         Assert.AreEqual("graph.example", spans[1].GetTagItem(SpanTags.ServerAddress));
+        Assert.AreEqual(new CodeSite("LibreDevOps.Ldo.Core.Http.ApiClient.AttemptAsync", "src/LibreDevOps.Ldo.Core/Http/ApiClient.cs", SpanTags.ReadCode(spans[0]).Line), SpanTags.ReadCode(spans[0]));
+        Assert.IsGreaterThan(0, SpanTags.ReadCode(spans[0]).Line);
         Assert.IsFalse(spans.SelectMany(span => span.TagObjects).Any(tag => $"{tag.Value}".Contains("abc", StringComparison.Ordinal) || $"{tag.Value}".Contains("secret", StringComparison.Ordinal)));
     }
 

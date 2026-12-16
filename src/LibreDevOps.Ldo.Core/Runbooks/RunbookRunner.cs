@@ -1,17 +1,22 @@
 using System.Diagnostics;
+using LibreDevOps.Ldo.Core.Tracing;
 
 namespace LibreDevOps.Ldo.Core.Runbooks;
 
 /// <summary>Runs a runbook: stage by stage, the steps of a stage side by side.</summary>
 /// <remarks>
 /// A step that fails stops only the steps that depend on it, which are skipped. Everything else
-/// runs, and what succeeded is kept, so a second run does only what did not finish. Each run and
-/// each step is a span, named by its id, on the source <c>LibreDevOps.Ldo.Runbooks</c>.
+/// runs, and what succeeded is kept, so a second run does only what did not finish. Each run is
+/// a trace of its own, and each step a span under it saying how it ended, named by their ids, on
+/// the source <see cref="SourceName" />.
 /// </remarks>
 /// <param name="clock">Tells the time, for how long each step took.</param>
 public sealed class RunbookRunner(TimeProvider clock)
 {
-    private static readonly ActivitySource Source = new("LibreDevOps.Ldo.Runbooks");
+    /// <summary>The name of the source a run's spans come from.</summary>
+    public const string SourceName = "LibreDevOps.Ldo.Runbooks";
+
+    private static readonly SpanSite Spans = new(new ActivitySource(SourceName), typeof(RunbookRunner));
 
     /// <summary>Runs every step that has not already succeeded.</summary>
     /// <param name="runbook">The runbook.</param>
@@ -31,7 +36,7 @@ public sealed class RunbookRunner(TimeProvider clock)
             done[report.StepId] = report;
         }
 
-        using (Source.StartActivity(runbook.Id))
+        using (Spans.StartRoot(runbook.Id))
         {
             foreach (IReadOnlyList<RunbookStep> stage in runbook.Stages)
             {
@@ -79,18 +84,24 @@ public sealed class RunbookRunner(TimeProvider clock)
     {
         onChange(new StepReport(step.Id, StepState.Running, null, null, TimeSpan.Zero));
         long started = clock.GetTimestamp();
-        using Activity? activity = Source.StartActivity(step.Id);
+        using Activity? span = Spans.Start(step.Id);
         StepReport report;
         try
         {
             StepOutcome outcome = await step.RunAsync(inputs, cancellationToken).ConfigureAwait(false);
+            SpanTags.Ended(span, "succeeded");
             report = new StepReport(step.Id, StepState.Succeeded, outcome, null, clock.GetElapsedTime(started));
         }
-#pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for. Stopping the run is not a failure.
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            SpanTags.Cancelled(span);
+            throw;
+        }
+#pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for.
+        catch (Exception error)
 #pragma warning restore CA1031
         {
-            activity?.SetStatus(ActivityStatusCode.Error);
+            SpanTags.Failed(span, error);
             report = new StepReport(step.Id, StepState.Failed, null, error, clock.GetElapsedTime(started));
         }
 

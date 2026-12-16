@@ -1,14 +1,23 @@
+using System.Diagnostics;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Tracing;
 
 namespace LibreDevOps.Ldo.Core.Changes;
 
 /// <summary>
 /// The only loop over changes, and the only maker of permits. It sends a confirmed plan's changes one
 /// at a time, in order; after one fails, the rest are not attempted; a person can stop it between
-/// changes, never in the middle of one.
+/// changes, never in the middle of one. A run is a trace of its own, linked to the span the plan
+/// was read in, and each change sent is a span under it saying how it ended, on the source
+/// <see cref="SourceName" />.
 /// </summary>
 public static class ChangeRunner
 {
+    /// <summary>The name of the source a run's spans come from.</summary>
+    public const string SourceName = "LibreDevOps.Ldo.Changes";
+
+    private static readonly SpanSite Spans = new(new ActivitySource(SourceName), typeof(ChangeRunner));
+
     /// <summary>Carries out a confirmed plan.</summary>
     /// <typeparam name="TChange">The feature's own row.</typeparam>
     /// <param name="plan">The plan. It is carried out once.</param>
@@ -28,6 +37,7 @@ public static class ChangeRunner
             throw new InvalidOperationException("A confirmed plan is carried out once.");
         }
 
+        using RootSpan run = Spans.StartRoot("send changes", plan.PlannedIn);
         List<ChangeRow<TChange>> rows = [];
         bool failed = false;
         int count = plan.ToSend.Count;
@@ -51,27 +61,53 @@ public static class ChangeRunner
             rows.Add(new ChangeRow<TChange>(change, outcome));
         }
 
-        return new ChangeReport<TChange>(rows, plan.LeftAlone, StateOf(rows, plan));
+        ReportState state = StateOf(rows, plan);
+        SpanTags.Ended(run.Span, Word(state));
+        return new ChangeReport<TChange>(rows, plan.LeftAlone, state);
     }
 
     private static async Task<ChangeOutcome> SendAsync<TChange>(IChangeSender<TChange> sender, TChange change, WritePermit permit)
         where TChange : PlannedChange
     {
+        using Activity? span = Spans.Start("send change");
         try
         {
-            return await sender.SendOneAsync(change, permit).ConfigureAwait(false);
+            ChangeOutcome outcome = await sender.SendOneAsync(change, permit).ConfigureAwait(false);
+            SpanTags.Ended(span, Word(outcome.Result));
+            return outcome;
         }
         catch (AcceptedUnreadException error)
         {
+            // The service took the change: only its answer was lost, so the span is no failure.
+            SpanTags.Ended(span, Word(ChangeResult.AcceptedAnswerUnread));
             return new ChangeOutcome(ChangeResult.AcceptedAnswerUnread, null, Problem.From(error));
         }
 #pragma warning disable CA1031 // Whatever a sender throws is that row's failure: the run must end with a report, never half-way.
         catch (Exception error) when (error is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
+            SpanTags.Failed(span, error);
             return new ChangeOutcome(ChangeResult.Failed, null, Problem.From(error));
         }
     }
+
+    // The fixed word a span says for each ending.
+    private static string Word(ChangeResult result) => result switch
+    {
+        ChangeResult.Changed => "changed",
+        ChangeResult.WaitingForApproval => "waiting_for_approval",
+        ChangeResult.AcceptedAnswerUnread => "accepted_answer_unread",
+        ChangeResult.NotAttempted => "not_attempted",
+        ChangeResult.Stopped => "stopped",
+        ChangeResult.Failed or _ => "failed",
+    };
+
+    private static string Word(ReportState state) => state switch
+    {
+        ReportState.Done => "done",
+        ReportState.NeedsAttention => "needs_attention",
+        ReportState.Failed or _ => "failed",
+    };
 
     private static ReportState StateOf<TChange>(List<ChangeRow<TChange>> rows, ConfirmedPlan<TChange> plan)
         where TChange : PlannedChange

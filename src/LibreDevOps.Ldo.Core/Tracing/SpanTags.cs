@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using LibreDevOps.Ldo.Core.Errors;
 
 namespace LibreDevOps.Ldo.Core.Tracing;
 
@@ -32,11 +33,92 @@ public static class SpanTags
     /// <summary>Whether the request is one that is sent once only.</summary>
     public const string SendOnce = "ldo.http.send_once";
 
+    /// <summary>The method that started the span, with its type's full name.</summary>
+    public const string CodeFunction = "code.function.name";
+
+    /// <summary>The source file the span was started in, from the repository's root.</summary>
+    public const string CodeFile = "code.file.path";
+
+    /// <summary>The line it was started on.</summary>
+    public const string CodeLine = "code.line.number";
+
+    /// <summary>How the work ended, as a fixed word such as succeeded, failed, cancelled or changed.</summary>
+    public const string Outcome = "ldo.outcome";
+
     /// <summary>Every tag name this class writes.</summary>
     public static IReadOnlySet<string> Allowed { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        HttpMethod, ServerAddress, ServerPort, StatusCode, ResendCount, ErrorType, Api, SendOnce,
+        HttpMethod, ServerAddress, ServerPort, StatusCode, ResendCount, ErrorType, Api, SendOnce, CodeFunction, CodeFile, CodeLine, Outcome,
     };
+
+    /// <summary>Stamps a span with the code that started it.</summary>
+    /// <param name="span">The span, or null when nothing is listening.</param>
+    /// <param name="site">Where it was started.</param>
+    public static void Code(Activity? span, CodeSite site)
+    {
+        if (span is null)
+        {
+            return;
+        }
+
+#pragma warning disable RS0030 // This is the one place tags are written.
+        span.SetTag(CodeFunction, site.Function);
+        span.SetTag(CodeFile, site.File);
+        span.SetTag(CodeLine, site.Line);
+#pragma warning restore RS0030
+    }
+
+    /// <summary>Reads back the code that started a span.</summary>
+    /// <param name="span">The span.</param>
+    /// <returns>Where it was started; empty, with line 0, for a span that no <see cref="SpanSite" /> started.</returns>
+    public static CodeSite ReadCode(Activity span)
+    {
+        ArgumentNullException.ThrowIfNull(span);
+        return new CodeSite(
+            span.GetTagItem(CodeFunction) as string ?? string.Empty,
+            span.GetTagItem(CodeFile) as string ?? string.Empty,
+            span.GetTagItem(CodeLine) as int? ?? 0);
+    }
+
+    /// <summary>Says how the work ended.</summary>
+    /// <param name="span">The span, or null when nothing is listening.</param>
+    /// <param name="outcome">A fixed word, never a value from a service or a person.</param>
+    public static void Ended(Activity? span, string outcome)
+    {
+        if (span is null)
+        {
+            return;
+        }
+
+#pragma warning disable RS0030 // This is the one place tags are written.
+        span.SetTag(Outcome, outcome);
+#pragma warning restore RS0030
+    }
+
+    /// <summary>Says the work was stopped: by the person, so it is no failure.</summary>
+    /// <param name="span">The span, or null when nothing is listening.</param>
+    public static void Cancelled(Activity? span) => Ended(span, "cancelled");
+
+    /// <summary>
+    /// Marks a span failed by an error: its type is the error's class, and the status says the error's code where it
+    /// has one. The error's text never goes on a span, since it can hold what was typed or what a service said.
+    /// </summary>
+    /// <param name="span">The span, or null when nothing is listening.</param>
+    /// <param name="error">What went wrong.</param>
+    public static void Failed(Activity? span, Exception error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        if (span is null)
+        {
+            return;
+        }
+
+        Ended(span, "failed");
+#pragma warning disable RS0030 // This is the one place tags are written.
+        span.SetTag(ErrorType, error.GetType().FullName);
+#pragma warning restore RS0030
+        span.SetStatus(ActivityStatusCode.Error, (error as LdoException)?.Code);
+    }
 
     /// <summary>Tags an attempt at a request.</summary>
     /// <param name="span">The attempt's span, or null when nothing is listening.</param>

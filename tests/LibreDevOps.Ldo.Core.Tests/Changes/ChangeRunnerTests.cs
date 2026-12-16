@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Testing.Tracing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Core.Tests.Changes;
@@ -110,6 +113,45 @@ public sealed class ChangeRunnerTests
     private static string Results(ChangeReport<Row> report) => string.Join(' ', report.Rows.Select(row => $"{row.Change.Key}:{row.Outcome.Result}"));
 
     private static Progress<ChangeProgress> Progress(List<string> news) => new SameThreadProgress(news);
+
+    [TestMethod]
+    public async Task A_run_is_a_trace_of_its_own_linked_to_where_it_was_planned_with_a_span_for_each_change_sent()
+    {
+        using SpanRecorder spans = new(ChangeRunner.SourceName);
+        ActivityContext planned = new(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
+        ConfirmedPlan<Row> plan = new Plan<Row>([Row.Will("a"), Row.Will("b"), Row.Will("c")], clock.GetUtcNow(), planned).Confirm(clock);
+
+        _ = await ChangeRunner.RunAsync(plan, new Sender { Throwing = "b" }, Progress([]), CancellationToken.None);
+
+        Activity run = spans.Named("send changes");
+        Assert.AreEqual((planned, null), (run.Links.Single().Context, run.ParentId));
+        Assert.AreEqual("failed", run.GetTagItem(SpanTags.Outcome));
+        Activity[] sent = [.. spans.Stopped.Where(span => span.DisplayName == "send change")];
+        Assert.AreEqual("changed failed", string.Join(' ', sent.Select(span => span.GetTagItem(SpanTags.Outcome))));
+        Assert.IsTrue(sent.All(span => span.ParentSpanId == run.SpanId));
+        Assert.AreEqual("LibreDevOps.Ldo.Core.Changes.ChangeRunner.SendAsync", SpanTags.ReadCode(sent[0]).Function);
+        Assert.IsTrue(spans.Stopped.SelectMany(span => span.TagObjects).All(tag => SpanTags.Allowed.Contains(tag.Key)));
+    }
+
+    [TestMethod]
+    [DataRow("waiting", "waiting_for_approval needs_attention", DisplayName = "waiting for approval")]
+    [DataRow("unread", "accepted_answer_unread needs_attention", DisplayName = "accepted, answer unread")]
+    [DataRow("none", "changed done", DisplayName = "changed")]
+    public async Task Each_ending_is_a_fixed_word(string how, string words)
+    {
+        using SpanRecorder spans = new(ChangeRunner.SourceName);
+        Sender sender = how switch
+        {
+            "waiting" => new Sender { Waiting = "a" },
+            "unread" => new Sender { Unread = "a" },
+            _ => new Sender(),
+        };
+
+        _ = await ChangeRunner.RunAsync(Confirm(Row.Will("a")), sender, Progress([]), CancellationToken.None);
+
+        Assert.AreEqual(words, $"{spans.Named("send change").GetTagItem(SpanTags.Outcome)} {spans.Named("send changes").GetTagItem(SpanTags.Outcome)}");
+        Assert.AreEqual(ActivityStatusCode.Unset, spans.Named("send change").Status);
+    }
 
     private ConfirmedPlan<Row> Confirm(params Row[] rows) => new Plan<Row>(rows, clock.GetUtcNow(), default).Confirm(clock);
 

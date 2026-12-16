@@ -31,7 +31,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
     /// <summary>The name of the source every attempt's span comes from.</summary>
     public const string SourceName = "LibreDevOps.Ldo.Core";
 
-    private static readonly ActivitySource Source = new(SourceName);
+    private static readonly SpanSite Spans = new(new ActivitySource(SourceName), typeof(ApiClient));
     private static readonly JsonElement EmptyObject = JsonDocument.Parse("{}").RootElement.Clone();
     private static readonly MediaTypeHeaderValue JsonType = new("application/json");
 
@@ -141,7 +141,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
 
     private async Task<Answer> AttemptAsync(Sending sending, Uri address, AccessToken token, int send, CancellationToken cancellationToken)
     {
-        using Activity? span = Source.StartActivity(sending.Method.Method + " " + sending.Request.Template, ActivityKind.Client);
+        using Activity? span = Spans.Start(sending.Method.Method + " " + sending.Request.Template, ActivityKind.Client);
         SpanTags.Attempt(span, options.Name, sending.Method.Method, address, send, sending.Mode == Resend.OnlyWhenRefused);
         using HttpRequestMessage message = Build(sending, address, token);
         using CancellationTokenSource limit = new(options.Limits.AttemptTime, clock);

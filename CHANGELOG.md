@@ -142,3 +142,9 @@
   the arrows choose; Esc or a click outside closes it.
 - A runbook's PIM step reads its area's role lists once, not twice: the lists it found the role
   in are the ones its plan goes on.
+- Every span says the code that started it (`code.function.name`, `code.file.path` from the
+  repository's root, and `code.line.number`), which the compiler gives, so searching the
+  repository for a span's function finds it. A runbook run, and a run of confirmed changes, is
+  a trace of its own; the changes' trace links to the span the plan was read in. Each step and
+  each change sent says how it ended (`ldo.outcome`, a fixed word), and a failure says the
+  error's class and our code for it, never its text.

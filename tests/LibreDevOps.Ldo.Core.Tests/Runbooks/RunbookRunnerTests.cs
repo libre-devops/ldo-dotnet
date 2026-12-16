@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Testing.Runbooks;
+using LibreDevOps.Ldo.Testing.Tracing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Core.Tests.Runbooks;
@@ -136,6 +139,29 @@ public sealed class RunbookRunnerTests
 
         Assert.IsNotNull(flaky.Given);
         Assert.AreSame(first[0].Outcome, flaky.Given["fine"]);
+    }
+
+    [TestMethod]
+    public async Task A_run_is_a_trace_of_its_own_and_each_step_a_span_under_it_saying_how_it_ended()
+    {
+        using SpanRecorder spans = new(RunbookRunner.SourceName);
+        using Activity outer = new("outer");
+        _ = outer.Start();
+
+        _ = await Runner().RunAsync(FakeStep.Book(FakeStep.Passing("fine"), FakeStep.Failing("broken", new FormatException("bad"))), [], _ => { }, CancellationToken.None);
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => Runner().RunAsync(FakeStep.Book(FakeStep.Failing("stopped", new OperationCanceledException())), [], _ => { }, CancellationToken.None));
+
+        Activity run = spans.Stopped.First(span => span.DisplayName == "book");
+        Assert.IsNull(run.ParentId);
+        Assert.AreEqual("LibreDevOps.Ldo.Core.Runbooks.RunbookRunner.RunAsync", SpanTags.ReadCode(run).Function);
+        Assert.AreEqual("src/LibreDevOps.Ldo.Core/Runbooks/RunbookRunner.cs", SpanTags.ReadCode(run).File);
+        Assert.AreEqual(run.SpanId, spans.Named("fine").ParentSpanId);
+        Assert.AreEqual(
+            "fine:succeeded broken:failed stopped:cancelled",
+            string.Join(' ', "fine broken stopped".Split(' ').Select(id => $"{id}:{spans.Named(id).GetTagItem(SpanTags.Outcome)}")));
+        Assert.AreEqual(("System.FormatException", ActivityStatusCode.Error), (spans.Named("broken").GetTagItem(SpanTags.ErrorType), spans.Named("broken").Status));
+        Assert.AreEqual(ActivityStatusCode.Unset, spans.Named("stopped").Status);
+        Assert.AreSame(outer, Activity.Current);
     }
 
     private static RunbookRunner Runner() => new(new FakeTimeProvider());
