@@ -1,5 +1,6 @@
 using System.IO;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
@@ -93,7 +94,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs incidents devices device-checks hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
@@ -141,7 +142,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/morning runs/evening incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/morning runs/evening incidents devices device-checks hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
     }
@@ -173,7 +174,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
         RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual((true, "runs incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((true, "runs incidents devices device-checks hunt pim approvals jira builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -195,7 +196,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs/windows-11-daily-checks incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks incidents devices device-checks hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -253,6 +254,31 @@ public sealed class CompositionTests
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         Assert.AreEqual(("Mine", "Evening checks"), (builder.Mine.Single().Name, builder.Team.Single().Name));
         Assert.AreEqual(Path.Join(home, "settings", "my-runbooks.json"), folders.OwnRunbooksFile);
+    }
+
+    [TestMethod]
+    public async Task A_profile_is_not_switched_while_devices_are_watched()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        DeviceChecksPageViewModel checks = app.Shell.Pages.OfType<DeviceChecksPageViewModel>().Single();
+        checks.NamesText = "kiosk-07";
+        checks.Active = true;
+        TaskCompletionSource waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        checks.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName == nameof(DeviceChecksPageViewModel.WatchText) && checks.IsWatching)
+            {
+                waiting.TrySetResult();
+            }
+        };
+
+        Task watch = checks.WatchCommand.ExecuteAsync(null);
+        await waiting.Task;
+
+        Assert.AreEqual(AppTexts.ProfilesBusyWatch.Format(), app.SwitchTo(DemoTenant.CliProfile.Name));
+        checks.StopCommand.Execute(null);
+        await watch;
+        Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
     }
 
     [TestMethod]

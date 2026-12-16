@@ -289,6 +289,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             return AppTexts.ProfilesBusyRecord.Format();
         }
 
+        if (Shell.Pages.OfType<DeviceChecksPageViewModel>().Any(page => page.IsWatching))
+        {
+            return AppTexts.ProfilesBusyWatch.Format();
+        }
+
         if (Shell.Pages.OfType<BuilderPageViewModel>().FirstOrDefault(page => page.IsDirty) is { } builder)
         {
             return AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", builder.DraftTitle));
@@ -430,7 +435,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
             HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy), new DeviceChecksPageViewModel(session, clock!, Copy), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

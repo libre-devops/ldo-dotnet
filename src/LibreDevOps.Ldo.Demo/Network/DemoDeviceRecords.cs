@@ -13,9 +13,13 @@ public sealed class DemoDeviceRecords
     private const string Host = "graph.microsoft.com";
     private const string Devices = "/v1.0/devices";
     private const string Managed = "/v1.0/deviceManagement/managedDevices";
+    private const string Groups = "/v1.0/groups";
     private readonly List<JsonObject> entra;
     private readonly List<JsonObject> intune;
-    private readonly Dictionary<string, JsonArray> memberships;
+    private readonly List<JsonObject> groups;
+
+    // Each group's devices, by the last two digits of their object ids.
+    private readonly Dictionary<string, string[]> members;
 
     internal DemoDeviceRecords(TimeProvider clock)
     {
@@ -43,16 +47,19 @@ public sealed class DemoDeviceRecords
             Intune("5e1d0c3e-2222-4a5b-8c6d-000000000006", "kiosk-07", "Windows", "10.0.26100.2605", "compliant", "4c5d6e7f-8a9b-4c0d-9e1f-2a3b4c5d6e7f", "", "PF4K2X07", now.AddDays(-3), now.AddDays(-120)),
             Intune("5e1d0c3e-2222-4a5b-8c6d-000000000007", "lt-con-0200", "Windows", "10.0.26100.2605", "compliant", "0f1e2d3c-4b5a-4968-8776-655443322110", "priya.natarajan@contoso.example", "PF4K2X20", now.AddHours(-3), now.AddDays(-2)),
         ];
-        JsonObject allWindows = Group("7b1d0c3e-1111-4a5b-8c6d-000000000001", "All Windows devices", dynamic: true);
-        JsonObject finance = Group("7b1d0c3e-1111-4a5b-8c6d-000000000002", "Finance laptops", dynamic: false);
-        JsonObject pilot = Group("7b1d0c3e-1111-4a5b-8c6d-000000000003", "Defender pilot ring", dynamic: false);
-        JsonObject servers = Group("7b1d0c3e-1111-4a5b-8c6d-000000000004", "Tier 0 servers", dynamic: false);
-        JsonObject region = new() { ["@odata.type"] = "#microsoft.graph.administrativeUnit", ["id"] = "7b1d0c3e-1111-4a5b-8c6d-000000000099", ["displayName"] = "UK devices" };
-        memberships = new Dictionary<string, JsonArray>(StringComparer.OrdinalIgnoreCase)
+        groups =
+        [
+            Group("7b1d0c3e-1111-4a5b-8c6d-000000000001", "All Windows devices", dynamic: true),
+            Group("7b1d0c3e-1111-4a5b-8c6d-000000000002", "Finance laptops", dynamic: false),
+            Group("7b1d0c3e-1111-4a5b-8c6d-000000000003", "Defender pilot ring", dynamic: false),
+            Group("7b1d0c3e-1111-4a5b-8c6d-000000000004", "Tier 0 servers", dynamic: false),
+        ];
+        members = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a01"] = [Copy(finance), Copy(allWindows), Copy(pilot), Copy(region)],
-            ["0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a02"] = [Copy(allWindows)],
-            ["0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a09"] = [Copy(servers)],
+            ["7b1d0c3e-1111-4a5b-8c6d-000000000001"] = ["01", "02", "04", "05", "06", "08", "10"],
+            ["7b1d0c3e-1111-4a5b-8c6d-000000000002"] = ["01"],
+            ["7b1d0c3e-1111-4a5b-8c6d-000000000003"] = ["01", "10"],
+            ["7b1d0c3e-1111-4a5b-8c6d-000000000004"] = ["09"],
         };
     }
 
@@ -80,16 +87,64 @@ public sealed class DemoDeviceRecords
             return Listed(entra, Named(filter, "displayName") ?? Starting(filter));
         }
 
-        string[] parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return parts is ["v1.0", "devices", string id, "transitiveMemberOf"]
-            ? Members(id)
-            : null;
+        if (path == Groups)
+        {
+            return Listed(groups, Named(filter, "displayName"));
+        }
+
+        return path.Split('/', StringSplitOptions.RemoveEmptyEntries) switch
+        {
+            ["v1.0", "devices", string id, "transitiveMemberOf"] => MemberOf(id),
+            ["v1.0", "groups", string id] => OneGroup(id),
+            ["v1.0", "groups", string id, "transitiveMembers"] => GroupMembers(id),
+            _ => null,
+        };
     }
 
-    private DemoAnswer Members(string id) =>
-        entra.Any(device => FixtureReplies.Text(device, "id") == id)
-            ? new DemoAnswer(200, new JsonObject { ["value"] = memberships.TryGetValue(id, out JsonArray? groups) ? groups.DeepClone() : new JsonArray() }.ToJsonString())
-            : new DemoAnswer(404, Error("Request_ResourceNotFound", $"Resource '{id}' does not exist."));
+    // The groups a device is in, with an administrative unit as Graph's list holds one too.
+    private DemoAnswer MemberOf(string id)
+    {
+        if (!entra.Any(device => FixtureReplies.Text(device, "id") == id))
+        {
+            return Missing(id);
+        }
+
+        JsonArray found = [.. groups.Where(group => members[FixtureReplies.Text(group, "id")].Any(member => id.EndsWith(member, StringComparison.Ordinal))).Select(group => group.DeepClone())];
+        if (id.EndsWith("01", StringComparison.Ordinal))
+        {
+            found.Add(new JsonObject { ["@odata.type"] = "#microsoft.graph.administrativeUnit", ["id"] = "7b1d0c3e-1111-4a5b-8c6d-000000000099", ["displayName"] = "UK devices" });
+        }
+
+        return new DemoAnswer(200, new JsonObject { ["value"] = found }.ToJsonString());
+    }
+
+    // Only its own groups: the tenant's fixture answers for the groups PIM reads.
+    private DemoAnswer? OneGroup(string id) =>
+        groups.FirstOrDefault(group => string.Equals(FixtureReplies.Text(group, "id"), id, StringComparison.OrdinalIgnoreCase)) is { } group
+            ? new DemoAnswer(200, group.ToJsonString())
+            : null;
+
+    // A group's devices, with a person in it too, as a group can hold both.
+    private DemoAnswer? GroupMembers(string id)
+    {
+        if (!members.TryGetValue(id, out string[]? devices))
+        {
+            return null;
+        }
+
+        JsonArray found = [.. entra.Where(device => devices.Any(member => FixtureReplies.Text(device, "id").EndsWith(member, StringComparison.Ordinal))).Select(device => Typed(device, "#microsoft.graph.device"))];
+        found.Add(new JsonObject { ["@odata.type"] = "#microsoft.graph.user", ["id"] = "c0ffee00-0000-4000-8000-000000000001", ["displayName"] = "Morgan Lee" });
+        return new DemoAnswer(200, new JsonObject { ["value"] = found }.ToJsonString());
+    }
+
+    private static JsonObject Typed(JsonObject item, string type)
+    {
+        JsonObject copy = (JsonObject)item.DeepClone();
+        copy["@odata.type"] = type;
+        return copy;
+    }
+
+    private static DemoAnswer Missing(string id) => new(404, Error("Request_ResourceNotFound", $"Resource '{id}' does not exist."));
 
     private static DemoAnswer Listed(List<JsonObject> items, Func<JsonObject, bool>? keep) =>
         keep is null
@@ -148,8 +203,6 @@ public sealed class DemoDeviceRecords
         ["groupTypes"] = dynamic ? new JsonArray("DynamicMembership") : [],
         ["securityEnabled"] = true,
     };
-
-    private static JsonObject Copy(JsonObject item) => (JsonObject)item.DeepClone();
 
     private static string Time(DateTimeOffset time) => time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 

@@ -74,7 +74,14 @@ person who knows the other tools is not surprised.
   beside Defender, with the same notes on what looks wrong. Entra is not required: a name not in
   Entra still shows the rest, where the CLI starts from Entra. The groups are read without
   Graph's advanced queries (the list of what a device is in, keeping the groups), with the same
-  result. `devices check`, `watch` and `av-signature` are not in the app yet.
+  result. `av-signature` is not in the app yet.
+- **`devices check` and `watch` are the Device checks page.** The checks are the CLI's, with the
+  same words for what was found. The list comes from the page (pasted), not a file or a sheet;
+  eight devices are looked up at once (`--workers` is not offered); and a watch waits 2, 5 or 15
+  minutes between passes and runs until every device is right or it is stopped, where the CLI
+  takes `--interval`, `--timeout` and `--max-passes`. A watch always checks only the devices not
+  yet right (the CLI's `--recheck` is not offered). A group's devices are read without Graph's
+  advanced queries (all its members, keeping the devices), with the same result.
 - **A device's alerts and vulnerabilities are in its details.** `alerts --device` and `vulns` are
   read when a device is chosen. Its alerts are every open one, of any age, with resolved ones
   counted, where the CLI reads the last seven days (`--since`) and lists resolved ones only with

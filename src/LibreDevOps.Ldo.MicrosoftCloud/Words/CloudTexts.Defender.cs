@@ -120,4 +120,97 @@ public static partial class CloudTexts
 
     /// <summary>Intune linked to another Entra object.</summary>
     public static readonly TextEntry DeviceNoteIntuneLinked = new("device.note.intune.linked", "Intune links it to Entra device {id}, which is not one of the Entra objects with this name.");
+
+    /// <summary>A group not found.</summary>
+    public static readonly TextEntry EntraGroupNotFound = new("entra.group.not.found", "No Entra group is {group}.");
+
+    /// <summary>A group name more than one group has.</summary>
+    public static readonly TextEntry EntraGroupAmbiguous = new("entra.group.ambiguous", "{count} Entra groups are called {group}.");
+
+    /// <summary>What to do about a shared group name.</summary>
+    public static readonly TextEntry EntraGroupAmbiguousHint = new("entra.group.ambiguous.hint", "Give the one meant by its object id.");
+
+    /// <summary>A group that cannot be one.</summary>
+    public static readonly TextEntry EntraGroupBad = new("entra.group.bad", "'{group}' is not a group's name or object id.");
+
+    /// <summary>Reading groups refused.</summary>
+    public static readonly TextEntry EntraGroupHintScope = new("entra.group.hint.scope", "Reading Entra's groups and their members needs GroupMember.Read.All or Directory.Read.All on the sign-in, with a role that may read the directory.");
+
+    /// <summary>The Entra check.</summary>
+    public static readonly TextEntry DeviceCheckEntra = new("device.check.entra", "In Entra");
+
+    /// <summary>The Defender check.</summary>
+    public static readonly TextEntry DeviceCheckOnboarded = new("device.check.onboarded", "Onboarded");
+
+    /// <summary>The health check.</summary>
+    public static readonly TextEntry DeviceCheckActive = new("device.check.active", "Active");
+
+    /// <summary>A tag check.</summary>
+    public static readonly TextEntry DeviceCheckTag = new("device.check.tag", "Tag {tag}");
+
+    /// <summary>A Defender device group check.</summary>
+    public static readonly TextEntry DeviceCheckDeviceGroup = new("device.check.device.group", "Device group {group}");
+
+    /// <summary>An Entra group check.</summary>
+    public static readonly TextEntry DeviceCheckGroup = new("device.check.group", "Group {group}");
+
+    /// <summary>The Intune check.</summary>
+    public static readonly TextEntry DeviceCheckIntune = new("device.check.intune", "In Intune");
+
+    /// <summary>The compliance check.</summary>
+    public static readonly TextEntry DeviceCheckCompliant = new("device.check.compliant", "Compliant");
+
+    /// <summary>No checks.</summary>
+    public static readonly TextEntry DeviceCheckNothing = new("device.check.nothing", "Nothing is asked of the devices.");
+
+    /// <summary>What to do with no checks.</summary>
+    public static readonly TextEntry DeviceCheckNothingHint = new("device.check.nothing.hint", "Choose at least one: in Entra, onboarded, active, a tag, a device group, a group, in Intune or compliant.");
+
+    /// <summary>Not in Entra.</summary>
+    public static readonly TextEntry DeviceCheckNoEntra = new("device.check.no.entra", "not in Entra");
+
+    /// <summary>Disabled in Entra.</summary>
+    public static readonly TextEntry DeviceCheckDisabled = new("device.check.disabled", "disabled in Entra");
+
+    /// <summary>In Entra once.</summary>
+    public static readonly TextEntry DeviceCheckPresent = new("device.check.present", "present");
+
+    /// <summary>In Entra more than once.</summary>
+    public static readonly TextEntry DeviceCheckShared = new("device.check.shared", "{count} objects share the name");
+
+    /// <summary>Not in Defender.</summary>
+    public static readonly TextEntry DeviceCheckNoDefender = new("device.check.no.defender", "no Defender record");
+
+    /// <summary>Onboarded.</summary>
+    public static readonly TextEntry DeviceCheckIsOnboarded = new("device.check.is.onboarded", "onboarded, {health}");
+
+    /// <summary>Not onboarded.</summary>
+    public static readonly TextEntry DeviceCheckNotOnboarded = new("device.check.not.onboarded", "not onboarded");
+
+    /// <summary>Tagged.</summary>
+    public static readonly TextEntry DeviceCheckTagged = new("device.check.tagged", "tagged");
+
+    /// <summary>Not tagged.</summary>
+    public static readonly TextEntry DeviceCheckUntagged = new("device.check.untagged", "tag missing");
+
+    /// <summary>In the device group.</summary>
+    public static readonly TextEntry DeviceCheckInDeviceGroup = new("device.check.in.device.group", "in the device group");
+
+    /// <summary>In another device group.</summary>
+    public static readonly TextEntry DeviceCheckInOther = new("device.check.in.other", "in {group}");
+
+    /// <summary>A member.</summary>
+    public static readonly TextEntry DeviceCheckMember = new("device.check.member", "member");
+
+    /// <summary>Not a member.</summary>
+    public static readonly TextEntry DeviceCheckNotMember = new("device.check.not.member", "not a member");
+
+    /// <summary>Not in Intune.</summary>
+    public static readonly TextEntry DeviceCheckNoIntune = new("device.check.no.intune", "not enrolled in Intune");
+
+    /// <summary>Enrolled.</summary>
+    public static readonly TextEntry DeviceCheckEnrolled = new("device.check.enrolled", "enrolled");
+
+    /// <summary>Compliant.</summary>
+    public static readonly TextEntry DeviceCheckIsCompliant = new("device.check.is.compliant", "compliant");
 }

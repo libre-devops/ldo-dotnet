@@ -282,6 +282,25 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_device_checks_page_draws_each_device_a_column_a_check() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        DeviceChecksPageViewModel checks = app.Shell.Pages.OfType<DeviceChecksPageViewModel>().Single();
+        app.Shell.CurrentPage = checks;
+        checks.NamesText = "lt-con-0142.contoso.example\nlt-con-0087.contoso.example\nkiosk-07.contoso.example\nlt-con-0200\nmac-con-0005.contoso.example";
+        checks.Active = true;
+        checks.GroupsText = "Finance laptops";
+        checks.InIntune = true;
+        checks.Compliant = true;
+        checks.CheckCommand.Execute(null);
+        UiThreadHost.Until(() => checks.HasRows && !checks.IsChecking);
+        Picture drawn = Draw(app.Shell, "device-checks");
+
+        Assert.AreEqual("1 of 5 meet every check.", checks.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
     public void Changing_incidents_draws_the_form_the_plan_and_what_became_of_each() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
@@ -675,7 +694,7 @@ public sealed class ScreenTests
 
         // Larger, the rail is drawn wider (seen below its items), and the page no longer fits, so it scrolls.
         Assert.AreEqual("120%", app.Shell.Zoom.LevelText);
-        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 640), zoomed.ColourAt(240, 640)));
+        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 735), zoomed.ColourAt(240, 735)));
         Assert.IsGreaterThan(200, zoomed.Colours);
     });
 

@@ -168,15 +168,11 @@ public sealed partial class DeviceRecordsViewModel : ObservableObject
             notes.Add(new NoteLineViewModel(NoteLevel.Warning, AppTexts.DevicesNoteIntuneUnread.Format()));
         }
 
+        // With a service unread, nothing is said to look right.
         bool missing = notes.Count > 0;
-        foreach (DeviceNote note in DeviceNotes.Of(defender, inEntra, inIntune, clock.GetUtcNow()))
-        {
-            if (!missing || note.Level != NoteLevel.Fine)
-            {
-                notes.Add(new NoteLineViewModel(note.Level, note.Text.ToString()));
-            }
-        }
-
+        notes.AddRange(DeviceNotes.Of(defender, inEntra, inIntune, clock.GetUtcNow())
+            .Where(note => !missing || note.Level != NoteLevel.Fine)
+            .Select(note => new NoteLineViewModel(note.Level, note.Text.ToString())));
         return notes;
     }
 

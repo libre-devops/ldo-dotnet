@@ -15,8 +15,8 @@ namespace LibreDevOps.Ldo.App.Devices;
 
 /// <summary>
 /// The Devices page: devices in Defender for Endpoint, looked up by name (one or a pasted list),
-/// or those not seen for a week, a month or three. Choose one to see its open alerts, its
-/// vulnerabilities, its record, and any older records under the same name. It only reads.
+/// or those not seen for a week, a month or three. Choose one to see it across Defender, Entra ID
+/// and Intune, with what looks wrong, its open alerts and its vulnerabilities. It only reads.
 /// </summary>
 public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteActions
 {

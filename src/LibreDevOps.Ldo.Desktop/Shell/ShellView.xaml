@@ -41,6 +41,9 @@
     <DataTemplate DataType="{x:Type devices:DevicesPageViewModel}">
       <devicesView:DevicesView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type devices:DeviceChecksPageViewModel}">
+      <devicesView:DeviceChecksView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type builder:BuilderPageViewModel}">
       <builderView:BuilderView />
     </DataTemplate>
@@ -253,6 +256,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="devices">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Devices}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="device-checks">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.DeviceChecks}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="approvals">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Approvals}" />

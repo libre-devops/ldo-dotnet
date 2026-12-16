@@ -47,6 +47,7 @@ edges in a real one.
 | My runbooks | Your own runbooks, built by dragging steps (a PIM role, an incidents check, hunts, a Jira record) into a flow and setting each up, then saved to the rail. The JSON behind each is shown as you build, ready to paste into a team's settings file. |
 | Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. Take, resolve, classify, tag or comment on one or several, each read first and the plan reviewed before anything is sent. |
 | Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has, and for the one chosen what looks wrong across Defender, Entra and Intune, its open alerts and vulnerabilities, its Entra objects and groups, and its Intune records. |
+| Device checks | A list of devices checked against what you expect of them in Entra, Defender and Intune (in Entra, onboarded, active, tags, device groups, Entra groups, enrolled, compliant), once or watched every few minutes until every one is right, a column a check, copied as CSV. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -68,6 +69,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![Changing two incidents: each read first, and only what differs planned before it is sent](docs/images/triage-plan.png)
 
 ![The devices page: names looked up in Defender, one not found, and the one chosen with its open alerts and vulnerabilities](docs/images/devices.png)
+
+![Device checks: five devices checked against Entra, Defender, an Entra group and Intune, a column a check](docs/images/device-checks.png)
 
 ![Building a runbook of your own: steps dragged in from the right, one opened to set it up](docs/images/builder.png)
 
@@ -146,7 +149,8 @@ just screens       # draw every page off screen, with no window, and list the pi
 - [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, changing incidents, and
   the permissions they need.
 - [Devices](docs/devices.md): looking devices up in Defender for Endpoint, those not seen
-  lately, and what reading them needs.
+  lately, a device across Defender, Entra and Intune, checking a list of devices against what is
+  expected of them, and what reading them needs.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
   the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.

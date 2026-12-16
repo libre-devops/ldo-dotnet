@@ -63,7 +63,7 @@ public sealed class EntraDeviceReader(ApiClient graph)
         string id = Guids.Require(device.Id, "an Entra object id");
         try
         {
-            PagedItems read = await graph.ListAsync(new ReadRequest(Path + "/{id}/transitiveMemberOf", $"{Path}/{id}/transitiveMemberOf", [new("$top", "999")]), NextLink, cancellationToken).ConfigureAwait(false);
+            PagedItems read = await graph.ListAsync(new ReadRequest(Path + "/{id}/transitiveMemberOf", $"{Path}/{id}/transitiveMemberOf", []), NextLink, cancellationToken).ConfigureAwait(false);
             return [.. read.Items.Where(IsGroup).Select(EntraGroup.Read).OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase)];
         }
         catch (ApiException error) when (error.Status == 404)

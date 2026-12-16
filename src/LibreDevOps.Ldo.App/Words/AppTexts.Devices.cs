@@ -240,4 +240,91 @@ public static partial class AppTexts
 
     /// <summary>In a grace period.</summary>
     public static readonly TextEntry DevicesGracePeriod = new("devices.grace.period", "In grace period");
+
+    /// <summary>The page's name.</summary>
+    public static readonly TextEntry DeviceChecksName = new("device.checks.name", "Device checks");
+
+    /// <summary>The palette's action.</summary>
+    public static readonly TextEntry PaletteDeviceChecks = new("palette.device.checks", "Check devices against what is expected of them");
+
+    /// <summary>The page's introduction.</summary>
+    public static readonly TextEntry DeviceChecksIntro = new("device.checks.intro", "Check a list of devices against what you expect of them in Entra, Defender and Intune, once or again every few minutes until every one is right. Nothing here changes a device.");
+
+    /// <summary>The names box's label.</summary>
+    public static readonly TextEntry DeviceChecksNames = new("device.checks.names", "Devices");
+
+    /// <summary>The expectations' label.</summary>
+    public static readonly TextEntry DeviceChecksExpect = new("device.checks.expect", "Expect each to be");
+
+    /// <summary>The tags box's label.</summary>
+    public static readonly TextEntry DeviceChecksTags = new("device.checks.tags", "Defender tags");
+
+    /// <summary>The device groups box's label.</summary>
+    public static readonly TextEntry DeviceChecksDeviceGroups = new("device.checks.device.groups", "Defender device groups");
+
+    /// <summary>The groups box's label.</summary>
+    public static readonly TextEntry DeviceChecksGroups = new("device.checks.groups", "Entra groups (object id or name)");
+
+    /// <summary>Under the lists.</summary>
+    public static readonly TextEntry DeviceChecksListHint = new("device.checks.list.hint", "Split by commas or lines. Leave empty for none.");
+
+    /// <summary>The check button.</summary>
+    public static readonly TextEntry DeviceChecksCheck = new("device.checks.check", "Check once");
+
+    /// <summary>The watch button.</summary>
+    public static readonly TextEntry DeviceChecksWatch = new("device.checks.watch", "Watch");
+
+    /// <summary>The stop button.</summary>
+    public static readonly TextEntry DeviceChecksStop = new("device.checks.stop", "Stop watching");
+
+    /// <summary>The interval's label.</summary>
+    public static readonly TextEntry DeviceChecksEvery = new("device.checks.every", "Every");
+
+    /// <summary>An interval chip.</summary>
+    public static readonly TextEntry DeviceChecksMinutes = new("device.checks.minutes", "{minutes} min");
+
+    /// <summary>The copy button.</summary>
+    public static readonly TextEntry DeviceChecksCopy = new("device.checks.copy", "Copy as CSV");
+
+    /// <summary>The device column.</summary>
+    public static readonly TextEntry DeviceChecksDevice = new("device.checks.device", "Device");
+
+    /// <summary>Before a check.</summary>
+    public static readonly TextEntry DeviceChecksNotRun = new("device.checks.not.run", "Not checked yet.");
+
+    /// <summary>How many are right.</summary>
+    public static readonly TextEntry DeviceChecksCount = new("device.checks.count", "{met} of {count} meet every check.");
+
+    /// <summary>Under a column.</summary>
+    public static readonly TextEntry DeviceChecksColumnCount = new("device.checks.column.count", "{met} of {count}");
+
+    /// <summary>The rail's mark.</summary>
+    public static readonly TextEntry DeviceChecksMark = new("device.checks.mark", "{count} device not yet right", "{count} devices not yet right");
+
+    /// <summary>Between a watch's passes.</summary>
+    public static readonly TextEntry DeviceChecksWatchNext = new("device.checks.watch.next", "Pass {pass} done. The next is at {next}, for the devices not yet right.");
+
+    /// <summary>A watch done.</summary>
+    public static readonly TextEntry DeviceChecksWatchDone = new("device.checks.watch.done", "Every device met every check, after {count} pass.", "Every device met every check, after {count} passes.");
+
+    /// <summary>A watch stopped.</summary>
+    public static readonly TextEntry DeviceChecksWatchStopped = new("device.checks.watch.stopped", "Stopped watching.");
+
+    /// <summary>The toast when a watch ends well.</summary>
+    public static readonly TextEntry DeviceChecksAllMet = new("device.checks.all.met", "Every device now meets every check.");
+
+    /// <summary>A pass that failed in a watch.</summary>
+    public static readonly TextEntry DeviceChecksPassFailed = new("device.checks.pass.failed", "That pass failed, so it will be tried again: {problem}");
+
+    /// <summary>The toast after copying.</summary>
+    public static readonly TextEntry DeviceChecksCopied = new("device.checks.copied", "Copied {count} device as CSV.", "Copied {count} devices as CSV.");
+
+    /// <summary>The Device checks page's prompt.</summary>
+    public static readonly TextEntry DeviceChecksPrompt = new("device.checks.prompt", "$ ldo devices check", kind: TextKind.Decoration);
+
+    /// <summary>The Device checks page's title.</summary>
+    public static readonly TextEntry DeviceChecksTitle = new("device.checks.title", "Check devices");
+
+    /// <summary>The names box's hint.</summary>
+    public static readonly TextEntry DeviceChecksNamesHint = new("device.checks.names.hint", "Device names, one a line or split by commas");
 }

@@ -5,7 +5,9 @@ those not seen lately, and shows the one chosen across Defender, Entra ID and In
 looks wrong, as `ldo devices show` does, and what Defender has found on it, as `ldo xdr alerts
 --device` and `ldo xdr vulns` do. It reads Defender for Endpoint's own API
 (`https://api.securitycenter.microsoft.com/api/machines`), not Graph, and only reads: nothing on
-the page changes a device.
+the page changes a device. The Device checks page checks a list of devices against what is
+expected of them across the three, as `ldo devices check` and `ldo devices watch` do (see
+[Checking a list](#checking-a-list)).
 
 ## What it needs
 
@@ -88,3 +90,37 @@ puts the ID on the clipboard, for the CLI or the portal. Choosing it again close
 
 Health reads green for a sensor reporting (Active), amber for one in trouble (Impaired
 communication, No sensor data and the like) and grey for one gone quiet (Inactive).
+
+## Checking a list
+
+The Device checks page takes a list of device names (pasted, one a line or split by commas) and
+checks every one against what you expect of them, as `ldo devices check` does. By default each must
+be in Entra ID (and enabled there) and onboarded to Defender; add any of these:
+
+- **Active**: Defender's health is Active.
+- **In Intune** and **Compliant**: enrolled, and the newest record rated compliant.
+- **Defender tags** and **Defender device groups**: each tag given, and one of the device groups
+  given, by name.
+- **Entra groups**, by object id or name: the device is in each, nested groups counting. A name
+  more than one group has is refused, with a hint to give the one meant by its id, since checking
+  against the wrong group is worse than asking.
+
+Each device is a row and each check a column, with how many devices meet it: green met, amber not,
+red not read (a tooltip says why). A device is looked up only in the services its checks need,
+eight at once, and each Entra group's devices are read once a check rather than once a device. A
+refusal ends the check, since every device would fail the same way; anything else that fails for
+one device is that device's error, and the rest are still checked. **Copy as CSV** puts the results
+on the clipboard, a device a line.
+
+**Watch** checks the list, then again every 2, 5 or 15 minutes until every device meets every check,
+as `ldo devices watch` does: each pass after the first checks only the devices not yet right. It
+says when the next pass is; a pass that fails is said and tried again at the next, and a refusal
+ends the watch. **Stop watching** ends it, and the profile cannot be switched while it runs. The
+rail marks the page while any device is not yet right.
+
+Entra groups and their members are read through Graph. Learn lists
+`GroupMember.ReadBasic.All` as enough to list a group's members, and `GroupMember.Read.All`,
+`Group.Read.All` or `Directory.Read.All` to find a group by its name or id (the Azure CLI's sign-in
+can, with a role that may read the directory). A group with hidden membership also needs
+`Member.Read.Hidden`. The lists are read without Graph's advanced queries, so they need no extra
+header, a page of 100 at a time.

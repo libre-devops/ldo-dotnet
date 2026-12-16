@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A Device checks page checks a list of devices against what you expect of them, as
+  `ldo devices check` does: in Entra (and enabled), onboarded to Defender, active, tagged, in a
+  Defender device group, in Entra groups (nested ones counting), enrolled in Intune and compliant.
+  Each device is a row and each check a column, with how many meet it, and the results copy as CSV.
+  **Watch** checks again every 2, 5 or 15 minutes, only the devices not yet right, until every one
+  is, as `ldo devices watch` does. It only reads.
+- A device's groups on the Devices page are read a page of 100 at a time, without a page size,
+  which Graph takes there only as an advanced query.
 - The device chosen on the Devices page is shown across Defender, Entra ID and Intune, as
   `ldo devices show` does: its Entra objects with how each is joined and the groups it is in, its
   Intune records with their compliance, and a list of what looks wrong across the three (stale

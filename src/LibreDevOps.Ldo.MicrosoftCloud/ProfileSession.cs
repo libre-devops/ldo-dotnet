@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -35,6 +36,8 @@ public sealed class ProfileSession : IDisposable
         DeviceFindings = new DeviceFindingsReader(Defender, profile.Cloud.Name);
         EntraDevices = new EntraDeviceReader(Graph);
         ManagedDevices = new ManagedDeviceReader(Graph);
+        EntraGroups = new EntraGroupReader(Graph);
+        DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Incidents = new IncidentReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
@@ -90,6 +93,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads the devices Intune manages in its tenant.</summary>
     public ManagedDeviceReader ManagedDevices { get; }
+
+    /// <summary>Reads its tenant's groups in Entra ID, and the devices in them.</summary>
+    public EntraGroupReader EntraGroups { get; }
+
+    /// <summary>Checks devices against what is expected of them, across Entra, Defender and Intune.</summary>
+    public DeviceChecker DeviceChecks { get; }
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }

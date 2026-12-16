@@ -73,7 +73,7 @@ public sealed class EntraDeviceReaderTests : IDisposable
         IReadOnlyList<EntraGroup> groups = await reader.GroupsAsync(device, CancellationToken.None);
 
         Assert.AreEqual("/v1.0/devices/0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a01/transitiveMemberOf", network.Sent.Single().Url.AbsolutePath);
-        Assert.AreEqual("?$top=999", Uri.UnescapeDataString(network.Sent.Single().Url.Query));
+        Assert.AreEqual(string.Empty, network.Sent.Single().Url.Query, "No query: Graph takes one here only as an advanced query.");
         Assert.AreEqual("Alpha True|zeta False", string.Join('|', groups.Select(group => $"{group.Name} {group.IsDynamic}")));
     }
 
