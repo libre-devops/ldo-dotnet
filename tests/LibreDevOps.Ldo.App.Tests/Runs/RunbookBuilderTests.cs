@@ -1,6 +1,5 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian;
-using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
@@ -55,11 +54,17 @@ public sealed class RunbookBuilderTests : IDisposable
     }
 
     [TestMethod]
-    public void A_jira_step_with_no_atlassian_profile_is_refused_naming_where_it_is()
+    public async Task With_no_atlassian_profile_a_jira_step_stands_in_passing_needing_a_look_and_the_rest_still_runs()
     {
-        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Build(RunbookSettingsTests.DailyChecks, null));
+        Runbook runbook = Build(RunbookSettingsTests.DailyChecks, null);
+        Runbook check = Build("""{"c":{"name":"C","steps":[{"id":"jira","kind":"jira-check"}]}}""", null);
 
-        Assert.AreEqual("runbooks.windows-11-daily-checks.steps[3] records in Jira, but there is no Atlassian profile to record with.", refused.Message);
+        NoSiteStep jira = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[3]);
+        Assert.IsInstanceOfType<NoSiteStep>(check.Steps[0]);
+        Assert.AreEqual(("jira", StepKind.Record, "updates"), (jira.Id, jira.Kind, jira.DependsOn.Single()));
+        Assert.AreEqual(("site", "none set up on this computer"), (jira.Plan[0].Label.ToString(), jira.Plan[0].Value));
+        StepOutcome outcome = await jira.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        Assert.AreEqual(("step.no.site", true), (outcome.Summary.Code, outcome.NeedsAttention));
     }
 
     [TestMethod]
@@ -78,14 +83,6 @@ public sealed class RunbookBuilderTests : IDisposable
 
         Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
-    }
-
-    [TestMethod]
-    public void A_jira_check_with_no_atlassian_profile_is_refused_naming_where_it_is()
-    {
-        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Build("""{"d":{"name":"D","steps":[{"id":"token","kind":"jira-check"}]}}""", null));
-
-        Assert.StartsWith("runbooks.d.steps[0] records in Jira", refused.Message);
     }
 
     [TestMethod]

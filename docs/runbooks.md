@@ -53,7 +53,9 @@ summary counts the steps to look at.
 The `jira` step follows the rules every change in the app follows: it reads the issue's comments
 first, and a comment that says the same already (the same day, the same findings) is left alone,
 so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
-It needs an Atlassian profile, as the Jira page shows.
+It needs an Atlassian profile, as the Jira page shows. On a computer with none, the `jira` and
+`jira-check` steps stand in: they send nothing and pass needing a look, so the rest of the team's
+runbook still runs for someone without Jira, who can turn the step off.
 
 After changing a runbook, "Read the settings file again" in the command palette (Ctrl+K) picks
 the change up without closing the app.

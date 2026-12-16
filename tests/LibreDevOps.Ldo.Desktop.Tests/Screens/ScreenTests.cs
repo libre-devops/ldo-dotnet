@@ -13,7 +13,6 @@ using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
-using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -569,9 +568,10 @@ public sealed class ScreenTests
     [TestMethod]
     public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
     {
-        Problem problem = Problem.Of(
-            AppTexts.SettingsStepNoJira.With(new TextValue("key", "runbooks.windows-11-daily-checks.steps[3]")),
-            AppTexts.SettingsStepNoJiraHint.With());
+        ConfigException broken = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(SettingsFile.Parse(
+            """{"runbooks":{"windows-11-daily-checks":{"name":"Windows 11 daily checks","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"mail","kind":"email","after":["sign-in"]}]}}}""",
+            "settings.json")));
+        Problem problem = Problem.From(broken);
         ShellViewModel shell = new([new RunbookHelpPageViewModel(@"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json", problem)], null, isDemo: false, "0.1.0");
 
         AssertDrawn(Draw(shell, "runs-help"));

@@ -164,7 +164,7 @@ public sealed class CompositionTests
 
     [TestMethod]
     [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list", DisplayName = "a broken runbooks table")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1"}]}}""", "runbooks.d.steps[1] records in Jira", DisplayName = "a jira step with no atlassian profile")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"email","after":["a"]}]}}""", "runbooks.d.steps[1].kind should be", DisplayName = "a step of a kind it does not know")]
     public void Runbooks_that_cannot_be_used_open_the_help_page_saying_why_and_the_profiles_pages_still_open(string runbooks, string said)
     {
         AppFolders folders = Write("{\"microsoft\":{\"profiles\":{\"prod\":{\"tenant_id\":\"TENANT\"}}},\"runbooks\":" + runbooks + "}");
@@ -175,6 +175,17 @@ public sealed class CompositionTests
         Assert.AreEqual((true, "runs hunt pim approvals jira runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
+    }
+
+    [TestMethod]
+    public void A_runbook_with_a_jira_step_opens_with_no_atlassian_profile_and_the_step_stands_in()
+    {
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"runbooks":{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1"}]}}}""");
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        RunbookPageViewModel runs = Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
+        Assert.AreEqual("site", runs.Steps[1].PlanFacts[0].Label);
     }
 
     [TestMethod]

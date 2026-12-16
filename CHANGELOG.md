@@ -24,6 +24,8 @@
 - Turn a runbook step off for yourself: right-click it, or use the button beside its name. A run
   passes over it and the steps after it still run. The choice is kept on this computer, and the
   team's runbook is never changed.
+- A runbook with a Jira step now opens on a computer with no Atlassian profile: the step sends
+  nothing and passes needing a look, where before the whole runbook was refused.
 - A runbook's PIM step for a role you do not hold at all now passes, needing a look, instead of
   failing and holding up the steps after it.
 - A note ten minutes before a role you activated ends, and another when it has ended, with the

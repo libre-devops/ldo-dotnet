@@ -20,11 +20,14 @@ public static partial class AppTexts
     /// <summary>A step waiting for one that is not before it.</summary>
     public static readonly TextEntry SettingsStepAfter = new("settings.step.after", "{key} names {id}, which is not a step before it.");
 
-    /// <summary>A Jira step with no Atlassian profile.</summary>
-    public static readonly TextEntry SettingsStepNoJira = new("settings.step.no.jira", "{key} records in Jira, but there is no Atlassian profile to record with.");
+    /// <summary>A Jira step's outcome with no Atlassian profile on this computer.</summary>
+    public static readonly TextEntry StepNoSite = new("step.no.site", "There is no Atlassian profile on this computer, so nothing was sent to Jira. Add one to the settings file, as the Jira page shows, or turn this step off here.");
 
-    /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SettingsStepNoJiraHint = new("settings.step.no.jira.hint", "Add an atlassian table to the settings file, as the Jira page shows, or take the step out.");
+    /// <summary>The label of a Jira step's plan with no Atlassian profile.</summary>
+    public static readonly TextEntry StepNoSiteLabel = new("step.no.site.label", "site", kind: TextKind.Label);
+
+    /// <summary>The value of a Jira step's plan with no Atlassian profile.</summary>
+    public static readonly TextEntry StepNoSiteValue = new("step.no.site.value", "none set up on this computer");
 
     /// <summary>A sign-in step's own name.</summary>
     public static readonly TextEntry StepSignInName = new("runbook.step.sign.in.name", "Sign in to Azure");

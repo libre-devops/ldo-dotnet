@@ -48,29 +48,29 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 session,
                 clock),
             PimReadStepSettings => new PimReadStep(basics.Id, Named(basics, AppTexts.StepPimReadName.With()), Meant(basics, AppTexts.StepPimReadPurpose.With()), basics.After, session),
-            JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, Atlassian(basics)),
+            JiraCheckStepSettings when jira is null => new NoSiteStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After),
+            JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, jira),
             HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After, hunt.Window, hunt.Expect),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };
     }
 
-    private JiraRecordStep Jira(JiraStepSettings record, RunbookSettings runbook, List<RunbookStep> built)
+    // With no Atlassian profile on this computer the step stands in, passing needing a look, so
+    // the rest of the team's runbook still runs.
+    private RunbookStep Jira(JiraStepSettings record, RunbookSettings runbook, List<RunbookStep> built)
     {
         StepBasics basics = record.Basics;
-        AtlassianSession atlassian = Atlassian(basics);
-        RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
-        return new JiraRecordStep(
-            basics.Id,
-            Named(basics, AppTexts.StepJiraName.With()),
-            Meant(basics, AppTexts.StepJiraPurpose.With(new TextValue("issue", record.Issue))),
-            new JiraRecord(record.Issue, runbook.Name, checks),
-            atlassian,
-            clock);
-    }
+        Phrase name = Named(basics, AppTexts.StepJiraName.With());
+        Phrase purpose = Meant(basics, AppTexts.StepJiraPurpose.With(new TextValue("issue", record.Issue)));
+        if (jira is null)
+        {
+            return new NoSiteStep(basics.Id, name, purpose, basics.After);
+        }
 
-    private AtlassianSession Atlassian(StepBasics basics) =>
-        jira ?? throw new ConfigException(AppTexts.SettingsStepNoJira.With(new TextValue("key", basics.Place)), AppTexts.SettingsStepNoJiraHint.With());
+        RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
+        return new JiraRecordStep(basics.Id, name, purpose, new JiraRecord(record.Issue, runbook.Name, checks), jira, clock);
+    }
 
     private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;
 
