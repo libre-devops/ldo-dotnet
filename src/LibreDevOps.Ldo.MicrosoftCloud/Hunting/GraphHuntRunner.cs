@@ -63,9 +63,11 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
             columns = [.. rows.SelectMany(row => row.EnumerateObject().Select(property => property.Name)).Distinct(StringComparer.Ordinal)];
         }
 
-        List<IReadOnlyList<string>> cells = [.. rows.Select(row => (IReadOnlyList<string>)[.. columns.Select(column => JsonFields.Text(row, column))])];
+        List<IReadOnlyList<string>> cells = [.. rows.Select(row => Cells(row, columns))];
         return new HuntResult(columns, cells, took);
     }
+
+    private static IReadOnlyList<string> Cells(JsonElement row, List<string> columns) => [.. columns.Select(column => JsonFields.Text(row, column))];
 
     // The general hint cannot know that hunting needs a permission of its own. Graph's own hint
     // for its code, a suspended service, and a demand for a stronger sign-in each say more.
