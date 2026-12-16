@@ -81,6 +81,6 @@ public sealed class KqlLinterTests
     {
         IReadOnlyList<KqlFinding> findings = KqlLinter.Check("T | where A == (1\n| where B == \"x");
 
-        CollectionAssert.AreEqual((string[])["kql.bracket.open", "kql.literal.open"], (string[])[.. findings.Select(finding => finding.Code)]);
+        Assert.AreEqual("kql.bracket.open kql.literal.open", string.Join(' ', findings.Select(finding => finding.Code)));
     }
 }

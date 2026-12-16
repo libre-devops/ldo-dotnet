@@ -30,12 +30,9 @@ public static class KqlLinter
 
     private static void CheckLiterals(string query, IReadOnlyList<KqlToken> tokens, List<KqlFinding> findings)
     {
-        foreach (KqlToken token in tokens)
+        foreach (KqlToken token in tokens.Where(token => token.Kind == KqlTokenKind.BrokenLiteral))
         {
-            if (token.Kind == KqlTokenKind.BrokenLiteral)
-            {
-                findings.Add(At(query, token, CloudTexts.KqlLiteralOpen.With()));
-            }
+            findings.Add(At(query, token, CloudTexts.KqlLiteralOpen.With()));
         }
     }
 

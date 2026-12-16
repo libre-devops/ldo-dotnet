@@ -12,23 +12,24 @@ public sealed partial class SolutionTests
     public void Every_project_is_in_the_solution_and_the_filter_is_right()
     {
         string root = RepositoryRoot.Find();
+        string[] folders = ["src", "tests"];
         List<string> onDisk = [];
-        foreach (string folder in (string[])["src", "tests"])
+        foreach (string folder in folders)
         {
-            foreach (string file in Directory.EnumerateFiles(Path.Combine(root, folder), "*.csproj", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(Path.Join(root, folder), "*.csproj", SearchOption.AllDirectories))
             {
                 onDisk.Add(Path.GetRelativePath(root, file).Replace('\\', '/'));
             }
         }
 
         List<string> inSolution = [];
-        foreach (Match match in ProjectPath().Matches(File.ReadAllText(Path.Combine(root, "LibreDevOps.Ldo.slnx"))))
+        foreach (Match match in ProjectPath().Matches(File.ReadAllText(Path.Join(root, "LibreDevOps.Ldo.slnx"))))
         {
             inSolution.Add(match.Groups[1].Value);
         }
 
         List<string> inFilter = [];
-        using (JsonDocument filter = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "LibreDevOps.Ldo.Linux.slnf"))))
+        using (JsonDocument filter = JsonDocument.Parse(File.ReadAllText(Path.Join(root, "LibreDevOps.Ldo.Linux.slnf"))))
         {
             foreach (JsonElement project in filter.RootElement.GetProperty("solution").GetProperty("projects").EnumerateArray())
             {

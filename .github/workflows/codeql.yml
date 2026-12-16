@@ -53,6 +53,8 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           # security-and-quality catches both vulnerability patterns and bad practices
           queries: security-and-quality
+          # Leaves out what the build writes (the code WPF generates from XAML): not ours to fix.
+          config-file: .github/codeql/codeql-config.yml
 
       # No incremental build and no build server: CodeQL has to watch every compiler run.
       - name: Build

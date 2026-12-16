@@ -10,3 +10,8 @@ M:System.Diagnostics.Activity.AddTag(System.String,System.String);Tags are writt
 M:System.Diagnostics.Activity.AddBaggage(System.String,System.String);Baggage is never used.
 M:System.Diagnostics.Activity.SetBaggage(System.String,System.String);Baggage is never used.
 N:CommunityToolkit.Mvvm.Messaging;Parts tell each other things by plain calls.
+M:System.IO.Path.Combine(System.String,System.String);Use Path.Join: Combine drops everything before a part that is rooted.
+M:System.IO.Path.Combine(System.String,System.String,System.String);Use Path.Join: Combine drops everything before a part that is rooted.
+M:System.IO.Path.Combine(System.String,System.String,System.String,System.String);Use Path.Join: Combine drops everything before a part that is rooted.
+M:System.IO.Path.Combine(System.String[]);Use Path.Join: Combine drops everything before a part that is rooted.
+M:System.IO.Path.Combine(System.ReadOnlySpan{System.String});Use Path.Join: Combine drops everything before a part that is rooted.
