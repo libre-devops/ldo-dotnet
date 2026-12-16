@@ -19,6 +19,8 @@
 - Right-click a hunt result's value to show only its rows or leave them out: a `where` line,
   written in the column's type and escaped as KQL's rules say, is added to the query, which runs
   again. The demo tenant reads those lines too.
+- Choose how far back a hunt looks (30 days, 7 days, 24 hours or an hour), sent as Graph's
+  `Timespan`; 30 days is Graph's default, so nothing extra is sent for it.
 
 ## 0.1.0
 

@@ -61,7 +61,7 @@ public sealed class HuntViewTests
 
     private sealed class OneTable : IHuntRunner
     {
-        public Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken) =>
+        public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
             Task.FromResult(new HuntResult(["DeviceName"], [["web01"], ["web02"]], TimeSpan.Zero) { ColumnTypes = ["String"] });
     }
 }

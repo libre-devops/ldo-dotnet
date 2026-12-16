@@ -52,7 +52,7 @@ public sealed class HuntStepTests
 
         public string? Asked { get; private set; }
 
-        public Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+        public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken)
         {
             Asked = query;
             return Task.FromResult(Answer);

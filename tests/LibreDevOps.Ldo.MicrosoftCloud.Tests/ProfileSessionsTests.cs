@@ -74,7 +74,7 @@ public sealed class ProfileSessionsTests : IDisposable
         network.Answer(HttpStatusCode.OK, """{"schema":[{"name":"DeviceName","type":"String"}],"results":[{"DeviceName":"pc-01"}]}""");
         ProfileSession session = sessions.For(Contoso with { Cloud = Cloud.UsGov });
 
-        HuntResult result = await session.Hunts.RunAsync("DeviceInfo | take 1", CancellationToken.None);
+        HuntResult result = await session.Hunts.RunAsync("DeviceInfo | take 1", HuntWindow.LastMonth, CancellationToken.None);
 
         Assert.AreEqual("pc-01", result.Rows[0][0]);
         Assert.AreEqual(new Uri("https://graph.microsoft.us/v1.0/security/runHuntingQuery"), network.Sent[0].Url);

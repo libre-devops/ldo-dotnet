@@ -32,17 +32,40 @@ public sealed class GraphHuntRunnerTests : IDisposable
                          {"Timestamp": "2026-12-16T02:05:00Z", "DeviceName": "WS-CON-0019"}]}
             """);
 
-        HuntResult result = await runner.RunAsync(Query, CancellationToken.None);
+        HuntResult result = await runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None);
 
         SentRequest sent = network.Sent.Single();
         Assert.AreEqual("POST", sent.Method);
         Assert.AreEqual("https://graph.microsoft.com/v1.0/security/runHuntingQuery", sent.Url.AbsoluteUri);
         Assert.AreEqual(Query, JsonDocument.Parse(sent.BodyText!).RootElement.GetProperty("Query").GetString());
+        Assert.IsFalse(JsonDocument.Parse(sent.BodyText!).RootElement.TryGetProperty("Timespan", out _));
         Assert.AreEqual("Timestamp DeviceName Count", string.Join(' ', result.Columns));
         Assert.AreEqual("2026-12-16T02:00:00Z|LT-CON-0142|3", string.Join('|', result.Rows[0]));
         Assert.AreEqual("2026-12-16T02:05:00Z|WS-CON-0019|", string.Join('|', result.Rows[1]));
         Assert.AreEqual("DateTime String Int64", string.Join(' ', result.ColumnTypes));
         Assert.AreEqual(("Int64", null, null), (result.TypeOf(2), result.TypeOf(3), result.TypeOf(-1)));
+    }
+
+    [TestMethod]
+    [DataRow(HuntWindow.LastHour, "PT1H")]
+    [DataRow(HuntWindow.LastDay, "P1D")]
+    [DataRow(HuntWindow.LastWeek, "P7D")]
+    public async Task A_window_shorter_than_graphs_default_is_sent_as_its_timespan(HuntWindow window, string timespan)
+    {
+        network.Answer(HttpStatusCode.OK, """{"schema": [], "results": []}""");
+
+        await runner.RunAsync(Query, window, CancellationToken.None);
+
+        JsonElement body = JsonDocument.Parse(network.Sent.Single().BodyText!).RootElement;
+        Assert.AreEqual((Query, timespan), (body.GetProperty("Query").GetString(), body.GetProperty("Timespan").GetString()));
+        Assert.AreEqual(System.Xml.XmlConvert.ToTimeSpan(timespan), HuntWindows.Length(window));
+    }
+
+    [TestMethod]
+    public void The_windows_go_longest_first_and_the_default_is_thirty_days_with_nothing_sent()
+    {
+        Assert.AreEqual("LastMonth LastWeek LastDay LastHour", string.Join(' ', HuntWindows.All));
+        Assert.AreEqual((null, TimeSpan.FromDays(30)), (HuntWindows.Timespan(HuntWindow.LastMonth), HuntWindows.Length(HuntWindow.LastMonth)));
     }
 
     [TestMethod]
@@ -68,7 +91,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     [DataRow("  \n ")]
     public async Task An_empty_query_is_refused_before_anything_is_sent(string query)
     {
-        InputException error = await Assert.ThrowsExactlyAsync<InputException>(() => runner.RunAsync(query, CancellationToken.None));
+        InputException error = await Assert.ThrowsExactlyAsync<InputException>(() => runner.RunAsync(query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("hunting.empty", error.Code);
         Assert.IsEmpty(network.Sent);
@@ -81,7 +104,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     {
         network.Answer(status, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""").Answer(status, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""");
 
-        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("hunting.hint.scope", error.Hint?.Code);
         Assert.AreEqual((int)status, error.Status);
@@ -94,7 +117,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     {
         network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "The tenant is suspended."}}""");
 
-        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("http.hint.suspended", error.Hint?.Code);
     }
@@ -104,7 +127,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     {
         network.Answer(HttpStatusCode.BadRequest, """{"error": {"code": "BadRequest", "message": "Query could not be parsed at 'whre' on line [2,3]"}}""");
 
-        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("Microsoft Graph refused POST /v1.0/security/runHuntingQuery (HTTP 400 BadRequest): Query could not be parsed at 'whre' on line [2,3]", error.Message);
         Assert.IsNull(error.Hint);
@@ -115,7 +138,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     {
         network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Authentication_RequestFromNonPremiumTenantOrB2CTenant", "message": "no"}}""");
 
-        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, CancellationToken.None));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("graph.hint.premium", error.Hint?.Code);
     }

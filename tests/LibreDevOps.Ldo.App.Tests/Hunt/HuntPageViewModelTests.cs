@@ -386,6 +386,25 @@ public sealed class HuntPageViewModelTests
         Assert.IsTrue(page.ShowOnlyCommand.CanExecute(cell));
     }
 
+    [TestMethod]
+    public async Task The_window_chosen_goes_with_each_run_and_thirty_days_is_chosen_at_first()
+    {
+        StubRunner runner = new();
+        HuntPageViewModel page = new(runner, Clean);
+        Assert.AreEqual("30d* 7d 24h 1h", string.Join(' ', page.Windows.Select(choice => choice.Text + (choice.IsChosen ? "*" : string.Empty))));
+        Assert.AreEqual(HuntWindow.LastMonth, page.Window);
+
+        page.ChooseWindowCommand.Execute(page.Windows[2]);
+        page.ChooseWindowCommand.Execute(null);
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((HuntWindow.LastDay, HuntWindow.LastDay), (page.Window, runner.Window));
+        Assert.AreEqual(1, page.Windows.Count(choice => choice.IsChosen));
+        Assert.AreEqual("Look back over the last hour", page.Windows[3].Tip);
+        Assert.StartsWith("Look back over the last 30 days", page.Windows[0].Tip);
+        Assert.AreEqual("Look back over the last 7 days", page.Windows[1].Tip);
+    }
+
     private sealed class StubRunner : IHuntRunner
     {
         public HuntResult Answer { get; init; } = new(["Name"], [["web01"], ["web02"]], TimeSpan.Zero);
@@ -396,9 +415,12 @@ public sealed class HuntPageViewModelTests
 
         public Task<HuntResult>? Pending { get; init; }
 
-        public async Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+        public HuntWindow? Window { get; private set; }
+
+        public async Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken)
         {
             Asked = query;
+            Window = window;
             if (Refusal is not null)
             {
                 throw Refusal;

@@ -18,16 +18,28 @@ internal static partial class DemoFilters
     /// <returns>The rows kept.</returns>
     public static object[][] Apply(string query, IReadOnlyList<string> names, object[][] rows)
     {
-        IEnumerable<object[]> kept = rows;
-        foreach (string line in query.Split('\n').Select(line => line.Trim()))
+        List<Func<object[], bool>> filters = [.. query.Split('\n').Select(line => Read(line.Trim(), names)).OfType<Func<object[], bool>>()];
+        return [.. rows.Where(row => filters.TrueForAll(filter => filter(row)))];
+    }
+
+    /// <summary>
+    /// The rows within a time span counted back from now, as Graph's <c>Timespan</c> says: the made-up
+    /// tenant goes by an answer's Timestamp column, and keeps every row of an answer without one.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="names">The columns' names, in order.</param>
+    /// <param name="now">The moment the span counts back from.</param>
+    /// <param name="timespan">An ISO 8601 duration, or null for every row.</param>
+    /// <returns>The rows kept.</returns>
+    public static object[][] Within(object[][] rows, IReadOnlyList<string> names, DateTimeOffset now, string? timespan)
+    {
+        if (timespan is null || Index(names, "Timestamp") is not int column)
         {
-            if (Read(line, names) is { } filter)
-            {
-                kept = kept.Where(filter);
-            }
+            return rows;
         }
 
-        return [.. kept];
+        DateTimeOffset since = now - System.Xml.XmlConvert.ToTimeSpan(timespan);
+        return [.. rows.Where(row => row[column] is not DateTimeOffset moment || moment >= since)];
     }
 
     // A test on a row, or null for a line that is not one of the app's.

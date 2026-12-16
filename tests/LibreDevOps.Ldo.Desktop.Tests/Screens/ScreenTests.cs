@@ -16,6 +16,7 @@ using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
@@ -258,10 +259,14 @@ public sealed class ScreenTests
 
         hunt.ShowOnlyCommand.Execute(hunt.Table!.Rows[0][3]);
         UiThreadHost.Until(() => !hunt.IsRunning && hunt.Result!.Rows.Count < 2000);
+        Assert.AreEqual(286, hunt.Result!.Rows.Count);
+        hunt.ChooseWindowCommand.Execute(hunt.Windows.Single(choice => choice.Window == HuntWindow.LastHour));
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => !hunt.IsRunning && hunt.Result!.Rows.Count < 286);
         Picture picture = Draw(app.Shell, "hunt-filtered");
 
         Assert.EndsWith("| where FileName == \"whoami.exe\"", hunt.Query);
-        Assert.AreEqual(286, hunt.Result!.Rows.Count);
+        Assert.AreEqual(13, hunt.Result!.Rows.Count);
         AssertDrawn(picture);
     });
 

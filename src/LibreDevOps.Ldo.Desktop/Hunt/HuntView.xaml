@@ -53,6 +53,20 @@
                 <Ellipse Width="12" Height="12" Margin="8,0" Fill="{StaticResource Dot.Amber}" />
                 <Ellipse Width="12" Height="12" Fill="{StaticResource Dot.Green}" />
                 <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Label}" Text="{m:Text hunt.file}" />
+
+                <!-- How far back the run looks: one chip chosen, sent as Graph's Timespan -->
+                <ItemsControl Margin="20,0,0,0" VerticalAlignment="Center" Focusable="False" ItemsSource="{Binding Windows}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Tip}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" ToolTip="{Binding Tip}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
               <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
                 <Button Margin="0,0,12,0" Command="{Binding OpenPickerCommand}" Content="{m:Text hunt.pick}" Style="{StaticResource Button.Quiet}" ToolTip="Ctrl+O" />

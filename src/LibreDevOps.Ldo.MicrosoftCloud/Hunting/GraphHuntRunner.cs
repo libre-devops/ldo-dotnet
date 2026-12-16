@@ -22,7 +22,7 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
     /// <inheritdoc />
     /// <exception cref="InputException">The query is empty.</exception>
     /// <exception cref="ApiException">Graph refused it, or did not answer.</exception>
-    public async Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+    public async Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -33,7 +33,7 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
         ApiResponse answer;
         try
         {
-            answer = await graph.GetAsync(ReadRequest.Post(Path, Path, Body(query)), cancellationToken).ConfigureAwait(false);
+            answer = await graph.GetAsync(ReadRequest.Post(Path, Path, Body(query, window)), cancellationToken).ConfigureAwait(false);
         }
         catch (ApiException error) when (NeedsScopeHint(error))
         {
@@ -79,13 +79,19 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
         && error.Hint?.Code is not "http.hint.suspended"
         && !GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty);
 
-    private static byte[] Body(string query)
+    // The last 30 days is Graph's own default, so a body for it holds the query alone.
+    private static byte[] Body(string query, HuntWindow window)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
         {
             writer.WriteStartObject();
             writer.WriteString("Query", query);
+            if (HuntWindows.Timespan(window) is { } timespan)
+            {
+                writer.WriteString("Timespan", timespan);
+            }
+
             writer.WriteEndObject();
         }
 

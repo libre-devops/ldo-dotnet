@@ -9,7 +9,8 @@ public interface IHuntRunner
 {
     /// <summary>Runs a query.</summary>
     /// <param name="query">The KQL to run.</param>
+    /// <param name="window">How far back it looks.</param>
     /// <param name="cancellationToken">Stops the wait for an answer.</param>
     /// <returns>The table the query gave.</returns>
-    Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken);
+    Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken);
 }

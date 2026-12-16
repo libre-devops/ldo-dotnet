@@ -59,10 +59,12 @@ internal static class DemoHunts
     /// <param name="query">The query.</param>
     /// <param name="now">When it is asked.</param>
     /// <returns>The answer's body.</returns>
-    public static JsonObject Answer(string query, DateTimeOffset now)
+    /// <param name="timespan">Graph's <c>Timespan</c> as sent, an ISO 8601 duration back from now, or null for its default of 30 days: a row whose Timestamp is older is left out.</param>
+    public static JsonObject Answer(string query, DateTimeOffset now, string? timespan = null)
     {
         (Column[] columns, object[][] all) = Table(FirstName(query), now);
-        object[][] rows = DemoFilters.Apply(query, [.. columns.Select(column => column.Name)], all);
+        string[] names = [.. columns.Select(column => column.Name)];
+        object[][] rows = DemoFilters.Within(DemoFilters.Apply(query, names, all), names, now, timespan);
         JsonArray schema = [];
         foreach (Column column in columns)
         {

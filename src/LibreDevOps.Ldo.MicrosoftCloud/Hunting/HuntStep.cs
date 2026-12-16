@@ -23,7 +23,7 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
     /// <inheritdoc />
     public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
     {
-        HuntResult result = await runner.RunAsync(Query, cancellationToken).ConfigureAwait(false);
+        HuntResult result = await runner.RunAsync(Query, HuntWindow.LastMonth, cancellationToken).ConfigureAwait(false);
         return new StepOutcome(Summary(result.Rows.Count), [], new StepTable(result.Columns, result.Rows));
     }
 

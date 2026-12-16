@@ -93,10 +93,12 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 return null;
             }
 
-            string query = (JsonNode.Parse(body ?? "{}") as JsonObject)?["Query"]?.GetValue<string>() ?? string.Empty;
+            JsonObject? asked = JsonNode.Parse(body ?? "{}") as JsonObject;
+            string query = asked?["Query"]?.GetValue<string>() ?? string.Empty;
+            string? timespan = asked?["Timespan"]?.GetValue<string>();
             return query.Trim().Length == 0
                 ? new DemoAnswer(400, new JsonObject { ["error"] = new JsonObject { ["code"] = "BadRequest", ["message"] = "A query is required." } }.ToJsonString())
-                : new DemoAnswer(200, DemoHunts.Answer(query, clock.GetUtcNow()).ToJsonString());
+                : new DemoAnswer(200, DemoHunts.Answer(query, clock.GetUtcNow(), timespan).ToJsonString());
         }
 
         private static string NotHere(Uri url) =>

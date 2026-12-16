@@ -65,6 +65,14 @@ the runbooks' hunts are still offered: it never stops the app opening.
 Run sends the query; Stop gives up waiting. A run that fails or is stopped leaves the last table
 as it was and says why, and the rest of the app carries on.
 
+## How far back a hunt looks
+
+The chips beside the editor's name (**30d**, **7d**, **24h**, **1h**) choose how far back a run
+looks, counted back from now. The choice goes to Graph as the query's `Timespan` (`P7D`, `P1D`,
+`PT1H`). 30 days is Graph's own default, so with **30d** chosen nothing extra is sent. If the query
+has a time filter of its own as well (`where Timestamp > ago(1d)`), Graph applies the shorter of
+the two. Runbook hunts look back the default 30 days.
+
 ## Reading the results
 
 The table grows to the bottom of the page and then scrolls, and only the rows in view are drawn,

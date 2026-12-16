@@ -67,5 +67,16 @@ public sealed class DemoHuntsTests
         Assert.HasCount(2000, Rows(DemoHunts.ProcessQuery + "\n| where Nowhere == \"x\"\n| where FileName contains \"cert\"\n| where Timestamp == datetime(nonsense)"));
     }
 
+    [TestMethod]
+    public void A_timespan_keeps_the_rows_whose_timestamp_falls_within_it_and_an_answer_without_one_whole()
+    {
+        // A process row every 41 seconds from now back: 88 in the last hour, all 2000 in a day.
+        Assert.HasCount(88, DemoHunts.Answer(DemoHunts.ProcessQuery, Morning, "PT1H")["results"]!.AsArray());
+        Assert.HasCount(2000, DemoHunts.Answer(DemoHunts.ProcessQuery, Morning, "P1D")["results"]!.AsArray());
+        Assert.AreEqual(
+            DemoHunts.Answer(DemoTenant.SampleHunt, Morning)["results"]!.ToJsonString(),
+            DemoHunts.Answer(DemoTenant.SampleHunt, Morning, "PT1H")["results"]!.ToJsonString());
+    }
+
     private static JsonArray Rows(string query) => DemoHunts.Answer(query, Morning)["results"]!.AsArray();
 }

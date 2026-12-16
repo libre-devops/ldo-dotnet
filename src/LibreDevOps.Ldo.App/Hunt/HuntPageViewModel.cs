@@ -104,6 +104,12 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [ObservableProperty]
     public partial string ErrorHint { get; set; } = string.Empty;
 
+    /// <summary>The windows a hunt can look back over, longest first, one chosen.</summary>
+    public IReadOnlyList<HuntWindowChoice> Windows { get; } = [.. HuntWindows.All.Select(window => new HuntWindowChoice(window) { IsChosen = window == HuntWindow.LastMonth })];
+
+    /// <summary>How far back the next run looks: the last 30 days until another is chosen.</summary>
+    public HuntWindow Window => Windows.First(choice => choice.IsChosen).Window;
+
     /// <summary>Whether a query is running now.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
@@ -201,6 +207,22 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     // The clipboard gets tab-separated text, which pastes as a table into a spreadsheet, a Jira
     // comment or a chat.
+    [RelayCommand]
+    private void ChooseWindow(HuntWindowChoice? choice)
+    {
+        if (choice is null)
+        {
+            return;
+        }
+
+        foreach (HuntWindowChoice each in Windows)
+        {
+            each.IsChosen = each == choice;
+        }
+
+        OnPropertyChanged(nameof(Window));
+    }
+
     [RelayCommand(CanExecute = nameof(HasRows))]
     private void CopyResults()
     {
@@ -280,7 +302,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         string query = Query;
         try
         {
-            HuntResult result = await runner.RunAsync(query, cancellationToken);
+            HuntResult result = await runner.RunAsync(query, Window, cancellationToken);
             Result = result;
             ResultText = result.Took > TimeSpan.Zero
                 ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))

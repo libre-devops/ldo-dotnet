@@ -139,4 +139,28 @@ public static partial class AppTexts
 
     /// <summary>What a right-click on a cell does, under the results.</summary>
     public static readonly TextEntry HuntCellTip = new("hunt.cell.tip", "Right-click a value to show only its rows or leave them out: a where line is added to the query, which runs again.");
+
+    /// <summary>The window chip for the last hour.</summary>
+    public static readonly TextEntry HuntWindowHour = new("hunt.window.hour", "1h");
+
+    /// <summary>Its tooltip.</summary>
+    public static readonly TextEntry HuntWindowHourTip = new("hunt.window.hour.tip", "Look back over the last hour");
+
+    /// <summary>The window chip for the last 24 hours.</summary>
+    public static readonly TextEntry HuntWindowDay = new("hunt.window.day", "24h");
+
+    /// <summary>Its tooltip.</summary>
+    public static readonly TextEntry HuntWindowDayTip = new("hunt.window.day.tip", "Look back over the last 24 hours");
+
+    /// <summary>The window chip for the last 7 days.</summary>
+    public static readonly TextEntry HuntWindowWeek = new("hunt.window.week", "7d");
+
+    /// <summary>Its tooltip.</summary>
+    public static readonly TextEntry HuntWindowWeekTip = new("hunt.window.week.tip", "Look back over the last 7 days");
+
+    /// <summary>The window chip for the last 30 days.</summary>
+    public static readonly TextEntry HuntWindowMonth = new("hunt.window.month", "30d");
+
+    /// <summary>Its tooltip.</summary>
+    public static readonly TextEntry HuntWindowMonthTip = new("hunt.window.month.tip", "Look back over the last 30 days, as Defender does when no window is given. A time filter in the query of its own still applies: the shorter one wins");
 }

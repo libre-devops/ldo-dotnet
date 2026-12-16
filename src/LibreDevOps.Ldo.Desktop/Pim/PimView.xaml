@@ -79,30 +79,6 @@
       </Style.Triggers>
     </Style>
 
-    <!-- A chip that shows or hides something: filled in the accent's tint while on -->
-    <Style x:Key="Chip" TargetType="ToggleButton">
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Chip" Padding="12,4" VerticalAlignment="Center" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="12">
-              <ContentPresenter TextElement.FontSize="12" TextElement.Foreground="{TemplateBinding Foreground}" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Chip" Property="Background" Value="{StaticResource Accent.Tint}" />
-                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent.Fill}" />
-                <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
   </UserControl.Resources>
   <Grid>
     <Grid Margin="32,24,32,24">
