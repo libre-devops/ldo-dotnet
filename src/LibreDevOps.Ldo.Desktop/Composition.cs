@@ -41,7 +41,7 @@ internal static class Composition
         Problem? problem = null;
         try
         {
-            settings = ProfileSettings.Load(folders.SettingsFile);
+            settings = AppSettings.Load(folders.SettingsFile).Microsoft;
         }
         catch (LdoException error)
         {

@@ -33,8 +33,9 @@ its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up
 `Pim/pim-read-fixture.json`) and its `PimPlanner` and `PimSender`, which plan and send activations
 and deactivations on the change rules, and three pages over a
 made-up tenant (a runbook, hunting, PIM). The pages run on a profile's session. The app opens
-the default profile of its settings file (`MicrosoftCloud/Profiles/ProfileSettings`, the CLI's
-keys in JSON, found through `App/Settings/AppFolders`), or a welcome page when there is none or
+the default profile of its settings file (JSON laid out as the CLI's config: `Core/Settings`
+reads it as tables, each vendor reads its own, such as `MicrosoftCloud/Profiles/ProfileSettings`,
+and `App/Settings/AppSettings` the whole; `App/Settings/AppFolders` finds it), or a welcome page when there is none or
 the file cannot be used; `--demo` opens the made-up tenant instead (`Composition.Demo`, on
 `Demo/Network/DemoNetwork`), so nothing reaches a real service. `Composition.FromSettings` puts
 a real profile together without asking anything of it: only `ComposedApp.Start` does, so tests

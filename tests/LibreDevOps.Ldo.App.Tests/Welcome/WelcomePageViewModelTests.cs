@@ -1,8 +1,9 @@
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
-using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.App.Tests.Welcome;
 
@@ -43,5 +44,5 @@ public sealed class WelcomePageViewModelTests
 
     [TestMethod]
     public void The_example_is_settings_the_app_reads() =>
-        Assert.AreEqual("contoso", ProfileSettings.Parse(WelcomePageViewModel.Example, "example").Default?.Name);
+        Assert.AreEqual("contoso", AppSettings.From(SettingsFile.Parse(WelcomePageViewModel.Example, "example")).Microsoft.Default?.Name);
 }

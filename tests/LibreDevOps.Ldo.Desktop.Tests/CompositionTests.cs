@@ -45,7 +45,7 @@ public sealed class CompositionTests
     [TestMethod]
     public void A_settings_file_that_cannot_be_used_opens_the_welcome_page_saying_why()
     {
-        AppFolders folders = Write("""{"profiles":{"contoso":{"tenant_id":"TENANT","auth":"device-code"}}}""");
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"contoso":{"tenant_id":"TENANT","auth":"device-code"}}}}""");
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
@@ -67,7 +67,7 @@ public sealed class CompositionTests
     [TestMethod]
     public void A_profile_opens_the_pages_that_run_on_the_engine_for_that_profile_and_is_not_the_demo()
     {
-        AppFolders folders = Write("""{"default_profile":"prod","profiles":{"dev":{"tenant_id":"TENANT"},"prod":{"tenant_id":"TENANT"}}}""");
+        AppFolders folders = Write("""{"microsoft":{"default_profile":"prod","profiles":{"dev":{"tenant_id":"TENANT"},"prod":{"tenant_id":"TENANT"}}}}""");
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 

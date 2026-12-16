@@ -11,15 +11,17 @@ namespace LibreDevOps.Ldo.App.Welcome;
 /// </summary>
 public sealed partial class WelcomePageViewModel : PageViewModel
 {
-    /// <summary>A profile as the settings file holds it: the CLI's own keys.</summary>
+    /// <summary>A profile as the settings file holds it: laid out as the CLI's config, with its keys.</summary>
     public const string Example = /*lang=json,strict*/ """
         {
-          "default_profile": "contoso",
-          "profiles": {
-            "contoso": {
-              "tenant_id": "00000000-0000-0000-0000-000000000000",
-              "auth": "azure-cli",
-              "description": "Contoso production"
+          "microsoft": {
+            "default_profile": "contoso",
+            "profiles": {
+              "contoso": {
+                "tenant_id": "00000000-0000-0000-0000-000000000000",
+                "auth": "azure-cli",
+                "description": "Contoso production"
+              }
             }
           }
         }

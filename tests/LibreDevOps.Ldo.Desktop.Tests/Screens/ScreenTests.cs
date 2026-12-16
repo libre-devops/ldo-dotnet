@@ -2,13 +2,14 @@ using System.IO;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
-using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -158,7 +159,7 @@ public sealed class ScreenTests
     {
         // A made-up path, so the pictures are the same on every machine and name no one.
         const string file = @"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json";
-        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => ProfileSettings.Parse("""{"profiles":{"contoso":{"tenant_id":"contoso.example"}}}""", file));
+        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => AppSettings.From(SettingsFile.Parse("""{"microsoft":{"profiles":{"contoso":{"tenant_id":"contoso.example"}}}}""", file)));
 
         using ComposedApp empty = new(new WelcomePageViewModel(file, null, () => { }));
         using ComposedApp broken = new(new WelcomePageViewModel(file, Problem.From(wrong), () => { }));

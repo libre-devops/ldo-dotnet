@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
@@ -12,24 +13,23 @@ public sealed class ProfileSettingsTests
     [TestMethod]
     public void Profiles_are_read_with_the_clis_keys_in_the_files_order()
     {
-        ProfileSettings settings = ProfileSettings.Parse($$"""
+        ProfileSettings settings = Read("""
             {
-              // A comment, and a trailing comma, as a person writes them.
               "default_profile": "prod",
               "profiles": {
-                "dev": { "tenant_id": "{{Tenant}}" },
+                "dev": { "tenant_id": "TENANT" },
                 "prod": {
-                  "tenant_id": "{{Tenant}}",
+                  "tenant_id": "TENANT",
                   "auth": "interactive",
                   "client_id": "bbbbbbbb-0000-0000-0000-000000000002",
                   "subscription_id": "cccccccc-0000-0000-0000-000000000003",
                   "cloud": "usgov",
                   "description": "Production",
-                  "keep_sign_in": false,
-                },
-              },
+                  "keep_sign_in": false
+                }
+              }
             }
-            """, "settings.json");
+            """);
 
         Assert.AreEqual("dev prod", string.Join(' ', settings.Profiles.Select(profile => profile.Name)));
         TenantProfile prod = settings.Default!;
@@ -41,73 +41,57 @@ public sealed class ProfileSettingsTests
     [TestMethod]
     public void A_profile_signs_in_with_the_azure_cli_in_the_public_cloud_and_keeps_its_sign_in_unless_told()
     {
-        TenantProfile dev = ProfileSettings.Parse(Filled("""{"profiles":{"dev":{"tenant_id":"TENANT"}}}"""), "s").Default!;
+        TenantProfile dev = Read("""{"profiles":{"dev":{"tenant_id":"TENANT"}}}""").Default!;
 
         Assert.AreEqual((SignInMethod.AzureCli, Cloud.Public, true, null), (dev.Auth, dev.Cloud, dev.KeepSignIn, dev.ClientId));
     }
 
     [TestMethod]
+    public void Without_a_default_the_first_profile_opens() =>
+        Assert.AreEqual("b", Read("""{"profiles":{"b":{"tenant_id":"TENANT"},"a":{"tenant_id":"TENANT"}}}""").Default?.Name);
+
+    [TestMethod]
     [DataRow("{}")]
     [DataRow("""{"profiles":{}}""")]
-    public void Settings_without_profiles_open_nothing(string json) => Assert.IsNull(ProfileSettings.Parse(json, "s").Default);
+    public void A_section_without_profiles_opens_nothing(string json) => Assert.IsNull(Read(json).Default);
 
     [TestMethod]
-    public void Keys_only_the_cli_uses_are_let_be()
-    {
-        ProfileSettings settings = ProfileSettings.Parse(Filled("""{"profiles":{"p":{"tenant_id":"TENANT","workspace":"law-soc","workspace_id":"x","mde_url":"https://api-eu.securitycenter.microsoft.com","token_cache":"file"}}}"""), "s");
-
-        Assert.HasCount(1, settings.Profiles);
-    }
+    public void A_file_without_the_section_opens_nothing() =>
+        Assert.AreSame(ProfileSettings.Empty, ProfileSettings.From(SettingsFile.Parse("{}", "s")));
 
     [TestMethod]
-    [DataRow("""[1]""", "settings.not.object")]
+    public void Keys_only_the_cli_uses_are_let_be() =>
+        Assert.HasCount(1, Read("""{"profiles":{"p":{"tenant_id":"TENANT","workspace":"law-soc","workspace_id":"x","mde_url":"https://api-eu.securitycenter.microsoft.com","token_cache":"file"}}}""").Profiles);
+
+    [TestMethod]
     [DataRow("""{"profile":{}}""", "settings.unknown.key")]
-    [DataRow("""{"profiles":[]}""", "settings.not.object")]
+    [DataRow("""{"profiles":[]}""", "settings.not.table")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","tennant":"x"}}}""", "settings.unknown.key")]
-    [DataRow("""{"profiles":{"-p":{"tenant_id":"TENANT"}}}""", "settings.bad.name")]
+    [DataRow("""{"profiles":{"-p":{"tenant_id":"TENANT"}}}""", "settings.microsoft.bad.name")]
     [DataRow("""{"profiles":{"p":{}}}""", "settings.missing")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"contoso.example"}}}""", "settings.bad.field")]
-    [DataRow("""{"profiles":{"p":{"tenant_id":42}}}""", "settings.bad.field")]
-    [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"device-code"}}}""", "settings.auth.not.here")]
+    [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"device-code"}}}""", "settings.microsoft.auth.not.here")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"browser"}}}""", "settings.bad.field")]
-    [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"interactive"}}}""", "settings.client.needed")]
+    [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"interactive"}}}""", "settings.microsoft.client.needed")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","cloud":"mars"}}}""", "settings.bad.field")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","keep_sign_in":"yes"}}}""", "settings.bad.field")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT"},"p":{"tenant_id":"TENANT"}}}""", "settings.twice")]
-    [DataRow("""{"default_profile":"q","profiles":{"p":{"tenant_id":"TENANT"}}}""", "settings.no.default")]
+    [DataRow("""{"default_profile":"q","profiles":{"p":{"tenant_id":"TENANT"}}}""", "settings.microsoft.no.default")]
     [DataRow("""{"default_profile":1}""", "settings.bad.field")]
-    [DataRow("""{"profiles":""", "settings.unreadable")]
     public void What_cannot_be_used_is_refused_and_says_why(string json, string code)
     {
-        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => ProfileSettings.Parse(Filled(json), "settings.json"));
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Read(json));
 
         Assert.AreEqual(code, refused.Code);
         Assert.IsNotNull(refused.Hint);
     }
 
     [TestMethod]
-    public void A_file_that_is_not_there_holds_no_profiles_and_one_that_is_is_read()
-    {
-        string folder = Path.Join(Path.GetTempPath(), $"ldo-settings-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(folder);
-        try
-        {
-            string file = Path.Join(folder, "settings.json");
-            Assert.AreSame(ProfileSettings.Empty, ProfileSettings.Load(file));
-            Assert.AreSame(ProfileSettings.Empty, ProfileSettings.Load(Path.Join(folder, "no-such-folder", "settings.json")));
+    public void A_refusal_names_the_key_as_the_file_has_it() =>
+        Assert.AreEqual(
+            "In the settings file, microsoft.profiles.p.cloud should be public, usgov or china.",
+            Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles":{"p":{"tenant_id":"TENANT","cloud":"mars"}}}""")).Message);
 
-            File.WriteAllText(file, Filled("""{"profiles":{"p":{"tenant_id":"TENANT"}}}"""));
-            Assert.AreEqual("p", ProfileSettings.Load(file).Default?.Name);
-
-            // A folder where the file should be cannot be read, and says so.
-            ConfigException unreadable = Assert.ThrowsExactly<ConfigException>(() => ProfileSettings.Load(folder));
-            Assert.AreEqual("settings.unreadable", unreadable.Code);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
-    }
-
-    private static string Filled(string json) => json.Replace("TENANT", Tenant, StringComparison.Ordinal);
+    private static ProfileSettings Read(string section) =>
+        ProfileSettings.From(SettingsFile.Parse($"{{\"microsoft\":{section.Replace("TENANT", Tenant, StringComparison.Ordinal)}}}", "settings.json"));
 }
