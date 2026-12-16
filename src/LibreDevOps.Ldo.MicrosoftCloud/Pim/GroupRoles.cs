@@ -15,20 +15,26 @@ internal sealed class GroupRoles(ApiClient graph)
 
     public async Task<RoleLists> ReadAsync(CancellationToken cancellationToken)
     {
+        // The three lists are asked for together; a group's name is then read once, and kept.
+        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("eligibilityScheduleInstances", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("assignmentScheduleInstances", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("assignmentScheduleRequests", cancellationToken);
+        await Task.WhenAll(eligibleRead, activeRead, requestsRead).ConfigureAwait(false);
+
         List<PimAssignment> eligible = [];
-        foreach (JsonElement item in await ListAsync("eligibilityScheduleInstances", cancellationToken).ConfigureAwait(false))
+        foreach (JsonElement item in await eligibleRead.ConfigureAwait(false))
         {
             eligible.Add(Assignment(item, PimState.Eligible, await GroupNameAsync(item, cancellationToken).ConfigureAwait(false)));
         }
 
         List<PimAssignment> active = [];
-        foreach (JsonElement item in await ListAsync("assignmentScheduleInstances", cancellationToken).ConfigureAwait(false))
+        foreach (JsonElement item in await activeRead.ConfigureAwait(false))
         {
             active.Add(Assignment(item, PimState.Active, await GroupNameAsync(item, cancellationToken).ConfigureAwait(false)));
         }
 
         List<PimRequest> requests = [];
-        foreach (JsonElement item in await ListAsync("assignmentScheduleRequests", cancellationToken).ConfigureAwait(false))
+        foreach (JsonElement item in await requestsRead.ConfigureAwait(false))
         {
             string access = JsonFields.Text(item, "accessId");
             RoleKey key = RoleKey.Of(PimArea.Groups, access, JsonFields.Text(item, "groupId"));

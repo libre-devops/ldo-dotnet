@@ -5,12 +5,16 @@ using LibreDevOps.Ldo.Core.Http;
 namespace LibreDevOps.Ldo.Testing.Http;
 
 /// <summary>
-/// A network that answers from a script: each request takes the next answer queued, and is kept so
-/// that a test can see what was sent. A request with nothing queued for it fails the test.
+/// A network that answers from a script, and keeps each request so that a test can see what was
+/// sent. A request takes the first answer set aside for a request like it, else the next answer
+/// queued; one with nothing for it fails the test. Answers set aside by request let code that
+/// sends several requests at once be tested without caring which goes first.
 /// </summary>
 public sealed class FakeTransport : ITransportSource, IDisposable
 {
     private readonly Queue<Func<CancellationToken, Task<HttpResponseMessage>>> answers = new();
+    private readonly List<(Func<HttpRequestMessage, bool> Matches, Func<CancellationToken, Task<HttpResponseMessage>> Answer)> setAside = [];
+    private readonly Lock gate = new();
     private readonly List<SentRequest> sent = [];
     private readonly HttpMessageInvoker invoker;
 
@@ -20,8 +24,17 @@ public sealed class FakeTransport : ITransportSource, IDisposable
     /// <summary>Every request that reached the network, in order.</summary>
     public IReadOnlyList<SentRequest> Sent => sent;
 
-    /// <summary>How many answers are still queued.</summary>
-    public int Left => answers.Count;
+    /// <summary>How many answers are still queued or set aside.</summary>
+    public int Left
+    {
+        get
+        {
+            lock (gate)
+            {
+                return answers.Count + setAside.Count;
+            }
+        }
+    }
 
     /// <inheritdoc />
     public HttpMessageInvoker GetInvoker() => invoker;
@@ -33,7 +46,26 @@ public sealed class FakeTransport : ITransportSource, IDisposable
     /// <returns>This network, to queue more.</returns>
     public FakeTransport Answer(HttpStatusCode status, string? json = null, Action<HttpResponseMessage>? shape = null)
     {
-        answers.Enqueue(_ => Task.FromResult(Response(status, json, shape)));
+        lock (gate)
+        {
+            answers.Enqueue(_ => Task.FromResult(Response(status, json, shape)));
+        }
+
+        return this;
+    }
+
+    /// <summary>Sets an answer aside for the first request it matches, whenever that request comes.</summary>
+    /// <param name="matches">Whether a request is the one.</param>
+    /// <param name="status">The status.</param>
+    /// <param name="json">The body, or null for none.</param>
+    /// <returns>This network, to set aside or queue more.</returns>
+    public FakeTransport AnswerWhen(Func<HttpRequestMessage, bool> matches, HttpStatusCode status, string? json = null)
+    {
+        lock (gate)
+        {
+            setAside.Add((matches, _ => Task.FromResult(Response(status, json, null))));
+        }
+
         return this;
     }
 
@@ -42,7 +74,11 @@ public sealed class FakeTransport : ITransportSource, IDisposable
     /// <returns>This network, to queue more.</returns>
     public FakeTransport Fail(HttpRequestError error)
     {
-        answers.Enqueue(_ => Task.FromException<HttpResponseMessage>(new HttpRequestException(error, "the fake network failed")));
+        lock (gate)
+        {
+            answers.Enqueue(_ => Task.FromException<HttpResponseMessage>(new HttpRequestException(error, "the fake network failed")));
+        }
+
         return this;
     }
 
@@ -54,12 +90,16 @@ public sealed class FakeTransport : ITransportSource, IDisposable
     /// <returns>This network, to queue more.</returns>
     public FakeTransport Hang()
     {
-        answers.Enqueue(stop =>
+        lock (gate)
         {
-            TaskCompletionSource<HttpResponseMessage> never = new();
-            stop.Register(() => never.TrySetCanceled(stop));
-            return never.Task;
-        });
+            answers.Enqueue(stop =>
+            {
+                TaskCompletionSource<HttpResponseMessage> never = new();
+                stop.Register(() => never.TrySetCanceled(stop));
+                return never.Task;
+            });
+        }
+
         return this;
     }
 
@@ -83,7 +123,10 @@ public sealed class FakeTransport : ITransportSource, IDisposable
             body = await request.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        sent.Add(new SentRequest(
+        Func<CancellationToken, Task<HttpResponseMessage>> answer;
+        lock (gate)
+        {
+            sent.Add(new SentRequest(
             request.Method.Method,
             request.RequestUri!,
             request.Headers.Authorization?.ToString(),
@@ -93,12 +136,23 @@ public sealed class FakeTransport : ITransportSource, IDisposable
             request.Headers.ExpectContinue,
             request.Content?.Headers.ContentType?.ToString(),
             body));
-        if (answers.Count == 0)
-        {
-            throw new InvalidOperationException($"Nothing was queued for request {sent.Count}, {request.Method} {request.RequestUri}.");
+            answer = Next(request) ?? throw new InvalidOperationException($"Nothing was queued for request {sent.Count}, {request.Method} {request.RequestUri}.");
         }
 
-        return await answers.Dequeue()(cancellationToken).ConfigureAwait(false);
+        return await answer(cancellationToken).ConfigureAwait(false);
+    }
+
+    private Func<CancellationToken, Task<HttpResponseMessage>>? Next(HttpRequestMessage request)
+    {
+        int index = setAside.FindIndex(item => item.Matches(request));
+        if (index >= 0)
+        {
+            Func<CancellationToken, Task<HttpResponseMessage>> found = setAside[index].Answer;
+            setAside.RemoveAt(index);
+            return found;
+        }
+
+        return answers.Count > 0 ? answers.Dequeue() : null;
     }
 
     private sealed class Handler(FakeTransport owner) : HttpMessageHandler

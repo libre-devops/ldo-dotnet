@@ -14,8 +14,49 @@ internal static class PimFixture
     {
         foreach (JsonElement reply in keys.Select(Reply))
         {
-            network.Answer((HttpStatusCode)reply.GetProperty("status").GetInt32(), reply.GetProperty("body").GetRawText());
+            HttpStatusCode status = (HttpStatusCode)reply.GetProperty("status").GetInt32();
+            string body = reply.GetProperty("body").GetRawText();
+
+            // A recorded reply answers the request it was recorded for, whichever comes first; a
+            // made-up failure answers the next request that has no reply of its own.
+            if (reply.TryGetProperty("path", out _))
+            {
+                network.AnswerWhen(request => IsFor(reply, request), status, body);
+            }
+            else
+            {
+                network.Answer(status, body);
+            }
         }
+    }
+
+    private static bool IsFor(JsonElement reply, HttpRequestMessage request)
+    {
+        Uri url = request.RequestUri!;
+        Dictionary<string, string> sent = Query(url);
+        Dictionary<string, string> recorded = [];
+        foreach (JsonProperty field in reply.GetProperty("query").EnumerateObject())
+        {
+            recorded[field.Name] = field.Value.GetString() ?? string.Empty;
+        }
+
+        return request.Method.Method == reply.GetProperty("method").GetString()
+            && url.Host == reply.GetProperty("host").GetString()
+            && Uri.UnescapeDataString(url.AbsolutePath) == reply.GetProperty("path").GetString()
+            && sent.Count == recorded.Count
+            && recorded.All(field => sent.TryGetValue(field.Key, out string? value) && value == field.Value);
+    }
+
+    private static Dictionary<string, string> Query(Uri url)
+    {
+        Dictionary<string, string> fields = [];
+        foreach (string pair in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = pair.Split('=', 2);
+            fields[Uri.UnescapeDataString(parts[0])] = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
+        }
+
+        return fields;
     }
 
     /// <summary>The path and query the reference sent for a request, as the specification records them.</summary>

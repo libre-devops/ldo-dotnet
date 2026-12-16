@@ -106,11 +106,12 @@ public sealed class PimReaderTests : IDisposable
     [TestMethod]
     public async Task Role_names_that_cannot_be_read_fail_the_area_and_are_asked_for_again_next_time()
     {
-        PimFixture.Queue(network, "G2");
+        // The lists are asked for together: the names, with no recorded reply of their own, get the 404.
         network.Answer(HttpStatusCode.NotFound, """{"error":{"code":"Request_ResourceNotFound","message":"Gone."}}""");
-        PimFixture.Queue(network, "G2", "G1", "G1b", "G3", "G4");
-
+        PimFixture.Queue(network, "G2", "G3", "G4");
         AreaRead failed = await reader.ReadAreaAsync(PimArea.Entra, CancellationToken.None);
+
+        PimFixture.Queue(network, "G2", "G1", "G1b", "G3", "G4");
         AreaRead read = await reader.ReadAreaAsync(PimArea.Entra, CancellationToken.None);
 
         Assert.IsNotNull(failed.Warning);
@@ -130,7 +131,9 @@ public sealed class PimReaderTests : IDisposable
             "member at Contoso Break Glass: eligible | member at Contoso Platform Admins: eligible | owner at Contoso Platform Admins: eligible | member at Contoso Security Operations: eligible, Activated",
             Rows(read));
         Assert.AreEqual("member of Contoso Break Glass", read.Roles[0].Name);
-        Assert.AreEqual("https://graph.microsoft.com/v1.0/groups/eeeeeeee-0000-0000-0000-000000000003?%24select=displayName", network.Sent[1].Url.AbsoluteUri);
+        Assert.AreEqual(
+            "eeeeeeee-0000-0000-0000-000000000003 eeeeeeee-0000-0000-0000-000000000001 eeeeeeee-0000-0000-0000-000000000002",
+            string.Join(' ', network.Sent.Where(sent => sent.Url.AbsolutePath.StartsWith("/v1.0/groups/", StringComparison.Ordinal)).Select(sent => sent.Url.Segments[^1])));
         Assert.HasCount(6, network.Sent);
         Assert.AreEqual("Contoso Security Operations", read.Requests[0].Scope);
     }
@@ -200,9 +203,29 @@ public sealed class PimReaderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task An_areas_lists_are_asked_for_at_once_not_one_after_another()
+    {
+        network.Hang().Hang().Hang();
+        using CancellationTokenSource stop = new();
+        Task<AreaRead> reading = reader.ReadAreaAsync(PimArea.Azure, stop.Token);
+
+        // None is answered, so only lists asked for together can all be out.
+        for (int look = 0; look < 500 && network.Sent.Count < 3; look++)
+        {
+            await Task.Delay(10);
+        }
+
+        int sentTogether = network.Sent.Count;
+        await stop.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => reading);
+        Assert.AreEqual(3, sentTogether);
+    }
+
+    [TestMethod]
     public async Task A_read_given_up_on_is_not_a_warning()
     {
-        network.Hang();
+        // All three of the area's lists are out at once when it is given up on.
+        network.Hang().Hang().Hang();
         using CancellationTokenSource stop = new();
         Task<AreaRead> reading = reader.ReadAreaAsync(PimArea.Azure, stop.Token);
 

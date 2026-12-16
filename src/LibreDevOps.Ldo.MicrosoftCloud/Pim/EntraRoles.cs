@@ -14,10 +14,17 @@ internal sealed class EntraRoles(ApiClient graph)
 
     public async Task<RoleLists> ReadAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<JsonElement> eligible = await ListAsync("roleEligibilityScheduleInstances", cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<string, string> roleNames = await NamesAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<JsonElement> active = await ListAsync("roleAssignmentScheduleInstances", cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<JsonElement> requests = await ListAsync("roleAssignmentScheduleRequests", cancellationToken).ConfigureAwait(false);
+        // The lists are asked for together: the area takes as long as its slowest, not their sum.
+        // When one fails, the first in this order says why.
+        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("roleEligibilityScheduleInstances", cancellationToken);
+        Task<IReadOnlyDictionary<string, string>> namesRead = NamesAsync(cancellationToken);
+        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("roleAssignmentScheduleInstances", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", cancellationToken);
+        await Task.WhenAll(eligibleRead, namesRead, activeRead, requestsRead).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> eligible = await eligibleRead.ConfigureAwait(false);
+        IReadOnlyDictionary<string, string> roleNames = await namesRead.ConfigureAwait(false);
+        IReadOnlyList<JsonElement> active = await activeRead.ConfigureAwait(false);
+        IReadOnlyList<JsonElement> requests = await requestsRead.ConfigureAwait(false);
         return new RoleLists(
             Sorted(eligible.Select(item => Assignment(item, PimState.Eligible, roleNames))),
             Sorted(active.Select(item => Assignment(item, PimState.Active, roleNames))),

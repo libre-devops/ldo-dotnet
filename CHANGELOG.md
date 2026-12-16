@@ -99,3 +99,5 @@
   your own role by its name (it reads first, leaves an active role alone, sends once, and
   fails while the role waits for approval), and the three hunts through Graph. In demo mode
   the made-up tenant answers, each answer taking a moment so the run can be watched.
+- PIM reads each area's lists (eligible, active, requests, and Entra's role names) at once
+  instead of one after another, so an area takes as long as its slowest list.

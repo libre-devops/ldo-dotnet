@@ -12,9 +12,14 @@ internal sealed class AzureRoles(ApiClient resourceManager)
 
     public async Task<RoleLists> ReadAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<JsonElement> eligible = await ListAsync("roleEligibilityScheduleInstances", "asTarget()", cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<JsonElement> active = await ListAsync("roleAssignmentScheduleInstances", "asTarget()", cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<JsonElement> requests = await ListAsync("roleAssignmentScheduleRequests", "asRequestor()", cancellationToken).ConfigureAwait(false);
+        // Asked for together, as Entra's are; when one fails, the first in this order says why.
+        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("roleEligibilityScheduleInstances", "asTarget()", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("roleAssignmentScheduleInstances", "asTarget()", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", "asRequestor()", cancellationToken);
+        await Task.WhenAll(eligibleRead, activeRead, requestsRead).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> eligible = await eligibleRead.ConfigureAwait(false);
+        IReadOnlyList<JsonElement> active = await activeRead.ConfigureAwait(false);
+        IReadOnlyList<JsonElement> requests = await requestsRead.ConfigureAwait(false);
         return new RoleLists(
             Sorted(Standings.FirstOfEachId(eligible, keepWithoutId: true).Select(item => Assignment(item, PimState.Eligible))),
             Sorted(Standings.FirstOfEachId(active, keepWithoutId: true).Select(item => Assignment(item, PimState.Active))),
