@@ -75,7 +75,7 @@ jobs:
         env:
           SARIF: sarif-results/${{ matrix.language }}.sarif
         run: |
-          jq '.runs[].results |= map(select(((.locations[0].physicalLocation.artifactLocation.uri // "") | startswith("artifacts/")) | not))' "$SARIF" > "$SARIF.kept"
+          jq '.runs[].results |= map(select(((.locations[0].physicalLocation.artifactLocation.uri // "") | test("(^|/)(artifacts|obj)/")) | not))' "$SARIF" > "$SARIF.kept"
           mv "$SARIF.kept" "$SARIF"
 
       - name: Upload the findings

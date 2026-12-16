@@ -4,3 +4,9 @@ title = "ldo-dotnet"
 
 [extend]
 useDefault = true
+
+[[allowlists]]
+description = "A made-up Key Vault name in the demo tenant's PIM roles. The role beside it is called Key Vault Secrets Officer, and the generic key rule reads the name after the word Secrets as a key"
+condition = "AND"
+paths = ['''^src/LibreDevOps\.Ldo\.Demo/''']
+regexes = ['''^kv-contoso-[a-z0-9-]+$''']

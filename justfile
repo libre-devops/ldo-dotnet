@@ -37,11 +37,12 @@ test-windows:
     eng/windows-tests.sh "{{ out }}"
 
 # Format the code.
-fmt:
+# The views' code that WPF generates from XAML is read too, and only a build writes it: so build first.
+fmt: build
     dotnet format {{ solution }}
 
 # Fail if the code is not formatted.
-fmt-check:
+fmt-check: build
     dotnet format {{ solution }} --verify-no-changes
 
 # Build the app and start it. Shows the window.
@@ -69,7 +70,7 @@ publish:
     dotnet publish src/LibreDevOps.Ldo.Desktop -c Release {{ props }}
 
 # Everything that must pass before a change is called done, on a machine with Windows beside it.
-check: fmt-check build coverage test-windows
+check: build fmt-check coverage test-windows
 
 # What CI runs on Linux: the same, without the tests that need Windows (CI runs those on Windows).
-ci: fmt-check build coverage
+ci: build fmt-check coverage

@@ -12,6 +12,8 @@
     <!-- The WPF projects build on Linux too; they only run on Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseArtifactsOutput>true</UseArtifactsOutput>
+    <!-- Named here: the SDK's default is beside the nearest Directory.Build.props, which for a test is tests/. -->
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <!-- Each project names every project it uses, so the layering can be read from the project files. -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
