@@ -403,7 +403,13 @@ public sealed class ScreenTests
         Picture recorded = Draw(shell, "runs-recorded");
         Assert.AreEqual("True:True False:False", string.Join(' ', runs.History.Select(row => $"{row.AllDone}:{row.IsAgain}")));
         Assert.IsTrue(runs.History[1].HasFailure);
-        Assert.AreEqual(PageMark.Good, runs.Mark);
+        // The admins check expects no rows and finds a new local administrator: the run is done,
+        // with one thing to look at.
+        Assert.AreEqual((PageMark.Attention, true), (runs.Mark, runs.History[0].HasLook));
+
+        runs.SelectedStep = runs.Steps.Single(step => step.Id == "admins");
+        Assert.IsTrue(runs.SelectedStep.NeedsAttention);
+        _ = Draw(shell, "runs-look");
 
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
         Picture done = Draw(shell, "runs-done");

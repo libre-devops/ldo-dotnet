@@ -6,4 +6,5 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 /// <param name="Summary">One sentence saying what happened.</param>
 /// <param name="Facts">What came back, piece by piece.</param>
 /// <param name="Table">The table that came back, when there was one.</param>
-public sealed record StepOutcome(Phrase Summary, IReadOnlyList<StepFact> Facts, StepTable? Table = null);
+/// <param name="NeedsAttention">Whether what came back is not what the step expected, and someone should look: the step still did its part.</param>
+public sealed record StepOutcome(Phrase Summary, IReadOnlyList<StepFact> Facts, StepTable? Table = null, bool NeedsAttention = false);

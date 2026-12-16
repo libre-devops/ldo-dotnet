@@ -6,7 +6,8 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 /// <param name="Summary">What it had to show, when it succeeded.</param>
 /// <param name="Problem">What stopped it, when it failed: the problem's text, never an exception's message.</param>
 /// <param name="Took">How long it ran for.</param>
-public sealed record StepRecord(string StepId, StepState State, string? Summary, string? Problem, TimeSpan Took)
+/// <param name="NeedsAttention">Whether it succeeded with something someone should look at.</param>
+public sealed record StepRecord(string StepId, StepState State, string? Summary, string? Problem, TimeSpan Took, bool NeedsAttention = false)
 {
     /// <summary>Keeps what a step's report says.</summary>
     /// <param name="report">The step's report at the end of a run.</param>
@@ -15,6 +16,6 @@ public sealed record StepRecord(string StepId, StepState State, string? Summary,
     {
         ArgumentNullException.ThrowIfNull(report);
         string? problem = report.Error is null ? null : Errors.Problem.From(report.Error).Text;
-        return new StepRecord(report.StepId, report.State, report.Outcome?.Summary.ToString(), problem, report.Took);
+        return new StepRecord(report.StepId, report.State, report.Outcome?.Summary.ToString(), problem, report.Took, report.Outcome?.NeedsAttention == true);
     }
 }

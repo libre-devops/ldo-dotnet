@@ -96,6 +96,10 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasTable))]
     public partial StepTable? Table { get; set; }
 
+    /// <summary>Whether the step succeeded with something someone should look at.</summary>
+    [ObservableProperty]
+    public partial bool NeedsAttention { get; private set; }
+
     /// <summary>Whether the step failed.</summary>
     public bool IsFailed => State == StepState.Failed;
 
@@ -117,9 +121,11 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     {
         TextValue seconds = new("seconds", Math.Round(report.Took.TotalSeconds, 1));
         State = report.State;
+        NeedsAttention = report.State == StepState.Succeeded && report.Outcome?.NeedsAttention == true;
         StateText = StateName(report.State);
         StatusLine = report.State switch
         {
+            StepState.Succeeded when NeedsAttention => AppTexts.RunsLineAttention.Format(seconds),
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
             StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped => StateText,

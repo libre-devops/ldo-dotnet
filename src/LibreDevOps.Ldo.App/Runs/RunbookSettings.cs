@@ -34,7 +34,8 @@ public sealed record PimStepSettings(StepBasics Basics, PimStepRole Role) : Step
 /// <param name="Basics">What every step has.</param>
 /// <param name="Query">The KQL.</param>
 /// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 30d when not given.</param>
-public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth) : StepSettings(Basics);
+/// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
+public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
 
 /// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -71,7 +72,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
-    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window", "expect"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
@@ -176,7 +177,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         table.AllowOnly(HuntKeys);
         string query = table.Lines("query") ?? table.Required("query");
         HuntWindow window = HuntWindows.FromName(table.OneOf("window", HuntWindows.Names));
-        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window);
+        HuntExpect expect = HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names));
+        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window, expect);
     }
 
     private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)

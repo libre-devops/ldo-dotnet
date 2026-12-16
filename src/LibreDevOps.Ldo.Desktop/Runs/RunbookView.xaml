@@ -84,6 +84,11 @@
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Fine}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Success.Text}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Line" Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Failed}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Danger.Text}" />
@@ -182,6 +187,11 @@
           <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Success.Tint}" />
           <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Success.Text}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+          <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Warning.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Said" Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
           <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Warning.Tint}" />
           <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Warning.Text}" />
@@ -216,6 +226,9 @@
               <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding IsStopped, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding StoppedText}" />
               </Border>
+              <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasLook, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding LookText}" />
+              </Border>
             </StackPanel>
             <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
@@ -224,6 +237,9 @@
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding AllDone}" Value="True">
           <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding HasLook}" Value="True">
+          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding HasFailure}" Value="True">
           <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />

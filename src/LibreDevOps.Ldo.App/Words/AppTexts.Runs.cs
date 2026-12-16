@@ -41,6 +41,9 @@ public static partial class AppTexts
     /// <summary>The line under a step that succeeded.</summary>
     public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Done in {seconds} s");
 
+    /// <summary>A step's line once it has done its part and found something to look at.</summary>
+    public static readonly TextEntry RunsLineAttention = new("runs.line.attention", "Needs a look, {seconds} s");
+
     /// <summary>The line under a step that failed.</summary>
     public static readonly TextEntry RunsLineFailed = new("runs.line.failed", "Failed after {seconds} s");
 
@@ -77,6 +80,9 @@ public static partial class AppTexts
     /// <summary>A kept run that the person stopped.</summary>
     public static readonly TextEntry RunsHistoryStopped = new("runs.history.stopped", "stopped");
 
+    /// <summary>A kept run's badge when steps found something to look at.</summary>
+    public static readonly TextEntry RunsHistoryLook = new("runs.history.look", "{looks} to look at");
+
     /// <summary>A step stopped with an error that is not one of the app's own.</summary>
     public static readonly TextEntry RunsCrashed = new("runs.crashed", "This step stopped with an error the app did not expect ({error}).");
 
@@ -91,6 +97,9 @@ public static partial class AppTexts
 
     /// <summary>The run's summary when every step succeeded.</summary>
     public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "All {count} steps done in {seconds} s.");
+
+    /// <summary>The summary once every step has done its part, some finding something to look at.</summary>
+    public static readonly TextEntry RunsSummaryDoneLook = new("runs.summary.done.look", "All {count} steps done in {seconds} s, with {looks} to look at.");
 
     /// <summary>The run's summary when a step did not finish.</summary>
     /// <summary>The note in the corner when a run ends while its page is not on show.</summary>

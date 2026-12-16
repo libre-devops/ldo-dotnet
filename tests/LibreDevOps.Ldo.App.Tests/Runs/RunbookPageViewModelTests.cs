@@ -139,6 +139,25 @@ public sealed class RunbookPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_check_that_finds_what_it_did_not_expect_is_counted_kept_and_marks_the_page_for_a_look()
+    {
+        FakeStep found = new("found", [], (_, _) => Task.FromResult(FakeStep.Outcome("found") with { NeedsAttention = true }));
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), found);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("False True", string.Join(' ', page.Steps.Select(step => step.NeedsAttention)));
+        Assert.AreEqual(AppTexts.RunsLineAttention.Format(new TextValue("seconds", 0.0)), page.Steps[1].StatusLine);
+        Assert.AreEqual(AppTexts.RunsSummaryDoneLook.Format(new TextValue("count", 2), new TextValue("seconds", 0.0), new TextValue("looks", 1)), page.SummaryText);
+        Assert.AreEqual((PageMark.Attention, true), (page.Mark, page.History[0].HasLook));
+        Assert.AreEqual(AppTexts.RunsHistoryLook.Format(new TextValue("looks", 1)), page.History[0].LookText);
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+
+        page.Steps[1].Reset();
+        Assert.IsFalse(page.Steps[1].NeedsAttention);
+    }
+
+    [TestMethod]
     public async Task Stop_keeps_what_finished_says_the_run_was_stopped_and_a_run_again_finishes_the_rest()
     {
         FakeStep slow = new("slow", ["quick"], async (_, stop) =>

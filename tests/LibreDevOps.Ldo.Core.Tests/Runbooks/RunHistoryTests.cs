@@ -31,6 +31,7 @@ public sealed class RunHistoryTests : IDisposable
             new("jira", StepState.Failed, null, new ApiException(Refused.With(new TextValue("key", "SOC-1"))) { Api = "Jira", Status = 401 }, TimeSpan.FromSeconds(2)),
             new("hunt", StepState.Failed, null, new InvalidOperationException("a message that may hold anything"), TimeSpan.Zero),
             new("after", StepState.Skipped, null, null, TimeSpan.Zero),
+            new("admins", StepState.Succeeded, FakeStep.Outcome("admins") with { NeedsAttention = true }, null, TimeSpan.Zero),
         ];
 
         RunRecord run = RunRecord.Of("daily", Morning.ToOffset(TimeSpan.FromHours(1)), TimeSpan.FromSeconds(3), again: false, reports);
@@ -40,7 +41,8 @@ public sealed class RunHistoryTests : IDisposable
         Assert.AreEqual(FakeStep.Outcome("sign-in").Summary.ToString(), run.Steps[0].Summary);
         Assert.AreEqual("Jira refused the comment on SOC-1.", run.Steps[1].Problem);
         Assert.IsFalse(run.Steps[2].Problem!.Contains("may hold anything", StringComparison.Ordinal));
-        Assert.AreEqual((1, false), (run.Done, run.AllDone));
+        Assert.AreEqual((2, false, 1), (run.Done, run.AllDone, run.ToLookAt));
+        Assert.AreEqual("False False False False True", string.Join(' ', run.Steps.Select(step => step.NeedsAttention)));
         Assert.IsFalse(new RunRecord("daily", Morning, TimeSpan.Zero, false, []).AllDone);
     }
 
@@ -69,6 +71,7 @@ public sealed class RunHistoryTests : IDisposable
         RunRecord run = new("daily", Morning, TimeSpan.FromSeconds(4.25), Again: true,
         [
             new StepRecord("sign-in", StepState.Succeeded, "Signed in as Avery.", null, TimeSpan.FromSeconds(0.5)),
+            new StepRecord("admins", StepState.Succeeded, "The query gave 1 row, where none were expected.", null, TimeSpan.FromSeconds(0.25), NeedsAttention: true),
             new StepRecord("jira", StepState.Failed, null, "Jira refused the comment.", TimeSpan.FromSeconds(1.125)),
             new StepRecord("record", StepState.Skipped, null, null, TimeSpan.Zero),
             new StepRecord("late", StepState.Waiting, null, null, TimeSpan.Zero),

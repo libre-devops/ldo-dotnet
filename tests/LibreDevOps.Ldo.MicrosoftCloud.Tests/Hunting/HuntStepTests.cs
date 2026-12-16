@@ -39,6 +39,34 @@ public sealed class HuntStepTests
     }
 
     [TestMethod]
+    [DataRow(HuntExpect.NoRows, 0, false, "The query gave no rows.")]
+    [DataRow(HuntExpect.NoRows, 1, true, "The query gave 1 row, where none were expected.")]
+    [DataRow(HuntExpect.NoRows, 4, true, "The query gave 4 rows, where none were expected.")]
+    [DataRow(HuntExpect.SomeRows, 0, true, "The query gave no rows, where some were expected.")]
+    [DataRow(HuntExpect.SomeRows, 2, false, "The query gave 2 rows.")]
+    [DataRow(HuntExpect.Anything, 2, false, "The query gave 2 rows.")]
+    public async Task A_step_that_finds_what_it_did_not_expect_still_succeeds_but_needs_a_look(HuntExpect expect, int rows, bool look, string said)
+    {
+        HuntStep step = new("hunt", Name.With(), Name.With(), Query, new StubRunner(rows), [], expect: expect);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual((look, said), (outcome.NeedsAttention, outcome.Summary.ToString()));
+        Assert.HasCount(expect == HuntExpect.Anything ? 2 : 3, step.Plan);
+        Assert.AreEqual(rows, outcome.Table!.Rows.Count);
+    }
+
+    [TestMethod]
+    public void Expectations_are_named_as_a_settings_file_gives_them_and_say_what_they_mean()
+    {
+        Assert.AreEqual((HuntExpect.Anything, HuntExpect.NoRows, HuntExpect.SomeRows), (HuntExpects.FromName(null), HuntExpects.FromName("none"), HuntExpects.FromName("some")));
+        _ = Assert.ThrowsExactly<ArgumentException>(() => HuntExpects.FromName("few"));
+        Assert.AreEqual("no rows: any row needs a look", HuntExpects.Words(HuntExpect.NoRows)?.ToString());
+        Assert.AreEqual("at least one row: none needs a look", HuntExpects.Words(HuntExpect.SomeRows)?.ToString());
+        Assert.IsNull(HuntExpects.Words(HuntExpect.Anything));
+    }
+
+    [TestMethod]
     [DataRow(0, "hunting.rows.none", "The query gave no rows.")]
     [DataRow(1, "hunting.rows.one", "The query gave 1 row.")]
     [DataRow(3, "hunting.rows.many", "The query gave 3 rows.")]

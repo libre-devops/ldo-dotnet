@@ -21,6 +21,9 @@
   again. The demo tenant reads those lines too.
 - Choose how far back a hunt looks (30 days, 7 days, 24 hours or an hour), sent as Graph's
   `Timespan`; 30 days is Graph's default, so nothing extra is sent for it.
+- A runbook's hunt step can say what it expects (`"expect": "none"` or `"some"`); one that finds
+  otherwise is marked "Needs a look", counted in the run's summary and history, and turns the
+  runbook's dot amber.
 - A team's hunt or a runbook's hunt step can say how far back it looks (`"window": "24h"`); opening
   it chooses that window, and a query from earlier keeps the window it ran over.
 - Record a hunt's results on a Jira issue as a comment, shown exactly as it will be added: the

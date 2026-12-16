@@ -29,6 +29,7 @@ public sealed class RunHistoryRowViewModel
         AgainText = run.Again ? AppTexts.RunsHistoryAgain.Format() : string.Empty;
         IsStopped = run.Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting);
         StoppedText = IsStopped ? AppTexts.RunsHistoryStopped.Format() : string.Empty;
+        LookText = run.ToLookAt > 0 ? AppTexts.RunsHistoryLook.Format(new TextValue("looks", run.ToLookAt)) : string.Empty;
         ProblemText = run.Steps.FirstOrDefault(step => step.State == StepState.Failed) is StepRecord failed
             ? AppTexts.RunsHistoryFailed.Format(new TextValue("step", stepNames.GetValueOrDefault(failed.StepId, failed.StepId)), new TextValue("problem", failed.Problem ?? string.Empty))
             : string.Empty;
@@ -54,6 +55,12 @@ public sealed class RunHistoryRowViewModel
 
     /// <summary>Whether a step failed.</summary>
     public bool HasFailure => ProblemText.Length > 0;
+
+    /// <summary>How many steps found something to look at, in words, or empty.</summary>
+    public string LookText { get; }
+
+    /// <summary>Whether steps found something to look at.</summary>
+    public bool HasLook => LookText.Length > 0;
 
     /// <summary>How long it took.</summary>
     public string TookText { get; }

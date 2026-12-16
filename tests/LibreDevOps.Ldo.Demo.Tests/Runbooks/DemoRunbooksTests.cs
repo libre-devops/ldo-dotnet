@@ -65,6 +65,8 @@ public sealed class DemoRunbooksTests : IDisposable
         Assert.AreEqual("Signed in as Avery Quinn.", reports[0].Outcome?.Summary.ToString());
         Assert.AreEqual("Security Reader is active already, so nothing was sent.", reports[1].Outcome?.Summary.ToString());
         Assert.AreEqual("1 3 0 1", string.Join(' ', reports.Skip(1).Take(4).Select(report => report.Outcome?.Table?.Rows.Count ?? report.Outcome!.Facts.Count)));
+        Assert.AreEqual("False False False True", string.Join(' ', reports.Skip(1).Take(4).Select(report => report.Outcome!.NeedsAttention)));
+        Assert.AreEqual("The query gave 1 row, where none were expected.", reports[4].Outcome?.Summary.ToString());
         ApiException expired = Assert.IsInstanceOfType<ApiException>(reports[5].Error);
         Assert.AreEqual((401, "atlassian.hint.not.accepted"), (expired.Status, expired.Hint?.Code));
         Assert.IsEmpty(network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));

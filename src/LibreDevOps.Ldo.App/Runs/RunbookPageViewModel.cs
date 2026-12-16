@@ -253,7 +253,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
         else if (done == Steps.Count)
         {
-            SummaryText = AppTexts.RunsSummaryDone.Format(count, new TextValue("seconds", Math.Round(took.TotalSeconds, 1)));
+            TextValue seconds = new("seconds", Math.Round(took.TotalSeconds, 1));
+            int looks = Steps.Count(step => step.NeedsAttention);
+            SummaryText = looks > 0
+                ? AppTexts.RunsSummaryDoneLook.Format(count, seconds, new TextValue("looks", looks))
+                : AppTexts.RunsSummaryDone.Format(count, seconds);
         }
         else if (Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting))
         {
@@ -287,7 +291,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             return PageMark.Problem;
         }
 
-        return today.IsStopped ? PageMark.Attention : PageMark.Good;
+        return today.IsStopped || today.HasLook ? PageMark.Attention : PageMark.Good;
     }
 
     // Before a run this session, the summary says whether today's checks have run.

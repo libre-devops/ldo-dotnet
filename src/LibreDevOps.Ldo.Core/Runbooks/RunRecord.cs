@@ -14,6 +14,9 @@ public sealed record RunRecord(string RunbookId, DateTimeOffset Started, TimeSpa
     /// <summary>Whether every step succeeded.</summary>
     public bool AllDone => Steps.Count > 0 && Done == Steps.Count;
 
+    /// <summary>How many steps succeeded with something someone should look at.</summary>
+    public int ToLookAt => Steps.Count(step => step.NeedsAttention);
+
     /// <summary>Keeps what a run's reports say.</summary>
     /// <param name="runbookId">The runbook's id.</param>
     /// <param name="started">When the run started.</param>

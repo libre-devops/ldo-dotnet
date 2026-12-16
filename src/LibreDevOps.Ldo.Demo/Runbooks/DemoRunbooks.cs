@@ -66,8 +66,8 @@ public static class DemoRunbooks
         HuntStep[] hunts =
         [
             new("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, session.Hunts, ["pim"], HuntWindow.LastWeek),
-            new("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, session.Hunts, ["pim"]),
-            new("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, session.Hunts, ["pim"]),
+            new("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, session.Hunts, ["pim"], expect: HuntExpect.NoRows),
+            new("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, session.Hunts, ["pim"], expect: HuntExpect.NoRows),
         ];
         JiraRecord record = new(DemoJiraSite.ChecksIssue, DemoTexts.DailyName.Format(), hunts);
         return new Runbook(

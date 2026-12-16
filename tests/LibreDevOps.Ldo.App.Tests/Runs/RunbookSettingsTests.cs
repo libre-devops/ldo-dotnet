@@ -17,7 +17,7 @@ public sealed class RunbookSettingsTests
             "steps": [
               { "id": "sign-in", "kind": "sign-in" },
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "entra", "role": "Security Reader", "reason": "Windows 11 daily checks", "duration": "1h" },
-              { "id": "updates", "kind": "hunt", "after": ["pim"], "name": "Devices behind on updates", "window": "7d",
+              { "id": "updates", "kind": "hunt", "after": ["pim"], "name": "Devices behind on updates", "window": "7d", "expect": "none",
                 "query": ["DeviceTvmSoftwareVulnerabilities", "| where OSPlatform == \"Windows11\"", "| summarize Missing = dcount(CveId) by DeviceName", "| where Missing > 25"] },
               { "id": "jira", "kind": "jira", "after": ["updates"], "issue": "soc-1042", "purpose": "Keeps the day's record." }
             ]
@@ -36,6 +36,7 @@ public sealed class RunbookSettingsTests
         Assert.AreEqual(new PimStepRole(PimArea.Entra, "Security Reader", null, "Windows 11 daily checks", "1h"), pim.Role);
         HuntStepSettings hunt = Assert.IsInstanceOfType<HuntStepSettings>(runbook.Steps[2]);
         Assert.AreEqual(("Devices behind on updates", "pim", 4, HuntWindow.LastWeek), (hunt.Basics.Name, hunt.Basics.After.Single(), hunt.Query.Split('\n').Length, hunt.Window));
+        Assert.AreEqual(HuntExpect.NoRows, hunt.Expect);
         JiraStepSettings jira = Assert.IsInstanceOfType<JiraStepSettings>(runbook.Steps[3]);
         Assert.AreEqual(("SOC-1042", "runbooks.windows-11-daily-checks.steps[3]", "Keeps the day's record."), (jira.Issue, jira.Basics.Place, jira.Basics.Purpose));
     }
@@ -64,6 +65,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"azure","role":"R"}]}}""", "runbooks.d.steps[0] has no reason.", DisplayName = "no reason")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt"}]}}""", "runbooks.d.steps[0] has no query.", DisplayName = "no query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect should be none or some.", DisplayName = "an expectation it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":["  "]}]}}""", "runbooks.d.steps[0].query should be a KQL query.", DisplayName = "an empty query")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":7}]}}""", "runbooks.d.steps[0].query should be text, or a list of lines.", DisplayName = "a query that is not text")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"jira","issue":"OPS-1"}]}}""", "runbooks.d.steps[0].after should be the steps whose findings it records.", DisplayName = "a record of nothing")]

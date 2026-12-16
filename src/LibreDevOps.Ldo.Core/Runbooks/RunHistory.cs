@@ -110,7 +110,7 @@ public sealed partial class RunHistory(string? folder) : IDisposable
 
     private static StepRecord? StepOf(JsonElement step) =>
         JsonFields.Text(step, "id") is { Length: > 0 } id && Enum.TryParse(JsonFields.Text(step, "state"), ignoreCase: true, out StepState state)
-            ? new StepRecord(id, state, Optional(step, "summary"), Optional(step, "problem"), Seconds(step))
+            ? new StepRecord(id, state, Optional(step, "summary"), Optional(step, "problem"), Seconds(step), JsonFields.Flag(step, "attention") == true)
             : null;
 
     private static string? Optional(JsonElement item, string name) => JsonFields.Text(item, name) is { Length: > 0 } text ? text : null;
@@ -143,6 +143,11 @@ public sealed partial class RunHistory(string? folder) : IDisposable
                     WriteOptional(json, "summary", step.Summary);
                     WriteOptional(json, "problem", step.Problem);
                     json.WriteNumber("took_seconds", Math.Round(step.Took.TotalSeconds, 3));
+                    if (step.NeedsAttention)
+                    {
+                        json.WriteBoolean("attention", true);
+                    }
+
                     json.WriteEndObject();
                 }
 

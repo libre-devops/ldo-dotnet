@@ -38,10 +38,17 @@ run side by side.
 |-----------|--------------------------------------------------------------|--------------|
 | `sign-in` | none (it waits for nothing)                                  | checks the Microsoft profile's sign-in before anything else starts |
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already |
-| `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h` | runs the query through Microsoft Graph's advanced hunting, looking that far back |
+| `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some` | runs the query through Microsoft Graph's advanced hunting, looking that far back; a step that finds what it did not expect needs a look |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
+
+A hunt that is a check says what it expects: `"expect": "none"` for a query where any row is a
+finding (a new local administrator, a device with protection off), `"expect": "some"` for one
+where no rows means something stopped reporting. A step that finds otherwise still does its part,
+so the steps after it run, but it is marked amber with "Needs a look", its summary says what it
+found against what it expected, and that summary is what the `jira` step records. The run's
+summary counts the steps to look at.
 
 The `jira` step follows the rules every change in the app follows: it reads the issue's comments
 first, and a comment that says the same already (the same day, the same findings) is left alone,
@@ -90,7 +97,8 @@ today.
 
 A dot beside each runbook in the list of pages says how today's checks went, from the last
 run kept today: green when every step finished, red when a step failed, amber when it was
-stopped, violet while a run is under way, and no dot when the checks have not run today.
+stopped or a check found something to look at, violet while a run is under way, and no dot when
+the checks have not run today.
 
 A run keeps each step's summary and, for a step that failed, the problem's text: never a token
 and never a raw error message. A file that cannot be read counts as no runs, and a run that
