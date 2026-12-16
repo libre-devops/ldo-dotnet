@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The app has its own icon, the prompt and cursor of its mark, in the title bar, the taskbar and
+  Explorer, where .NET's was; drawn bolder at the small sizes so it stays clear.
+- The header's search box is centred on the window, not on the room between its sides, and
+  shrinks rather than meeting them in a narrow window.
+- Tags (a severity, a state, a filter, the search box) are rectangles with small corners
+  rather than rounded bubbles.
 - A light theme. Settings has Theme: As Windows (the default, which follows Windows' own light
   or dark setting for apps as it changes), Light or Dark, and the whole window, title bar
   included, is drawn again at once. While one of Windows' contrast themes is on, the app is
@@ -13,8 +19,8 @@
   tests check each pair of words and ground. The dark theme's quietest text and red on its tint
   are a little lighter for it.
 - Fonts and text size. Settings has Text font (the app's own, then those made for reading, such
-  as Verdana and Sitka Text, then every other on the computer, each shown in its own face), Code
-  font (fixed-width ones first) and Text size: it follows Windows' own (Accessibility, Text size)
+  as Verdana and Sitka Text, each shown in its own face), Code font (the app's own, then
+  fixed-width ones such as Consolas) and Text size: it follows Windows' own (Accessibility, Text size)
   until you choose with minus and plus, from 90% to 200%, and As Windows follows it again. Pages
   reflow to the larger text rather than cutting words off: buttons and boxes grow with it.
 - The theme, the code colours, the fonts and the text size are kept with the zoom in `look.json`;

@@ -118,27 +118,22 @@
 
     <!-- The header band -->
     <Border Background="{DynamicResource Bg.Band}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
-      <!-- The search box takes the room between the name and the chips, so a narrow or zoomed
-           window shrinks it rather than drawing the chips over it -->
-      <Grid Margin="20,0,16,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+      <!-- The search box is centred on the window; a narrow or zoomed one shrinks it to the room
+           between the name and the chips rather than drawing the chips over it -->
+      <shellView:CentredBar Margin="20,0,16,0" MiddleWidth="{DynamicResource Width.380}">
         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
           <TextBlock FontSize="{DynamicResource Size.15}" FontWeight="Bold" Style="{StaticResource Text.Mono}" Text="{m:Text shell.name}" />
           <TextBlock Margin="8,0" FontSize="{DynamicResource Size.15}" FontWeight="Bold" Style="{StaticResource Text.Prompt}" Text="&gt;" />
           <Border Width="8" Height="16" Background="{DynamicResource Accent}" />
           <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text shell.brand}" />
         </StackPanel>
-        <Button Grid.Column="1" Margin="24,0" HorizontalAlignment="Stretch" AutomationProperties.Name="{m:Text shell.palette}" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
+        <Button VerticalAlignment="Center" AutomationProperties.Name="{m:Text shell.palette}" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <ContentPresenter />
             </ControlTemplate>
           </Button.Template>
-        <Border MaxWidth="380" MinHeight="30" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="15">
+        <Border MinHeight="30" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
           <Grid Margin="12,0,5,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -146,15 +141,15 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Path Width="14" Height="14" Data="{StaticResource Icon.Search}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" />
-            <TextBlock Grid.Column="1" Margin="8,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{m:Text shell.palette}" />
-            <Border Grid.Column="2" Padding="7,1" VerticalAlignment="Center" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="9">
+            <TextBlock Grid.Column="1" Margin="8,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{m:Text shell.palette}" TextTrimming="CharacterEllipsis" />
+            <Border Grid.Column="2" Padding="7,1" VerticalAlignment="Center" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
               <TextBlock FontSize="{DynamicResource Size.11}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.palette.keys}" />
             </Border>
           </Grid>
         </Border>
         </Button>
-        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-          <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
+        <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+          <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Warning.Tint}" CornerRadius="{StaticResource Corner.Tag}" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock FontSize="{DynamicResource Size.11}" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
           </Border>
           <Button Margin="0,0,8,0" AutomationProperties.Name="{m:Text shell.jira}" Command="{Binding ShowJiraCommand}" Cursor="Hand" ToolTip="{Binding Jira.Detail}" Visibility="{Binding HasJira, Converter={StaticResource Show.WhenTrue}}">
@@ -163,7 +158,7 @@
                 <ContentPresenter />
               </ControlTemplate>
             </Button.Template>
-            <Border MinHeight="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="14">
+            <Border MinHeight="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
               <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <Ellipse Width="8" Height="8" Margin="0,0,8,0">
                   <Ellipse.Style>
@@ -198,7 +193,7 @@
                 <ContentPresenter />
               </ControlTemplate>
             </Button.Template>
-            <Border MinHeight="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="14">
+            <Border MinHeight="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
               <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <Ellipse Width="8" Height="8" Margin="0,0,8,0">
                   <Ellipse.Style>
@@ -228,7 +223,7 @@
             </Border>
           </Button>
         </StackPanel>
-      </Grid>
+      </shellView:CentredBar>
     </Border>
 
     <Grid Grid.Row="1">

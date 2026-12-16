@@ -238,7 +238,7 @@
                               <ColumnDefinition Width="{DynamicResource Column.100}" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Margin="0,0,12,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" />
-                            <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="11">
+                            <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
                               <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
                             </Border>
                             <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding EndsText}" />

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <!-- The app's mark: a prompt and a cursor on the band's purple. The Store logos and app.ico are drawn from it (eng/icon.sh). -->
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b0a3d" />
+      <stop offset="1" stop-color="#180422" />
+    </linearGradient>
+  </defs>
+  <rect width="150" height="150" rx="30" fill="url(#band)" />
+  <polygon points="43,57 80,70 80,80 43,93 43,84 72,75 43,66" fill="#a78bfa" />
+  <rect x="91" y="44" width="20" height="62" fill="#8b5cf6" />
+</svg>

@@ -7,11 +7,17 @@
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The exe's own icon, which Explorer and the taskbar show; drawn by eng/icon.sh. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <!-- The app is in English: WPF's own messages in 13 other languages cost 9 MB unpacked. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- CA1515: XAML needs public types. -->
     <NoWarn>$(NoWarn);CA1515</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- And the window's, for its title bar and the taskbar button. -->
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />

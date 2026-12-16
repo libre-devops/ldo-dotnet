@@ -69,10 +69,10 @@ public sealed partial class TextViewModel : ObservableObject
     /// </summary>
     public static IReadOnlyList<int> Widths { get; } = [52, 64, 66, 76, 84, 86, 90, 92, 96, 100, 104, 108, 110, 112, 118, 120, 122, 128, 140, 150, 160, 164, 176, 190, 200, 208, 216, 220, 230, 240, 260, 280, 300, 310, 320, 330, 340, 350, 360, 370, 380, 460, 560, 640];
 
-    /// <summary>The words' fonts to choose from: the app's, then those made for reading, then the rest.</summary>
+    /// <summary>The words' fonts to choose from: the app's, then those made for reading on this computer.</summary>
     public IReadOnlyList<FontOption> TextFonts => field ??= Listed(appText, Readable, ref textFont, nameof(TextFont));
 
-    /// <summary>The code's fonts to choose from: the app's, then fixed-width ones, then the rest.</summary>
+    /// <summary>The code's fonts to choose from: the app's, then the fixed-width ones on this computer.</summary>
     public IReadOnlyList<FontOption> CodeFonts => field ??= Listed(appCode, Fixed, ref codeFont, nameof(CodeFont));
 
     /// <summary>The words' font.</summary>
@@ -172,10 +172,7 @@ public sealed partial class TextViewModel : ObservableObject
     {
         HashSet<string> on = new(installed, StringComparer.OrdinalIgnoreCase);
         List<FontOption> options = [own];
-        List<string> named = [.. first.Where(on.Contains)];
-        options.AddRange(named.Select(family => new FontOption(family, family)));
-        HashSet<string> taken = new(named, StringComparer.OrdinalIgnoreCase);
-        options.AddRange(on.Where(family => !taken.Contains(family)).Order(StringComparer.OrdinalIgnoreCase).Select(family => new FontOption(family, family)));
+        options.AddRange(first.Where(on.Contains).Select(family => new FontOption(family, family)));
         return options;
     }
 }

@@ -6,11 +6,11 @@ namespace LibreDevOps.Ldo.App.Tests.Settings;
 public sealed class TextViewModelTests
 {
     private static readonly string[] Installed = ["Wingdings", "Verdana", "arial", "Consolas", "Segoe UI", "Comic Sans MS"];
-    private static readonly string[] TextOrder = ["The app's (Segoe UI Variable)", "Segoe UI", "Verdana", "Arial", "Comic Sans MS", "Consolas", "Wingdings"];
-    private static readonly string[] CodeOrder = ["The app's (Cascadia Mono)", "Consolas", "arial", "Comic Sans MS", "Segoe UI", "Verdana", "Wingdings"];
+    private static readonly string[] TextOrder = ["The app's (Segoe UI Variable)", "Segoe UI", "Verdana", "Arial"];
+    private static readonly string[] CodeOrder = ["The app's (Cascadia Mono)", "Consolas"];
 
     [TestMethod]
-    public void The_apps_own_comes_first_then_fonts_made_for_reading_then_the_rest_in_order()
+    public void The_apps_own_comes_first_then_only_the_fonts_made_for_reading_that_the_computer_has()
     {
         TextViewModel text = new(() => Installed);
 

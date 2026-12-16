@@ -47,8 +47,8 @@ Every colour the app draws with, in both themes and with every set of code colou
 
 | Setting | What it does |
 | --- | --- |
-| Text font | The font words are set in: the app's own (Segoe UI Variable), then fonts made for reading on a screen (Segoe UI, Verdana, Sitka Text, Calibri, Tahoma, Arial), then every other font on the computer. Each is shown in its own face. |
-| Code font | The font KQL, ids and other code are set in: the app's own (Cascadia Mono), then fixed-width fonts (Cascadia Code, Consolas, Lucida Console, Courier New), then the rest. |
+| Text font | The font words are set in: the app's own (Segoe UI Variable), then those of the fonts made for reading on a screen (Segoe UI, Verdana, Sitka Text, Calibri, Tahoma, Arial) that the computer has. Each is shown in its own face. |
+| Code font | The font KQL, ids and other code are set in: the app's own (Cascadia Mono), then those of the fixed-width fonts (Cascadia Code, Consolas, Lucida Console, Courier New) that the computer has. |
 | Text size | How large words are drawn, from 90% to 200%, in steps of a tenth with minus and plus. Until you choose, it follows Windows' own text size (Settings, Accessibility, Text size), which Windows' own apps follow; As Windows follows it again. |
 
 Text size makes the words larger and lets the pages reflow around them, where Zoom makes

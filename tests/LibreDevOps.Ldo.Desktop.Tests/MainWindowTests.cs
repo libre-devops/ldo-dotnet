@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using Microsoft.Extensions.Time.Testing;
 
@@ -34,4 +35,19 @@ public sealed class MainWindowTests
         keys[2].Command.Execute(null);
         Assert.IsGreaterThan(before, host.Shell.Zoom.Level);
     });
+
+    // Without one of its own, the title bar and the taskbar showed .NET's.
+    [TestMethod]
+    public void The_window_has_the_apps_own_icon_drawn_for_every_size_windows_asks_for() => UiThreadHost.Run(() =>
+    {
+        using AppHost host = new(_ => Composition.Demo(clock, TimeSpan.Zero));
+        MainWindow window = new(host.Shell);
+
+        BitmapFrame icon = (BitmapFrame)window.Icon;
+        List<int> sizes = [.. icon.Decoder.Frames.Select(frame => frame.PixelWidth).Order()];
+
+        CollectionAssert.AreEqual(Sizes, sizes);
+    });
+
+    private static readonly int[] Sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 }

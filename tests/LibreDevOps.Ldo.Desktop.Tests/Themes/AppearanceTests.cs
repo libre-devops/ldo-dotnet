@@ -186,7 +186,7 @@ public sealed class AppearanceTests
 
         Assert.AreEqual(Appearance.DisplayFont, ((FontFamily)resources["Font.Display"]).Source);
         Assert.AreEqual(Appearance.CodeFont, ((FontFamily)resources["Font.Mono"]).Source);
-        Assert.IsTrue(TextViewModel.Sizes.All(size => (double)resources[$"Size.{size.ToString(System.Globalization.CultureInfo.InvariantCulture)}"] == size));
+        Assert.IsTrue(TextViewModel.Sizes.All(size => Math.Abs((double)resources[$"Size.{size.ToString(System.Globalization.CultureInfo.InvariantCulture)}"] - size) < 1e-9));
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => Appearance.PaintText(null!, null, null, 100));
     });
 

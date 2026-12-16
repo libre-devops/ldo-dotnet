@@ -8,6 +8,7 @@
         Height="800"
         MinWidth="960"
         MinHeight="600"
+        Icon="Assets/app.ico"
         Background="{DynamicResource Bg.Base}"
         FontFamily="{DynamicResource Font.Text}"
         FontSize="{DynamicResource Size.12}"

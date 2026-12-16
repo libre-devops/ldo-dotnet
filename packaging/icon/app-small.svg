@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <!-- app.svg drawn bolder, for 16 to 32 pixels (the taskbar and title bar), where its thin lines would fade. -->
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b0a3d" />
+      <stop offset="1" stop-color="#180422" />
+    </linearGradient>
+  </defs>
+  <rect width="150" height="150" rx="24" fill="url(#band)" />
+  <polygon points="30,44 86,68 86,82 30,106 30,86 64,75 30,64" fill="#a78bfa" />
+  <rect x="96" y="34" width="28" height="82" fill="#8b5cf6" />
+</svg>

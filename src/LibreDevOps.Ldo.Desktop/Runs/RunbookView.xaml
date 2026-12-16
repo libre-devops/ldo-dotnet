@@ -156,10 +156,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" ClipToBounds="True" Orientation="Horizontal">
               <TextBlock FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="10">
+              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
                 <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
               </Border>
-              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="10">
+              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
                 <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
               </Border>
             </StackPanel>

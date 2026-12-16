@@ -6,6 +6,10 @@
        App project's Settings/Palettes.cs, dark or light, before any view is made. Every view takes
        them by DynamicResource, so a change of theme shows at once (a test keeps it so). -->
 
+  <!-- The corners of a tag (a severity, a state, a filter chip, the header's search box): square
+       enough to read as a label, not a bubble. Cards take 8 and buttons 6. -->
+  <CornerRadius x:Key="Corner.Tag">4</CornerRadius>
+
   <!-- The fonts (Font.Text, Font.Display, Font.Mono) and the sizes words are set in (Size.13 is
        13 points at a text size of 100%, Line.20 a line of 20) are not here either: Appearance.cs
        gives them as the person chose, and every view takes them by DynamicResource. -->
@@ -457,7 +461,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="Chip" Padding="12,4" VerticalAlignment="Center" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="12">
+          <Border x:Name="Chip" Padding="12,4" VerticalAlignment="Center" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
             <ContentPresenter TextElement.FontSize="{DynamicResource Size.12}" TextElement.Foreground="{TemplateBinding Foreground}" />
           </Border>
           <ControlTemplate.Triggers>
@@ -559,7 +563,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Chip" Padding="12,5" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="14">
+          <Border x:Name="Chip" Padding="12,5" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
             <ContentPresenter TextElement.FontSize="{DynamicResource Size.12.5}" TextElement.Foreground="{TemplateBinding Foreground}" />
           </Border>
           <ControlTemplate.Triggers>

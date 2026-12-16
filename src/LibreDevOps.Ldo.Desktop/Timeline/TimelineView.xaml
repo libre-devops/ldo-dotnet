@@ -18,7 +18,7 @@
       <Setter Property="Padding" Value="8,2" />
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{StaticResource Corner.Tag}" />
       <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding KindKey}" Value="ALERT">
