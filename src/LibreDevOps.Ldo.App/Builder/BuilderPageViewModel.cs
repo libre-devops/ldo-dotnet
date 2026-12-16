@@ -15,7 +15,9 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <summary>
 /// The builder: a person makes runbooks of their own from the app's steps, dragged into a flow and
 /// set up one by one, and saves them to their own file, from where they join the rail. The JSON
-/// behind the runbook is shown as it is built, the same a team writes in its settings file.
+/// behind the runbook is shown as it is built, the same a team writes in its settings file, and
+/// can be typed instead: read by the same rules, it becomes the blocks. A runbook can be exported
+/// to a file, and one exported opened again, not saved until the person has looked it over.
 /// </summary>
 public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions
 {
@@ -26,6 +28,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     private readonly IReadOnlyList<RunbookSettings> team;
     private readonly IRunbookShelf shelf;
     private readonly Func<string, bool> copy;
+    private readonly IFileSaver? saver;
+    private readonly IFilePicker? picker;
 
     // What to do once the person says their changes can go.
     private Action? pending;
@@ -33,18 +37,28 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     // Set while a runbook is put in the builder, so its steps going in are not changes.
     private bool loading;
 
+    // Set while the JSON is written from the blocks, so it is not read back as if typed.
+    private bool writingCode;
+
+    // Set while JSON typed is put into the blocks, so the person's text is not written over.
+    private bool typing;
+
     /// <summary>Makes the page.</summary>
     /// <param name="own">Where the person's own runbooks are kept.</param>
     /// <param name="team">The team's runbooks, to start from.</param>
     /// <param name="shelf">The rail, where a runbook saved is put.</param>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy)
+    /// <param name="saver">Asks where to export a runbook; without one, none is exported.</param>
+    /// <param name="picker">Asks which file to import; without one, none is imported.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
         this.own = own;
         this.team = team ?? [];
         this.shelf = shelf;
         this.copy = copy;
+        this.saver = saver;
+        this.picker = picker;
         Team = [.. this.team.Select(runbook => new RunbookItem(runbook))];
         Steps.CollectionChanged += OnStepsChanged;
         ReadMine();
@@ -109,14 +123,29 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     [ObservableProperty]
     public partial BuilderStepViewModel? Selected { get; set; }
 
-    /// <summary>The JSON behind the runbook, as it would be saved.</summary>
+    /// <summary>
+    /// The JSON behind the runbook, as it would be saved; set by the person typing, it is read
+    /// and, when it holds one runbook that reads well, becomes the blocks.
+    /// </summary>
     [ObservableProperty]
-    public partial string CodeText { get; private set; } = string.Empty;
+    public partial string CodeText { get; set; } = string.Empty;
+
+    /// <summary>Why the JSON typed cannot be read as a runbook, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCodeProblem))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
+    public partial string CodeProblem { get; private set; } = string.Empty;
+
+    /// <summary>Whether the JSON typed cannot be read.</summary>
+    public bool HasCodeProblem => CodeProblem.Length > 0;
+
+    /// <summary>Whether runbooks can be exported and imported here.</summary>
+    public bool HasFiles => saver is not null && picker is not null;
 
     /// <summary>What keeps it from being saved, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProblem))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
     public partial string ProblemText { get; private set; } = string.Empty;
 
     /// <summary>Whether something keeps it from being saved.</summary>
@@ -369,7 +398,110 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         Toast(new ToastEventArgs(AppTexts.BuilderSaved.Format(new TextValue("name", draft.Name)), false));
     }
 
-    private bool CanSave() => IsDirty && !HasProblem && !HasFileProblem;
+    private bool CanSave() => IsDirty && !HasProblem && !HasFileProblem && !HasCodeProblem;
+
+    // The runbook as the blocks hold it, written as the person's own file is, so it imports as it is.
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private void Export()
+    {
+        if (saver is null)
+        {
+            return;
+        }
+
+        string id = EditingId ?? StepOrder.IdFor(DraftName, Taken());
+        RunbookSettings draft = Draft(id);
+        TextValue name = new("name", draft.Name);
+        SaveOutcome outcome = saver.Save(new FileOffer($"{id}.json", AppTexts.BuilderFileKind.Format(), "json", RunbookJson.Write([draft], version: true)));
+        if (outcome == SaveOutcome.Saved)
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderExported.Format(name), false));
+        }
+        else if (outcome == SaveOutcome.Failed)
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderNotExported.Format(name), true));
+        }
+    }
+
+    private bool CanExport() => saver is not null && !HasProblem && !HasCodeProblem;
+
+    // A runbook from a file opens as a new one, not saved: nothing from a file is kept, or put on
+    // the rail to be run, until the person has looked it over and saved it.
+    [RelayCommand(CanExecute = nameof(CanImport))]
+    private void Import()
+    {
+        if (picker?.PickToOpen(new FilePick(AppTexts.BuilderImportTitle.Format(), AppTexts.BuilderFileKind.Format(), ["*.json"])) is not [string path, ..])
+        {
+            return;
+        }
+
+        TextValue file = new("file", Path.GetFileName(path));
+        (string? text, string? unreadable) = ImportedFile.Read(path);
+        if (text is null)
+        {
+            Toast(new ToastEventArgs(unreadable!, true));
+            return;
+        }
+
+        (RunbookSettings? runbook, string? problem) = OneFrom(text, Path.GetFileName(path));
+        if (runbook is null)
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderImportBroken.Format(file, new TextValue("problem", problem!)), true));
+            return;
+        }
+
+        Leave(() =>
+        {
+            Load(runbook, null, dirty: true);
+            Toast(new ToastEventArgs(AppTexts.BuilderImported.Format(new TextValue("name", runbook.Name), file), false));
+        });
+    }
+
+    private bool CanImport() => picker is not null;
+
+    // One runbook from JSON, by the settings file's rules, or why not.
+    private static (RunbookSettings? Runbook, string? Problem) OneFrom(string json, string where)
+    {
+        IReadOnlyList<RunbookSettings> all;
+        try
+        {
+            all = RunbookSettings.AllFrom(SettingsFile.Parse(json, where));
+        }
+        catch (ConfigException broken)
+        {
+            return (null, Problem.From(broken).Text);
+        }
+
+        return all.Count == 1 ? (all[0], null) : (null, AppTexts.BuilderCodeOne.Format(new TextValue("count", all.Count)));
+    }
+
+    // JSON the person typed becomes the blocks once it reads as one runbook; their text stays as
+    // typed until the blocks change. The runbook keeps the id it has: the builder gives ids.
+    partial void OnCodeTextChanged(string value)
+    {
+        if (writingCode)
+        {
+            return;
+        }
+
+        (RunbookSettings? runbook, string? problem) = OneFrom(value, AppTexts.BuilderCodeWhere.Format());
+        CodeProblem = problem ?? string.Empty;
+        if (runbook is null)
+        {
+            IsDirty = true;
+            return;
+        }
+
+        typing = true;
+        try
+        {
+            Load(runbook, EditingId, dirty: true);
+        }
+        finally
+        {
+            typing = false;
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(IsSaved))]
     private void Delete() => IsAskingDelete = true;
@@ -524,7 +656,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         RunbookSettings draft = Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()));
-        CodeText = RunbookJson.Write([draft]);
+        if (!typing)
+        {
+            writingCode = true;
+            CodeText = RunbookJson.Write([draft]);
+            writingCode = false;
+            CodeProblem = string.Empty;
+        }
+
         ProblemText = ProblemOf(draft) ?? string.Empty;
     }
 

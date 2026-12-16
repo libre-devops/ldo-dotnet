@@ -331,6 +331,178 @@ public sealed class BuilderPageViewModelTests
         Assert.Contains("\"window\": \"1h\"", page.CodeText);
     }
 
+    [TestMethod]
+    public void Json_typed_that_reads_as_one_runbook_becomes_the_blocks_and_the_text_stays_as_typed()
+    {
+        BuilderPageViewModel page = Page();
+        string typed = RunbookJson.Write(Team).Replace("Windows 11 daily checks\",", "Typed by hand\",", StringComparison.Ordinal);
+
+        page.CodeText = typed;
+
+        Assert.AreEqual(("Typed by hand", "sign-in pim updates jira", ""), (page.DraftName, Ids(page), page.CodeProblem));
+        Assert.AreSame(typed, page.CodeText);
+        Assert.IsTrue(page.IsDirty);
+        Assert.IsTrue(page.SaveCommand.CanExecute(null));
+
+        page.SaveCommand.Execute(null);
+        RunbookSettings saved = own.Read().Runbooks.Single();
+        Assert.AreEqual(("typed-by-hand", "Typed by hand", 4), (saved.Id, saved.Name, saved.Steps.Count));
+    }
+
+    [TestMethod]
+    public void Json_that_cannot_be_read_says_why_under_the_box_and_keeps_it_from_being_saved()
+    {
+        BuilderPageViewModel page = Saved("Mine");
+        string before = Ids(page);
+
+        page.CodeText = "{ \"runbooks\": { \"mine\": { \"name\": \"Mine\", ";
+
+        Assert.Contains("the code box", page.CodeProblem);
+        Assert.AreEqual((before, true, false, false), (Ids(page), page.IsDirty, page.SaveCommand.CanExecute(null), page.ExportCommand.CanExecute(null)));
+
+        page.CodeText = "{ \"runbooks\": { } }";
+        Assert.AreEqual("Write one runbook in the runbooks table: this has 0.", page.CodeProblem);
+
+        page.CodeText = RunbookJson.Write([.. Team, Team[0] with { Id = "again" }]);
+        Assert.AreEqual("Write one runbook in the runbooks table: this has 2.", page.CodeProblem);
+
+        page.CodeText = RunbookJson.Write(Team);
+        Assert.AreEqual(("", "sign-in pim updates jira"), (page.CodeProblem, Ids(page)));
+    }
+
+    [TestMethod]
+    public void A_runbook_typed_keeps_the_id_the_builder_gave_it()
+    {
+        BuilderPageViewModel page = Saved("Mine");
+
+        page.CodeText = RunbookJson.Write(Team);
+        page.SaveCommand.Execute(null);
+
+        Assert.AreEqual("mine", own.Read().Runbooks.Single().Id);
+        Assert.AreEqual("mine", page.EditingId);
+    }
+
+    [TestMethod]
+    public void A_change_to_the_blocks_after_typing_writes_the_code_again_from_them()
+    {
+        BuilderPageViewModel page = Page();
+        page.CodeText = "not json";
+        Assert.IsTrue(page.HasCodeProblem);
+
+        page.DraftName = "From the blocks";
+
+        Assert.AreEqual("", page.CodeProblem);
+        Assert.Contains("\"name\": \"From the blocks\"", page.CodeText);
+    }
+
+    [TestMethod]
+    public void Export_saves_the_runbook_as_a_file_that_imports_as_it_is()
+    {
+        Files files = new() { Outcome = SaveOutcome.Saved };
+        BuilderPageViewModel page = Page(files);
+        page.CodeText = RunbookJson.Write(Team);
+
+        page.ExportCommand.Execute(null);
+
+        FileOffer offer = files.Offered.Single();
+        // The team has one of that name, so this one, the person's own, takes the next id.
+        Assert.AreEqual(("windows-11-daily-checks-2.json", "Runbook JSON", "json"), (offer.Name, offer.Kind, offer.Extension));
+        Assert.Contains("\"version\": 1", offer.Text);
+        Assert.AreEqual("Exported Windows 11 daily checks.", toasts.Single().Text);
+        Assert.AreEqual(Team.Single().Steps.Count, RunbookSettings.AllFrom(SettingsFile.Parse(offer.Text, "x")).Single().Steps.Count);
+    }
+
+    [TestMethod]
+    public void An_export_not_written_says_so_and_one_cancelled_says_nothing()
+    {
+        Files files = new() { Outcome = SaveOutcome.Failed };
+        BuilderPageViewModel page = Page(files);
+        page.CodeText = RunbookJson.Write(Team);
+
+        page.ExportCommand.Execute(null);
+        files.Outcome = SaveOutcome.Cancelled;
+        page.ExportCommand.Execute(null);
+
+        Assert.AreEqual("Windows 11 daily checks could not be written there. Choose another folder.", toasts.Single().Text);
+        Assert.IsTrue(toasts.Single().IsFailure);
+    }
+
+    [TestMethod]
+    public void A_runbook_imported_opens_not_saved_and_is_not_kept_or_put_on_the_rail_until_saved()
+    {
+        Files files = new();
+        string path = files.Write("from-a-colleague.json", RunbookJson.Write(Team, version: true));
+        BuilderPageViewModel page = Page(files);
+        page.DraftName = "Mine";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.SaveCommand.Execute(null);
+        toasts.Clear();
+        shelf.Put.Clear();
+        files.Chosen = [path];
+
+        page.ImportCommand.Execute(null);
+
+        Assert.AreEqual(("Windows 11 daily checks", null, true), (page.DraftName, page.EditingId, page.IsDirty));
+        Assert.AreEqual("Opened Windows 11 daily checks from from-a-colleague.json. Look it over, then save it to keep it.", toasts.Single().Text);
+        Assert.AreEqual("mine", own.Read().Runbooks.Single().Id);
+        Assert.IsEmpty(shelf.Put);
+
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual("mine windows-11-daily-checks-2", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
+    }
+
+    [TestMethod]
+    public void Importing_over_changes_not_saved_asks_first()
+    {
+        Files files = new();
+        files.Chosen = [files.Write("team.json", RunbookJson.Write(Team))];
+        BuilderPageViewModel page = Page(files);
+        page.DraftName = "Half done";
+
+        page.ImportCommand.Execute(null);
+        Assert.AreEqual(("Half done", true), (page.DraftName, page.HasUnsaved));
+
+        page.DiscardCommand.Execute(null);
+        Assert.AreEqual("Windows 11 daily checks", page.DraftName);
+    }
+
+    [TestMethod]
+    public void A_file_that_is_not_one_runbook_is_refused_with_its_name_and_the_builder_is_left_alone()
+    {
+        Files files = new();
+        files.Chosen = [files.Write("notes.json", "{ \"runbooks\": 7 }")];
+        BuilderPageViewModel page = Page(files);
+
+        page.ImportCommand.Execute(null);
+
+        Assert.StartsWith("notes.json is not a runbook to import: ", toasts.Single().Text);
+        Assert.IsTrue(toasts.Single().IsFailure);
+        Assert.AreEqual(("", false), (page.DraftName, page.IsDirty));
+    }
+
+    [TestMethod]
+    public void Nothing_is_imported_when_the_dialog_is_closed_and_a_file_gone_says_it_could_not_be_read()
+    {
+        Files files = new();
+        BuilderPageViewModel page = Page(files);
+
+        page.ImportCommand.Execute(null);
+        Assert.IsEmpty(toasts);
+
+        files.Chosen = [Path.Join(files.Folder, "gone.json")];
+        page.ImportCommand.Execute(null);
+        Assert.StartsWith("gone.json could not be read: ", toasts.Single().Text);
+    }
+
+    [TestMethod]
+    public void Without_the_dialogs_there_is_no_export_or_import()
+    {
+        BuilderPageViewModel page = Page();
+        page.CodeText = RunbookJson.Write(Team);
+
+        Assert.AreEqual((false, false, false), (page.HasFiles, page.ExportCommand.CanExecute(null), page.ImportCommand.CanExecute(null)));
+    }
+
     private static StepBlock Block(string kind) => StepBlock.Of(kind);
 
     private static string Ids(BuilderPageViewModel page) => string.Join(' ', page.Steps.Select(step => step.Id));
@@ -344,9 +516,9 @@ public sealed class BuilderPageViewModelTests
         return page;
     }
 
-    private BuilderPageViewModel Page()
+    private BuilderPageViewModel Page(Files? files = null)
     {
-        BuilderPageViewModel page = new(own, Team, shelf, Copy);
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, files, files);
         page.Toasted += (_, note) => toasts.Add(note);
         return page;
     }
@@ -375,6 +547,35 @@ public sealed class BuilderPageViewModelTests
         void IRunbookShelf.Put(RunbookSettings runbook) => Put.Add(runbook);
 
         public void Take(string id) => Taken.Add(id);
+    }
+
+    // The dialogs, answering as told, with a folder of real files for import to read.
+    private sealed class Files : IFileSaver, IFilePicker
+    {
+        public List<FileOffer> Offered { get; } = [];
+
+        public SaveOutcome Outcome { get; set; } = SaveOutcome.Saved;
+
+        public IReadOnlyList<string> Chosen { get; set; } = [];
+
+        public string Folder { get; } = Directory.CreateTempSubdirectory("ldo-import-").FullName;
+
+        public string Write(string name, string text)
+        {
+            string path = Path.Join(Folder, name);
+            File.WriteAllText(path, text);
+            return path;
+        }
+
+        public SaveOutcome Save(FileOffer offer)
+        {
+            Offered.Add(offer);
+            return Outcome;
+        }
+
+        public IReadOnlyList<string> PickToOpen(FilePick pick) => Chosen;
+
+        public string? PickFolder(string title) => null;
     }
 
     private sealed class BrokenFile : IOwnRunbooks

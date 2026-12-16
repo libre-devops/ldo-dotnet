@@ -329,7 +329,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderShowCode = new("builder.show.code", "Code");
 
     /// <summary>The code toggle's tip.</summary>
-    public static readonly TextEntry BuilderShowCodeTip = new("builder.show.code.tip", "The JSON behind it, as it is saved: paste it into a team's settings file to share it.");
+    public static readonly TextEntry BuilderShowCodeTip = new("builder.show.code.tip", "The JSON behind it, as it is saved. Type or paste here to change it: the steps follow once it reads as a runbook. Paste it into a team's settings file to share it, or Export it to a file.");
 
     /// <summary>The code panel's label.</summary>
     public static readonly TextEntry BuilderCodeLabel = new("builder.code.label", "The code behind it", kind: TextKind.Label);
@@ -342,6 +342,48 @@ public static partial class AppTexts
 
     /// <summary>Code not copied.</summary>
     public static readonly TextEntry BuilderCodeNotCopied = new("builder.code.not.copied", "The JSON could not be copied: another program is using the clipboard. Try again.");
+
+    /// <summary>Where JSON typed into the code box came from, to name in a problem.</summary>
+    public static readonly TextEntry BuilderCodeWhere = new("builder.code.where", "the code box");
+
+    /// <summary>JSON that holds more or fewer runbooks than one.</summary>
+    public static readonly TextEntry BuilderCodeOne = new("builder.code.one", "Write one runbook in the runbooks table: this has {count}.");
+
+    /// <summary>The export button.</summary>
+    public static readonly TextEntry BuilderExport = new("builder.export", "Export...");
+
+    /// <summary>The export button's tip.</summary>
+    public static readonly TextEntry BuilderExportTip = new("builder.export.tip", "Save this runbook to a JSON file, for someone else to import.");
+
+    /// <summary>The import button.</summary>
+    public static readonly TextEntry BuilderImport = new("builder.import", "Import...");
+
+    /// <summary>The import button's tip.</summary>
+    public static readonly TextEntry BuilderImportTip = new("builder.import.tip", "Open a runbook someone exported. It opens here, not saved, for you to look over first.");
+
+    /// <summary>The import dialog's title.</summary>
+    public static readonly TextEntry BuilderImportTitle = new("builder.import.title", "Import a runbook");
+
+    /// <summary>The kind of file a runbook is exported as, for the dialogs' list of types.</summary>
+    public static readonly TextEntry BuilderFileKind = new("builder.file.kind", "Runbook JSON");
+
+    /// <summary>A runbook exported.</summary>
+    public static readonly TextEntry BuilderExported = new("builder.exported", "Exported {name}.");
+
+    /// <summary>A runbook not exported.</summary>
+    public static readonly TextEntry BuilderNotExported = new("builder.not.exported", "{name} could not be written there. Choose another folder.");
+
+    /// <summary>A runbook imported.</summary>
+    public static readonly TextEntry BuilderImported = new("builder.imported", "Opened {name} from {file}. Look it over, then save it to keep it.");
+
+    /// <summary>A file too large to be a runbook.</summary>
+    public static readonly TextEntry BuilderImportTooLarge = new("builder.import.too.large", "{file} is larger than a runbook can be (1 MB), so it was not read.");
+
+    /// <summary>A file that could not be read.</summary>
+    public static readonly TextEntry BuilderImportUnreadable = new("builder.import.unreadable", "{file} could not be read: {problem}");
+
+    /// <summary>A file that does not hold one runbook that reads well.</summary>
+    public static readonly TextEntry BuilderImportBroken = new("builder.import.broken", "{file} is not a runbook to import: {problem}");
 
     /// <summary>Move a step up.</summary>
     public static readonly TextEntry BuilderUp = new("builder.up", "Move up");

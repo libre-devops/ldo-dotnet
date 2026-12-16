@@ -109,7 +109,17 @@ waits for every hunt, incidents and devices check before it. A sign-in is always
 once.
 
 **Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
-in the settings file, so **Copy** and paste it there to share a runbook with the team. Your own
+in the settings file, so **Copy** and paste it there to share a runbook with the team. You can type
+or paste into it too: once what is there reads as one runbook, by the settings file's rules, the
+steps become what it says, and until then the problem is said under the box and the runbook
+cannot be saved. Your text stays as you typed it until you change the steps, when it is written
+again from them. The runbook keeps the id the builder gave it, whatever id the JSON has.
+
+**Export...**, beside **Copy**, saves the runbook to a JSON file of its own, laid out as
+`my-runbooks.json` is, for someone else to open with **Import...**, beside **New** under your
+runbooks. A runbook imported opens in the builder as a new one, not
+saved: nothing from a file is kept or put on the rail to be run until you have looked it over and
+pressed **Save**. A file must hold exactly one runbook, and one over 1 MB is not read. Your own
 are kept in `my-runbooks.json`, beside the settings file (`%APPDATA%\ldo-dotnet`, or `settings`
 under `LDO_DOTNET_HOME`), which the app writes; it never writes the settings file itself. The file
 is read with the settings file's own rules, and one that cannot be read is said so on the page

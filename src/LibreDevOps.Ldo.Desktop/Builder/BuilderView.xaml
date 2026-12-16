@@ -349,7 +349,10 @@
               </Style>
             </TextBlock.Style>
           </TextBlock>
-          <Button Margin="0,6,0,0" HorizontalAlignment="Left" Command="{Binding NewCommand}" Content="{m:Text builder.new}" Style="{StaticResource Button.Quiet}" />
+          <WrapPanel Margin="0,6,0,0">
+            <Button Margin="0,0,8,0" Command="{Binding NewCommand}" Content="{m:Text builder.new}" Style="{StaticResource Button.Quiet}" />
+            <Button AutomationProperties.AutomationId="BuilderImport" Command="{Binding ImportCommand}" Content="{m:Text builder.import}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.import.tip}" Visibility="{Binding HasFiles, Converter={StaticResource Show.WhenTrue}}" />
+          </WrapPanel>
           <StackPanel Margin="0,24,0,0" Visibility="{Binding HasTeam, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.team.label}" />
             <ItemsControl Focusable="False" ItemsSource="{Binding Team}" Style="{StaticResource YoursList}">
@@ -565,10 +568,14 @@
         <DockPanel>
           <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
             <Button Command="{Binding CopyCodeCommand}" Content="{m:Text builder.copy.code}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />
+            <Button Margin="0,0,8,0" AutomationProperties.AutomationId="BuilderExport" Command="{Binding ExportCommand}" Content="{m:Text builder.export}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" ToolTip="{m:Text builder.export.tip}" Visibility="{Binding HasFiles, Converter={StaticResource Show.WhenTrue}}" />
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.code.label}" />
           </DockPanel>
           <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
-          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12.5}" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+          <!-- Why what was typed cannot be read: under the box, as the box fills the rest -->
+          <TextBlock Margin="0,8,0,0" DockPanel.Dock="Bottom" AutomationProperties.AutomationId="BuilderCodeProblem" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CodeProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- Typed into, it is read a moment after the typing stops, not at every key -->
+          <TextBox Padding="8,6" AcceptsReturn="True" AutomationProperties.AutomationId="BuilderCode" AutomationProperties.Name="{m:Text builder.code.label}" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CaretBrush="{DynamicResource Text.Primary}" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12.5}" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" SelectionBrush="{DynamicResource Accent}" Text="{Binding CodeText, UpdateSourceTrigger=PropertyChanged, Delay=400}" VerticalScrollBarVisibility="Auto" />
         </DockPanel>
       </Border>
     </Grid>

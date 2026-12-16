@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The code side of My runbooks can be typed into: JSON typed or pasted there becomes the steps
+  once it reads as one runbook, and says what is wrong under the box until then.
+- **Export...** and **Import...** on My runbooks: save a runbook you built to a file, and open
+  one someone else exported. An imported runbook opens not saved, for you to look over first.
 - The app has its own icon, the prompt and cursor of its mark, in the title bar, the taskbar and
   Explorer, where .NET's was; drawn bolder at the small sizes so it stays clear.
 - The header's search box is centred on the window, not on the room between its sides, and
