@@ -216,3 +216,6 @@
 - A PIM request opens over the page, dimmed behind it, rather than above the table, so a long
   plan no longer pushes the roles out of sight. Its send button says what it will do, and it
   says why it cannot be sent while it cannot.
+- A release workflow: a signed tag (`just release 0.1.0`) is checked again, then the app CI built
+  is published as a zip with its checksum and build provenance, with the version's changelog
+  section as the notes.

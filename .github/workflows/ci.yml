@@ -6,11 +6,16 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # The release workflow calls this one, so the gate a release passes is this exact job set,
+  # and the app it publishes is the one built here.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
+  # github.workflow is the calling workflow's name under workflow_call, so a release and a
+  # push to main land in their own groups and do not cancel each other.
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 

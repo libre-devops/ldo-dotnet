@@ -69,6 +69,25 @@ coverage:
 publish:
     dotnet publish src/LibreDevOps.Ldo.Desktop -c Release {{ props }}
 
+# Tag a release on main, signed, once every check passes; the release workflow then builds and
+# publishes it. The version must be the one in Directory.Build.props, with its CHANGELOG.md section.
+release version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    fail() { echo "error: $1" >&2; exit 1; }
+    [[ "{{ version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "'{{ version }}' is not a version such as 0.1.0 or 0.2.0-beta.1"
+    [ -z "$(git status --porcelain)" ] || fail "the working tree has uncommitted changes"
+    [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || fail "releases are tagged on main"
+    git fetch --quiet origin main
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main is not the same as origin/main"
+    grep -q "<Version>{{ version }}</Version>" Directory.Build.props || fail "Directory.Build.props does not say <Version>{{ version }}</Version>"
+    grep -qx "## {{ version }}" CHANGELOG.md || fail "CHANGELOG.md has no '## {{ version }}' section"
+    if git rev-parse --quiet --verify "refs/tags/v{{ version }}" > /dev/null; then fail "v{{ version }} exists: a released tag is never moved or used again"; fi
+    just check
+    git tag --sign "v{{ version }}" --message "{{ version }}"
+    git push origin "v{{ version }}"
+    echo "pushed v{{ version }}: the release workflow checks it again, then publishes it"
+
 # Everything that must pass before a change is called done, on a machine with Windows beside it.
 check: build fmt-check coverage test-windows
 

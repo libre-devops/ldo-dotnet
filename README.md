@@ -28,6 +28,7 @@ just check         # all of the checks
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
 - [Telemetry](docs/telemetry.md): sending spans to an OpenTelemetry collector, and what they hold.
 - [The Settings page](docs/settings.md): the zoom, every key the app answers to, and its version.
+- [Releasing](docs/releasing.md): tagging a version, and what a release holds.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
 
 ## Layout

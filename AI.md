@@ -139,6 +139,9 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
 - No AI attribution in commits or pull requests: no `Co-Authored-By` or "Generated with"
   lines.
 - Never put anything from a real tenant in a test, a fixture or a picture.
+- A release is `just release 0.1.0` once the person asks, after the version is set in
+  `Directory.Build.props` and `CHANGELOG.md` has its section (`docs/releasing.md`). The tag is
+  signed. Never move or reuse a released tag.
 
 ## Pitfalls already met
 
