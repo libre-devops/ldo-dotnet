@@ -25,7 +25,8 @@ own monitoring.
 It is an experiment at an early stage. What exists: the build and test set-up, the text
 catalogue, the errors, the rules for sending a request again, a KQL tokenizer and linter, the
 runbook engine (`Core/Runbooks`), the HTTP client every service goes through (`Core/Http`,
-`ApiClient`), and three pages over a made-up tenant (a runbook, hunting,
+`ApiClient`), the rules every change follows (`Core/Changes`: `Plan`, `ChangeRunner`), the
+readers for a service's JSON (`Core/Fields`), and three pages over a made-up tenant (a runbook, hunting,
 PIM). There is no sign-in yet, and nothing calls the client, so nothing reaches a real service. Never
 add an action that changes a tenant without being asked.
 

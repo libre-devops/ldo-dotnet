@@ -27,3 +27,8 @@
   own address and nowhere else, no redirect is followed, and a refusal becomes one readable
   line with the service's code and a hint. Lists are read page by page. Each attempt is a
   trace span with no address beyond the host. Nothing calls it yet.
+- The rules every change follows. A plan says row by row what would change, what is as asked
+  already and what is left alone; a person can leave rows out; it cannot be confirmed when it
+  is more than five minutes old, holds a row that could not be planned, or would change more
+  than 20 things; and it is confirmed once. Each change is then sent once, in order, and
+  after one fails the rest are not attempted. Nothing uses them yet.
