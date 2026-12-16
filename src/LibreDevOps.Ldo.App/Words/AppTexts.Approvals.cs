@@ -119,6 +119,9 @@ public static partial class AppTexts
     /// <summary>Why the profile cannot be switched while a decision is open.</summary>
     public static readonly TextEntry ProfilesBusyDecision = new("profiles.busy.decision", "A decision is open on the Approvals page: send it or close it first.");
 
+    /// <summary>Why a profile cannot be switched while a hunt's record is open.</summary>
+    public static readonly TextEntry ProfilesBusyRecord = new("profiles.busy.record", "A Jira record is open on the Hunting page: send it or close it first.");
+
     /// <summary>A decision on several requests, as a heading: approving.</summary>
     public static readonly TextEntry DecisionApproveManyTitle = new("approvals.approve.many.title", "Approve {count} request", "Approve {count} requests");
 

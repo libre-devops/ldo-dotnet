@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Hunt;
@@ -12,13 +13,15 @@ public sealed partial class HuntWindowChoice : ObservableObject
     public HuntWindowChoice(HuntWindow window)
     {
         Window = window;
-        (Text, Tip) = window switch
+        (Text, Span) = window switch
         {
-            HuntWindow.LastHour => (AppTexts.HuntWindowHour.Format(), AppTexts.HuntWindowHourTip.Format()),
-            HuntWindow.LastDay => (AppTexts.HuntWindowDay.Format(), AppTexts.HuntWindowDayTip.Format()),
-            HuntWindow.LastWeek => (AppTexts.HuntWindowWeek.Format(), AppTexts.HuntWindowWeekTip.Format()),
-            HuntWindow.LastMonth or _ => (AppTexts.HuntWindowMonth.Format(), AppTexts.HuntWindowMonthTip.Format()),
+            HuntWindow.LastHour => (AppTexts.HuntWindowHour.Format(), AppTexts.HuntSpanHour.Format()),
+            HuntWindow.LastDay => (AppTexts.HuntWindowDay.Format(), AppTexts.HuntSpanDay.Format()),
+            HuntWindow.LastWeek => (AppTexts.HuntWindowWeek.Format(), AppTexts.HuntSpanWeek.Format()),
+            HuntWindow.LastMonth or _ => (AppTexts.HuntWindowMonth.Format(), AppTexts.HuntSpanMonth.Format()),
         };
+        TextValue span = new("span", Span);
+        Tip = window == HuntWindow.LastMonth ? AppTexts.HuntWindowDefaultTip.Format(span) : AppTexts.HuntWindowTip.Format(span);
     }
 
     /// <summary>The window.</summary>
@@ -26,6 +29,9 @@ public sealed partial class HuntWindowChoice : ObservableObject
 
     /// <summary>Its short words, for the chip.</summary>
     public string Text { get; }
+
+    /// <summary>How far back it looks, in words: "the last hour".</summary>
+    public string Span { get; }
 
     /// <summary>What it means, for the chip's tooltip.</summary>
     public string Tip { get; }

@@ -22,6 +22,15 @@ public sealed partial class HuntView : UserControl
         }
     }
 
+    // Typing goes straight into the issue's key as a record opens.
+    private void OnRecordShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+        {
+            _ = Dispatcher.BeginInvoke(() => RecordIssue.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
     // A click outside the picker closes it.
     private void OnPickerBackdrop(object sender, MouseButtonEventArgs e) => Page?.ClosePickerCommand.Execute(null);
 

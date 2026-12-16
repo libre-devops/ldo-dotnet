@@ -44,7 +44,7 @@ edges in a real one.
 | Page | What it is for |
 |---|---|
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
-| Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting. The team's hunts are a Ctrl+O away, and results copy as a table or save as CSV. |
+| Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
 | Jira | The Jira site the runbooks record in, and whether its token still works. |
@@ -72,11 +72,12 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 
 It reads unless you ask it to change something. The few things that change a tenant or a site
 (activating and deactivating your own PIM roles, approving and denying requests waiting on you,
-and adding a comment to a Jira issue) all follow the same rules:
+and adding a comment to a Jira issue, from a runbook or with a hunt's results) all follow the
+same rules:
 
 - it reads everything first and plans, row by row, what it would change, leaving alone what is
   already as asked, so a second run changes nothing;
-- on the PIM and Approvals pages nothing is sent until you have seen the plan and confirmed it,
+- on the PIM, Approvals and Hunting pages nothing is sent until you have seen the plan and confirmed it,
   and a plan more than five minutes old is read again; in a runbook, the team wrote the steps
   down beforehand, and pressing Run is the go-ahead;
 - a change is sent once: if the answer is lost, it is never sent a second time;

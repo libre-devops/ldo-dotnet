@@ -171,6 +171,7 @@
             </StackPanel>
             <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
             <StackPanel Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+              <Button Margin="0,0,8,0" Command="{Binding OpenRecordCommand}" Content="{m:Text hunt.record}" Style="{StaticResource Button.Row}" Visibility="{Binding CanRecord, Converter={StaticResource Show.WhenTrue}}" />
               <Button Command="{Binding CopyResultsCommand}" Content="{m:Text hunt.copy}" Style="{StaticResource Button.Row}" />
               <Button Margin="8,0,0,0" Command="{Binding SaveResultsCommand}" Content="{m:Text hunt.save}" Style="{StaticResource Button.Row}" Visibility="{Binding CanSave, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
@@ -286,6 +287,80 @@
           </ScrollViewer>
           <TextBlock Grid.Row="3" Margin="18,8,18,10" Style="{StaticResource Text.Caption}" Text="{m:Text hunt.cell.tip}" TextWrapping="Wrap" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
         </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Recording the results in Jira, over the page: the issue, the comment as it will be added, the plan, then the comment sent once. Esc closes it. -->
+    <Grid x:Name="RecordLayer" IsVisibleChanged="OnRecordShown" KeyboardNavigation.TabNavigation="Cycle" Visibility="{Binding HasRecord, Converter={StaticResource Show.WhenTrue}}">
+      <Grid.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseRecordCommand}" />
+      </Grid.InputBindings>
+      <Border Background="#A0000000" />
+      <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Record}" Style="{StaticResource Card}">
+        <StackPanel Margin="18,14,18,16">
+          <TextBlock FontSize="16" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text hunt.record.heading}" />
+          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Site}" />
+
+          <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text hunt.record.issue}" />
+          <TextBox x:Name="RecordIssue" Width="220" HorizontalAlignment="Left" IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Tag="{m:Text hunt.record.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Return" Command="{Binding ReviewCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding IssueProblem}" Visibility="{Binding HasIssueProblem, Converter={StaticResource Show.WhenTrue}}" />
+
+          <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text hunt.record.preview}" />
+          <Border Padding="12,8" Background="{StaticResource Bg.Base}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="6">
+            <ScrollViewer MaxHeight="220" Style="{StaticResource Scroll.Overlay}">
+              <TextBlock FontSize="12" Style="{StaticResource Text.Mono}" Text="{Binding Text}" TextWrapping="Wrap" />
+            </ScrollViewer>
+          </Border>
+
+          <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text hunt.record.reading}" Visibility="{Binding IsBusy, Converter={StaticResource Show.WhenTrue}}" />
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="8">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Visibility" Value="Visible" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Said}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Tone}" Value="Good">
+                    <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Tone}" Value="Attention">
+                    <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                    <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Said}" TextWrapping="Wrap" />
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SaidHint}" TextWrapping="Wrap" />
+              <TextBox Margin="0,4,0,0" Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Accent}" IsReadOnly="True" Text="{Binding Link, Mode=OneWay}">
+                <TextBox.Style>
+                  <Style TargetType="TextBox">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Link}" Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBox.Style>
+              </TextBox>
+            </StackPanel>
+          </Border>
+
+          <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+            <Button Command="{Binding ReviewCommand}" Content="{m:Text hunt.record.review}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}" />
+            <Button Command="{Binding SendCommand}" Content="{m:Text hunt.record.send}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+            <Button Margin="10,0,0,0" Command="{Binding BackCommand}" Content="{m:Text hunt.record.back}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+            <Button Margin="10,0,0,0" Command="{Binding DataContext.CloseRecordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text hunt.record.close}" Style="{StaticResource Button.Quiet}" />
+          </StackPanel>
+        </StackPanel>
       </Border>
     </Grid>
 

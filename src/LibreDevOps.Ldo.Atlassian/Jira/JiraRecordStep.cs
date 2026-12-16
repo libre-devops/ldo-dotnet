@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
@@ -13,11 +12,8 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 /// rules: the issue's comments are read first, and a comment that says the same already (the same
 /// day, the same findings) is left alone, so running it again changes nothing.
 /// </summary>
-public sealed partial class JiraRecordStep : RunbookStep
+public sealed class JiraRecordStep : RunbookStep
 {
-    // A check's rows past this many are counted, not listed: the comment is a record, not the data.
-    private const int RowsListed = 20;
-
     private readonly string issue;
     private readonly string heading;
     private readonly IReadOnlyList<RunbookStep> checks;
@@ -92,10 +88,10 @@ public sealed partial class JiraRecordStep : RunbookStep
             if (outcome.Table is { } table)
             {
                 findings += table.Rows.Count;
-                lines.AddRange(table.Rows.Take(RowsListed).Select(row => "- " + Row(table.Columns, row)));
-                if (table.Rows.Count > RowsListed)
+                lines.AddRange(table.Rows.Take(JiraRows.Listed).Select(row => JiraRows.Line(table.Columns, row)));
+                if (table.Rows.Count > JiraRows.Listed)
                 {
-                    lines.Add(AtlassianTexts.RecordMore.Format(new TextValue("count", table.Rows.Count - RowsListed)));
+                    lines.Add(AtlassianTexts.RecordMore.Format(new TextValue("count", table.Rows.Count - JiraRows.Listed)));
                 }
             }
         }
@@ -109,10 +105,6 @@ public sealed partial class JiraRecordStep : RunbookStep
         ArgumentNullException.ThrowIfNull(record);
         return [.. record.Checks.Select(check => check.Id)];
     }
-
-    // A value from a check can hold line breaks or control characters, which a comment's line cannot.
-    private static string Row(IReadOnlyList<string> columns, IReadOnlyList<string> row) =>
-        string.Join("; ", columns.Zip(row, (column, value) => $"{column}: {Unbroken().Replace(value, " ").Trim()}"));
 
     private StepOutcome Outcome(Phrase summary) => new(
         summary,
@@ -132,7 +124,4 @@ public sealed partial class JiraRecordStep : RunbookStep
             RequestId = problem?.RequestId,
         };
     }
-
-    [GeneratedRegex(@"[\p{Cc}\s]+")]
-    private static partial Regex Unbroken();
 }

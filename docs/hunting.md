@@ -110,6 +110,17 @@ puts the value on the clipboard.
 Unlike the find box, which only hides rows already fetched, a line in the query asks the service
 again, so it can find rows the first run left out.
 
+## Recording results in Jira
+
+With a Jira site in the settings, **Record in Jira...** on the results card adds them to an issue
+as a comment. The comment is shown before anything is sent, exactly as it will be added: a heading
+with the day's date, how far back the hunt looked, the query as it ran (not as the editor holds it
+now), how many rows it gave, and the first 20 rows as they are shown, sorted and found. Type the
+issue's key (`SOC-1042`), then **Review**: the issue's comments are read first, and if one says
+exactly this already nothing is sent. **Add the comment** sends it once. A plan more than five
+minutes old is read again rather than sent, and the profile cannot be switched while a record is
+open. The next record starts with the issue the last one went to.
+
 ## Taking the results elsewhere
 
 Copy and Save take the rows as they are shown: sorted, and narrowed by the find box.

@@ -271,6 +271,32 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void A_hunts_results_are_recorded_in_jira_after_a_plan_and_the_profile_waits_until_it_is_closed() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        app.Shell.CurrentPage = hunt;
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => hunt.HasRows && !hunt.IsRunning);
+        hunt.OpenRecordCommand.Execute(null);
+        HuntRecordViewModel record = hunt.Record!;
+        record.Issue = "SOC-1042";
+
+        // The made-up site refuses the first read of comments, as a token that ran out would be.
+        record.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => !record.IsBusy && record.Said.Length > 0);
+        record.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => record.IsPlanned);
+        Picture picture = Draw(app.Shell, "hunt-record");
+
+        Assert.AreEqual(AppTexts.ProfilesBusyRecord.Format(), app.Busy());
+        Assert.IsTrue(record.CanSend);
+        AssertDrawnUnderRequest(picture);
+        hunt.CloseRecordCommand.Execute(null);
+        Assert.IsNull(app.Busy());
+    });
+
+    [TestMethod]
     public void The_hunt_picker_lists_the_teams_hunts_the_runbooks_and_what_ran_earlier() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

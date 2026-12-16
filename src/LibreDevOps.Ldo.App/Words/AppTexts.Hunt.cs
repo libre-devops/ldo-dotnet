@@ -143,24 +143,87 @@ public static partial class AppTexts
     /// <summary>The window chip for the last hour.</summary>
     public static readonly TextEntry HuntWindowHour = new("hunt.window.hour", "1h");
 
-    /// <summary>Its tooltip.</summary>
-    public static readonly TextEntry HuntWindowHourTip = new("hunt.window.hour.tip", "Look back over the last hour");
-
     /// <summary>The window chip for the last 24 hours.</summary>
     public static readonly TextEntry HuntWindowDay = new("hunt.window.day", "24h");
-
-    /// <summary>Its tooltip.</summary>
-    public static readonly TextEntry HuntWindowDayTip = new("hunt.window.day.tip", "Look back over the last 24 hours");
 
     /// <summary>The window chip for the last 7 days.</summary>
     public static readonly TextEntry HuntWindowWeek = new("hunt.window.week", "7d");
 
-    /// <summary>Its tooltip.</summary>
-    public static readonly TextEntry HuntWindowWeekTip = new("hunt.window.week.tip", "Look back over the last 7 days");
-
     /// <summary>The window chip for the last 30 days.</summary>
     public static readonly TextEntry HuntWindowMonth = new("hunt.window.month", "30d");
 
-    /// <summary>Its tooltip.</summary>
-    public static readonly TextEntry HuntWindowMonthTip = new("hunt.window.month.tip", "Look back over the last 30 days, as Defender does when no window is given. A time filter in the query of its own still applies: the shorter one wins");
+    /// <summary>The last hour, as a span.</summary>
+    public static readonly TextEntry HuntSpanHour = new("hunt.span.hour", "the last hour");
+
+    /// <summary>The last 24 hours, as a span.</summary>
+    public static readonly TextEntry HuntSpanDay = new("hunt.span.day", "the last 24 hours");
+
+    /// <summary>The last 7 days, as a span.</summary>
+    public static readonly TextEntry HuntSpanWeek = new("hunt.span.week", "the last 7 days");
+
+    /// <summary>The last 30 days, as a span.</summary>
+    public static readonly TextEntry HuntSpanMonth = new("hunt.span.month", "the last 30 days");
+
+    /// <summary>A window chip's tooltip.</summary>
+    public static readonly TextEntry HuntWindowTip = new("hunt.window.tip", "Look back over {span}");
+
+    /// <summary>The default window chip's tooltip.</summary>
+    public static readonly TextEntry HuntWindowDefaultTip = new("hunt.window.default.tip", "Look back over {span}, as Defender does when no window is given. A time filter in the query of its own still applies: the shorter one wins");
+
+    /// <summary>The results card's button to record them in Jira.</summary>
+    public static readonly TextEntry HuntRecord = new("hunt.record", "Record in Jira...");
+
+    /// <summary>The record overlay's heading.</summary>
+    public static readonly TextEntry HuntRecordHeading = new("hunt.record.heading", "Record these results in Jira");
+
+    /// <summary>The issue field's label.</summary>
+    public static readonly TextEntry HuntRecordIssue = new("hunt.record.issue", "Issue", kind: TextKind.Label);
+
+    /// <summary>The issue field's hint.</summary>
+    public static readonly TextEntry HuntRecordIssueHint = new("hunt.record.issue.hint", "SOC-1042");
+
+    /// <summary>The comment preview's label.</summary>
+    public static readonly TextEntry HuntRecordPreview = new("hunt.record.preview", "The comment, as it will be added", kind: TextKind.Label);
+
+    /// <summary>The comment's title, before the date.</summary>
+    public static readonly TextEntry HuntRecordTitle = new("hunt.record.title", "Hunt results");
+
+    /// <summary>The comment's line saying how far back the hunt looked.</summary>
+    public static readonly TextEntry HuntRecordWindow = new("hunt.record.window", "Looked back over {span}.");
+
+    /// <summary>The comment's line before the query.</summary>
+    public static readonly TextEntry HuntRecordQuery = new("hunt.record.query", "Query:");
+
+    /// <summary>The comment's line saying how many rows the hunt gave.</summary>
+    public static readonly TextEntry HuntRecordRows = new("hunt.record.rows", "{count} row.", "{count} rows.");
+
+    /// <summary>The comment's line saying how many rows were shown, narrowed by the find box.</summary>
+    public static readonly TextEntry HuntRecordRowsFound = new("hunt.record.rows.found", "{shown} rows holding \"{find}\".");
+
+    /// <summary>A plan that adds the comment.</summary>
+    public static readonly TextEntry HuntRecordWill = new("hunt.record.will", "This adds the comment to {issue} on {site}.");
+
+    /// <summary>What adding it means.</summary>
+    public static readonly TextEntry HuntRecordOnce = new("hunt.record.once", "It is sent once, and cannot be taken back here.");
+
+    /// <summary>A plan with nothing to add.</summary>
+    public static readonly TextEntry HuntRecordAlready = new("hunt.record.already", "{issue} has a comment saying exactly this already: nothing is sent.");
+
+    /// <summary>The comment added.</summary>
+    public static readonly TextEntry HuntRecorded = new("hunt.recorded", "Added the comment to {issue}.");
+
+    /// <summary>The review button.</summary>
+    public static readonly TextEntry HuntRecordReview = new("hunt.record.review", "Review");
+
+    /// <summary>The send button.</summary>
+    public static readonly TextEntry HuntRecordSend = new("hunt.record.send", "Add the comment");
+
+    /// <summary>The back button.</summary>
+    public static readonly TextEntry HuntRecordBack = new("hunt.record.back", "Change the issue");
+
+    /// <summary>The close button.</summary>
+    public static readonly TextEntry HuntRecordClose = new("hunt.record.close", "Close");
+
+    /// <summary>Said while the issue's comments are read or the comment is sent.</summary>
+    public static readonly TextEntry HuntRecordReading = new("hunt.record.reading", "Reading the issue's comments...");
 }

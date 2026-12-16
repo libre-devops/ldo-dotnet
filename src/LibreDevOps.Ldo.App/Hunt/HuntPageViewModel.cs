@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
@@ -44,7 +45,15 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     private readonly Func<string, bool> copy;
     private readonly IFileSaver? saver;
     private readonly HuntLibrary library;
+    private readonly AtlassianSession? jira;
     private readonly List<HuntChoice> earlier = [];
+
+    // The query and window the results on show came from, for a record of them: the editor may
+    // have been changed since.
+    private (string Query, HuntWindow Window) ran = (string.Empty, HuntWindow.LastMonth);
+
+    // The issue the last record went to, to start the next one with.
+    private string lastIssue = string.Empty;
 
     /// <summary>Makes the page.</summary>
     /// <param name="runner">What runs a query.</param>
@@ -53,7 +62,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="saver">Saves a file where the person chooses; with none, results cannot be saved.</param>
     /// <param name="library">The team's hunts to open; none when not given.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null)
+    /// <param name="jira">The Atlassian site's session, to record results in Jira; with none, they cannot be.</param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
         this.runner = runner;
@@ -61,6 +71,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         this.copy = copy ?? (_ => false);
         this.saver = saver;
         this.library = library ?? HuntLibrary.Empty;
+        this.jira = jira;
         Findings = [];
         LineNumbers = string.Empty;
         ProblemsText = string.Empty;
@@ -201,8 +212,46 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     {
         Table = value is null ? null : new HuntTableViewModel(value);
         OnPropertyChanged(nameof(HasRows));
+        OnPropertyChanged(nameof(CanRecord));
         CopyResultsCommand.NotifyCanExecuteChanged();
         SaveResultsCommand.NotifyCanExecuteChanged();
+        OpenRecordCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Whether the results can be recorded in Jira: there is a site, and a table to record.</summary>
+    public bool CanRecord => jira is not null && Result is not null;
+
+    /// <summary>The record open over the page, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRecord))]
+    [NotifyCanExecuteChangedFor(nameof(OpenRecordCommand))]
+    public partial HuntRecordViewModel? Record { get; private set; }
+
+    /// <summary>Whether a record is open.</summary>
+    public bool HasRecord => Record is not null;
+
+    private bool CanOpenRecord() => CanRecord && Record is null;
+
+    // The rows as shown go in, with the query and window they came from. One record at a time:
+    // a second is not opened over the first.
+    [RelayCommand(CanExecute = nameof(CanOpenRecord))]
+    private void OpenRecord()
+    {
+        if (Record is null && jira is not null && Table is { } table)
+        {
+            Record = new HuntRecordViewModel(jira, HuntRecord.Text(clock.GetUtcNow(), ran.Query, ran.Window, table), lastIssue, clock);
+        }
+    }
+
+    // A record being read or sent is let finish: it is closed once it has.
+    [RelayCommand]
+    private void CloseRecord()
+    {
+        if (Record is { IsBusy: false } record)
+        {
+            lastIssue = record.Issue;
+            Record = null;
+        }
     }
 
     // The clipboard gets tab-separated text, which pastes as a table into a spreadsheet, a Jira
@@ -302,7 +351,9 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         string query = Query;
         try
         {
-            HuntResult result = await runner.RunAsync(query, Window, cancellationToken);
+            HuntWindow window = Window;
+            HuntResult result = await runner.RunAsync(query, window, cancellationToken);
+            ran = (query, window);
             Result = result;
             ResultText = result.Took > TimeSpan.Zero
                 ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))

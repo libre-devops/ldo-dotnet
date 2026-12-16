@@ -249,7 +249,7 @@ internal sealed class ComposedApp : IDisposable
         recorder?.Dispose();
     }
 
-    /// <summary>Why the app should not be switched or read again just now, or null: a runbook running, or a PIM request open.</summary>
+    /// <summary>Why the app should not be switched or read again just now, or null: a runbook running, or a PIM request, a decision or a Jira record open.</summary>
     /// <returns>The reason, or null.</returns>
     public string? Busy()
     {
@@ -261,6 +261,11 @@ internal sealed class ComposedApp : IDisposable
         if (Shell.Pages.OfType<ApprovalsPageViewModel>().Any(page => page.HasDecision))
         {
             return AppTexts.ProfilesBusyDecision.Format();
+        }
+
+        if (Shell.Pages.OfType<HuntPageViewModel>().Any(page => page.HasRecord))
+        {
+            return AppTexts.ProfilesBusyRecord.Format();
         }
 
         return Pim?.Request is not null ? AppTexts.ProfilesBusyPim.Format() : null;
@@ -349,7 +354,7 @@ internal sealed class ComposedApp : IDisposable
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary);
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
             List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
