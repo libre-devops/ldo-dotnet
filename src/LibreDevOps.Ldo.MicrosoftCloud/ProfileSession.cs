@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
@@ -47,6 +48,7 @@ public sealed class ProfileSession : IDisposable
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
         Incidents = new IncidentReader(Graph);
         DetectionRules = new DetectionRuleReader(Graph);
+        Cases = new CaseReader(Graph, profile.Cloud.Name);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
         IncidentChanges = new IncidentSender(Graph);
         Pim = new PimReader(ResourceManager, Graph, parts.Clock);
@@ -64,6 +66,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Its Microsoft Graph client.</summary>
     public ApiClient Graph { get; }
+
+    /// <summary>Reads Defender XDR's cases, through Graph's beta.</summary>
+    public CaseReader Cases { get; }
 
     /// <summary>Its Azure Resource Manager client.</summary>
     public ApiClient ResourceManager { get; }

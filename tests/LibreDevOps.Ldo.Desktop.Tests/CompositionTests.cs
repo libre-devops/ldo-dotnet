@@ -95,7 +95,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(app.Shell.Pages.OfType<RunbookHelpPageViewModel>().Single().HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
@@ -143,7 +143,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs/morning runs/evening builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs/morning runs/evening builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.AreEqual("Morning checks Evening checks Setup check", string.Join(' ', app.Shell.Pages.OfType<RunbookPageViewModel>().Select(page => page.Name)));
         Assert.AreSame(app.Shell.Pages.OfType<IncidentsPageViewModel>().Single(), app.Shell.CurrentPage);
     }
@@ -175,7 +175,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
         RunbookHelpPageViewModel help = app.Shell.Pages.OfType<RunbookHelpPageViewModel>().Single();
-        Assert.AreEqual((true, "incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((true, "incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -198,7 +198,7 @@ public sealed class CompositionTests
 
         Assert.IsInstanceOfType<IncidentsPageViewModel>(app.Shell.Pages[0]);
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
-        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         Assert.AreEqual(("Windows 11 daily checks", 0), (builder.Mine.Single().Name, builder.Team.Count));
         Assert.IsTrue(app.Shell.IsDemo);

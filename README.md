@@ -46,6 +46,7 @@ edges in a real one.
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
 | My runbooks | Your own runbooks, built by dragging steps (a PIM role, an incidents check, hunts, a Jira record) into a flow and setting each up, then saved to the rail. The JSON behind each is shown as you build, ready to paste into a team's settings file. |
 | Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. Take, resolve, classify, tag or comment on one or several, each read first and the plan reviewed before anything is sent. |
+| Cases | Defender XDR's cases, those made for incidents and those people made, by how each stands against its service levels (breached, at risk, on track), narrowed to those breached or unassigned, and the one chosen with its tasks still to do, its comments and audit log, and a link to the incident in Defender. |
 | Alerts | The alerts Defender for Endpoint raised in the last day, week or month, newest first: open ones or all, at or above a severity, narrowed by words typed, and the one chosen with its incident, techniques, classification and ID. |
 | Indicators | The tenant's custom indicators in Defender for Endpoint, newest first: what each blocks, allows, warns on or audits, by type and words typed, with those expired or expiring within a week marked, and the one chosen with its device groups, maker and value to copy. |
 | Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has, and for the one chosen what looks wrong across Defender, Entra and Intune, its open alerts and vulnerabilities, its Entra objects and groups, and its Intune records. |
@@ -73,6 +74,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![The incidents page: the queue most severe first, and one incident with its alerts](docs/images/incidents.png)
 
 ![Changing two incidents: each read first, and only what differs planned before it is sent](docs/images/triage-plan.png)
+
+![The cases page: six cases by service level, one breached and one at risk, and one chosen with its tasks and activity](docs/images/cases.png)
 
 ![The devices page: names looked up in Defender, one not found, and the one chosen with its open alerts and vulnerabilities](docs/images/devices.png)
 
@@ -166,6 +169,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   My runbooks page, and the Setup check.
 - [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, changing incidents, and
   the permissions they need.
+- [Cases](docs/cases.md): Defender XDR's cases and their service levels, tasks and activity, and
+  what reading them needs.
 - [Alerts](docs/alerts.md): the alerts Defender for Endpoint raised lately, and what reading them
   needs.
 - [Indicators](docs/indicators.md): the tenant's custom indicators in Defender for Endpoint, and

@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Cases;
 using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
@@ -369,6 +370,22 @@ public sealed class ScreenTests
         HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
         Assert.AreSame(hunt, app.Shell.CurrentPage, "Open in Hunting shows the Hunting page.");
         Assert.AreEqual(pivot.Rows[0].Query, hunt.Query);
+    });
+
+    [TestMethod]
+    public void The_cases_page_draws_each_case_by_its_service_level_and_the_one_chosen_with_its_tasks() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        CasesPageViewModel cases = app.Shell.Pages.OfType<CasesPageViewModel>().Single();
+        app.Shell.CurrentPage = cases;
+        cases.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => cases.HasRows && !cases.IsLoading);
+        cases.ChooseCommand.Execute(cases.Rows[0]);
+        UiThreadHost.Until(() => cases.Tasks.Count > 0 && !cases.IsReadingCase);
+        Picture drawn = Draw(app.Shell, "cases");
+
+        Assert.AreEqual("6 cases: 4 from incidents, 2 made by people. Service levels: 1 breached, 1 at risk. 6 shown.", cases.CountText);
+        AssertDrawn(drawn);
     });
 
     [TestMethod]

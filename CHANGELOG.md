@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A Cases page lists Defender XDR's cases through Graph's beta case management: those Defender
+  made for incidents and those people made, the latest changed first, each with its worst service
+  level (breached, at risk with the time left, on track, met), who has it and its status. Those
+  breached are marked on the page and the rail. Narrow them to those breached or at risk, those
+  nobody has, or by kind and words typed. Choose one for its facts and service levels, its tasks
+  still to do first and its comments and audit log, read when it is chosen, to copy its ID, or to
+  open an incident's case in the Defender portal. It only reads, and needs
+  CaseManagement.Read.All and a profile in the public cloud.
 - Runbooks come after the app's own pages on the rail: the team's, then My runbooks with your own
   beneath it, then the Setup check. The app opens on the Incidents page. The demo's Windows 11
   daily checks are no longer built in: the demo starts with them saved as the made-up person's

@@ -65,6 +65,11 @@ person who knows the other tools is not surprised.
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
 
+## Cases
+
+- **Cases are the app's own.** The CLI has no cases command yet. The page reads Graph's beta case
+  management, and only reads.
+
 ## Devices
 
 - **The operating system's version is called that.** Defender's `version` field is the

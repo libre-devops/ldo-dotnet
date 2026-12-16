@@ -57,18 +57,11 @@ public static partial class DetectionExport
         ArgumentNullException.ThrowIfNull(rules);
         List<ExportedRule> exported = [];
         HashSet<string> taken = new(StringComparer.Ordinal);
-        foreach (ExportedRule each in rules.Select(data => Export(data, keepId, now, exporter)))
+        foreach (ExportedRule found in rules.Select(data => Export(data, keepId, now, exporter)))
         {
-            ExportedRule found = each;
-            if (taken.Contains(found.Path))
-            {
-                string folder = found.Path[..(found.Path.LastIndexOf('/') + 1)];
-                string stem = found.Path[folder.Length..^".yaml".Length];
-                found = found with { Path = $"{folder}{stem}-{Safe(found.Rule.Id)}.yaml" };
-            }
-
-            taken.Add(found.Path);
-            exported.Add(found);
+            string path = taken.Contains(found.Path) ? WithId(found) : found.Path;
+            taken.Add(path);
+            exported.Add(found with { Path = path });
         }
 
         return exported;
@@ -371,6 +364,14 @@ public static partial class DetectionExport
 
     // category/slug.yaml: the first tactic in kebab case, and the rule's name, each reduced to
     // letters, digits and hyphens, so no name can reach outside the folder.
+    // A second rule whose name makes the same file name gets its id added.
+    private static string WithId(ExportedRule found)
+    {
+        string folder = found.Path[..(found.Path.LastIndexOf('/') + 1)];
+        string stem = found.Path[folder.Length..^".yaml".Length];
+        return $"{folder}{stem}-{Safe(found.Rule.Id)}.yaml";
+    }
+
     private static string PathFor(DetectionRule rule, JsonObject spec)
     {
         string tactic = spec["alert"]?["mitre"] is JsonArray { Count: > 0 } mitre ? RuleFields.Text(mitre[0]!["tactic"]) : string.Empty;

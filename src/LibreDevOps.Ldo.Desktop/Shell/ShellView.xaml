@@ -33,6 +33,8 @@
              xmlns:pivotView="clr-namespace:LibreDevOps.Ldo.Desktop.Pivot"
              xmlns:analyzer="clr-namespace:LibreDevOps.Ldo.App.Analyzer;assembly=LibreDevOps.Ldo.App"
              xmlns:analyzerView="clr-namespace:LibreDevOps.Ldo.Desktop.Analyzer"
+             xmlns:cases="clr-namespace:LibreDevOps.Ldo.App.Cases;assembly=LibreDevOps.Ldo.App"
+             xmlns:casesView="clr-namespace:LibreDevOps.Ldo.Desktop.Cases"
              xmlns:detections="clr-namespace:LibreDevOps.Ldo.App.Detections;assembly=LibreDevOps.Ldo.App"
              xmlns:detectionsView="clr-namespace:LibreDevOps.Ldo.Desktop.Detections"
              xmlns:builder="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
@@ -70,6 +72,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type analyzer:AnalyzerPageViewModel}">
       <analyzerView:AnalyzerView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cases:CasesPageViewModel}">
+      <casesView:CasesView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type detections:DetectionsPageViewModel}">
       <detectionsView:DetectionsView />
@@ -295,6 +300,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="timeline">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="cases">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Cases}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="detections">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Detections}" />

@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Cases;
 using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
@@ -127,7 +128,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         AtlassianSession jira = atlassian = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
         // The demo's runs are kept in memory only: it never writes to the person's disk.
-        RunHistory runs = history = new RunHistory(null);
+        history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
         // The demo's own runbooks are kept in memory too. The made-up person has one saved, the
         // Windows 11 daily checks, as anyone's own flow would be; the made-up team has none.
@@ -476,9 +477,10 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             }
 
             PivotPageViewModel pivot = new(session, clock!, Copy, ShowHunt);
+            CasesPageViewModel cases = new(session, clock!, Copy, new LinkOpener());
             DetectionsPageViewModel detections = new(session, clock!, Copy, new FileSaver(), new FilePicker(), ShowHunt);
 
-            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), cases, new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);
