@@ -618,6 +618,12 @@
               <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
               <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
             </DataTrigger>
+            <!-- Where a runbook being dragged would go if dropped -->
+            <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+              <Setter TargetName="Back" Property="Background" Value="{StaticResource Accent.Tint}" />
+              <Setter TargetName="Back" Property="BorderBrush" Value="{StaticResource Accent}" />
+              <Setter TargetName="Back" Property="BorderThickness" Value="1" />
+            </DataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

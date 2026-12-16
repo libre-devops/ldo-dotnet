@@ -163,11 +163,25 @@ jobs:
       - name: Publish the app with its runtime
         run: dotnet publish src/LibreDevOps.Ldo.Desktop -c Release --self-contained true -o "${{ runner.temp }}/app"
 
-      # The demo, started as a person starts it, then clicked about with UI Automation: every
-      # line of the rail, a runbook's menu, a folder named by typing, and the palette.
-      - name: Start the demo and click about it
-        shell: pwsh
-        run: eng/demo-try.ps1 -App "$env:RUNNER_TEMP/app"
+      # The published demo, started as a person starts it, one for each test, then driven with
+      # the mouse and the keyboard through UI Automation: every line of the rail, menus, folders
+      # named by typing, runbooks dragged between folders, the builder's steps clicked and
+      # dragged, and the palette. Elsewhere the UI tests skip themselves.
+      - name: Drive the demo with the mouse and the keyboard
+        env:
+          LDO_UI_APP: ${{ runner.temp }}/app/LibreDevOps.Ldo.Desktop.exe
+          LDO_UI_SHOTS: ${{ runner.temp }}
+        run: dotnet test --project tests/LibreDevOps.Ldo.Desktop.UiTests
+
+      # Pictures of the screen at the tests' main moments, and at any failure.
+      - name: Keep the UI tests' pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-screens
+          path: ${{ runner.temp }}/ui-shots
+          retention-days: 14
+          if-no-files-found: ignore
 
       # MakeAppx comes with the runner's Windows SDK, and checks the manifest as it packs.
       - name: Pack the MSIX

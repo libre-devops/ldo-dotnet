@@ -46,10 +46,12 @@ Security issues are the exception: report those privately, as described in
 6. Everything must be testable, and tests must not touch the network, a real `az`, a real
    clock or a real tenant. Tests that draw the window draw it off screen: no test shows one.
    Every test starts on the UI thread, which the real app is not on until WPF runs, and none may
-   open a menu, so CI also starts the published demo on its Windows runner and clicks about it
-   with Windows' own UI Automation (`eng/demo-try.ps1`, which refuses to run anywhere else): it
-   fails if the app stops, says it failed, or a line, menu item or box cannot be found. A new
-   part of the window people click gets an `AutomationProperties.AutomationId`, and a step there.
+   open a menu, so the UI tests (`tests/LibreDevOps.Ldo.Desktop.UiTests`) start the published
+   demo on CI's Windows runner, one for each test, and drive it with the real mouse and keyboard
+   through Windows' own UI Automation. They skip themselves anywhere but CI, as they show the
+   window and take the mouse. A test fails if the app stops, says it failed, or something to
+   click cannot be found, and keeps a picture of the screen. A new part of the window people
+   click gets an `AutomationProperties.AutomationId`, and a UI test.
 7. A public type or member gets a documentation comment saying what it gives. One type to a
    file. The analysers run at their strictest and a warning fails the build: fix the code
    rather than switching a rule off, and say why in place where a rule really does not fit.

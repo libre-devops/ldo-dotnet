@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- On the rail, drag one of your own runbooks onto a folder, or onto a runbook in one, to move it
+  there, and onto My runbooks to take it out of its folder; where it would go is lit as it is
+  dragged. Right-click My runbooks or a folder for a new, empty folder, named as it is made.
+- In the builder, a drag can no longer begin while another is under way, nor from a mouse move
+  after a press somewhere else.
+- UI tests now start the published demo on CI's Windows runner and drive it with the real mouse
+  and keyboard, in place of the click-through script: the rail, its menus and folders, dragging
+  runbooks between folders, the builder's steps clicked and dragged, and the palette. They keep
+  pictures of the screen, and skip themselves anywhere but CI.
 - The app no longer stops as the first note shows in the corner. A note's frame had no UI
   Automation peer, so reading it out to a screen reader asked for one and got nothing; notes are
   now drawn in a frame a screen reader sees, so they are read out as they come, as was meant.

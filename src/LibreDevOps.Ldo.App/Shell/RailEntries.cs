@@ -20,6 +20,10 @@ public abstract partial class RailEntry : ObservableObject
 
     /// <summary>Whether it has a menu.</summary>
     public bool HasMenu => Menu.Count > 0;
+
+    /// <summary>Whether a runbook being dragged over it would go somewhere if dropped there.</summary>
+    [ObservableProperty]
+    public partial bool IsDropTarget { get; set; }
 }
 
 /// <summary>A section's name, such as Runbooks.</summary>
@@ -102,10 +106,16 @@ public sealed partial class RailPageEntry : RailEntry
     /// <summary>Takes it out of its folder.</summary>
     public ICommand OutOfFolderCommand { get; }
 
-    // Pin or unpin for any runbook; for the person's own, each other folder, a new one, and out of its own.
+    // Pin or unpin for any runbook; for the person's own, each other folder, a new one, and out of
+    // its own; a new folder for My runbooks.
     private List<RailMenuAction> MenuFor(string page, RailViewModel rail)
     {
         List<RailMenuAction> menu = [];
+        if (Page.Place == RailPlace.OwnRunbooks)
+        {
+            menu.Add(new RailMenuAction(AppTexts.RailAddFolder.Format(), new RelayCommand(rail.AddFolder)));
+        }
+
         if (CanPin)
         {
             menu.Add(new RailMenuAction(AppTexts.RailPin.Format(), PinCommand));
@@ -150,7 +160,13 @@ public sealed partial class RailGroupEntry : RailEntry
         IsOpen = isOpen;
         IsFolder = isFolder;
         EditName = title;
-        Menu = isFolder ? [new RailMenuAction(AppTexts.RailRename.Format(), StartRenameCommand), new RailMenuAction(AppTexts.RailDeleteFolder.Format(), DeleteCommand)] : [];
+        Menu = isFolder
+            ? [
+                new RailMenuAction(AppTexts.RailRename.Format(), StartRenameCommand),
+                new RailMenuAction(AppTexts.RailDeleteFolder.Format(), DeleteCommand),
+                new RailMenuAction(AppTexts.RailAddFolder.Format(), new RelayCommand(rail.AddFolder)),
+            ]
+            : [];
     }
 
     /// <summary>Its key in the layout.</summary>

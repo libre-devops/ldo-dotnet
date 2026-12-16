@@ -417,7 +417,7 @@
                             <Button AutomationProperties.Name="{m:Text builder.down}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
                               <Path Data="{StaticResource Icon.Chevron}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
-                            <Button AutomationProperties.Name="{m:Text builder.remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                            <Button AutomationProperties.AutomationId="BuilderStepRemove" AutomationProperties.Name="{m:Text builder.remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
                               <Path Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                           </StackPanel>
@@ -468,7 +468,7 @@
           <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Blocks}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}" Click="OnBlockClick" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnBlockDown" PreviewMouseMove="OnBlockMove" ToolTip="{Binding Purpose}">
+                <Button Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="BuilderBlock" AutomationProperties.Name="{Binding Name}" Click="OnBlockClick" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnBlockDown" PreviewMouseMove="OnBlockMove" ToolTip="{Binding Purpose}">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
                       <Border x:Name="Box" Padding="10,8" Background="{StaticResource Bg.Base}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="8">

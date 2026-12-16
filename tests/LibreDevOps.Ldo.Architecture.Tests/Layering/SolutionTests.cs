@@ -6,7 +6,12 @@ namespace LibreDevOps.Ldo.Architecture.Tests.Layering;
 [TestClass]
 public sealed partial class SolutionTests
 {
-    private const string WindowsOnly = "tests/LibreDevOps.Ldo.Desktop.Tests/LibreDevOps.Ldo.Desktop.Tests.csproj";
+    // The tests that draw the window, and those that drive the app with the mouse and keyboard.
+    private static readonly string[] WindowsOnly =
+    [
+        "tests/LibreDevOps.Ldo.Desktop.Tests/LibreDevOps.Ldo.Desktop.Tests.csproj",
+        "tests/LibreDevOps.Ldo.Desktop.UiTests/LibreDevOps.Ldo.Desktop.UiTests.csproj",
+    ];
 
     [TestMethod]
     public void Every_project_is_in_the_solution_and_the_filter_is_right()
@@ -38,7 +43,7 @@ public sealed partial class SolutionTests
         }
 
         List<string> expectedInFilter = [.. onDisk];
-        _ = expectedInFilter.Remove(WindowsOnly);
+        _ = expectedInFilter.RemoveAll(WindowsOnly.Contains);
 
         Assert.AreEqual(Sorted(onDisk), Sorted(inSolution), "The solution and the project files on disk differ.");
         Assert.AreEqual(Sorted(expectedInFilter), Sorted(inFilter), "The Linux filter is not the solution without the Windows-only tests.");

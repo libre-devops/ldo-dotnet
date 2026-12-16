@@ -132,7 +132,12 @@ Under Runbooks, in order:
 Right-click a runbook to **Pin to the top** or **Unpin** it, and one of your own to move it to a
 folder, to **Move to a new folder** (whose name is then ready to type: Enter keeps it, Escape
 leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete**
-it; its runbooks stay, back under My runbooks. A folder's name is 1 to 40 characters, and no two
+it; its runbooks stay, back under My runbooks. Right-click My runbooks or a folder for a **New
+folder**, empty, named as it is made.
+
+Your own runbooks can be dragged too: onto a folder, or a runbook in one, to move them into it, and
+onto My runbooks to take them out of their folder. The line a runbook would go to is lit as it is
+dragged over it; lines it cannot go to stay dark. A folder's name is 1 to 40 characters, and no two
 folders share one, whatever the case. Showing a runbook inside a closed group, from the palette or
 a link, opens the group so the page on show is always in sight.
 

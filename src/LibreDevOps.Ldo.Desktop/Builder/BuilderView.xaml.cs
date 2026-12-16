@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.Desktop.Parts;
 
 namespace LibreDevOps.Ldo.Desktop.Builder;
 
@@ -13,8 +14,7 @@ public sealed partial class BuilderView : UserControl
 {
     private const string Format = "ldo-dotnet/step";
 
-    private Point pressed;
-    private bool dragged;
+    private readonly DragStart drag = new();
 
     /// <summary>Makes the view.</summary>
     public BuilderView() => InitializeComponent();
@@ -34,12 +34,10 @@ public sealed partial class BuilderView : UserControl
     // A block chosen rather than dragged goes after the step chosen, or at the end.
     private void OnBlockClick(object sender, RoutedEventArgs e)
     {
-        if (!dragged && sender is FrameworkElement { DataContext: StepBlock block })
+        if (!drag.Dragged && sender is FrameworkElement { DataContext: StepBlock block })
         {
             Page?.AddCommand.Execute(block);
         }
-
-        dragged = false;
     }
 
     private void OnGripDown(object sender, MouseButtonEventArgs e) => Press(e);
@@ -80,24 +78,14 @@ public sealed partial class BuilderView : UserControl
         e.Handled = true;
     }
 
-    private void Press(MouseButtonEventArgs e)
-    {
-        pressed = e.GetPosition(this);
-        dragged = false;
-    }
+    private void Press(MouseButtonEventArgs e) => drag.Press(this, e);
 
     private void Drag(FrameworkElement source, object carried, DragDropEffects effect, MouseEventArgs e)
     {
-        Vector moved = e.GetPosition(this) - pressed;
-        if (e.LeftButton != MouseButtonState.Pressed
-            || (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance))
+        if (drag.TryStart(source, this, e, Format, carried, effect))
         {
-            return;
+            Page?.ShowDrop(null);
         }
-
-        dragged = true;
-        _ = DragDrop.DoDragDrop(source, new DataObject(Format, carried), effect);
-        Page?.ShowDrop(null);
     }
 
     // The place before the first card whose middle is below the mouse.

@@ -18,5 +18,6 @@
     <Project Path="tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.Architecture.Tests/LibreDevOps.Ldo.Architecture.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.Desktop.Tests/LibreDevOps.Ldo.Desktop.Tests.csproj" />
+    <Project Path="tests/LibreDevOps.Ldo.Desktop.UiTests/LibreDevOps.Ldo.Desktop.UiTests.csproj" />
   </Folder>
 </Solution>

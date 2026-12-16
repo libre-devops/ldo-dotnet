@@ -259,7 +259,7 @@
               </DataTemplate>
 
               <DataTemplate DataType="{x:Type shell:RailPageEntry}">
-                <Button AutomationProperties.AutomationId="RailPage" AutomationProperties.Name="{Binding Page.Name}" Command="{Binding ShowCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" Style="{StaticResource Rail.Row}" ToolTip="{Binding Page.Name}">
+                <Button AllowDrop="True" AutomationProperties.AutomationId="RailPage" AutomationProperties.ItemStatus="{Binding Folder}" AutomationProperties.Name="{Binding Page.Name}" Command="{Binding ShowCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" DragLeave="OnRailDragLeave" DragOver="OnRailDragOver" Drop="OnRailDrop" PreviewMouseLeftButtonDown="OnRailRowDown" PreviewMouseMove="OnRailRowMove" Style="{StaticResource Rail.Row}" ToolTip="{Binding Page.Name}">
                   <Button.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" ItemsSource="{Binding Menu}">
                       <ContextMenu.ItemContainerStyle>
@@ -371,7 +371,7 @@
 
               <DataTemplate DataType="{x:Type shell:RailGroupEntry}">
                 <Grid>
-                  <Button x:Name="Row" AutomationProperties.AutomationId="RailGroup" AutomationProperties.Name="{Binding Title}" Command="{Binding ToggleCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" Style="{StaticResource Rail.Row}" ToolTip="{Binding Title}">
+                  <Button x:Name="Row" AllowDrop="True" AutomationProperties.AutomationId="RailGroup" AutomationProperties.Name="{Binding Title}" Command="{Binding ToggleCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" DragLeave="OnRailDragLeave" DragOver="OnRailDragOver" Drop="OnRailDrop" Style="{StaticResource Rail.Row}" ToolTip="{Binding Title}">
                     <Button.ContextMenu>
                       <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" ItemsSource="{Binding Menu}">
                         <ContextMenu.ItemContainerStyle>

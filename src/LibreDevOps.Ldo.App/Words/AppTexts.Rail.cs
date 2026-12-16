@@ -38,6 +38,9 @@ public static partial class AppTexts
     /// <summary>A new folder's name until it is given one.</summary>
     public static readonly TextEntry RailFolderName = new("rail.folder.name", "New folder", kind: TextKind.Label);
 
+    /// <summary>The menu item on My runbooks and a folder that makes an empty folder.</summary>
+    public static readonly TextEntry RailAddFolder = new("rail.folder.add", "New folder", kind: TextKind.Label);
+
     /// <summary>Takes a runbook out of its folder.</summary>
     public static readonly TextEntry RailOutOfFolder = new("rail.folder.out", "Take out of {name}", kind: TextKind.Label);
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.Desktop.Parts;
 
 namespace LibreDevOps.Ldo.Desktop.Shell;
 
@@ -13,7 +14,13 @@ public sealed partial class ShellView : UserControl
     /// <summary>Makes the view.</summary>
     public ShellView() => InitializeComponent();
 
+    private const string RailFormat = "ldo-dotnet/rail-runbook";
+
+    private readonly DragStart railDrag = new();
+
     private CommandPaletteViewModel? Commands => (DataContext as ShellViewModel)?.Palette;
+
+    private RailViewModel? Rail => (DataContext as ShellViewModel)?.Rail;
 
     private ProfilePickerViewModel? Profiles => (DataContext as ShellViewModel)?.Profiles;
 
@@ -69,6 +76,52 @@ public sealed partial class ShellView : UserControl
         {
             _ = Dispatcher.InvokeAsync(() => action.Command.Execute(null), DispatcherPriority.ContextIdle);
         }
+    }
+
+    private void OnRailRowDown(object sender, MouseButtonEventArgs e) => railDrag.Press(this, e);
+
+    // One of the person's own runbooks can be dragged onto a folder, or out of one onto My runbooks.
+    private void OnRailRowMove(object sender, MouseEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RailPageEntry { CanFile: true } entry } row
+            && railDrag.TryStart(row, this, e, RailFormat, entry.Page.Id, DragDropEffects.Move))
+        {
+            foreach (RailEntry line in Rail?.Entries ?? [])
+            {
+                line.IsDropTarget = false;
+            }
+        }
+    }
+
+    private void OnRailDragOver(object sender, DragEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RailEntry target })
+        {
+            target.IsDropTarget = e.Data.GetData(RailFormat) is string page && Rail?.CanDrop(target, page) == true;
+            e.Effects = target.IsDropTarget ? DragDropEffects.Move : DragDropEffects.None;
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnRailDragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RailEntry target })
+        {
+            target.IsDropTarget = false;
+        }
+    }
+
+    // Carried out once the drag has ended: the drop remakes the rail's lines, the one dragged among them.
+    private void OnRailDrop(object sender, DragEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RailEntry target } && e.Data.GetData(RailFormat) is string page)
+        {
+            target.IsDropTarget = false;
+            _ = Dispatcher.InvokeAsync(() => Rail?.Drop(target, page), DispatcherPriority.ContextIdle);
+        }
+
+        e.Handled = true;
     }
 
     // Leaving the box keeps the name typed, as Enter would; Escape has already put it back.

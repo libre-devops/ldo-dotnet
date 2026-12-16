@@ -127,8 +127,64 @@ public sealed class RailViewModelTests
         made.EditName = "  Daily  ";
         made.CommitRenameCommand.Execute(null);
         Assert.Contains("|My runbooks v|  [New folder 0 open]|  [Daily 1 open]|    Mine A*|  Mine B|", Drawn(rail));
-        Assert.AreEqual("Rename|Delete the folder (its runbooks stay)", Menu(Group(rail, "Daily")));
+        Assert.AreEqual("Rename|Delete the folder (its runbooks stay)|New folder", Menu(Group(rail, "Daily")));
         Assert.IsFalse(Group(rail, "Team runbooks").HasMenu);
+    }
+
+    [TestMethod]
+    public void My_runbooks_menu_and_a_folders_make_an_empty_folder_whose_name_is_ready_to_type_over()
+    {
+        RailLayoutKeeper keeper = new(RailLayout.Empty.Toggle(RailLayout.MineKey));
+        RailViewModel rail = Rail(keeper);
+
+        Assert.AreEqual("New folder", Menu(PageEntry(rail, "My runbooks")));
+        Do(PageEntry(rail, "My runbooks"), "New folder");
+        RailGroupEntry made = Group(rail, "New folder");
+        Assert.AreEqual((true, "New folder"), (made.IsRenaming, made.EditName));
+        made.EditName = "Weekly";
+        made.CommitRenameCommand.Execute(null);
+
+        Do(Group(rail, "Weekly"), "New folder");
+        Group(rail, "New folder").CancelRenameCommand.Execute(null);
+
+        Assert.Contains("|My runbooks v|  [Weekly 0 open]|  [New folder 0 open]|  Mine A|  Mine B|", Drawn(rail));
+        Assert.IsEmpty(toasts);
+    }
+
+    [TestMethod]
+    public void An_own_runbook_dropped_on_a_folder_or_a_runbook_in_one_goes_in_and_on_my_runbooks_comes_out()
+    {
+        RailLayoutKeeper keeper = new(RailLayout.Empty.MoveTo("runs/mine-b", "Weekly").AddFolder("Daily"));
+        RailViewModel rail = Rail(keeper);
+
+        Assert.IsTrue(rail.CanDrop(Group(rail, "Weekly"), "runs/mine-a"));
+        rail.Drop(Group(rail, "Weekly"), "runs/mine-a");
+        Assert.AreEqual("Weekly:runs/mine-b,runs/mine-a Daily:", Folders(keeper));
+
+        Assert.IsFalse(rail.CanDrop(PageEntry(rail, "Mine B"), "runs/mine-a"), "Already in the folder the runbook is in.");
+        rail.Drop(PageEntry(rail, "Mine B"), "runs/mine-a");
+        Assert.IsTrue(!rail.CanDrop(PageEntry(rail, "Mine A"), "runs/mine-b"));
+
+        rail.Drop(Group(rail, "Daily"), "runs/mine-b");
+        Assert.IsTrue(rail.CanDrop(PageEntry(rail, "Mine B"), "runs/mine-a"), "A runbook in a folder takes another into it.");
+        rail.Drop(PageEntry(rail, "Mine B"), "runs/mine-a");
+        Assert.AreEqual("Weekly: Daily:runs/mine-b,runs/mine-a", Folders(keeper));
+
+        Assert.IsTrue(rail.CanDrop(PageEntry(rail, "My runbooks"), "runs/mine-a"));
+        rail.Drop(PageEntry(rail, "My runbooks"), "runs/mine-a");
+        Assert.AreEqual("Weekly: Daily:runs/mine-b", Folders(keeper));
+        Assert.IsFalse(rail.CanDrop(PageEntry(rail, "My runbooks"), "runs/mine-a"), "Already in no folder.");
+
+        // A team runbook, a page that is not a runbook, and lines that are not folders take nothing.
+        Assert.IsFalse(rail.CanDrop(Group(rail, "Daily"), "runs/team-a"));
+        Assert.IsFalse(rail.CanDrop(Group(rail, "Daily"), "incidents"));
+        Assert.IsFalse(rail.CanDrop(Group(rail, "Team runbooks"), "runs/mine-a"));
+        Assert.IsFalse(rail.CanDrop(PageEntry(rail, "Team A"), "runs/mine-a"));
+        Assert.IsFalse(rail.CanDrop(PageEntry(rail, "Incidents"), "runs/mine-a"));
+        Assert.IsFalse(rail.CanDrop(rail.Entries.OfType<RailSectionEntry>().First(), "runs/mine-a"));
+        rail.Drop(PageEntry(rail, "Incidents"), "runs/mine-a");
+        Assert.AreEqual("Weekly: Daily:runs/mine-b", Folders(keeper));
+        Assert.ThrowsExactly<ArgumentNullException>(() => rail.CanDrop(null!, "runs/mine-a"));
     }
 
     [TestMethod]
@@ -191,6 +247,8 @@ public sealed class RailViewModelTests
         Assert.Contains("|[Team runbooks 2 open]|  Team A|  Team B|Mine A|Mine B|# App|", Drawn(Rail(RailLayout.Empty)));
         Assert.ThrowsExactly<ArgumentNullException>(() => new RailViewModel(null!, () => current, _ => { }, new RailLayoutKeeper(RailLayout.Empty), _ => { }));
     }
+
+    private static string Folders(RailLayoutKeeper keeper) => string.Join(' ', keeper.Layout.Folders.Select(folder => $"{folder.Name}:{string.Join(',', folder.Pages)}"));
 
     private RailViewModel Rail(RailLayout layout) => Rail(new RailLayoutKeeper(layout));
 

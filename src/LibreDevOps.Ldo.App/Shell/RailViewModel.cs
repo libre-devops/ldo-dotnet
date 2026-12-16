@@ -86,12 +86,68 @@ public sealed class RailViewModel
 
     internal void DeleteFolder(string name) => Keep(keeper.Change(layout => layout.DeleteFolder(name)));
 
+    /// <summary>
+    /// Whether one of the person's own runbooks, dragged over a line, would go somewhere if dropped
+    /// there: into the folder the line is, or is in, or out of its folder onto My runbooks.
+    /// </summary>
+    /// <param name="target">The line under the pointer.</param>
+    /// <param name="page">The runbook's page id.</param>
+    /// <returns>Whether dropping it there would move it.</returns>
+    public bool CanDrop(RailEntry target, string page) => DropOf(target, page) is not null;
+
+    /// <summary>Moves one of the person's own runbooks as dropping it on a line says; nothing where it cannot go.</summary>
+    /// <param name="target">The line it was dropped on.</param>
+    /// <param name="page">The runbook's page id.</param>
+    public void Drop(RailEntry target, string page)
+    {
+        if (DropOf(target, page) is { } move)
+        {
+            Keep(keeper.Change(move));
+        }
+    }
+
     // A folder made for the runbook, opened, with its name ready to be typed over.
     internal void NewFolder(string page)
     {
         string name = keeper.Layout.FreeName(AppTexts.RailFolderName.Format());
-        Keep(keeper.Change(layout => layout.MoveTo(page, name).Open(RailLayout.MineKey).Open(RailLayout.FolderKey(name))));
+        MakeFolder(name, layout => layout.MoveTo(page, name));
+    }
+
+    // An empty folder, opened, with its name ready to be typed over.
+    internal void AddFolder()
+    {
+        string name = keeper.Layout.FreeName(AppTexts.RailFolderName.Format());
+        MakeFolder(name, layout => layout.AddFolder(name));
+    }
+
+    private void MakeFolder(string name, Func<RailLayout, RailLayout> make)
+    {
+        Keep(keeper.Change(layout => make(layout).Open(RailLayout.MineKey).Open(RailLayout.FolderKey(name))));
         Entries.OfType<RailGroupEntry>().FirstOrDefault(group => group.IsFolder && group.Title == name)?.StartRenameCommand.Execute(null);
+    }
+
+    // What dropping the runbook on the line would do to the layout, or null where it cannot go.
+    private Func<RailLayout, RailLayout>? DropOf(RailEntry target, string page)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (!pages.Any(each => each.Id == page && each.Place == RailPlace.OwnRunbook))
+        {
+            return null;
+        }
+
+        string? now = keeper.Layout.FolderOf(page);
+        string? into = target switch
+        {
+            RailGroupEntry { IsFolder: true } folder => folder.Title,
+            RailPageEntry { Folder: { } folder } => folder,
+            _ => null,
+        };
+        if (into is not null)
+        {
+            return string.Equals(into, now, StringComparison.OrdinalIgnoreCase) ? null : layout => layout.MoveTo(page, into).Open(RailLayout.FolderKey(into));
+        }
+
+        return target is RailPageEntry { Page.Place: RailPlace.OwnRunbooks } && now is not null ? layout => layout.OutOfFolder(page) : null;
     }
 
     internal void Rename(string from, string to)
