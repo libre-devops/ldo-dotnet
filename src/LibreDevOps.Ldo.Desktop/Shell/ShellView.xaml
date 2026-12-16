@@ -9,6 +9,8 @@
              xmlns:huntView="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:pim="clr-namespace:LibreDevOps.Ldo.App.Pim;assembly=LibreDevOps.Ldo.App"
+             xmlns:approvals="clr-namespace:LibreDevOps.Ldo.App.Approvals;assembly=LibreDevOps.Ldo.App"
+             xmlns:approvalsView="clr-namespace:LibreDevOps.Ldo.Desktop.Approvals"
              xmlns:pimView="clr-namespace:LibreDevOps.Ldo.Desktop.Pim"
              xmlns:shell="clr-namespace:LibreDevOps.Ldo.App.Shell;assembly=LibreDevOps.Ldo.App"
              xmlns:runs="clr-namespace:LibreDevOps.Ldo.App.Runs;assembly=LibreDevOps.Ldo.App"
@@ -26,6 +28,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type pim:PimPageViewModel}">
       <pimView:PimView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type approvals:ApprovalsPageViewModel}">
+      <approvalsView:ApprovalsView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type runs:RunbookHelpPageViewModel}">
       <runsView:RunbookHelpView />
@@ -224,6 +229,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="pim">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pim}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="approvals">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Approvals}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="runs">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Runs}" />

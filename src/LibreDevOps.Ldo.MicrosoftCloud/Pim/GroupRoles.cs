@@ -11,14 +11,15 @@ internal sealed class GroupRoles(ApiClient graph)
 {
     private const string Groups = "/v1.0/identityGovernance/privilegedAccess/group";
     private const string Mine = "/filterByCurrentUser(on='principal')";
+    private const string Approver = "/filterByCurrentUser(on='approver')";
     private readonly ConcurrentDictionary<string, string> groupNames = new(StringComparer.Ordinal);
 
     public async Task<RoleLists> ReadAsync(CancellationToken cancellationToken)
     {
         // The three lists are asked for together; a group's name is then read once, and kept.
-        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("eligibilityScheduleInstances", cancellationToken);
-        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("assignmentScheduleInstances", cancellationToken);
-        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("assignmentScheduleRequests", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("eligibilityScheduleInstances", Mine, cancellationToken);
+        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("assignmentScheduleInstances", Mine, cancellationToken);
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("assignmentScheduleRequests", Mine, cancellationToken);
         await Task.WhenAll(eligibleRead, activeRead, requestsRead).ConfigureAwait(false);
 
         List<PimAssignment> eligible = [];
@@ -33,20 +34,33 @@ internal sealed class GroupRoles(ApiClient graph)
             active.Add(Assignment(item, PimState.Active, await GroupNameAsync(item, cancellationToken).ConfigureAwait(false)));
         }
 
+        IReadOnlyList<PimRequest> requests = await RequestsAsync(await requestsRead.ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return new RoleLists(Sorted(eligible), Sorted(active), Standings.Newest(requests));
+    }
+
+    /// <summary>The requests waiting on the signed-in person to approve them, each with its group's name.</summary>
+    public async Task<IReadOnlyList<PimRequest>> ApprovalsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<JsonElement> listed = await ListAsync("assignmentScheduleRequests", Approver, cancellationToken).ConfigureAwait(false);
+        return [.. (await RequestsAsync(listed, cancellationToken).ConfigureAwait(false)).Where(request => request.Waiting)];
+    }
+
+    private async Task<IReadOnlyList<PimRequest>> RequestsAsync(IReadOnlyList<JsonElement> listed, CancellationToken cancellationToken)
+    {
         List<PimRequest> requests = [];
-        foreach (JsonElement item in await requestsRead.ConfigureAwait(false))
+        foreach (JsonElement item in listed)
         {
             string access = JsonFields.Text(item, "accessId");
             RoleKey key = RoleKey.Of(PimArea.Groups, access, JsonFields.Text(item, "groupId"));
             requests.Add(GraphRequests.Read(item, key, access, await GroupNameAsync(item, cancellationToken).ConfigureAwait(false)));
         }
 
-        return new RoleLists(Sorted(eligible), Sorted(active), Standings.Newest(requests));
+        return requests;
     }
 
-    private async Task<IReadOnlyList<JsonElement>> ListAsync(string collection, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<JsonElement>> ListAsync(string collection, string whose, CancellationToken cancellationToken)
     {
-        string path = $"{Groups}/{collection}{Mine}";
+        string path = $"{Groups}/{collection}{whose}";
         return (await graph.ListAsync(new ReadRequest(path, path), GraphRequests.NextLink, cancellationToken).ConfigureAwait(false)).Items;
     }
 

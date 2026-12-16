@@ -1,4 +1,5 @@
 using System.IO;
+using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
@@ -175,6 +176,22 @@ public sealed class ScreenTests
 
         Assert.HasCount(6, runs.Steps);
         Assert.IsTrue(runs.Steps.All(step => step.State == StepState.Waiting));
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_approvals_page_lists_who_waits_on_you_and_what_the_one_chosen_asked_for() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ApprovalsPageViewModel approvals = app.Shell.Pages.OfType<ApprovalsPageViewModel>().Single();
+        app.Start();
+        UiThreadHost.Until(() => approvals.HasRows && !approvals.IsLoading);
+        app.Shell.CurrentPage = approvals;
+        approvals.ChooseCommand.Execute(approvals.Rows[1]);
+
+        Picture picture = Draw(app.Shell, "approvals");
+
+        Assert.AreEqual(PageMark.Attention, approvals.Mark);
         AssertDrawn(picture);
     });
 

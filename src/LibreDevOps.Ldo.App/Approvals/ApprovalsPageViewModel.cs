@@ -1,0 +1,120 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Tracing;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Approvals;
+
+/// <summary>
+/// The approvals page: the requests for a role, in every area, that PIM asks the signed-in
+/// person to approve, read by the real reader. An area that cannot be read says why and leaves
+/// the others; the rail says how many wait.
+/// </summary>
+public sealed partial class ApprovalsPageViewModel : PageViewModel, IPaletteActions
+{
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(ApprovalsPageViewModel));
+    private static readonly PimArea[] Areas = [PimArea.Azure, PimArea.Entra, PimArea.Groups];
+    private readonly ProfileSession session;
+    private readonly TimeProvider clock;
+
+    /// <summary>Makes the page over a profile's session. Nothing is read until <see cref="RefreshCommand" /> runs.</summary>
+    /// <param name="session">The profile's session.</param>
+    /// <param name="clock">Tells the time.</param>
+    public ApprovalsPageViewModel(ProfileSession session, TimeProvider clock)
+        : base("approvals", AppTexts.ApprovalsName.Format())
+    {
+        this.session = session;
+        this.clock = clock;
+        CountText = AppTexts.ApprovalsNotRead.Format();
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteApprovals.Format(), Name, this, RefreshCommand)];
+
+    /// <summary>The requests waiting, oldest first: the one waiting longest is the one to look at first.</summary>
+    public ObservableCollection<ApprovalRowViewModel> Rows { get; } = [];
+
+    /// <summary>The areas that could not be read, and why.</summary>
+    public ObservableCollection<string> Warnings { get; } = [];
+
+    /// <summary>Whether an area could not be read.</summary>
+    [ObservableProperty]
+    public partial bool HasWarnings { get; private set; }
+
+    /// <summary>Whether the requests are being read.</summary>
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
+
+    /// <summary>How many wait, in words.</summary>
+    [ObservableProperty]
+    public partial string CountText { get; private set; }
+
+    /// <summary>Whether any wait.</summary>
+    [ObservableProperty]
+    public partial bool HasRows { get; private set; }
+
+    /// <summary>The request chosen, whose details are shown.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelected))]
+    public partial ApprovalRowViewModel? Selected { get; set; }
+
+    /// <summary>Whether a request is chosen.</summary>
+    public bool HasSelected => Selected is not null;
+
+    // A click on the row chosen closes its details.
+    [RelayCommand]
+    private void Choose(ApprovalRowViewModel? row) => Selected = row == Selected ? null : row;
+
+    [RelayCommand]
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        using RootSpan command = Spans.StartRoot("approvals refresh");
+        IsLoading = true;
+        try
+        {
+            ApprovalsRead[] reads = await Task.WhenAll(Areas.Select(area => session.Pim.ReadApprovalsAsync(area, cancellationToken)));
+            Show(reads);
+        }
+        catch (OperationCanceledException)
+        {
+            // A read stopped is left as it was.
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void Show(IReadOnlyList<ApprovalsRead> reads)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        string? chosen = Selected?.Request.Id;
+        Rows.Clear();
+        foreach (PimRequest request in reads.SelectMany(read => read.Requests).OrderBy(request => request.Created ?? DateTimeOffset.MaxValue))
+        {
+            Rows.Add(new ApprovalRowViewModel(request, now, clock.LocalTimeZone));
+        }
+
+        Warnings.Clear();
+        foreach (ApprovalsRead read in reads.Where(read => read.Warning is not null))
+        {
+            string problem = string.Join(' ', new[] { read.Warning!.Text, read.Warning.Hint }.OfType<string>());
+            Warnings.Add(AppTexts.PimWarning.Format(new TextValue("area", PimRoleRowViewModel.AreaName(read.Area)), new TextValue("problem", problem)));
+        }
+
+        HasWarnings = Warnings.Count > 0;
+        HasRows = Rows.Count > 0;
+        CountText = HasRows ? AppTexts.ApprovalsCount.FormatCount(Rows.Count) : AppTexts.ApprovalsNone.Format();
+        Mark = HasRows ? PageMark.Attention : PageMark.None;
+        MarkText = HasRows ? AppTexts.ApprovalsMark.Format(new TextValue("count", Rows.Count)) : string.Empty;
+
+        // The request chosen stays chosen while it still waits.
+        Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.Request.Id == chosen);
+    }
+}

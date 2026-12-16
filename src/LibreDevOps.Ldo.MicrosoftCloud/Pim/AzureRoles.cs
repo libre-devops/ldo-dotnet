@@ -26,6 +26,13 @@ internal sealed class AzureRoles(ApiClient resourceManager)
             Standings.Newest(Standings.FirstOfEachId(requests, keepWithoutId: false).Select(Request)));
     }
 
+    /// <summary>The requests waiting on the signed-in person to approve them, at every scope.</summary>
+    public async Task<IReadOnlyList<PimRequest>> ApprovalsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<JsonElement> requests = await ListAsync("roleAssignmentScheduleRequests", "asApprover()", cancellationToken).ConfigureAwait(false);
+        return Standings.Newest(Standings.FirstOfEachId(requests, keepWithoutId: false).Select(Request).Where(request => request.Waiting));
+    }
+
     private async Task<IReadOnlyList<JsonElement>> ListAsync(string collection, string filter, CancellationToken cancellationToken)
     {
         string path = Authorization + collection;

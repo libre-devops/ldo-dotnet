@@ -32,8 +32,8 @@ public sealed partial class PimRoleRowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(role);
         Standing = role;
         State = StateOf(role);
-        Role = role.Key.Area == PimArea.Groups ? Access(role.Role) : role.Role;
-        Scope = role.Key.Area == PimArea.Entra && role.Scope == "/" ? AppTexts.PimScopeDirectory.Format() : role.Scope;
+        Role = RoleName(role.Key.Area, role.Role);
+        Scope = ScopeName(role.Key.Area, role.Scope);
         AreaText = AreaName(role.Key.Area);
         StateText = State switch
         {
@@ -125,12 +125,23 @@ public sealed partial class PimRoleRowViewModel : ObservableObject
         _ => PimRowState.Eligible,
     };
 
-    private static string Access(string access) => access switch
+    /// <summary>A role's name as shown: a group's access is Member or Owner.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="role">The role as read.</param>
+    /// <returns>Its name.</returns>
+    public static string RoleName(PimArea area, string role) => area != PimArea.Groups ? role : role switch
     {
         "member" => AppTexts.PimAccessMember.Format(),
         "owner" => AppTexts.PimAccessOwner.Format(),
-        _ => access,
+        _ => role,
     };
+
+    /// <summary>Where a role applies, as shown: Entra's whole directory is Directory.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="scope">The scope as read.</param>
+    /// <returns>Its name.</returns>
+    public static string ScopeName(PimArea area, string scope) =>
+        area == PimArea.Entra && scope == "/" ? AppTexts.PimScopeDirectory.Format() : scope;
 
     private static string Ends(DateTimeOffset? ends, DateTimeOffset now)
     {

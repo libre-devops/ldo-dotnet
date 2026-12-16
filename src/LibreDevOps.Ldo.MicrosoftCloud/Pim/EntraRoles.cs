@@ -9,6 +9,7 @@ internal sealed class EntraRoles(ApiClient graph)
 {
     private const string Directory = "/v1.0/roleManagement/directory";
     private const string Mine = "/filterByCurrentUser(on='principal')";
+    private const string Approver = "/filterByCurrentUser(on='approver')";
     private readonly Lock gate = new();
     private Task<IReadOnlyDictionary<string, string>>? names;
 
@@ -16,10 +17,10 @@ internal sealed class EntraRoles(ApiClient graph)
     {
         // The lists are asked for together: the area takes as long as its slowest, not their sum.
         // When one fails, the first in this order says why.
-        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("roleEligibilityScheduleInstances", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("roleEligibilityScheduleInstances", Mine, cancellationToken);
         Task<IReadOnlyDictionary<string, string>> namesRead = NamesAsync(cancellationToken);
-        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("roleAssignmentScheduleInstances", cancellationToken);
-        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", cancellationToken);
+        Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("roleAssignmentScheduleInstances", Mine, cancellationToken);
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", Mine, cancellationToken);
         await Task.WhenAll(eligibleRead, namesRead, activeRead, requestsRead).ConfigureAwait(false);
         IReadOnlyList<JsonElement> eligible = await eligibleRead.ConfigureAwait(false);
         IReadOnlyDictionary<string, string> roleNames = await namesRead.ConfigureAwait(false);
@@ -31,9 +32,19 @@ internal sealed class EntraRoles(ApiClient graph)
             Standings.Newest(requests.Select(item => Request(item, roleNames))));
     }
 
-    private async Task<IReadOnlyList<JsonElement>> ListAsync(string collection, CancellationToken cancellationToken)
+    /// <summary>The requests waiting on the signed-in person to approve them, each with its role's name.</summary>
+    public async Task<IReadOnlyList<PimRequest>> ApprovalsAsync(CancellationToken cancellationToken)
     {
-        string path = $"{Directory}/{collection}{Mine}";
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", Approver, cancellationToken);
+        Task<IReadOnlyDictionary<string, string>> namesRead = NamesAsync(cancellationToken);
+        await Task.WhenAll(requestsRead, namesRead).ConfigureAwait(false);
+        IReadOnlyDictionary<string, string> roleNames = await namesRead.ConfigureAwait(false);
+        return [.. (await requestsRead.ConfigureAwait(false)).Select(item => Request(item, roleNames)).Where(request => request.Waiting)];
+    }
+
+    private async Task<IReadOnlyList<JsonElement>> ListAsync(string collection, string whose, CancellationToken cancellationToken)
+    {
+        string path = $"{Directory}/{collection}{whose}";
         return (await graph.ListAsync(new ReadRequest(path, path), GraphRequests.NextLink, cancellationToken).ConfigureAwait(false)).Items;
     }
 

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
+using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
@@ -260,6 +261,7 @@ internal sealed class ComposedApp : IDisposable
     {
         Shell.SignIn?.CheckCommand.Execute(null);
         Pim?.RefreshCommand.Execute(null);
+        Shell.Pages.OfType<ApprovalsPageViewModel>().FirstOrDefault()?.RefreshCommand.Execute(null);
         foreach (RunbookPageViewModel runbook in Shell.Pages.OfType<RunbookPageViewModel>())
         {
             runbook.LoadHistoryCommand.Execute(null);
@@ -339,7 +341,7 @@ internal sealed class ComposedApp : IDisposable
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
             HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
-            List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim];
+            List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

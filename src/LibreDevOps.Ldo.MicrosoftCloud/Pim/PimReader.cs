@@ -14,6 +14,7 @@ public sealed class PimReader
     private readonly EntraRoles entra;
     private readonly GroupRoles groups;
     private readonly PimPolicies policies;
+    private readonly Requesters requesters;
     private readonly TimeProvider clock;
 
     internal PimReader(ApiClient resourceManager, ApiClient graph, TimeProvider clock)
@@ -22,6 +23,7 @@ public sealed class PimReader
         entra = new EntraRoles(graph);
         groups = new GroupRoles(graph);
         policies = new PimPolicies(resourceManager, graph);
+        requesters = new Requesters(graph);
         this.clock = clock;
     }
 
@@ -45,6 +47,29 @@ public sealed class PimReader
         catch (LdoException error)
         {
             return new AreaRead(area, [], [], Warning(area, error), clock.GetUtcNow());
+        }
+    }
+
+    /// <summary>Reads one area's requests waiting on the signed-in person to approve them, naming who made each.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>What was read, or a warning.</returns>
+    public async Task<ApprovalsRead> ReadApprovalsAsync(PimArea area, CancellationToken cancellationToken)
+    {
+        try
+        {
+            IReadOnlyList<PimRequest> waiting = area switch
+            {
+                PimArea.Azure => await azure.ApprovalsAsync(cancellationToken).ConfigureAwait(false),
+                PimArea.Entra => await entra.ApprovalsAsync(cancellationToken).ConfigureAwait(false),
+                PimArea.Groups => await groups.ApprovalsAsync(cancellationToken).ConfigureAwait(false),
+                _ => throw new ArgumentOutOfRangeException(nameof(area), area, "Not a PIM area."),
+            };
+            return new ApprovalsRead(area, Standings.Newest(await requesters.NameAsync(waiting, cancellationToken).ConfigureAwait(false)), null, clock.GetUtcNow());
+        }
+        catch (LdoException error)
+        {
+            return new ApprovalsRead(area, [], Warning(area, error), clock.GetUtcNow());
         }
     }
 

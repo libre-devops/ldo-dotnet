@@ -82,3 +82,14 @@ be sent while it cannot: a role that cannot be planned, nothing to change, or mo
 changes, the most one go makes.
 
 Once sent, the roles sent are unticked, and the roles left out stay ticked for the next go.
+
+## Waiting on you
+
+The Approvals page lists the requests for a role, in every area, that PIM asks you to approve:
+Graph's `filterByCurrentUser(on='approver')` for Entra roles and groups, and Resource Manager's
+`asApprover()` for Azure roles, keeping those still waiting. Each row says who asked (their name
+is read once from Graph, and their id is shown when it cannot be), the role and where, how long
+for, and how long ago; the one waiting longest comes first. Choose a row to see everything it
+asked for: the reason, the ticket, when it starts and the request's id. The rail marks the page
+while anything waits, and it is read as the app opens and on Refresh. An area that cannot be
+read says why and leaves the others.

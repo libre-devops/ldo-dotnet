@@ -226,3 +226,6 @@
 - With no settings file, the welcome page has a form for a first profile (tenant, sign-in, and a
   Jira site if used) that shows the file as it is filled in, checks it with the app's own reader,
   writes it only where there is none, and opens the app on it.
+- An Approvals page: the PIM requests in every area waiting on you to approve them, who asked,
+  for what, where, for how long and how long ago, with everything a request asked for beside
+  it. The rail marks it while anything waits.
