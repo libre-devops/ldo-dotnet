@@ -245,6 +245,27 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void A_value_chosen_in_the_results_becomes_a_where_line_and_the_hunt_runs_again() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        app.Shell.CurrentPage = hunt;
+        hunt.OpenPickerCommand.Execute(null);
+        hunt.Picker!.Filter = "script hosts";
+        hunt.Picker.OpenCommand.Execute(null);
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => hunt.HasRows && !hunt.IsRunning);
+
+        hunt.ShowOnlyCommand.Execute(hunt.Table!.Rows[0][3]);
+        UiThreadHost.Until(() => !hunt.IsRunning && hunt.Result!.Rows.Count < 2000);
+        Picture picture = Draw(app.Shell, "hunt-filtered");
+
+        Assert.EndsWith("| where FileName == \"whoami.exe\"", hunt.Query);
+        Assert.AreEqual(286, hunt.Result!.Rows.Count);
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
     public void The_hunt_picker_lists_the_teams_hunts_the_runbooks_and_what_ran_earlier() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

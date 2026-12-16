@@ -70,7 +70,7 @@ public sealed class HuntTableViewModelTests
 
         Assert.AreEqual((72, 420), (table.Columns[0].Width, table.Columns[1].Width));
         Assert.AreEqual(72 + 420 + 36, table.TotalWidth);
-        Assert.AreEqual(new HuntCell("x", 72), table.Rows[0][0]);
+        Assert.AreEqual(new HuntCell("x", 72, 0), table.Rows[0][0]);
         Assert.AreEqual("A Command", string.Join(' ', table.ColumnNames));
         Assert.AreEqual(1, table.Columns[1].Index);
         Assert.AreEqual(74.8, new HuntTableViewModel(Logons).Columns[1].Width, 0.001);

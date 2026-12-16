@@ -61,7 +61,8 @@ internal static class DemoHunts
     /// <returns>The answer's body.</returns>
     public static JsonObject Answer(string query, DateTimeOffset now)
     {
-        (Column[] columns, object[][] rows) = Table(FirstName(query), now);
+        (Column[] columns, object[][] all) = Table(FirstName(query), now);
+        object[][] rows = DemoFilters.Apply(query, [.. columns.Select(column => column.Name)], all);
         JsonArray schema = [];
         foreach (Column column in columns)
         {

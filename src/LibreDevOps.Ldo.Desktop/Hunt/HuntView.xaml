@@ -141,6 +141,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <Grid Height="48" Margin="18,0">
             <Grid.ColumnDefinitions>
@@ -250,7 +251,16 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                            <TextBlock Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
+                            <!-- The page is the cell's tag, since a menu is not in the page's tree to find it -->
+                            <TextBlock Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" Background="Transparent" Style="{StaticResource Text.Mono}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}">
+                              <TextBlock.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                  <MenuItem Command="{Binding ShowOnlyCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.show.only}" />
+                                  <MenuItem Command="{Binding LeaveOutValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.leave.out.value}" />
+                                  <MenuItem Command="{Binding CopyValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.copy.value}" />
+                                </ContextMenu>
+                              </TextBlock.ContextMenu>
+                            </TextBlock>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -260,6 +270,7 @@
               </ItemsControl>
             </Grid>
           </ScrollViewer>
+          <TextBlock Grid.Row="3" Margin="18,8,18,10" Style="{StaticResource Text.Caption}" Text="{m:Text hunt.cell.tip}" TextWrapping="Wrap" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
         </Grid>
       </Border>
     </Grid>

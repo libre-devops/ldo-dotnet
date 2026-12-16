@@ -78,6 +78,30 @@ cell cut short shows in full when the pointer rests on it.
 - **Find in the results** keeps the rows holding every word typed, each in any cell, case
   ignored, and says how many of how many are shown.
 
+## Narrowing the query from a value
+
+Right-click a value in the results to **show only rows with this value** or **leave out rows
+with this value**. A `where` line is added at the end of the query, and the query runs again
+(unless the checks find a problem in it, when the line is added and the run waits for you):
+
+```kql
+| where FileName == "certutil.exe"
+| where Logons != 41
+| where Timestamp == datetime(2026-12-16T08:44:00.0000000Z)
+| where isnotempty(AccountName)
+```
+
+The line is at the end, so it filters what the query gives, whatever comes before it. The value
+is written in its column's type, as the result's schema gives it: a number or a time only when it
+reads as one, and anything else compared as text (`tostring(Column) == "..."`). Strings are
+escaped as KQL's rules say (a backslash, a double quote, a tab and line breaks). A value holding
+another control character, or a column whose name has a quote or a bracket in it, gets no line:
+the menu item is greyed out rather than write something unsafe into the query. **Copy value**
+puts the value on the clipboard.
+
+Unlike the find box, which only hides rows already fetched, a line in the query asks the service
+again, so it can find rows the first run left out.
+
 ## Taking the results elsewhere
 
 Copy and Save take the rows as they are shown: sorted, and narrowed by the find box.

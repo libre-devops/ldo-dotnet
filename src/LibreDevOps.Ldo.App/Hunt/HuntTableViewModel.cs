@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 
 namespace LibreDevOps.Ldo.App.Hunt;
 
@@ -44,10 +45,11 @@ public sealed partial class HuntColumnViewModel : ObservableObject
     public partial SortWay Sort { get; set; }
 }
 
-/// <summary>A cell as drawn: its text, and its column's width.</summary>
+/// <summary>A cell as drawn: its text, its column's width, and which column it is in.</summary>
 /// <param name="Text">The text.</param>
 /// <param name="Width">The column's width, in pixels.</param>
-public sealed record HuntCell(string Text, double Width);
+/// <param name="Column">Which column it is in, counting from 0.</param>
+public sealed record HuntCell(string Text, double Width, int Column);
 
 /// <summary>
 /// The table a hunt gave, as it is looked at: sorted by a column when its heading is clicked
@@ -92,6 +94,19 @@ public sealed partial class HuntTableViewModel : ObservableObject
     /// <summary>The column names.</summary>
     public IReadOnlyList<string> ColumnNames => result.Columns;
 
+    /// <summary>
+    /// The line that keeps, or leaves out, the rows holding a cell's value, written for the cell's
+    /// column and type; null when it cannot be written safely.
+    /// </summary>
+    /// <param name="cell">The cell.</param>
+    /// <param name="keep">True to keep only those rows, false to leave them out.</param>
+    /// <returns>The line, or null.</returns>
+    public string? FilterLine(HuntCell cell, bool keep)
+    {
+        ArgumentNullException.ThrowIfNull(cell);
+        return KqlFilter.Where(result.Columns[cell.Column], result.TypeOf(cell.Column), cell.Text, keep);
+    }
+
     /// <summary>The words typed in the find box.</summary>
     [ObservableProperty]
     public partial string Find { get; set; } = string.Empty;
@@ -135,7 +150,7 @@ public sealed partial class HuntTableViewModel : ObservableObject
         Rows.Clear();
         foreach (IReadOnlyList<string> row in ShownRows)
         {
-            Rows.Add([.. row.Select((cell, index) => new HuntCell(cell, Columns[index].Width))]);
+            Rows.Add([.. row.Select((cell, index) => new HuntCell(cell, Columns[index].Width, index))]);
         }
 
         ShownText = ShownRows.Count == result.Rows.Count ? string.Empty : AppTexts.HuntShown.Format(new TextValue("shown", ShownRows.Count), new TextValue("count", result.Rows.Count));

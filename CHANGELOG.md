@@ -16,6 +16,9 @@
 - Approve or deny several PIM requests at once, under one reason: tick them, review a plan with a
   line for each (any can be left out), and send each once. A request that cannot be read holds
   the plan back until it is left out, and if PIM refuses one the rest are not sent.
+- Right-click a hunt result's value to show only its rows or leave them out: a `where` line,
+  written in the column's type and escaped as KQL's rules say, is added to the query, which runs
+  again. The demo tenant reads those lines too.
 
 ## 0.1.0
 

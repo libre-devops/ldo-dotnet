@@ -107,6 +107,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <summary>Whether a query is running now.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyCanExecuteChangedFor(nameof(ShowOnlyCommand), nameof(LeaveOutValueCommand))]
     public partial bool IsRunning { get; set; }
 
     /// <summary>What the results card says: that a query is running, or what the last run gave.</summary>
@@ -206,6 +207,40 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         HuntTableViewModel table = Table!;
         bool copied = copy(TableText.Tsv(table.ColumnNames, table.ShownRows));
         Toast(new ToastEventArgs(copied ? AppTexts.HuntCopied.FormatCount(table.ShownRows.Count) : AppTexts.HuntCopyFailed.Format(), !copied));
+    }
+
+    // A cell's value becomes a where line at the end of the query, which then runs: the line
+    // filters what the query gives, so it is right whatever the query does before it.
+    private bool CanFilter(HuntCell? cell) => !IsRunning && cell is not null && Table?.FilterLine(cell, keep: true) is not null;
+
+    [RelayCommand(CanExecute = nameof(CanFilter))]
+    private Task ShowOnlyAsync(HuntCell? cell) => FilterAsync(cell, keep: true);
+
+    [RelayCommand(CanExecute = nameof(CanFilter))]
+    private Task LeaveOutValueAsync(HuntCell? cell) => FilterAsync(cell, keep: false);
+
+    private async Task FilterAsync(HuntCell? cell, bool keep)
+    {
+        if (cell is null || Table?.FilterLine(cell, keep) is not { } line)
+        {
+            return;
+        }
+
+        Query = Query.TrimEnd() + Environment.NewLine + line;
+        if (RunCommand.CanExecute(null))
+        {
+            await RunCommand.ExecuteAsync(null);
+        }
+    }
+
+    [RelayCommand]
+    private void CopyValue(HuntCell? cell)
+    {
+        if (cell is not null)
+        {
+            bool copied = copy(cell.Text);
+            Toast(new ToastEventArgs(copied ? AppTexts.HuntValueCopied.Format() : AppTexts.HuntCopyFailed.Format(), !copied));
+        }
     }
 
     private bool CanSaveRows() => HasRows && CanSave;

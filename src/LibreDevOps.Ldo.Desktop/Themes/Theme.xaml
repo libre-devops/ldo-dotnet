@@ -397,6 +397,47 @@
   </Style>
 
   <!-- A card: a raised surface with a line round it. -->
+  <!-- A right-click menu, dark like the rest: a raised card of plain rows, the one under the pointer or the keyboard tinted -->
+  <Style TargetType="ContextMenu">
+    <Setter Property="Background" Value="{StaticResource Bg.Raised}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Border.Strong}" />
+    <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HasDropShadow" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Padding="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="MenuItem">
+    <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="Row" Padding="12,7" Background="Transparent" CornerRadius="5">
+            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Foreground" Value="{StaticResource Text.Muted}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- A row's tick box: a rounded square that fills with the accent when ticked -->
   <Style x:Key="Tick" TargetType="CheckBox">
     <Setter Property="Cursor" Value="Hand" />

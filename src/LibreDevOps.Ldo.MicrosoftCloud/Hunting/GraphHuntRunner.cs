@@ -56,15 +56,17 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
     internal static HuntResult Read(JsonElement body, TimeSpan took)
     {
         List<JsonElement> rows = [.. JsonFields.Items(body, "results").Where(row => row.ValueKind == JsonValueKind.Object)];
-        List<string> columns = [.. JsonFields.Items(body, "schema").Select(column => JsonFields.Text(column, "name")).Where(name => name.Length > 0)];
+        List<JsonElement> schema = [.. JsonFields.Items(body, "schema").Where(column => JsonFields.Text(column, "name").Length > 0)];
+        List<string> columns = [.. schema.Select(column => JsonFields.Text(column, "name"))];
+        List<string> types = [.. schema.Select(column => JsonFields.Text(column, "type"))];
         if (columns.Count == 0)
         {
-            // No schema: the columns in the order they were first seen.
+            // No schema: the columns in the order they were first seen, of types not known.
             columns = [.. rows.SelectMany(row => row.EnumerateObject().Select(property => property.Name)).Distinct(StringComparer.Ordinal)];
         }
 
         List<IReadOnlyList<string>> cells = [.. rows.Select(row => Cells(row, columns))];
-        return new HuntResult(columns, cells, took);
+        return new HuntResult(columns, cells, took) { ColumnTypes = types };
     }
 
     private static IReadOnlyList<string> Cells(JsonElement row, List<string> columns) => [.. columns.Select(column => JsonFields.Text(row, column))];

@@ -334,6 +334,58 @@ public sealed class HuntPageViewModelTests
         }
     }
 
+    [TestMethod]
+    public async Task A_cells_value_becomes_a_where_line_of_its_type_and_the_query_runs_again()
+    {
+        StubRunner runner = new()
+        {
+            Answer = new(["DeviceName", "Logons", "Note"], [["web01", "41", "say \"hi\""], ["web02", "", "bell\u0007"]], TimeSpan.Zero) { ColumnTypes = ["String", "Int64", "String"] },
+        };
+        List<string> copied = [];
+        HuntPageViewModel page = new(runner, "Devices", copy: text =>
+        {
+            copied.Add(text);
+            return true;
+        });
+        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(new HuntCell("web01", 80, 0)));
+        await page.RunCommand.ExecuteAsync(null);
+        IReadOnlyList<HuntCell> first = page.Table!.Rows[0];
+        IReadOnlyList<HuntCell> second = page.Table.Rows[1];
+
+        await page.ShowOnlyCommand.ExecuteAsync(first[1]);
+        Assert.AreEqual("Devices\n| where Logons == 41".ReplaceLineEndings(), runner.Asked);
+
+        await page.LeaveOutValueCommand.ExecuteAsync(second[1]);
+        await page.ShowOnlyCommand.ExecuteAsync(first[2]);
+        Assert.AreEqual("Devices\n| where Logons == 41\n| where isnotempty(Logons)\n| where Note == \"say \\\"hi\\\"\"".ReplaceLineEndings(), page.Query);
+        Assert.AreEqual(page.Query, runner.Asked);
+
+        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(second[2]));
+        Assert.IsFalse(page.LeaveOutValueCommand.CanExecute(null));
+        page.CopyValueCommand.Execute(second[2]);
+        page.CopyValueCommand.Execute(null);
+        Assert.AreEqual("bell\u0007", copied.Single());
+    }
+
+    [TestMethod]
+    public async Task A_filter_is_added_but_not_run_while_the_query_has_a_problem_and_not_while_one_runs()
+    {
+        StubRunner runner = new();
+        HuntPageViewModel page = new(runner, Clean);
+        await page.RunCommand.ExecuteAsync(null);
+        HuntCell cell = page.Table!.Rows[0][0];
+
+        page.Query = "Devices\n| where Name == \"web01";
+        await page.ShowOnlyCommand.ExecuteAsync(cell);
+        Assert.AreEqual(("Devices\n| where Name == \"web01\n| where tostring(Name) == \"web01\"".ReplaceLineEndings(), Clean), (page.Query.ReplaceLineEndings(), runner.Asked));
+        Assert.IsTrue(page.HasProblems);
+
+        page.IsRunning = true;
+        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(cell));
+        page.IsRunning = false;
+        Assert.IsTrue(page.ShowOnlyCommand.CanExecute(cell));
+    }
+
     private sealed class StubRunner : IHuntRunner
     {
         public HuntResult Answer { get; init; } = new(["Name"], [["web01"], ["web02"]], TimeSpan.Zero);

@@ -41,6 +41,8 @@ public sealed class GraphHuntRunnerTests : IDisposable
         Assert.AreEqual("Timestamp DeviceName Count", string.Join(' ', result.Columns));
         Assert.AreEqual("2026-12-16T02:00:00Z|LT-CON-0142|3", string.Join('|', result.Rows[0]));
         Assert.AreEqual("2026-12-16T02:05:00Z|WS-CON-0019|", string.Join('|', result.Rows[1]));
+        Assert.AreEqual("DateTime String Int64", string.Join(' ', result.ColumnTypes));
+        Assert.AreEqual(("Int64", null, null), (result.TypeOf(2), result.TypeOf(3), result.TypeOf(-1)));
     }
 
     [TestMethod]
@@ -54,6 +56,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
         Assert.AreEqual("4||3", string.Join('|', result.Rows[1]));
         Assert.HasCount(2, result.Rows);
         Assert.AreEqual(TimeSpan.FromSeconds(2), result.Took);
+        Assert.IsNull(result.TypeOf(0));
     }
 
     [TestMethod]

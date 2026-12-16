@@ -124,4 +124,19 @@ public static partial class AppTexts
 
     /// <summary>A heading's tooltip.</summary>
     public static readonly TextEntry HuntSortTip = new("hunt.sort.tip", "Sort by this column; click again to turn it round");
+
+    /// <summary>A cell's menu: keep only the rows holding its value.</summary>
+    public static readonly TextEntry HuntShowOnly = new("hunt.show.only", "Show only rows with this value");
+
+    /// <summary>A cell's menu: leave out the rows holding its value.</summary>
+    public static readonly TextEntry HuntLeaveOutValue = new("hunt.leave.out.value", "Leave out rows with this value");
+
+    /// <summary>A cell's menu: copy its value.</summary>
+    public static readonly TextEntry HuntCopyValue = new("hunt.copy.value", "Copy value");
+
+    /// <summary>A value copied.</summary>
+    public static readonly TextEntry HuntValueCopied = new("hunt.value.copied", "Copied the value.");
+
+    /// <summary>What a right-click on a cell does, under the results.</summary>
+    public static readonly TextEntry HuntCellTip = new("hunt.cell.tip", "Right-click a value to show only its rows or leave them out: a where line is added to the query, which runs again.");
 }
