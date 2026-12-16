@@ -77,3 +77,8 @@
   goes. A request is sent once; PIM's answer is kept beside the result, and a refusal that names
   the rule it broke says what to do about it. Nothing is joined to the window yet.
 - `docs/differences.md`: where the app deliberately differs from `ldo` and `ldo-go`.
+- The made-up tenant now answers over a network of its own, so demo mode can run the real
+  engine: it answers what the PIM specification recorded, keeps its role and request lists live,
+  and activates and deactivates roles as PIM does (approval where the role's policy wants it,
+  and refusing a role active already, one waiting, or one activated less than five minutes ago).
+  Its dates move to the day it runs on, and nothing leaves the machine.

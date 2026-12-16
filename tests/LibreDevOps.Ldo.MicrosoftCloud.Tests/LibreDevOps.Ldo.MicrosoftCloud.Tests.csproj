@@ -9,7 +9,7 @@
     <ProjectReference Include="../LibreDevOps.Ldo.Testing/LibreDevOps.Ldo.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- A made-up Contoso tenant's PIM replies, from the design's PIM read specification. -->
-    <EmbeddedResource Include="Pim/pim-read-fixture.json" LogicalName="pim-read-fixture.json" />
+    <!-- The made-up tenant's PIM replies: the demo project owns them, and the tests read the same file. -->
+    <EmbeddedResource Include="../../src/LibreDevOps.Ldo.Demo/Fixture/pim-read-fixture.json" LogicalName="pim-read-fixture.json" />
   </ItemGroup>
 </Project>

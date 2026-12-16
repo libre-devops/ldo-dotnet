@@ -1,3 +1,9 @@
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.Demo.SignIn;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+
 namespace LibreDevOps.Ldo.Demo;
 
 /// <summary>The made-up tenant that demo mode and the tests run over.</summary>
@@ -5,4 +11,24 @@ public static class DemoTenant
 {
     /// <summary>The name of the profile that demo mode shows as signed in.</summary>
     public const string ProfileName = "contoso-demo";
+
+    /// <summary>The made-up tenant's id.</summary>
+    public const string TenantId = "aaaaaaaa-0000-0000-0000-000000000001";
+
+    /// <summary>The profile demo mode signs in with. Nothing in it is real.</summary>
+    public static TenantProfile Profile { get; } = new(ProfileName, TenantId, SignInMethod.Interactive, Cloud.Public)
+    {
+        ClientId = "aaaaaaaa-0000-0000-0000-0000000000c1",
+        Description = "A made-up Contoso tenant. Nothing here is real.",
+    };
+
+    /// <summary>Gives the engine the made-up tenant's network and sign-in in place of Microsoft's.</summary>
+    /// <param name="clock">Tells the time.</param>
+    /// <param name="network">The made-up network.</param>
+    /// <returns>The parts.</returns>
+    public static EngineParts Parts(TimeProvider clock, DemoNetwork network)
+    {
+        ArgumentNullException.ThrowIfNull(network);
+        return new EngineParts { Clock = clock, Transport = network, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/demo" };
+    }
 }

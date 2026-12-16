@@ -9,6 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The made-up tenant's data travels inside the assembly. -->
-    <EmbeddedResource Include="Fixture/*.json" />
+    <EmbeddedResource Include="Fixture/*.json" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
