@@ -243,7 +243,7 @@ public sealed class CompositionTests
     {
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
         app.Start();
-        PimPageViewModel first = app.Pim!;
+        using PimPageViewModel first = app.Pim!;
         await first.RefreshCommand.ExecutionTask!;
 
         first.ActCommand.Execute(first.Rows.First(row => row.CanAct));

@@ -59,6 +59,15 @@ checked and planned first, says what it will change, and sends only when you say
 closes it, unless it is being sent. Each role sent for also leaves a note in the corner of the
 window.
 
+## Before a role ends
+
+Once your roles have been read, the app keeps an eye on the ones you activated. Ten minutes
+before one ends a note says so, with the time it ends in your own time, and the dot beside PIM
+in the list of pages turns amber until it has ended; when it ends, another note says so. Each
+note comes once, however often your roles are read again, and a role activated again for longer
+gets its notes for its new end. The app only tells you: it never extends or activates a role by
+itself.
+
 ## Several roles in one request
 
 On the Eligible and Active tabs each row has a tick box. With anything ticked, a bar at the foot

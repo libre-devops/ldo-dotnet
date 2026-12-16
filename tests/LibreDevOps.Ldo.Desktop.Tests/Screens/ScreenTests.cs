@@ -76,7 +76,7 @@ public sealed class ScreenTests
     public void The_pim_page_draws_the_roles_the_real_reader_read() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
 
         Picture picture = Draw(app.Shell, "pim");
 
@@ -95,7 +95,7 @@ public sealed class ScreenTests
     public void The_pim_page_draws_a_reviewed_request_with_what_microsoft_will_check() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
         PimRequestViewModel request = Reviewed(pim, "Security Administrator", "Incident 4471: suspicious sign-ins", string.Empty);
 
         Picture picture = Draw(app.Shell, "pim-request");
@@ -109,7 +109,7 @@ public sealed class ScreenTests
     public void The_pim_page_draws_ticked_roles_the_selection_bar_and_a_plan_with_one_left_out() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
         string[] roles = ["Contributor", "Global Reader", "Security Administrator"];
         foreach (string role in roles)
         {
@@ -136,7 +136,7 @@ public sealed class ScreenTests
     public void The_pim_page_draws_a_chosen_roles_details_beside_the_table() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
         pim.ChooseCommand.Execute(pim.Rows.First(row => row.Role == "Security Administrator"));
         PimDetailsViewModel details = pim.Details!;
         UiThreadHost.Until(() => details.Settings.Count > 0);
@@ -154,7 +154,7 @@ public sealed class ScreenTests
     public void The_pim_page_draws_what_a_send_did_and_reads_the_roles_again() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
         PimRequestViewModel request = Reviewed(pim, "Global Reader", "Morning checks", "2h");
 
         request.SendCommand.Execute(null);
@@ -344,7 +344,7 @@ public sealed class ScreenTests
     public void A_folded_area_draws_only_its_heading() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
-        PimPageViewModel pim = Loaded(app);
+        using PimPageViewModel pim = Loaded(app);
         pim.FoldCommand.Execute(pim.Rows.First(row => row.Area == PimArea.Azure));
 
         Picture picture = Draw(app.Shell, "pim-folded");

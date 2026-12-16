@@ -83,7 +83,7 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
     {
         DiagnosticsPageViewModel page = new(recorder, Copy);
         using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
-        PimPageViewModel pim = new(sessions.For(DemoTenant.Profile), clock);
+        using PimPageViewModel pim = new(sessions.For(DemoTenant.Profile), clock);
 
         await pim.RefreshCommand.ExecuteAsync(null);
 

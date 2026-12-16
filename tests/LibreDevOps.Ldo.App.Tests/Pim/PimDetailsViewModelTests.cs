@@ -38,7 +38,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task A_role_chosen_shows_its_facts_and_its_settings_read_once_with_what_microsoft_will_check()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         PimRoleRowViewModel role = page.Rows.Single(row => row.Role == "Security Administrator");
 
         page.ChooseCommand.Execute(role);
@@ -67,7 +67,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task A_row_on_the_pending_tab_shows_its_request_in_local_time_and_reads_no_settings()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.ChooseTabCommand.Execute(PimTab.Pending);
         int asked = network.Asked.Count;
 
@@ -86,7 +86,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task The_name_and_the_record_copy_and_a_busy_clipboard_says_so()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.ChooseCommand.Execute(page.Rows.Single(row => row.Role == "Global Reader"));
         PimDetailsViewModel details = page.Details!;
 
@@ -105,7 +105,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task Settings_that_cannot_be_read_say_why_and_are_read_again_when_asked()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         transport.Refusing = true;
 
         page.ChooseCommand.Execute(page.Rows.Single(row => row.Role == "Global Reader"));
@@ -125,7 +125,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task The_role_chosen_stays_chosen_through_a_refresh_and_a_tab_that_does_not_list_it_lets_it_go()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.ChooseCommand.Execute(page.Rows.Single(row => row.Role == "Global Reader"));
 
         await page.RefreshCommand.ExecuteAsync(null);
@@ -140,7 +140,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task An_entra_role_at_an_administrative_unit_says_its_settings_are_the_directorys()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
 
         page.ChooseCommand.Execute(page.Rows.Single(row => row.Role == "User Administrator"));
 
@@ -152,7 +152,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
     [TestMethod]
     public async Task A_role_held_outright_shows_it_has_no_end_and_was_never_eligible()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.ChooseTabCommand.Execute(PimTab.Active);
 
         page.ChooseCommand.Execute(page.Rows.Single(row => row.Role == "Directory Readers"));

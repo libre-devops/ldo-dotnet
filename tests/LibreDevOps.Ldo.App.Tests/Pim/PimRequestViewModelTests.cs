@@ -28,9 +28,40 @@ public sealed class PimRequestViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_role_activated_here_is_said_to_end_ten_minutes_before_it_does_and_the_rail_shows_it()
+    {
+        using PimPageViewModel page = await PageAsync();
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        PimRequestViewModel request = Open(page, "Global Reader");
+        (request.Reason, request.Duration) = ("Incident 42", "2h");
+        await request.ReviewCommand.ExecuteAsync(null);
+        await request.SendCommand.ExecuteAsync(null);
+        toasts.Clear();
+        Assert.AreEqual(PageMark.None, page.Mark);
+
+        clock.Advance(TimeSpan.FromMinutes(110));
+
+        ToastEventArgs soon = toasts.Single();
+        Assert.StartsWith("Global Reader in Entra ends at ", soon.Text);
+        Assert.Contains("in 10 min", soon.Text);
+        Assert.IsFalse(soon.IsFailure);
+        Assert.AreEqual(PageMark.Attention, page.Mark);
+        Assert.StartsWith("Global Reader ends at ", page.MarkText);
+
+        clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.StartsWith("Global Reader in Entra ended at ", toasts[^1].Text);
+        Assert.AreEqual((PageMark.None, string.Empty), (page.Mark, page.MarkText));
+
+        page.Dispose();
+        clock.Advance(TimeSpan.FromHours(1));
+        Assert.HasCount(2, toasts);
+    }
+
+    [TestMethod]
     public async Task An_activation_is_checked_reviewed_sent_and_the_page_read_again()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Global Reader");
         Assert.AreEqual(("Activate Global Reader", "on Directory"), (request.Title, request.Where));
 
@@ -61,7 +92,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task A_role_that_wants_approval_says_who_approves_and_then_waits()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         List<ToastEventArgs> toasts = [];
         page.Toasted += (_, toast) => toasts.Add(toast);
         PimRequestViewModel request = Open(page, "Security Administrator");
@@ -82,7 +113,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task A_deactivation_takes_no_fields_and_an_answer_of_revoked_is_done()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Security Reader");
 
         await request.ReviewCommand.ExecuteAsync(null);
@@ -97,7 +128,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task A_role_that_cannot_be_planned_says_why_and_cannot_be_sent()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Contributor");
         request.Reason = "Deploy";
 
@@ -111,7 +142,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task Changing_what_is_asked_puts_the_plan_away()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Global Reader");
         request.Reason = "Incident 42";
         await request.ReviewCommand.ExecuteAsync(null);
@@ -127,7 +158,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task A_plan_more_than_five_minutes_old_is_reviewed_again_rather_than_sent()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Global Reader");
         request.Reason = "Incident 42";
         await request.ReviewCommand.ExecuteAsync(null);
@@ -144,7 +175,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task Each_field_shows_its_own_problem()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Global Reader");
         request.Reason = "ok";
         request.Duration = "8";
@@ -162,7 +193,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task The_busy_words_follow_the_stage()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRequestViewModel request = Open(page, "Global Reader");
 
         request.Stage = RequestStage.Reading;
@@ -176,7 +207,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task Ticked_roles_go_in_one_plan_and_one_that_cannot_be_planned_is_left_out_so_the_rest_are_sent()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         string[] roles = ["Security Administrator", "Contributor", "Global Reader"];
         foreach (string role in roles)
         {
@@ -224,7 +255,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task Ticked_roles_on_the_active_tab_are_deactivated_and_one_assigned_outright_is_left_alone()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         page.Tab = PimTab.Active;
         page.Rows.First(row => row.Role == "Security Reader").IsTicked = true;
         page.Rows.First(row => row.State == PimRowState.Assigned).IsTicked = true;
@@ -251,7 +282,7 @@ public sealed class PimRequestViewModelTests : IDisposable
     [TestMethod]
     public async Task More_than_three_roles_are_named_three_then_counted()
     {
-        PimPageViewModel page = await PageAsync();
+        using PimPageViewModel page = await PageAsync();
         PimRoleRowViewModel[] rows = [.. page.Rows.Take(5)];
 
         PimRequestViewModel request = new(rows, PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask);

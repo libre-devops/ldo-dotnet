@@ -421,4 +421,16 @@ public static partial class AppTexts
 
     /// <summary>Said when the clipboard was busy.</summary>
     public static readonly TextEntry PimCopyRowsFailed = new("pim.copy.rows.failed", "The clipboard was busy, so the roles were not copied. Try again.");
+
+    /// <summary>A note that an activated role ends soon.</summary>
+    public static readonly TextEntry PimEndingSoon = new("pim.ending.soon", "{role} in {area} ends at {time}, in {minutes} min. Activate it again on the PIM page if you still need it.");
+
+    /// <summary>A note that an activated role has ended.</summary>
+    public static readonly TextEntry PimEnded = new("pim.ended", "{role} in {area} ended at {time}.");
+
+    /// <summary>The PIM page's mark while one role ends soon.</summary>
+    public static readonly TextEntry PimEndingMark = new("pim.ending.mark", "{role} ends at {time}");
+
+    /// <summary>The PIM page's mark while several roles end soon.</summary>
+    public static readonly TextEntry PimEndingMarkMany = new("pim.ending.mark.many", "{count} of your roles end by {time}");
 }

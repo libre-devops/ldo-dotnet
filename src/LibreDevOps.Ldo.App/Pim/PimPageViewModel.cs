@@ -17,7 +17,7 @@ namespace LibreDevOps.Ldo.App.Pim;
 /// The PIM page: the person's roles in the three areas, read by the real reader, each with the
 /// action it offers. An area that cannot be read says why and leaves the others.
 /// </summary>
-public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions, IDisposable
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(PimPageViewModel));
 
@@ -29,6 +29,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     private static readonly PimArea[] Shown = [PimArea.Azure, PimArea.Entra, PimArea.Groups];
     private readonly ProfileSession session;
     private readonly TimeProvider clock;
+    private readonly PimEndingWatch endings;
     private List<PimRoleRowViewModel> all = [];
     private readonly HashSet<PimArea> folded = [];
 
@@ -59,9 +60,27 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         this.session = session;
         this.copy = copy ?? (_ => false);
         this.clock = clock;
+        endings = new PimEndingWatch(clock, note => Toast(new ToastEventArgs(note, false)));
+        endings.Changed += (_, _) => MarkEndings();
         FilterText = string.Empty;
         ShowAzure = ShowEntra = ShowGroups = true;
         Count();
+    }
+
+    /// <summary>Stops the notes about roles ending, for a page being replaced: the profile was switched or the settings read again.</summary>
+    public void Dispose() => endings.Dispose();
+
+    // The rail's dot says a role of the person's own is about to end, until it has.
+    private void MarkEndings()
+    {
+        IReadOnlyList<PimEnding> soon = endings.EndingSoon;
+        Mark = soon.Count > 0 ? PageMark.Attention : PageMark.None;
+        MarkText = soon.Count switch
+        {
+            0 => string.Empty,
+            1 => AppTexts.PimEndingMark.Format(new TextValue("role", soon[0].Role), new TextValue("time", endings.Clock(soon[0].Ends))),
+            _ => AppTexts.PimEndingMarkMany.Format(new TextValue("count", soon.Count), new TextValue("time", endings.Clock(soon[^1].Ends))),
+        };
     }
 
     /// <summary>The roles the filter lets through.</summary>
@@ -246,6 +265,9 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
             DateTimeOffset now = clock.GetUtcNow();
             HashSet<RoleKey> ticked = [.. all.Where(row => row.IsTicked).Select(row => row.Key)];
             all = [.. reads.SelectMany(read => read.Roles).Select(role => Row(role, now, ticked))];
+            endings.Watch(all
+                .Where(row => row.State == PimRowState.Active && row.Standing.Active?.Ends is not null)
+                .Select(row => new PimEnding(row.Key, row.Role, row.AreaText, row.Standing.Active!.Ends!.Value)));
             settingsRead.Clear();
             unread = [.. Shown.Where(area => reads.Any(read => read.Area == area && read.Warning is not null))];
             firstReadDone = true;

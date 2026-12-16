@@ -244,6 +244,7 @@ internal sealed class ComposedApp : IDisposable
     /// </summary>
     public void Retire()
     {
+        StopWatching();
         export?.Dispose();
         export = null;
         recorder?.Dispose();
@@ -295,6 +296,7 @@ internal sealed class ComposedApp : IDisposable
 
     public void Dispose()
     {
+        StopWatching();
         // What is waiting goes first, before the parts its spans came from.
         export?.Dispose();
         sessions?.Dispose();
@@ -304,6 +306,15 @@ internal sealed class ComposedApp : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
+    // A page being replaced says nothing more: its notes would be about a profile no longer open.
+    private void StopWatching()
+    {
+        foreach (PimPageViewModel page in Shell?.Pages.OfType<PimPageViewModel>() ?? [])
+        {
+            page.Dispose();
+        }
+    }
+
     private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, AppTelemetry.Sources, CoreTelemetry.Meters);
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be

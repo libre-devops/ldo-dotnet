@@ -34,7 +34,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task Nothing_is_read_until_asked_then_every_area_is_read_and_each_tab_counts_its_own()
     {
-        PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
+        using PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
         Assert.IsEmpty(page.Rows);
         Assert.AreEqual(("Eligible ..", "Active ..", "Pending .."), (page.EligibleTabText, page.ActiveTabText, page.PendingTabText));
 
@@ -72,7 +72,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [DataRow("nothing like it", 0)]
     public async Task Each_word_typed_must_be_in_the_row_and_the_page_says_how_many_are_shown(string filter, int count)
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         int all = page.Rows.Count;
         Assert.AreEqual((string.Empty, false), (page.ShownText, page.ClearFiltersCommand.CanExecute(null)));
 
@@ -87,7 +87,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task The_area_chips_hide_an_area_and_turning_the_last_off_turns_the_other_two_on()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
 
         page.ShowAzure = false;
         Assert.IsFalse(page.Rows.Any(row => row.Area == PimArea.Azure));
@@ -102,7 +102,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task Each_tab_keeps_its_own_filter_and_permanent_only_keeps_roles_with_no_end_and_clear_puts_all_back()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.FilterText = "reader";
         page.ChooseTabCommand.Execute(PimTab.Active);
         Assert.AreEqual((string.Empty, true), (page.FilterText, page.IsActiveTab));
@@ -127,7 +127,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task A_rows_action_opens_a_request_for_it_and_a_row_without_one_opens_nothing()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.Tab = PimTab.Active;
         PimRoleRowViewModel assigned = page.Rows.First(row => row.State == PimRowState.Assigned);
         PimRoleRowViewModel active = page.Rows.First(row => row.State == PimRowState.Active);
@@ -145,7 +145,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task What_is_ticked_is_what_is_seen_and_a_tab_starts_with_nothing_ticked()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         Assert.AreEqual((true, false, 0), (page.CanTick, page.HasTicked, page.TickedCount));
 
         page.TickAllCommand.Execute(null);
@@ -175,7 +175,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task An_area_folded_hides_its_rows_unticks_them_and_stays_folded_on_every_tab_and_after_a_refresh()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.TickAllCommand.Execute(null);
         PimRoleRowViewModel azure = page.Rows.First(row => row.Area == PimArea.Azure);
         int azureRows = page.Rows.Count(row => row.Area == PimArea.Azure);
@@ -204,7 +204,7 @@ public sealed class PimPageViewModelTests : IDisposable
     {
         List<string> copied = [];
         bool free = true;
-        PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock, text =>
+        using PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock, text =>
         {
             if (free)
             {
@@ -237,7 +237,7 @@ public sealed class PimPageViewModelTests : IDisposable
     [TestMethod]
     public async Task A_request_in_flight_is_not_closed_or_replaced()
     {
-        PimPageViewModel page = await LoadedAsync();
+        using PimPageViewModel page = await LoadedAsync();
         page.ActCommand.Execute(page.Rows[1]);
         PimRequestViewModel request = page.Request!;
 
@@ -254,7 +254,7 @@ public sealed class PimPageViewModelTests : IDisposable
     {
         using GraphRefused refused = new(network);
         using ProfileSessions limited = new(new EngineParts { Clock = clock, Transport = refused, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/test" });
-        PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
+        using PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
 
         await page.RefreshCommand.ExecuteAsync(null);
 
@@ -272,7 +272,7 @@ public sealed class PimPageViewModelTests : IDisposable
     {
         using GraphRefused refused = new(network, everything: true);
         using ProfileSessions limited = new(new EngineParts { Clock = clock, Transport = refused, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/test" });
-        PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
+        using PimPageViewModel page = new(limited.For(DemoTenant.Profile), clock);
 
         await page.RefreshCommand.ExecuteAsync(null);
 

@@ -21,6 +21,8 @@
   again. The demo tenant reads those lines too.
 - Choose how far back a hunt looks (30 days, 7 days, 24 hours or an hour), sent as Graph's
   `Timespan`; 30 days is Graph's default, so nothing extra is sent for it.
+- A note ten minutes before a role you activated ends, and another when it has ended, with the
+  PIM page's dot amber in between. Nothing is sent.
 - A runbook's hunt step can say what it expects (`"expect": "none"` or `"some"`); one that finds
   otherwise is marked "Needs a look", counted in the run's summary and history, and turns the
   runbook's dot amber.
