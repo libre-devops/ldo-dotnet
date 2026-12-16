@@ -29,17 +29,45 @@ public enum LineTone
 /// <summary>One role of a plan: what will happen to it, what Microsoft will check, and afterwards what happened.</summary>
 public sealed partial class PlanLineViewModel : ObservableObject
 {
+    // What the line said when planned, for a line put back after it was left out.
+    private readonly string plannedWhat;
+    private readonly LineTone plannedTone;
+    private readonly IReadOnlyList<string> plannedNotes;
+
     private PlanLineViewModel(PimChange change, string what, LineTone tone)
     {
         Key = change.Key;
+        Role = change.Role;
         Name = change.Name;
-        Notes = change.Problem is { } problem ? [.. Shown(problem)] : change.Notes;
-        What = what;
-        Tone = tone;
+        Notes = plannedNotes = change.Problem is { } problem ? [.. Shown(problem)] : change.Notes;
+        What = plannedWhat = what;
+        Tone = plannedTone = tone;
+        CanLeaveOut = change.State is PlannedState.WillChange or PlannedState.CannotPlan;
     }
 
-    /// <summary>The role's key.</summary>
+    /// <summary>The change's key in the plan.</summary>
     public string Key { get; }
+
+    /// <summary>The role's key.</summary>
+    public RoleKey Role { get; }
+
+    /// <summary>Whether the line can be taken out of the plan: one that would change, or that could not be planned, before it is sent.</summary>
+    [ObservableProperty]
+    public partial bool CanLeaveOut { get; private set; }
+
+    /// <summary>Whether the line was taken out of the plan.</summary>
+    [ObservableProperty]
+    public partial bool IsLeftOut { get; private set; }
+
+    /// <summary>Takes the line out of the plan, or puts it back as it was planned.</summary>
+    /// <param name="leftOut">Whether it is left out.</param>
+    public void LeaveOut(bool leftOut)
+    {
+        IsLeftOut = leftOut;
+        What = leftOut ? AppTexts.PimLineLeftOut.Format() : plannedWhat;
+        Tone = leftOut ? LineTone.Quiet : plannedTone;
+        Notes = leftOut ? [] : plannedNotes;
+    }
 
     /// <summary>The role, by name.</summary>
     public string Name { get; }
@@ -76,6 +104,9 @@ public sealed partial class PlanLineViewModel : ObservableObject
         };
     }
 
+    /// <summary>Once the plan has gone, nothing can be left out of it or put back.</summary>
+    public void Seal() => CanLeaveOut = false;
+
     /// <summary>Shows what became of the role once it was sent.</summary>
     /// <param name="outcome">What became of it.</param>
     public void Finished(ChangeOutcome outcome)
@@ -94,6 +125,7 @@ public sealed partial class PlanLineViewModel : ObservableObject
         What = words.Format();
         Tone = tone;
         IsFinished = true;
+        CanLeaveOut = false;
         List<string> notes = [];
         if (outcome.ServiceStatus is { Length: > 0 } status)
         {

@@ -32,6 +32,9 @@ public sealed class ScreenTests
     private const string RailColour = "#161b22";
     private const string PageColour = "#0d1117";
 
+    // The page as it shows behind a request, dimmed.
+    private const string DimmedPageColour = "#050609";
+
     [TestMethod]
     public void The_hunting_page_draws_its_editor_and_the_table_a_run_gives() => UiThreadHost.Run(() =>
     {
@@ -96,7 +99,33 @@ public sealed class ScreenTests
 
         Assert.IsTrue(request.SendCommand.CanExecute(null));
         Assert.HasCount(2, request.Lines[0].Notes);
-        AssertDrawn(picture);
+        AssertDrawnUnderRequest(picture);
+    });
+
+    [TestMethod]
+    public void The_pim_page_draws_ticked_roles_the_selection_bar_and_a_plan_with_one_left_out() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
+        foreach (string role in (string[])["Contributor", "Global Reader", "Security Administrator"])
+        {
+            pim.Rows.First(row => row.Role == role).IsTicked = true;
+        }
+
+        Picture ticked = Draw(app.Shell, "pim-ticked");
+        Assert.AreEqual("Activate 3 roles...", pim.TickedActionText);
+        AssertDrawn(ticked);
+
+        pim.ActOnTickedCommand.Execute(null);
+        PimRequestViewModel request = pim.Request!;
+        request.Reason = "Incident 4471: suspicious sign-ins";
+        request.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => request.Stage == RequestStage.Planned);
+        request.LeaveOutCommand.Execute(request.Lines.Single(line => line.Name == "Contributor"));
+
+        Picture planned = Draw(app.Shell, "pim-request-many");
+        Assert.AreEqual(("Activate 2 roles", true), (request.SendText, request.SendCommand.CanExecute(null)));
+        AssertDrawnUnderRequest(planned);
     });
 
     [TestMethod]
@@ -130,7 +159,7 @@ public sealed class ScreenTests
 
         Assert.AreEqual(LineTone.Done, request.Lines[0].Tone);
         Assert.AreEqual(PimRowState.Active, pim.Rows.Single(row => row.Role == "Global Reader").State);
-        AssertDrawn(picture);
+        AssertDrawnUnderRequest(picture);
     });
 
     [TestMethod]
@@ -411,6 +440,18 @@ public sealed class ScreenTests
 
     private static Picture Draw(ShellViewModel shell, string name) =>
         Picture.Of(new ShellView { DataContext = shell }, Width, Height, name);
+
+    // A request is drawn over the page, which is dimmed behind it; the rail is not.
+    private static void AssertDrawnUnderRequest(Picture picture)
+    {
+        Assert.IsTrue(File.Exists(picture.Path));
+        Assert.AreEqual(RailColour, picture.ColourAt(4, 400));
+        Assert.AreEqual(DimmedPageColour, picture.ColourAt(Width - 4, 60));
+
+        // Inside the card's padding, at its left edge: the card stands out from the dim.
+        Assert.AreNotEqual(DimmedPageColour, picture.ColourAt(394, Height / 2));
+        Assert.IsGreaterThan(200, picture.Colours);
+    }
 
     private static void AssertDrawn(Picture picture)
     {

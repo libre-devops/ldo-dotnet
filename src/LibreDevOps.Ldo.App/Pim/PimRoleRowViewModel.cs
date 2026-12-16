@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -21,7 +22,7 @@ public enum PimRowState
 }
 
 /// <summary>One role in the PIM table, from how the reader found it.</summary>
-public sealed class PimRoleRowViewModel
+public sealed partial class PimRoleRowViewModel : ObservableObject
 {
     /// <summary>Makes the row.</summary>
     /// <param name="role">The role as read.</param>
@@ -51,6 +52,10 @@ public sealed class PimRoleRowViewModel
             _ => string.Empty,
         };
     }
+
+    /// <summary>Whether the row is ticked, to go in one request with the others ticked.</summary>
+    [ObservableProperty]
+    public partial bool IsTicked { get; set; }
 
     /// <summary>Whether a word typed in the filter is in the row: its role, scope, where it applies, area, state, or a waiting request's status or reason, case ignored.</summary>
     /// <param name="word">The word.</param>

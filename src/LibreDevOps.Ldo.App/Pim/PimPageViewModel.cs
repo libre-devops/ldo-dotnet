@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
@@ -75,19 +77,36 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
-
-
     /// <summary>What the person typed in the filter box. A role stays when its name, its area or its scope holds the text.</summary>
     [ObservableProperty]
     public partial string FilterText { get; set; }
 
     /// <summary>Which roles are listed.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsActiveTab))]
+    [NotifyPropertyChangedFor(nameof(IsActiveTab), nameof(CanTick), nameof(TickedActionText))]
+    [NotifyCanExecuteChangedFor(nameof(TickAllCommand), nameof(ActOnTickedCommand))]
     public partial PimTab Tab { get; set; }
 
     /// <summary>Whether the Active tab is chosen, where Permanent only applies.</summary>
     public bool IsActiveTab => Tab == PimTab.Active;
+
+    /// <summary>Whether rows can be ticked: on Eligible and Active, whose rows share one action. Pending's requests are not the person's to act on here.</summary>
+    public bool CanTick => Tab != PimTab.Pending;
+
+    /// <summary>How many of the rows shown are ticked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTicked), nameof(SelectionText), nameof(TickedActionText))]
+    [NotifyCanExecuteChangedFor(nameof(ActOnTickedCommand), nameof(ClearSelectionCommand), nameof(CopyTickedCommand))]
+    public partial int TickedCount { get; private set; }
+
+    /// <summary>Whether a row is ticked, when the selection bar shows.</summary>
+    public bool HasTicked => TickedCount > 0;
+
+    /// <summary>How many are ticked, in words.</summary>
+    public string SelectionText => AppTexts.PimSelected.FormatCount(TickedCount);
+
+    /// <summary>The selection bar's button: the tab's one action, on every role ticked.</summary>
+    public string TickedActionText => (Tab == PimTab.Active ? AppTexts.PimTickedDeactivate : AppTexts.PimTickedActivate).FormatCount(TickedCount);
 
     /// <summary>The Eligible tab's words and count.</summary>
     [ObservableProperty]
@@ -165,6 +184,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     /// <summary>The activation or deactivation being asked for, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRequest))]
+    [NotifyCanExecuteChangedFor(nameof(ActOnTickedCommand))]
     public partial PimRequestViewModel? Request { get; set; }
 
     /// <summary>Whether a request is open.</summary>
@@ -183,6 +203,8 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 
     partial void OnTabChanged(PimTab oldValue, PimTab newValue)
     {
+        // A tick is for the tab's one action: a role on Eligible and Active must not carry it across.
+        Untick(all);
         choices[oldValue] = Choice();
         TabChoice wanted = choices[newValue];
         choosing = true;
@@ -221,7 +243,8 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         {
             AreaRead[] reads = await Task.WhenAll(Areas.Select(area => session.Pim.ReadAreaAsync(area, cancellationToken)));
             DateTimeOffset now = clock.GetUtcNow();
-            all = [.. reads.SelectMany(read => read.Roles).Select(role => new PimRoleRowViewModel(role, now))];
+            HashSet<RoleKey> ticked = [.. all.Where(row => row.IsTicked).Select(row => row.Key)];
+            all = [.. reads.SelectMany(read => read.Roles).Select(role => Row(role, now, ticked))];
             settingsRead.Clear();
             unread = [.. Shown.Where(area => reads.Any(read => read.Area == area && read.Warning is not null))];
             firstReadDone = true;
@@ -258,9 +281,54 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         }
     }
 
-    // Each role sent for gets a note in the corner, so the outcome is seen from any page.
+    [RelayCommand(CanExecute = nameof(CanTick))]
+    private void TickAll()
+    {
+        foreach (PimRoleRowViewModel row in Rows)
+        {
+            row.IsTicked = true;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTicked))]
+    private void ClearSelection() => Untick(all);
+
+    // Never over an open request: Ctrl+Enter typed in its reason must not start another.
+    private bool CanActOnTicked() => HasTicked && CanTick && Request is null;
+
+    [RelayCommand(CanExecute = nameof(CanActOnTicked))]
+    private void ActOnTicked()
+    {
+        PimAction action = Tab == PimTab.Active ? PimAction.Deactivate : PimAction.Activate;
+        Request = new PimRequestViewModel([.. Rows.Where(row => row.IsTicked)], action, session, clock, SentAsync);
+    }
+
+    // The ticked rows as the table shows them, with a header row, for a spreadsheet or a ticket.
+    [RelayCommand(CanExecute = nameof(HasTicked))]
+    private void CopyTicked()
+    {
+        List<PimRoleRowViewModel> ticked = [.. Rows.Where(row => row.IsTicked)];
+        StringBuilder text = new();
+        _ = text.AppendJoin('\t', AppTexts.PimColumnRole.Format(), AppTexts.PimColumnScope.Format(), AppTexts.PimColumnState.Format(), AppTexts.PimColumnEnds.Format());
+        foreach (PimRoleRowViewModel row in ticked)
+        {
+            _ = text.AppendLine().AppendJoin('\t', Cell(row.Role), Cell(row.Scope), Cell(row.StateText), Cell(row.EndsText));
+        }
+
+        bool copied = copy(text.ToString());
+        Toast(new ToastEventArgs(copied ? AppTexts.PimCopiedRows.FormatCount(ticked.Count) : AppTexts.PimCopyRowsFailed.Format(), !copied));
+    }
+
+    // Each role sent for gets a note in the corner, so the outcome is seen from any page. The
+    // roles sent are unticked; those left out stay ticked for the next go.
     private Task SentAsync()
     {
+        if (Request is { } sent)
+        {
+            IReadOnlySet<RoleKey> leftOut = sent.LeftOut;
+            Untick(sent.Rows.Where(row => !leftOut.Contains(row.Key)));
+        }
+
         foreach (PlanLineViewModel line in Request?.Lines.Where(line => line.IsFinished && line.Tone != LineTone.Quiet) ?? [])
         {
             Toast(new ToastEventArgs(AppTexts.PimToast.Format(new TextValue("role", line.Name), new TextValue("result", line.What)), line.Tone == LineTone.Problem));
@@ -268,6 +336,34 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 
         return RefreshCommand.ExecuteAsync(null);
     }
+
+    private PimRoleRowViewModel Row(Standing role, DateTimeOffset now, HashSet<RoleKey> ticked)
+    {
+        PimRoleRowViewModel row = new(role, now) { IsTicked = ticked.Contains(role.Key) };
+        row.PropertyChanged += OnRowChanged;
+        return row;
+    }
+
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PimRoleRowViewModel.IsTicked))
+        {
+            CountTicked();
+        }
+    }
+
+    private void CountTicked() => TickedCount = Rows.Count(row => row.IsTicked);
+
+    private static void Untick(IEnumerable<PimRoleRowViewModel> rows)
+    {
+        foreach (PimRoleRowViewModel row in rows)
+        {
+            row.IsTicked = false;
+        }
+    }
+
+    // A tab or a line break in a cell would split it.
+    private static string Cell(string text) => text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
     [RelayCommand]
     private void CloseRequest()
@@ -305,6 +401,10 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         {
             Rows.Add(row);
         }
+
+        // What is ticked is what is seen: a role filtered out is unticked, so it is never acted on unseen.
+        Untick(all.Except(shown));
+        CountTicked();
 
         TextEntry shownWords = Tab switch
         {

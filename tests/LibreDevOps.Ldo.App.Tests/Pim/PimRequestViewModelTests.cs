@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Pim;
@@ -170,6 +171,92 @@ public sealed class PimRequestViewModelTests : IDisposable
 
         Assert.AreEqual(("Reading what the change needs", "Sending", true), (reading, request.BusyText, request.IsBusy));
         Assert.IsFalse(request.CanEdit);
+    }
+
+    [TestMethod]
+    public async Task Ticked_roles_go_in_one_plan_and_one_that_cannot_be_planned_is_left_out_so_the_rest_are_sent()
+    {
+        PimPageViewModel page = await PageAsync();
+        foreach (string role in (string[])["Security Administrator", "Contributor", "Global Reader"])
+        {
+            page.Rows.First(row => row.Role == role).IsTicked = true;
+        }
+
+        Assert.AreEqual(("3 selected", "Activate 3 roles..."), (page.SelectionText, page.TickedActionText));
+        page.ActOnTickedCommand.Execute(null);
+        PimRequestViewModel request = page.Request!;
+        Assert.IsFalse(page.ActOnTickedCommand.CanExecute(null));
+
+        // In the order listed: Azure before Entra, and by name within each.
+        Assert.AreEqual(("Activate 3 roles", "Contributor, Global Reader, Security Administrator"), (request.Title, request.Where));
+        request.Reason = "Incident 42";
+        await request.ReviewCommand.ExecuteAsync(null);
+
+        PlanLineViewModel contributor = request.Lines.Single(line => line.Name == "Contributor");
+        Assert.AreEqual("Contributor Global Reader Security Administrator", string.Join(' ', request.Lines.Select(line => line.Name)));
+        Assert.AreEqual(("1 role cannot be planned. Leave it out to send the rest.", "Activate 2 roles", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
+
+        request.LeaveOutCommand.Execute(contributor);
+        Assert.AreEqual(("Left out: not sent this time", LineTone.Quiet, true), (contributor.What, contributor.Tone, contributor.IsLeftOut));
+        Assert.IsEmpty(contributor.Notes);
+        Assert.AreEqual((string.Empty, true), (request.Blocked, request.SendCommand.CanExecute(null)));
+
+        // Put back, it blocks the plan again, with its problem; left out once more, the rest can go.
+        request.PutBackCommand.Execute(contributor);
+        Assert.AreEqual(("Contributor wants a ticket.", LineTone.Problem, false), (contributor.What, contributor.Tone, request.SendCommand.CanExecute(null)));
+        Assert.Contains("Give its number.", contributor.Notes);
+        request.LeaveOutCommand.Execute(contributor);
+
+        await request.SendCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("Contributor: Left out: not sent this time | Global Reader: Done | Security Administrator: Sent: waiting for approval", string.Join(" | ", request.Lines.Select(line => $"{line.Name}: {line.What}")));
+        Assert.IsFalse(request.LeaveOutCommand.CanExecute(contributor));
+        Assert.IsTrue(request.Lines.All(line => !line.CanLeaveOut));
+
+        // What was sent is unticked; what was left out stays ticked for the next go, though the roles were read again.
+        Assert.AreEqual("Contributor", page.Rows.Single(row => row.IsTicked).Role);
+        Assert.AreEqual(1, page.TickedCount);
+        page.CloseRequestCommand.Execute(null);
+        Assert.IsTrue(page.ActOnTickedCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public async Task Ticked_roles_on_the_active_tab_are_deactivated_and_one_assigned_outright_is_left_alone()
+    {
+        PimPageViewModel page = await PageAsync();
+        page.Tab = PimTab.Active;
+        page.Rows.First(row => row.Role == "Security Reader").IsTicked = true;
+        page.Rows.First(row => row.State == PimRowState.Assigned).IsTicked = true;
+
+        Assert.AreEqual("Deactivate 2 roles...", page.TickedActionText);
+        page.ActOnTickedCommand.Execute(null);
+        PimRequestViewModel request = page.Request!;
+        await request.ReviewCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(("Deactivate 2 roles", false, "Deactivate 1 role", string.Empty), (request.Title, request.IsActivation, request.SendText, request.Blocked));
+        PlanLineViewModel assigned = request.Lines.Single(line => line.Name != "Security Reader");
+        Assert.AreEqual(("Assigned outright, not activated: left alone", false), (assigned.What, assigned.CanLeaveOut));
+
+        // Leaving out the one that would change leaves nothing to send.
+        request.LeaveOutCommand.Execute(request.Lines.Single(line => line.Name == "Security Reader"));
+        Assert.AreEqual(("Nothing to send: every role is as asked already, left alone or left out.", "Send", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
+        Assert.IsFalse(request.LeaveOutCommand.CanExecute(assigned));
+    }
+
+    [TestMethod]
+    public void A_request_is_for_one_role_or_more() =>
+        Assert.ThrowsExactly<ArgumentException>(() => new PimRequestViewModel([], PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask));
+
+    [TestMethod]
+    public async Task More_than_three_roles_are_named_three_then_counted()
+    {
+        PimPageViewModel page = await PageAsync();
+        PimRoleRowViewModel[] rows = [.. page.Rows.Take(5)];
+
+        PimRequestViewModel request = new(rows, PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask);
+
+        Assert.AreEqual($"{rows[0].Role}, {rows[1].Role}, {rows[2].Role} and 2 more", request.Where);
+        Assert.AreEqual(5, request.WhereDetail.Split(Environment.NewLine).Length);
     }
 
     private async Task<PimPageViewModel> PageAsync()

@@ -364,4 +364,58 @@ public static partial class AppTexts
 
     /// <summary>The name a screen reader gives the panel's close button.</summary>
     public static readonly TextEntry PimDetailsClose = new("pim.details.close", "Close the details");
+
+    /// <summary>A request's title, activating more than one role.</summary>
+    public static readonly TextEntry PimRequestActivateMany = new("pim.request.activate.many", "Activate {count} role", "Activate {count} roles");
+
+    /// <summary>A request's title, deactivating more than one role.</summary>
+    public static readonly TextEntry PimRequestDeactivateMany = new("pim.request.deactivate.many", "Deactivate {count} role", "Deactivate {count} roles");
+
+    /// <summary>The roles of a request, when there are more than are named.</summary>
+    public static readonly TextEntry PimRequestMore = new("pim.request.more", "{names} and {count} more");
+
+    /// <summary>The send button once a plan would activate roles.</summary>
+    public static readonly TextEntry PimSendActivate = new("pim.send.activate", "Activate {count} role", "Activate {count} roles");
+
+    /// <summary>The send button once a plan would deactivate roles.</summary>
+    public static readonly TextEntry PimSendDeactivate = new("pim.send.deactivate", "Deactivate {count} role", "Deactivate {count} roles");
+
+    /// <summary>Why nothing can be sent: more than one go allows.</summary>
+    public static readonly TextEntry PimPlanTooMany = new("pim.plan.too.many", "{count} roles would change, and the most in one go is {most}. Leave {over} out.");
+
+    /// <summary>Why nothing can be sent: a role could not be planned.</summary>
+    public static readonly TextEntry PimPlanProblems = new("pim.plan.problems", "{count} role cannot be planned. Leave it out to send the rest.", "{count} roles cannot be planned. Leave them out to send the rest.");
+
+    /// <summary>Why nothing can be sent: nothing would change.</summary>
+    public static readonly TextEntry PimPlanNothing = new("pim.plan.nothing", "Nothing to send: every role is as asked already, left alone or left out.");
+
+    /// <summary>A plan line taken out of the plan.</summary>
+    public static readonly TextEntry PimLineLeftOut = new("pim.line.left.out", "Left out: not sent this time");
+
+    /// <summary>The button that takes a role out of the plan.</summary>
+    public static readonly TextEntry PimLeaveOut = new("pim.leave.out", "Leave out");
+
+    /// <summary>The button that puts a role back in the plan.</summary>
+    public static readonly TextEntry PimPutBack = new("pim.put.back", "Put back");
+
+    /// <summary>How many roles are ticked.</summary>
+    public static readonly TextEntry PimSelected = new("pim.selected", "{count} selected");
+
+    /// <summary>The selection bar's button on the Eligible tab.</summary>
+    public static readonly TextEntry PimTickedActivate = new("pim.ticked.activate", "Activate {count} role...", "Activate {count} roles...");
+
+    /// <summary>The selection bar's button on the Active tab.</summary>
+    public static readonly TextEntry PimTickedDeactivate = new("pim.ticked.deactivate", "Deactivate {count} role...", "Deactivate {count} roles...");
+
+    /// <summary>The button that unticks every role.</summary>
+    public static readonly TextEntry PimClearSelection = new("pim.clear.selection", "Clear selection");
+
+    /// <summary>What a row's tick box is for, as a screen reader says it.</summary>
+    public static readonly TextEntry PimTick = new("pim.tick", "Choose this role, to ask for it with others in one request");
+
+    /// <summary>Said once the ticked roles are copied.</summary>
+    public static readonly TextEntry PimCopiedRows = new("pim.copied.rows", "Copied {count} role as tab-separated text.", "Copied {count} roles as tab-separated text.");
+
+    /// <summary>Said when the clipboard was busy.</summary>
+    public static readonly TextEntry PimCopyRowsFailed = new("pim.copy.rows.failed", "The clipboard was busy, so the roles were not copied. Try again.");
 }

@@ -30,19 +30,34 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }
 
-    /// <summary>The keys the app answers to.</summary>
-    public IReadOnlyList<Shortcut> Shortcuts { get; } =
+    /// <summary>The keys that work on any page.</summary>
+    public IReadOnlyList<Shortcut> Everywhere { get; } =
     [
         new("Ctrl+K", AppTexts.KeysPalette.Format()),
         new("Ctrl+P", AppTexts.KeysProfiles.Format()),
         new("Ctrl+=", AppTexts.KeysZoomIn.Format()),
         new("Ctrl+-", AppTexts.KeysZoomOut.Format()),
         new("Ctrl+0", AppTexts.KeysZoomReset.Format()),
-        new("Ctrl+Enter", AppTexts.KeysHuntRun.Format()),
-        new("Ctrl+1, Ctrl+2, Ctrl+3", AppTexts.KeysPimTabs.Format()),
-        new("Ctrl+F", AppTexts.KeysPimFilter.Format()),
         new("Esc", AppTexts.KeysEscape.Format()),
     ];
+
+    /// <summary>The hunting page's keys.</summary>
+    public IReadOnlyList<Shortcut> Hunting { get; } = [new("Ctrl+Enter", AppTexts.KeysHuntRun.Format())];
+
+    /// <summary>The PIM page's keys.</summary>
+    public IReadOnlyList<Shortcut> PimKeys { get; } =
+    [
+        new("Ctrl+1 to 3", AppTexts.KeysPimTabs.Format()),
+        new("Ctrl+F", AppTexts.KeysPimFilter.Format()),
+        new("Esc", AppTexts.KeysPimClear.Format()),
+        new("Space", AppTexts.KeysPimTick.Format()),
+        new("Ctrl+A", AppTexts.KeysPimTickAll.Format()),
+        new("Ctrl+Enter", AppTexts.KeysPimActOnTicked.Format()),
+        new("Ctrl+C", AppTexts.KeysPimCopy.Format()),
+    ];
+
+    /// <summary>Every key the app answers to.</summary>
+    public IEnumerable<Shortcut> Shortcuts => Everywhere.Concat(Hunting).Concat(PimKeys);
 
     /// <summary>The app's name and version.</summary>
     public string VersionText { get; }

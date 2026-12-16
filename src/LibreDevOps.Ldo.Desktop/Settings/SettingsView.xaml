@@ -2,6 +2,19 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <!-- A key, and what it does -->
+    <DataTemplate x:Key="Key">
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="108" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Keys}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
   <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text settings.prompt}" />
@@ -30,20 +43,23 @@
       <!-- The keys the app answers to -->
       <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys}" />
       <Border Style="{StaticResource Card}">
-        <ItemsControl Margin="18,10" Focusable="False" ItemsSource="{Binding Shortcuts}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Grid Margin="0,3">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="220" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Keys}" />
-                <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <Grid Margin="18,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Margin="0,0,0,4" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys.everywhere}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Key}" ItemsSource="{Binding Everywhere}" />
+            <TextBlock Margin="0,12,0,4" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys.hunting}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Key}" ItemsSource="{Binding Hunting}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Margin="0,0,0,4" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys.pim}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Key}" ItemsSource="{Binding PimKeys}" />
+          </StackPanel>
+        </Grid>
       </Border>
 
       <!-- What the app is, for a bug report -->

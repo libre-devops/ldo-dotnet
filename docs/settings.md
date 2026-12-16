@@ -23,7 +23,8 @@ reads and writes nothing, so its zoom lasts as long as it does.
 
 ## Keys
 
-Every key the app answers to, in one list. The PIM page's own keys work only on that page.
+Every key the app answers to: those that work everywhere, and beside them the hunting page's
+and the PIM page's, which work only on their own page.
 
 ## About
 

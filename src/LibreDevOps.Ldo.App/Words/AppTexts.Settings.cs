@@ -38,6 +38,15 @@ public static partial class AppTexts
     /// <summary>The heading over the keyboard shortcuts.</summary>
     public static readonly TextEntry SettingsKeys = new("settings.keys", "keys", kind: TextKind.Label);
 
+    /// <summary>The keys that work on any page.</summary>
+    public static readonly TextEntry SettingsKeysEverywhere = new("settings.keys.everywhere", "everywhere", kind: TextKind.Label);
+
+    /// <summary>The keys of the hunting page.</summary>
+    public static readonly TextEntry SettingsKeysHunting = new("settings.keys.hunting", "hunting", kind: TextKind.Label);
+
+    /// <summary>The keys of the PIM page.</summary>
+    public static readonly TextEntry SettingsKeysPim = new("settings.keys.pim", "pim", kind: TextKind.Label);
+
     /// <summary>The heading over what the app is.</summary>
     public static readonly TextEntry SettingsAbout = new("settings.about", "about", kind: TextKind.Label);
 
@@ -78,14 +87,29 @@ public static partial class AppTexts
     public static readonly TextEntry KeysZoomReset = new("keys.zoom.reset", "Back to the actual size");
 
     /// <summary>A shortcut: run the hunt.</summary>
-    public static readonly TextEntry KeysHuntRun = new("keys.hunt.run", "Hunting: run the query");
+    public static readonly TextEntry KeysHuntRun = new("keys.hunt.run", "Run the query");
 
     /// <summary>A shortcut: the PIM tabs.</summary>
-    public static readonly TextEntry KeysPimTabs = new("keys.pim.tabs", "PIM: the Eligible, Active and Pending tabs");
+    public static readonly TextEntry KeysPimTabs = new("keys.pim.tabs", "The Eligible, Active and Pending tabs");
+
+    /// <summary>A shortcut: ticking the PIM role with the focus.</summary>
+    public static readonly TextEntry KeysPimTick = new("keys.pim.tick", "Tick the role with the focus");
+
+    /// <summary>A shortcut: ticking every PIM role showing.</summary>
+    public static readonly TextEntry KeysPimTickAll = new("keys.pim.tick.all", "Tick every role showing");
+
+    /// <summary>A shortcut: the selection bar's button.</summary>
+    public static readonly TextEntry KeysPimActOnTicked = new("keys.pim.act", "Activate or deactivate the roles ticked");
+
+    /// <summary>A shortcut: copying the ticked roles.</summary>
+    public static readonly TextEntry KeysPimCopy = new("keys.pim.copy", "Copy the roles ticked, tab-separated");
+
+    /// <summary>A shortcut: clearing the PIM filter.</summary>
+    public static readonly TextEntry KeysPimClear = new("keys.pim.clear", "Clear the filter");
 
     /// <summary>A shortcut: the PIM filter.</summary>
-    public static readonly TextEntry KeysPimFilter = new("keys.pim.filter", "PIM: filter the roles");
+    public static readonly TextEntry KeysPimFilter = new("keys.pim.filter", "Filter the roles");
 
     /// <summary>A shortcut: closing and clearing.</summary>
-    public static readonly TextEntry KeysEscape = new("keys.escape", "Close the palette or the profile picker, or clear the PIM filter");
+    public static readonly TextEntry KeysEscape = new("keys.escape", "Close the palette or the profile picker");
 }

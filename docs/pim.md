@@ -50,6 +50,35 @@ from the tenant and never a token. The role stays chosen through a refresh.
 
 ## Activating and deactivating
 
-Activate or Deactivate on a row opens a request beside the table: it is checked and planned
-first, says what it will change, and sends only when you say so, once. Each role sent for also
-leaves a note in the corner of the window.
+Activate or Deactivate on a row opens a request over the page, which is dimmed behind it: it is
+checked and planned first, says what it will change, and sends only when you say so, once. Esc
+closes it, unless it is being sent. Each role sent for also leaves a note in the corner of the
+window.
+
+## Several roles in one request
+
+On the Eligible and Active tabs each row has a tick box. With anything ticked, a bar at the foot
+of the page says how many, and its button is the tab's one action on all of them: `Activate 3
+roles...` on Eligible, `Deactivate 2 roles...` on Active. Pending has no tick boxes: a request
+waiting for approval is not yours to act on here.
+
+| Keys | What they do |
+| --- | --- |
+| Space | Tick the role with the focus |
+| Ctrl+A | Tick every role showing |
+| Ctrl+Enter | The bar's button |
+| Ctrl+C | Copy the ticked roles as tab-separated text, with a header row, as the table shows them |
+
+What is ticked is what is seen: a role the filter or an area chip hides is unticked, so nothing
+is acted on that is not on the screen, and a new tab starts with nothing ticked.
+
+The roles go in one plan, Azure first, then Entra, then groups, in the order listed. One that is
+as asked already, or waiting for approval, or assigned outright, is left alone. One that cannot
+be planned (a role that wants a ticket when none was given) stops the whole plan until it is
+left out: each line that would change, or could not be planned, has `Leave out`, and a line
+left out has `Put back`. Leaving a role out reads nothing and sends nothing. The send button
+says what it will do (`Activate 2 roles`), and above the lines the request says why it cannot
+be sent while it cannot: a role that cannot be planned, nothing to change, or more than 20
+changes, the most one go makes.
+
+Once sent, the roles sent are unticked, and the roles left out stay ticked for the next go.

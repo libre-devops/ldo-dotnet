@@ -209,3 +209,10 @@
   version and runtime, copied for a bug report in one click.
 - The search box in the header shrinks in a narrow or zoomed window rather than lying under
   the profile and Jira chips.
+- Several PIM roles in one request: tick them on the Eligible or Active tab (Space, or Ctrl+A for
+  every role showing) and press the bar's button (or Ctrl+Enter). A role that cannot be planned
+  can be left out so the rest are sent, and stays ticked for the next go. Ctrl+C copies the
+  ticked roles as tab-separated text.
+- A PIM request opens over the page, dimmed behind it, rather than above the table, so a long
+  plan no longer pushes the roles out of sight. Its send button says what it will do, and it
+  says why it cannot be sent while it cannot.

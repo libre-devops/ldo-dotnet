@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
@@ -139,6 +140,71 @@ public sealed class PimPageViewModelTests : IDisposable
         Assert.IsFalse(page.Request?.IsActivation);
         page.CloseRequestCommand.Execute(null);
         Assert.IsFalse(page.HasRequest);
+    }
+
+    [TestMethod]
+    public async Task What_is_ticked_is_what_is_seen_and_a_tab_starts_with_nothing_ticked()
+    {
+        PimPageViewModel page = await LoadedAsync();
+        Assert.AreEqual((true, false, 0), (page.CanTick, page.HasTicked, page.TickedCount));
+
+        page.TickAllCommand.Execute(null);
+        Assert.AreEqual(page.Rows.Count, page.TickedCount);
+        Assert.AreEqual($"{page.Rows.Count} selected", page.SelectionText);
+
+        // A role filtered out is unticked, and stays so when it comes back.
+        page.FilterText = "reader";
+        int readers = page.Rows.Count;
+        Assert.AreEqual(readers, page.TickedCount);
+        page.FilterText = string.Empty;
+        Assert.AreEqual(readers, page.TickedCount);
+        Assert.IsTrue(page.Rows.Where(row => row.IsTicked).All(row => row.Holds("reader")));
+
+        page.Tab = PimTab.Active;
+        Assert.AreEqual((0, false), (page.TickedCount, page.ActOnTickedCommand.CanExecute(null)));
+        page.Rows[0].IsTicked = true;
+        Assert.AreEqual(("1 selected", "Deactivate 1 role..."), (page.SelectionText, page.TickedActionText));
+        page.ClearSelectionCommand.Execute(null);
+        Assert.AreEqual((0, false), (page.TickedCount, page.ClearSelectionCommand.CanExecute(null)));
+
+        // Pending's requests are not the person's to act on here.
+        page.Tab = PimTab.Pending;
+        Assert.AreEqual((false, false), (page.CanTick, page.TickAllCommand.CanExecute(null)));
+    }
+
+    [TestMethod]
+    public async Task The_ticked_roles_are_copied_as_the_table_shows_them_with_a_header_and_a_busy_clipboard_says_so()
+    {
+        List<string> copied = [];
+        bool free = true;
+        PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock, text =>
+        {
+            if (free)
+            {
+                copied.Add(text);
+            }
+
+            return free;
+        });
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        await page.RefreshCommand.ExecuteAsync(null);
+        Assert.IsFalse(page.CopyTickedCommand.CanExecute(null));
+        PimRoleRowViewModel first = page.Rows[0];
+        PimRoleRowViewModel second = page.Rows[1];
+        first.IsTicked = second.IsTicked = true;
+
+        page.CopyTickedCommand.Execute(null);
+
+        string[] lines = copied.Single().Split(Environment.NewLine);
+        Assert.AreEqual("role\tscope\tstate\tends", lines[0]);
+        Assert.AreEqual($"{first.Role}\t{first.Scope}\t{first.StateText}\t{first.EndsText}", lines[1]);
+        Assert.HasCount(3, lines);
+        Assert.AreEqual(("Copied 2 roles as tab-separated text.", false), (toasts.Single().Text, toasts.Single().IsFailure));
+
+        free = false;
+        page.CopyTickedCommand.Execute(null);
+        Assert.AreEqual(("The clipboard was busy, so the roles were not copied. Try again.", true), (toasts[^1].Text, toasts[^1].IsFailure));
     }
 
     [TestMethod]
