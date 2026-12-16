@@ -59,12 +59,16 @@ Where the app deliberately does something other than `ldo` and `ldo-go`, say so 
   tests and the app run on Windows through `eng/windows.sh`, which carries the telemetry
   opt-outs across with `WSLENV`. Never call `dotnet.exe` bare.
 - Never show a window on the person's desktop, never take focus, never leave a process
-  running. `just run` and `just demo` show the window: only the person runs them. Tests and
-  screenshots draw off screen.
+  running, unless they have said you may. `just run` and `just demo` show the window: only the
+  person runs them. Tests and screenshots draw off screen, apart from the UI tests, which drive
+  the real window on CI, and on a person's Windows only through `just ui-test` when they have
+  agreed (they take the mouse and keyboard, and stop if another program takes the keyboard).
 - .NET 10, C# 14. The SDK is the one `global.json` names.
 - Dependencies are Microsoft's own or part of .NET, pinned in `Directory.Packages.props`.
   Do not add one without asking. Not allowed: third-party UI kits, the Graph SDK,
-  Azure.ResourceManager, Newtonsoft.Json, mocking libraries, assertion libraries.
+  Azure.ResourceManager, Newtonsoft.Json, mocking libraries, assertion libraries. The one
+  exception, agreed: Axe.Windows (Microsoft's accessibility rules) in the UI tests alone, which
+  brings Newtonsoft.Json; an architecture test keeps it out of everything that ships.
 
 ## Layout and layering
 

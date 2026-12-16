@@ -41,6 +41,9 @@ public static partial class AppTexts
     /// <summary>The first line of a curl command whose body was cut.</summary>
     public static readonly TextEntry DiagnosticsCurlCut = new("diagnostics.curl.cut", "# The body was cut at 16 KB: this is not all of it.");
 
+    /// <summary>What a screen reader calls the list of requests.</summary>
+    public static readonly TextEntry DiagnosticsRequests = new("diagnostics.requests", "Requests, newest first", kind: TextKind.Label);
+
     /// <summary>The copy button.</summary>
     public static readonly TextEntry DiagnosticsCopy = new("diagnostics.copy", "Copy as curl", kind: TextKind.Label);
 

@@ -473,6 +473,16 @@
 
     <!-- Notes in the corner, newest lowest: a failure stays until closed, the rest go after six seconds unless the pointer or the focus is on them -->
     <ItemsControl x:Name="Toasts" Grid.Row="1" Width="360" Margin="0,0,16,12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False" ItemsSource="{Binding Toasts.Items}">
+      <!-- Put away while there are no notes, so a screen reader is not told of an empty list with no place -->
+      <ItemsControl.Style>
+        <Style TargetType="ItemsControl">
+          <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+          </Style.Triggers>
+        </Style>
+      </ItemsControl.Style>
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type shell:ToastViewModel}">
           <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">

@@ -389,7 +389,7 @@
                   </Style.Triggers>
                 </Style>
               </StackPanel.Style>
-              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
+              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
               <ToggleButton Margin="0,0,8,0" Content="{m:Text builder.show.code}" IsChecked="{Binding ShowsCode}" Style="{StaticResource Chip}" ToolTip="{m:Text builder.show.code.tip}" />
               <Button Margin="0,0,8,0" Command="{Binding DeleteCommand}" Content="{m:Text builder.delete}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsSaved, Converter={StaticResource Show.WhenTrue}}" />
               <Button Command="{Binding SaveCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
@@ -428,10 +428,10 @@
           <!-- The steps, in order, and where a step dragged in would go -->
           <DockPanel Margin="0,20,0,8">
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
           </DockPanel>
           <StackPanel x:Name="Flow" AllowDrop="True" Background="Transparent" DragLeave="OnFlowDragLeave" DragOver="OnFlowDragOver" Drop="OnFlowDrop">
-            <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}">
+            <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}" Style="{StaticResource Items.HideEmpty}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <StackPanel>

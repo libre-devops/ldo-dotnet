@@ -42,7 +42,8 @@ Security issues are the exception: report those privately, as described in
    in an issue first.
 4. Never log, show or trace an access token.
 5. Dependencies are Microsoft's own or part of .NET. Anything else needs a good reason, and
-   its own assembly.
+   its own assembly. Axe.Windows, Microsoft's accessibility rules, is in the UI tests alone: it
+   brings Newtonsoft.Json, which nothing that ships may use, and a test checks it does not.
 6. Everything must be testable, and tests must not touch the network, a real `az`, a real
    clock or a real tenant. Tests that draw the window draw it off screen: no test shows one.
    Every test starts on the UI thread, which the real app is not on until WPF runs, and none may

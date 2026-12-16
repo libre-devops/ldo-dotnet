@@ -186,14 +186,14 @@
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
             <TextBlock Margin="0,4,0,14" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
             <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
           </StackPanel>
           <Border Grid.Column="1" Background="{StaticResource Border.Default}" />
           <StackPanel Grid.Column="2" Margin="18,14,18,12">
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.result}" />
             <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
             <TextBlock Margin="0,6,0,0" FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
-            <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" />
+            <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
             <Border Margin="0,6,0,0" BorderBrush="{StaticResource Border.Default}" BorderThickness="1,0,1,1" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
               <parts:ResultTable Columns="{Binding Table.Columns}" RowHeight="28" Rows="{Binding Table.Rows}" />
             </Border>
@@ -302,6 +302,7 @@
       <StackPanel>
         <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text runs.diagram}" />
         <ListBox HorizontalAlignment="Center"
+                 AutomationProperties.Name="{m:Text runs.diagram}"
                  ItemContainerStyle="{StaticResource Run.Node}"
                  ItemTemplate="{StaticResource Run.NodeContent}"
                  ItemsSource="{Binding Steps}"
@@ -341,7 +342,7 @@
             </TextBlock.Style>
           </TextBlock>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Kept}" ItemsSource="{Binding History}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Kept}" ItemsSource="{Binding History}" Style="{StaticResource Items.HideEmpty}" />
           </ScrollViewer>
         </DockPanel>
       </Border>

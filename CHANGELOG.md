@@ -15,8 +15,11 @@
 - Every control on every page now has a name a screen reader says: boxes are named by their
   label or hint (the filters, the palette's and the profiles' boxes, the hunt's query, the Jira
   token, the device checks' boxes), and the header's search, Jira and profile buttons, the status
-  bar's diagnostics, and buttons drawn with an icon and words (Refresh, Run) by their words. A
-  UI test walks every page and fails on a control with no name.
+  bar's diagnostics, and buttons drawn with an icon and words (Refresh, Run) by their words, and
+  the runbook's diagram and the diagnostics' requests by what they hold. Text with nothing to
+  say, and lists with nothing in them, are put away rather than left as empty places a screen
+  reader stops on. UI tests walk every page and fail on a control with no name, or on anything
+  Microsoft's own accessibility rules (Axe.Windows, as Accessibility Insights runs them) find.
 - The app is a little smaller: WPF's own messages in 13 other languages are left out (9 MB
   unpacked, about 3 MB in the package), as the app is in English.
 - UI tests now start the published demo on CI's Windows runner and drive it with the real mouse

@@ -27,7 +27,7 @@
       <!-- The requests, newest first -->
       <Border Style="{StaticResource Card}">
         <ScrollViewer Margin="6" Focusable="False" VerticalScrollBarVisibility="Auto">
-          <ListBox ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Requests}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Bare}">
+          <ListBox AutomationProperties.Name="{m:Text diagnostics.requests}" ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Requests}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Bare}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <Grid>
@@ -66,7 +66,7 @@
               <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding Method}" />
               <TextBlock Margin="8,0,0,0" Style="{StaticResource Text.Mono}" Text="{Binding StatusText}" />
               <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding TookText}" />
-              <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding AttemptText}" />
+              <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding AttemptText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
             </WrapPanel>
             <StackPanel Visibility="{Binding HasRequestId, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.request.id}" />
@@ -83,7 +83,7 @@
             </StackPanel>
             <StackPanel Margin="0,18,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Orientation="Horizontal">
               <Button Command="{Binding CopyCurlCommand}" Content="{m:Text diagnostics.copy}" Style="{StaticResource Button.Quiet}" />
-              <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
+              <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

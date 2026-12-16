@@ -76,7 +76,7 @@
               <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding RuntimeText}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
-              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
+              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
               <Button Command="{Binding CopyAboutCommand}" Content="{m:Text settings.copy.about}" Style="{StaticResource Button.Quiet}" />
             </StackPanel>
           </Grid>

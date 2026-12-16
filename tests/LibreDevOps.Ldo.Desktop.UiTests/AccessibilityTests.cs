@@ -1,4 +1,6 @@
 using System.Windows.Automation;
+using Axe.Windows.Automation;
+using Axe.Windows.Automation.Data;
 using LibreDevOps.Ldo.Desktop.UiTests.Harness;
 using Condition = System.Windows.Automation.Condition;
 
@@ -30,6 +32,41 @@ public sealed class AccessibilityTests : DemoTest
         }
 
         Assert.IsEmpty(nameless, $"Controls with no name:{Environment.NewLine}{string.Join(Environment.NewLine, nameless.Distinct())}");
+    }
+
+    // Microsoft's own accessibility rules, as Accessibility Insights runs them, over each page.
+    [TestMethod]
+    public void Every_page_passes_microsofts_accessibility_rules()
+    {
+        IScanner scanner = ScannerFactory.CreateScanner(Config.Builder.ForProcessId(App.ProcessId).Build());
+        List<string> failed = [];
+        foreach (string page in App.Names("RailPage"))
+        {
+            App.Invoke(App.Line("RailPage", page), $"showing {page}");
+            Thread.Sleep(600);
+            foreach (WindowScanOutput window in scanner.Scan(new ScanOptions()).WindowScanOutputs)
+            {
+                foreach (ScanResult error in window.Errors)
+                {
+                    failed.Add($"{page}: {error.Rule.ID} on {Describe(error.Element)}: {error.Rule.Description}");
+                }
+            }
+        }
+
+        Assert.IsEmpty(failed, $"Accessibility rules broken:{Environment.NewLine}{string.Join(Environment.NewLine, failed.Distinct())}");
+    }
+
+    private static string Describe(ElementInfo element)
+    {
+        string Property(string name) => element.Properties is not null && element.Properties.TryGetValue(name, out string? value) ? value : string.Empty;
+        string under = element.Parent is { } parent ? $" in {Describe(parent)}" : string.Empty;
+        if (string.IsNullOrEmpty(Property("ControlType")) && element.Properties is not null)
+        {
+            // An element with no kind at all: everything it says of itself, to find it by.
+            under += $" [{string.Join("; ", element.Properties.Select(pair => $"{pair.Key}={pair.Value}"))}]";
+        }
+
+        return $"{Property("ControlType")} '{Property("Name")}' #{Property("AutomationId")} ({Property("ClassName")}){under}";
     }
 
     // The window's controls with no name, by kind and automation id, leaving out a scroll bar's own

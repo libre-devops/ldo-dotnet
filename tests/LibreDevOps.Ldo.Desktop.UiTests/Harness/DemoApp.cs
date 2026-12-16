@@ -38,6 +38,9 @@ internal sealed class DemoApp : IDisposable
         process.BeginErrorReadLine();
     }
 
+    /// <summary>The app's process, for tools that look at it whole.</summary>
+    public int ProcessId => process.Id;
+
     /// <summary>The app's main window.</summary>
     public AutomationElement Window { get; private set; } = null!;
 
