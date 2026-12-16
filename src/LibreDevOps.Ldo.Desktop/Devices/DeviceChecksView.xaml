@@ -69,6 +69,7 @@
           <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.active}" IsChecked="{Binding Active}" Style="{StaticResource Chip}" />
           <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.intune}" IsChecked="{Binding InIntune}" Style="{StaticResource Chip}" />
           <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.compliant}" IsChecked="{Binding Compliant}" Style="{StaticResource Chip}" />
+          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.antivirus}" IsChecked="{Binding AntivirusUpToDate}" Style="{StaticResource Chip}" />
         </WrapPanel>
         <Grid Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
@@ -77,6 +78,8 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="10" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="0.7*" />
           </Grid.ColumnDefinitions>
           <StackPanel>
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.tags}" />
@@ -89,6 +92,10 @@
           <StackPanel Grid.Column="4">
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.groups}" />
             <TextBox Style="{StaticResource Input.Line}" Text="{Binding GroupsText, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+          <StackPanel Grid.Column="6">
+            <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.signature}" />
+            <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
         </Grid>
         <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />

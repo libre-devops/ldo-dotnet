@@ -37,8 +37,9 @@ public sealed class ProfileSession : IDisposable
         EntraDevices = new EntraDeviceReader(Graph);
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
-        DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Antivirus = new AntivirusReader(Hunts);
+        DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
         Incidents = new IncidentReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
         IncidentChanges = new IncidentSender(Graph);
@@ -96,6 +97,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's groups in Entra ID, and the devices in them.</summary>
     public EntraGroupReader EntraGroups { get; }
+
+    /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
+    public AntivirusReader Antivirus { get; }
 
     /// <summary>Checks devices against what is expected of them, across Entra, Defender and Intune.</summary>
     public DeviceChecker DeviceChecks { get; }

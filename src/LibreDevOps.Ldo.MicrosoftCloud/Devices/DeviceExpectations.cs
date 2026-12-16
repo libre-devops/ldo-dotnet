@@ -34,6 +34,12 @@ public sealed record DeviceExpectations
     /// <summary>Whether Intune should rate it compliant.</summary>
     public bool Compliant { get; init; }
 
+    /// <summary>Whether Defender should find its antivirus signatures current.</summary>
+    public bool AntivirusUpToDate { get; init; }
+
+    /// <summary>The oldest antivirus signature version it may have, such as 1.419.0.0, or empty for none.</summary>
+    public string SignatureAtLeast { get; init; } = string.Empty;
+
     /// <summary>Whether a check needs Entra: being there, or a group.</summary>
     public bool NeedsEntra => InEntra || Groups.Count > 0;
 
@@ -42,6 +48,9 @@ public sealed record DeviceExpectations
 
     /// <summary>Whether a check needs Intune.</summary>
     public bool NeedsIntune => InIntune || Compliant;
+
+    /// <summary>Whether a check needs its antivirus versions, from Advanced Hunting.</summary>
+    public bool NeedsAntivirus => AntivirusUpToDate || SignatureAtLeast.Length > 0;
 
     /// <summary>The checks, in the order they are shown.</summary>
     public IReadOnlyList<DeviceCheck> Checks
@@ -57,14 +66,25 @@ public sealed record DeviceExpectations
             checks.AddRange(Groups.Select(group => new DeviceCheck($"group {group}", CloudTexts.DeviceCheckGroup.With(new TextValue("group", group)))));
             Add(checks, InIntune, "intune", CloudTexts.DeviceCheckIntune.With());
             Add(checks, Compliant, "compliant", CloudTexts.DeviceCheckCompliant.With());
+            Add(checks, AntivirusUpToDate, "antivirus", CloudTexts.DeviceCheckAntivirus.With());
+            if (SignatureAtLeast.Length > 0)
+            {
+                checks.Add(new DeviceCheck($"signature at least {SignatureAtLeast}", CloudTexts.DeviceCheckSignature.With(new TextValue("version", SignatureAtLeast))));
+            }
+
             return checks;
         }
     }
 
-    /// <summary>Refuses expectations that check nothing.</summary>
-    /// <exception cref="InputException">Nothing is asked for.</exception>
+    /// <summary>Refuses expectations that check nothing, or whose signature version is not one.</summary>
+    /// <exception cref="InputException">Nothing is asked for, or the version is not one.</exception>
     public void RequireSome()
     {
+        if (SignatureAtLeast.Length > 0)
+        {
+            _ = AntivirusVersions.Require(SignatureAtLeast);
+        }
+
         if (Checks.Count == 0)
         {
             throw new InputException(CloudTexts.DeviceCheckNothing.With(), CloudTexts.DeviceCheckNothingHint.With());

@@ -164,7 +164,7 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckNothing = new("device.check.nothing", "Nothing is asked of the devices.");
 
     /// <summary>What to do with no checks.</summary>
-    public static readonly TextEntry DeviceCheckNothingHint = new("device.check.nothing.hint", "Choose at least one: in Entra, onboarded, active, a tag, a device group, a group, in Intune or compliant.");
+    public static readonly TextEntry DeviceCheckNothingHint = new("device.check.nothing.hint", "Choose at least one: in Entra, onboarded, active, a tag, a device group, a group, in Intune, compliant, antivirus up to date or a signature version.");
 
     /// <summary>Not in Entra.</summary>
     public static readonly TextEntry DeviceCheckNoEntra = new("device.check.no.entra", "not in Entra");
@@ -213,4 +213,37 @@ public static partial class CloudTexts
 
     /// <summary>Compliant.</summary>
     public static readonly TextEntry DeviceCheckIsCompliant = new("device.check.is.compliant", "compliant");
+
+    /// <summary>A version that cannot be one.</summary>
+    public static readonly TextEntry AntivirusVersionBad = new("antivirus.version.bad", "'{version}' is not a version: give up to four numbers split by dots, such as 1.419.0.0.");
+
+    /// <summary>Defender Antivirus in active mode.</summary>
+    public static readonly TextEntry AntivirusModeActive = new("antivirus.mode.active", "active");
+
+    /// <summary>Defender Antivirus in passive mode.</summary>
+    public static readonly TextEntry AntivirusModePassive = new("antivirus.mode.passive", "passive");
+
+    /// <summary>Defender Antivirus in EDR block mode.</summary>
+    public static readonly TextEntry AntivirusModeEdrBlock = new("antivirus.mode.edr.block", "EDR block");
+
+    /// <summary>The antivirus check.</summary>
+    public static readonly TextEntry DeviceCheckAntivirus = new("device.check.antivirus", "Antivirus up to date");
+
+    /// <summary>The signature version check.</summary>
+    public static readonly TextEntry DeviceCheckSignature = new("device.check.signature", "Signature at least {version}");
+
+    /// <summary>No antivirus report.</summary>
+    public static readonly TextEntry DeviceCheckNoAntivirus = new("device.check.no.antivirus", "not in Advanced Hunting");
+
+    /// <summary>Signatures current.</summary>
+    public static readonly TextEntry DeviceCheckAvUpToDate = new("device.check.av.up.to.date", "up to date, {signature}");
+
+    /// <summary>Signatures not current.</summary>
+    public static readonly TextEntry DeviceCheckAvOutOfDate = new("device.check.av.out.of.date", "out of date, {signature}");
+
+    /// <summary>The check does not apply or has not run.</summary>
+    public static readonly TextEntry DeviceCheckAvNotAssessed = new("device.check.av.not.assessed", "not assessed, {signature}");
+
+    /// <summary>No signature version.</summary>
+    public static readonly TextEntry DeviceCheckAvUnknown = new("device.check.av.unknown", "signature not reported");
 }

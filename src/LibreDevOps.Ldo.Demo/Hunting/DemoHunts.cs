@@ -62,6 +62,11 @@ internal static class DemoHunts
     /// <param name="timespan">Graph's <c>Timespan</c> as sent, an ISO 8601 duration back from now, or null for its default of 30 days: a row whose Timestamp is older is left out.</param>
     public static JsonObject Answer(string query, DateTimeOffset now, string? timespan = null)
     {
+        if (DemoAntivirus.Asks(query))
+        {
+            return DemoAntivirus.Answer(query, now);
+        }
+
         (Column[] columns, object[][] all) = Table(FirstName(query), now);
         string[] names = [.. columns.Select(column => column.Name)];
         object[][] rows = DemoFilters.Within(DemoFilters.Apply(query, names, all), names, now, timespan);

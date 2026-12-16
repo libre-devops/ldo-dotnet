@@ -85,6 +85,14 @@ public sealed partial class DeviceChecksPageViewModel : PageViewModel, IPaletteA
     [ObservableProperty]
     public partial bool Compliant { get; set; }
 
+    /// <summary>Whether Defender should find each one's antivirus signatures current.</summary>
+    [ObservableProperty]
+    public partial bool AntivirusUpToDate { get; set; }
+
+    /// <summary>The oldest antivirus signature version allowed, such as 1.419.0.0, or empty for none.</summary>
+    [ObservableProperty]
+    public partial string SignatureAtLeast { get; set; } = string.Empty;
+
     /// <summary>The Defender tags each should have, split by commas or lines.</summary>
     [ObservableProperty]
     public partial string TagsText { get; set; } = string.Empty;
@@ -312,6 +320,8 @@ public sealed partial class DeviceChecksPageViewModel : PageViewModel, IPaletteA
             Active = Active,
             InIntune = InIntune,
             Compliant = Compliant,
+            AntivirusUpToDate = AntivirusUpToDate,
+            SignatureAtLeast = SignatureAtLeast.Trim(),
             Tags = Listed(TagsText),
             DeviceGroups = Listed(DeviceGroupsText),
             Groups = Listed(GroupsText),
@@ -333,12 +343,9 @@ public sealed partial class DeviceChecksPageViewModel : PageViewModel, IPaletteA
     private void Show(Asked asked)
     {
         Rows.Clear();
-        foreach (string name in asked.Names)
+        foreach (DeviceCheckReport report in asked.Names.Select(name => latest.GetValueOrDefault(name)).OfType<DeviceCheckReport>())
         {
-            if (latest.TryGetValue(name, out DeviceCheckReport? report))
-            {
-                Rows.Add(new DeviceCheckRowViewModel(report, checks));
-            }
+            Rows.Add(new DeviceCheckRowViewModel(report, checks));
         }
 
         HasRows = Rows.Count > 0;

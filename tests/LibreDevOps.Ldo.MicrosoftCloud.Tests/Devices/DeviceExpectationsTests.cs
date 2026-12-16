@@ -47,6 +47,18 @@ public sealed class DeviceExpectationsTests
     }
 
     [TestMethod]
+    public void The_antivirus_checks_come_last_and_a_version_must_be_one()
+    {
+        DeviceExpectations expected = new() { AntivirusUpToDate = true, SignatureAtLeast = "1.419.0.0" };
+
+        Assert.AreEqual("entra|defender|antivirus|signature at least 1.419.0.0", string.Join('|', expected.Checks.Select(check => check.Key)));
+        Assert.AreEqual("Signature at least 1.419.0.0", expected.Checks[^1].Label.ToString());
+        Assert.IsTrue(expected.NeedsAntivirus);
+        Assert.IsFalse(new DeviceExpectations().NeedsAntivirus);
+        Assert.ThrowsExactly<InputException>(new DeviceExpectations { SignatureAtLeast = "latest" }.RequireSome);
+    }
+
+    [TestMethod]
     public void A_report_is_complete_only_when_every_check_is_met()
     {
         DeviceCheckReport report = new("web01", [new CheckOutcome("entra", CheckStatus.Met, "present"), new CheckOutcome("defender", CheckStatus.Error, "refused")]);

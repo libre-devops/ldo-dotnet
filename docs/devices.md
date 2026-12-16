@@ -6,8 +6,8 @@ looks wrong, as `ldo devices show` does, and what Defender has found on it, as `
 --device` and `ldo xdr vulns` do. It reads Defender for Endpoint's own API
 (`https://api.securitycenter.microsoft.com/api/machines`), not Graph, and only reads: nothing on
 the page changes a device. The Device checks page checks a list of devices against what is
-expected of them across the three, as `ldo devices check` and `ldo devices watch` do (see
-[Checking a list](#checking-a-list)).
+expected of them across the three and their antivirus, as `ldo devices check`, `ldo devices
+watch` and `ldo devices av-signature` do (see [Checking a list](#checking-a-list)).
 
 ## What it needs
 
@@ -104,6 +104,11 @@ be in Entra ID (and enabled there) and onboarded to Defender; add any of these:
 - **Entra groups**, by object id or name: the device is in each, nested groups counting. A name
   more than one group has is refused, with a hint to give the one meant by its id, since checking
   against the wrong group is worse than asking.
+- **Antivirus up to date** and **Signature at least** (a version such as 1.419.0.0): Defender
+  Antivirus's signatures, as `ldo devices av-signature` reads them. Up to date is Defender's own
+  check that they are current; a device it does not apply to, or has not run on (a Mac or Linux
+  device, often), is not held against it, and says so. The version is compared a number at a time,
+  so 1.419.123.0 is newer than 1.42.0.0.
 
 Each device is a row and each check a column, with how many devices meet it: green met, amber not,
 red not read (a tooltip says why). A device is looked up only in the services its checks need,
@@ -117,6 +122,13 @@ as `ldo devices watch` does: each pass after the first checks only the devices n
 says when the next pass is; a pass that fails is said and tried again at the next, and a refusal
 ends the watch. **Stop watching** ends it, and the profile cannot be switched while it runs. The
 rail marks the page while any device is not yet right.
+
+The antivirus versions come from one Advanced Hunting query a pass, for every device at once,
+through Graph as the Hunting page runs its queries (`ThreatHunting.Read.All` and a Defender XDR
+role that can see the devices): the signature version each device last reported to
+`DeviceTvmInfoGathering`, and the "antivirus definitions up to date" check (`scid-2011`) from
+`DeviceTvmSecureConfigurationAssessment`. A device several records share is judged on the newest
+report; one Advanced Hunting has nothing for is said to be not there.
 
 Entra groups and their members are read through Graph. Learn lists
 `GroupMember.ReadBasic.All` as enough to list a group's members, and `GroupMember.Read.All`,

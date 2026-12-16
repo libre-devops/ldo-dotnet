@@ -8,6 +8,9 @@
   Each device is a row and each check a column, with how many meet it, and the results copy as CSV.
   **Watch** checks again every 2, 5 or 15 minutes, only the devices not yet right, until every one
   is, as `ldo devices watch` does. It only reads.
+- Device checks can also check Defender Antivirus, as `ldo devices av-signature` does: that its
+  signatures are up to date, by Defender's own check, and at least a version given, from one
+  Advanced Hunting query a pass.
 - A device's groups on the Devices page are read a page of 100 at a time, without a page size,
   which Graph takes there only as an advanced query.
 - The device chosen on the Devices page is shown across Defender, Entra ID and Intune, as

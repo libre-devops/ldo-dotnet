@@ -248,7 +248,7 @@ public static partial class AppTexts
     public static readonly TextEntry PaletteDeviceChecks = new("palette.device.checks", "Check devices against what is expected of them");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry DeviceChecksIntro = new("device.checks.intro", "Check a list of devices against what you expect of them in Entra, Defender and Intune, once or again every few minutes until every one is right. Nothing here changes a device.");
+    public static readonly TextEntry DeviceChecksIntro = new("device.checks.intro", "Check a list of devices against what you expect of them in Entra, Defender, Intune and their antivirus, once or again every few minutes until every one is right. Nothing here changes a device.");
 
     /// <summary>The names box's label.</summary>
     public static readonly TextEntry DeviceChecksNames = new("device.checks.names", "Devices");
@@ -325,6 +325,12 @@ public static partial class AppTexts
     /// <summary>The Device checks page's title.</summary>
     public static readonly TextEntry DeviceChecksTitle = new("device.checks.title", "Check devices");
 
-    /// <summary>The names box's hint.</summary>
+    /// <summary>The signature version box's label.</summary>
+    public static readonly TextEntry DeviceChecksSignature = new("device.checks.signature", "Signature at least");
+
+    /// <summary>The signature version box's hint.</summary>
+    public static readonly TextEntry DeviceChecksSignatureHint = new("device.checks.signature.hint", "1.419.0.0");
+
+    /// <summary>The Device checks names box's hint.</summary>
     public static readonly TextEntry DeviceChecksNamesHint = new("device.checks.names.hint", "Device names, one a line or split by commas");
 }

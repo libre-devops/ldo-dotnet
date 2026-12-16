@@ -18,7 +18,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Devices;
 /// <param name="groups">Reads Entra's groups.</param>
 /// <param name="defender">Reads Defender's devices.</param>
 /// <param name="intune">Reads Intune.</param>
-public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader groups, MachineReader defender, ManagedDeviceReader intune)
+/// <param name="antivirus">Reads antivirus versions from Advanced Hunting: one query a pass.</param>
+public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader groups, MachineReader defender, ManagedDeviceReader intune, AntivirusReader antivirus)
 {
     /// <summary>How many devices are looked up at once.</summary>
     public const int AtOnce = 8;
@@ -45,8 +46,11 @@ public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader grou
         }
 
         Dictionary<string, IReadOnlySet<string>> members = await MembersAsync(expectations.Groups, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, Found<AntivirusStatus>> versions = expectations.NeedsAntivirus
+            ? await VersionsAsync(names, cancellationToken).ConfigureAwait(false)
+            : [];
         using SemaphoreSlim gate = new(AtOnce);
-        return await Task.WhenAll(names.Select(name => CheckOneAsync(name, expectations, members, gate, cancellationToken))).ConfigureAwait(false);
+        return await Task.WhenAll(names.Select(name => CheckOneAsync(name, expectations, new Pass(members, versions.GetValueOrDefault(name) ?? Found<AntivirusStatus>.None), gate, cancellationToken))).ConfigureAwait(false);
     }
 
     // Each group's devices, by its reference as given: read once for the whole pass.
@@ -62,7 +66,31 @@ public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader grou
         return members;
     }
 
-    private async Task<DeviceCheckReport> CheckOneAsync(string name, DeviceExpectations expectations, Dictionary<string, IReadOnlySet<string>> members, SemaphoreSlim gate, CancellationToken cancellationToken)
+    // Every device's antivirus versions, by one query: a failure other than a refusal is every
+    // device's error on those checks.
+    private async Task<Dictionary<string, Found<AntivirusStatus>>> VersionsAsync(IReadOnlyList<string> names, CancellationToken cancellationToken)
+    {
+        Dictionary<string, Found<AntivirusStatus>> versions = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (AntivirusStatus status in await antivirus.ReadAsync(names, cancellationToken).ConfigureAwait(false))
+            {
+                versions.TryAdd(status.Query, new Found<AntivirusStatus>(status, null));
+            }
+        }
+        catch (ApiException error) when (error.Status is not (401 or 403))
+        {
+            string said = Problem.From(error).Text;
+            foreach (string name in names)
+            {
+                versions.TryAdd(name, new Found<AntivirusStatus>(null, said));
+            }
+        }
+
+        return versions;
+    }
+
+    private async Task<DeviceCheckReport> CheckOneAsync(string name, DeviceExpectations expectations, Pass pass, SemaphoreSlim gate, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -70,7 +98,7 @@ public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader grou
             Found<IReadOnlyList<EntraDevice>> inEntra = expectations.NeedsEntra ? await GuardedAsync(() => entra.FindAsync(name, cancellationToken)).ConfigureAwait(false) : Found<IReadOnlyList<EntraDevice>>.None;
             Found<MachineLookup> inDefender = expectations.NeedsDefender ? await GuardedAsync(() => defender.FindAsync(name, cancellationToken)).ConfigureAwait(false) : Found<MachineLookup>.None;
             Found<IReadOnlyList<ManagedDevice>> inIntune = expectations.NeedsIntune ? await GuardedAsync(() => intune.FindAsync(name, cancellationToken)).ConfigureAwait(false) : Found<IReadOnlyList<ManagedDevice>>.None;
-            return new DeviceCheckReport(name, DeviceJudge.Outcomes(expectations, inEntra, inDefender, inIntune, members));
+            return new DeviceCheckReport(name, DeviceJudge.Outcomes(expectations, new Lookups(inEntra, inDefender, inIntune, pass.Antivirus), pass.Members));
         }
         finally
         {
@@ -93,6 +121,18 @@ public sealed class DeviceChecker(EntraDeviceReader entra, EntraGroupReader grou
         }
     }
 }
+
+/// <summary>What a pass reads once for every device: each group's devices, and this device's antivirus versions.</summary>
+/// <param name="Members">Each group's devices, by its reference as given.</param>
+/// <param name="Antivirus">The device's antivirus versions.</param>
+internal sealed record Pass(Dictionary<string, IReadOnlySet<string>> Members, Found<AntivirusStatus> Antivirus);
+
+/// <summary>What each service held for a device.</summary>
+/// <param name="Entra">Its Entra objects.</param>
+/// <param name="Defender">Its Defender records.</param>
+/// <param name="Intune">Its Intune records.</param>
+/// <param name="Antivirus">Its antivirus versions.</param>
+internal sealed record Lookups(Found<IReadOnlyList<EntraDevice>> Entra, Found<MachineLookup> Defender, Found<IReadOnlyList<ManagedDevice>> Intune, Found<AntivirusStatus> Antivirus);
 
 /// <summary>What one service held for a device, or why it could not be read.</summary>
 /// <typeparam name="T">What it holds.</typeparam>

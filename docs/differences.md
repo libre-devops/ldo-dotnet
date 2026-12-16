@@ -74,7 +74,12 @@ person who knows the other tools is not surprised.
   beside Defender, with the same notes on what looks wrong. Entra is not required: a name not in
   Entra still shows the rest, where the CLI starts from Entra. The groups are read without
   Graph's advanced queries (the list of what a device is in, keeping the groups), with the same
-  result. `av-signature` is not in the app yet.
+  result.
+- **`av-signature` is two checks on the Device checks page.** "Antivirus up to date" and
+  "Signature at least" a version (`--at-least`), from the same Advanced Hunting query, through
+  Graph only (`--endpoint` is not offered). A cell shows the signature version and whether it is
+  current; the engine, platform and mode are not shown, and the query is not shown
+  (`--show-query`).
 - **`devices check` and `watch` are the Device checks page.** The checks are the CLI's, with the
   same words for what was found. The list comes from the page (pasted), not a file or a sheet;
   eight devices are looked up at once (`--workers` is not offered); and a watch waits 2, 5 or 15

@@ -10,14 +10,10 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Devices;
 // (unmet, and why), or it found a record, which a judge meets or not with a detail.
 internal static class DeviceJudge
 {
-    public static List<CheckOutcome> Outcomes(
-        DeviceExpectations expectations,
-        Found<IReadOnlyList<EntraDevice>> inEntra,
-        Found<MachineLookup> inDefender,
-        Found<IReadOnlyList<ManagedDevice>> inIntune,
-        Dictionary<string, IReadOnlySet<string>> members)
+    public static List<CheckOutcome> Outcomes(DeviceExpectations expectations, Lookups found, Dictionary<string, IReadOnlySet<string>> members)
     {
         List<CheckOutcome> outcomes = [];
+        (Found<IReadOnlyList<EntraDevice>> inEntra, Found<MachineLookup> inDefender, Found<IReadOnlyList<ManagedDevice>> inIntune, Found<AntivirusStatus> antivirus) = found;
         IReadOnlyList<EntraDevice>? devices = inEntra.Value is { Count: > 0 } some ? some : null;
         if (expectations.InEntra)
         {
@@ -52,7 +48,41 @@ internal static class DeviceJudge
             outcomes.Add(Judge("compliant", inIntune.Error, newest, noIntune, found => (found.IsCompliant, found.IsCompliant ? CloudTexts.DeviceCheckIsCompliant.Format() : Or(found.Compliance))));
         }
 
+        outcomes.AddRange(Antivirus(expectations, antivirus));
         return outcomes;
+    }
+
+    // Defender's own check that the signatures are current, and the oldest version allowed. A
+    // check that does not apply to the device, or has not run, is not held against it.
+    private static List<CheckOutcome> Antivirus(DeviceExpectations expectations, Found<AntivirusStatus> antivirus)
+    {
+        List<CheckOutcome> outcomes = [];
+        AntivirusStatus? reported = antivirus.Value is { Found: true } status ? status : null;
+        string missing = CloudTexts.DeviceCheckNoAntivirus.Format();
+        if (expectations.AntivirusUpToDate)
+        {
+            outcomes.Add(Judge("antivirus", antivirus.Error, reported, missing, UpToDate));
+        }
+
+        if (expectations.SignatureAtLeast is { Length: > 0 } minimum)
+        {
+            outcomes.Add(Judge($"signature at least {minimum}", antivirus.Error, reported, missing, found => found.OlderThan(minimum)
+                ? (false, found.Signature.Length > 0 ? found.Signature : CloudTexts.DeviceCheckAvUnknown.Format())
+                : (true, found.Signature)));
+        }
+
+        return outcomes;
+    }
+
+    private static (bool, string) UpToDate(AntivirusStatus status)
+    {
+        TextValue signature = new("signature", Or(status.Signature));
+        return status.UpToDate switch
+        {
+            true => (true, CloudTexts.DeviceCheckAvUpToDate.Format(signature)),
+            false => (false, CloudTexts.DeviceCheckAvOutOfDate.Format(signature)),
+            null => (true, CloudTexts.DeviceCheckAvNotAssessed.Format(signature)),
+        };
     }
 
     private static CheckOutcome Entra(Found<IReadOnlyList<EntraDevice>> inEntra)

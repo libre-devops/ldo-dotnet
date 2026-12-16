@@ -64,6 +64,34 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Antivirus_up_to_date_and_a_signature_version_are_two_more_columns()
+    {
+        DeviceChecksPageViewModel page = Page();
+        page.NamesText = "lt-con-0142, kiosk-07";
+        page.AntivirusUpToDate = true;
+        page.SignatureAtLeast = " 1.419.0.0 ";
+
+        await page.CheckCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("In Entra|Onboarded|Antivirus up to date|Signature at least 1.419.0.0", string.Join('|', page.Columns.Select(column => column.Label)));
+        Assert.AreEqual("UNMET out of date, 1.405.12.0|UNMET 1.405.12.0", string.Join('|', page.Rows[1].Cells.Skip(2).Select(cell => $"{cell.StatusKey} {cell.Detail}")));
+        Assert.IsTrue(page.Rows[0].Complete);
+    }
+
+    [TestMethod]
+    public async Task A_signature_version_that_is_not_one_is_said_before_anything_is_sent()
+    {
+        DeviceChecksPageViewModel page = Page();
+        page.NamesText = "lt-con-0142";
+        page.SignatureAtLeast = "latest";
+
+        await page.CheckCommand.ExecuteAsync(null);
+
+        Assert.StartsWith("'latest' is not a version", page.Problem);
+        Assert.IsEmpty(network.Asked);
+    }
+
+    [TestMethod]
     public async Task Nothing_to_check_and_nothing_asked_are_said_before_anything_is_sent()
     {
         DeviceChecksPageViewModel page = Page();

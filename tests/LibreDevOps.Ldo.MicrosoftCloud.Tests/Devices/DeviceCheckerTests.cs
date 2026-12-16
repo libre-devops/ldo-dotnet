@@ -7,6 +7,8 @@ using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -94,7 +96,7 @@ public sealed class DeviceCheckerTests : IDisposable
         failing.Answer(HttpStatusCode.BadRequest, """{"error": {"code": "BadRequest", "message": "Something was wrong with the filter."}}""");
         ApiClient graph = new(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), failing, new FakeTokens(clock), clock);
         ProfileSession session = sessions.For(DemoTenant.Profile);
-        DeviceChecker checker = new(new EntraDeviceReader(graph), new EntraGroupReader(graph), session.Machines, session.ManagedDevices);
+        DeviceChecker checker = new(new EntraDeviceReader(graph), new EntraGroupReader(graph), session.Machines, session.ManagedDevices, session.Antivirus);
 
         IReadOnlyList<DeviceCheckReport> reports = await checker.CheckAsync(["lt-con-0142"], new DeviceExpectations(), CancellationToken.None);
 
@@ -102,6 +104,35 @@ public sealed class DeviceCheckerTests : IDisposable
         Assert.AreEqual(CheckStatus.Error, entra.Status);
         Assert.Contains("Something was wrong with the filter.", entra.Detail);
         Assert.AreEqual(CheckStatus.Met, reports[0].Outcome("defender")!.Status);
+    }
+
+    [TestMethod]
+    public async Task Antivirus_is_judged_from_one_hunt_for_the_whole_pass()
+    {
+        DeviceExpectations expected = new() { InEntra = false, Onboarded = false, AntivirusUpToDate = true, SignatureAtLeast = "1.421.0.0" };
+
+        IReadOnlyList<DeviceCheckReport> reports = await Checker().CheckAsync(["lt-con-0142", "lt-con-0087.contoso.example", "web01", "lt-con-0200"], expected, CancellationToken.None);
+
+        Assert.AreEqual(
+            "Met up to date, 1.421.1530.0|Met 1.421.1530.0 / Unmet out of date, 1.419.402.0|Unmet 1.419.402.0 / Met not assessed, 1.421.1520.0|Met 1.421.1520.0 / Unmet not in Advanced Hunting|Unmet not in Advanced Hunting",
+            string.Join(" / ", reports.Select(Outcomes)));
+        Assert.AreEqual("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked.Single());
+    }
+
+    [TestMethod]
+    public async Task A_hunt_that_fails_is_every_devices_error_and_one_refused_ends_the_check()
+    {
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        FailingHunts hunts = new() { Failure = new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Microsoft Graph", Status = 400 } };
+        DeviceChecker checker = new(session.EntraDevices, session.EntraGroups, session.Machines, session.ManagedDevices, new AntivirusReader(hunts));
+        DeviceExpectations expected = new() { AntivirusUpToDate = true };
+
+        IReadOnlyList<DeviceCheckReport> reports = await checker.CheckAsync(["lt-con-0142", "web01"], expected, CancellationToken.None);
+
+        Assert.AreEqual("Error Error", string.Join(' ', reports.Select(report => report.Outcome("antivirus")!.Status)));
+        Assert.AreEqual(CheckStatus.Met, reports[0].Outcome("defender")!.Status);
+        hunts.Failure = new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Microsoft Graph", Status = 403 };
+        await Assert.ThrowsExactlyAsync<ApiException>(() => checker.CheckAsync(["lt-con-0142"], expected, CancellationToken.None));
     }
 
     [TestMethod]
@@ -116,6 +147,14 @@ public sealed class DeviceCheckerTests : IDisposable
     }
 
     private DeviceChecker Checker() => sessions.For(DemoTenant.Profile).DeviceChecks;
+
+    private sealed class FailingHunts : IHuntRunner
+    {
+        public ApiException? Failure { get; set; }
+
+        public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
+            Task.FromException<HuntResult>(Failure is null ? new InvalidOperationException("No failure set.") : Failure);
+    }
 
     private static string Outcomes(DeviceCheckReport report) =>
         string.Join('|', report.Outcomes.Select(outcome => $"{outcome.Status} {outcome.Detail}"));

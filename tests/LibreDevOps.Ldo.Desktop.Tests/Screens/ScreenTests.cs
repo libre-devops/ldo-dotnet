@@ -290,8 +290,8 @@ public sealed class ScreenTests
         checks.NamesText = "lt-con-0142.contoso.example\nlt-con-0087.contoso.example\nkiosk-07.contoso.example\nlt-con-0200\nmac-con-0005.contoso.example";
         checks.Active = true;
         checks.GroupsText = "Finance laptops";
-        checks.InIntune = true;
         checks.Compliant = true;
+        checks.AntivirusUpToDate = true;
         checks.CheckCommand.Execute(null);
         UiThreadHost.Until(() => checks.HasRows && !checks.IsChecking);
         Picture drawn = Draw(app.Shell, "device-checks");
