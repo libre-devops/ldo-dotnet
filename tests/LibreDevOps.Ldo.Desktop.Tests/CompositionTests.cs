@@ -2,6 +2,7 @@ using System.IO;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
@@ -94,8 +95,8 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
-        Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
+        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.IsFalse(app.Shell.Pages.OfType<RunbookHelpPageViewModel>().Single().HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
         Assert.AreEqual(("prod", SignInState.NotChecked), (app.Shell.SignIn?.ProfileName, app.Shell.SignIn?.State));
@@ -142,9 +143,9 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/morning runs/evening incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
-        Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
-        Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
+        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs/morning runs/evening builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("Morning checks Evening checks Setup check", string.Join(' ', app.Shell.Pages.OfType<RunbookPageViewModel>().Select(page => page.Name)));
+        Assert.AreSame(app.Shell.Pages.OfType<IncidentsPageViewModel>().Single(), app.Shell.CurrentPage);
     }
 
     [TestMethod]
@@ -157,7 +158,7 @@ public sealed class CompositionTests
         }
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
-        RunbookPageViewModel evening = (RunbookPageViewModel)app.Shell.Pages[0];
+        RunbookPageViewModel evening = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
         await evening.LoadHistoryCommand.ExecuteAsync(null);
 
         Assert.AreEqual(Path.Join(home, "local", "runs"), folders.Runs);
@@ -173,8 +174,8 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual((true, "runs incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        RunbookHelpPageViewModel help = app.Shell.Pages.OfType<RunbookHelpPageViewModel>().Single();
+        Assert.AreEqual((true, "incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -186,17 +187,20 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        RunbookPageViewModel runs = Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
+        RunbookPageViewModel runs = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
         Assert.AreEqual("site", runs.Steps[1].PlanFacts[0].Label);
     }
 
     [TestMethod]
-    public void The_demo_opens_on_the_runbook_over_the_made_up_tenant()
+    public void The_demo_opens_on_the_incident_queue_with_the_made_up_persons_own_runbook_saved_under_my_runbooks()
     {
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
-        Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs/windows-11-daily-checks incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.IsInstanceOfType<IncidentsPageViewModel>(app.Shell.Pages[0]);
+        Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
+        Assert.AreEqual("incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        Assert.AreEqual(("Windows 11 daily checks", 0), (builder.Mine.Single().Name, builder.Team.Count));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -235,7 +239,7 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
-    public void The_persons_own_runbooks_follow_the_teams_and_one_with_a_teams_id_is_left_out()
+    public void The_runbooks_follow_the_apps_pages_the_teams_then_my_runbooks_with_the_persons_own_and_one_with_a_teams_id_is_left_out()
     {
         AppFolders folders = Write("""
             {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
@@ -249,8 +253,8 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/evening runs/mine incidents", string.Join(' ', app.Shell.Pages.Take(3).Select(page => page.Id)));
-        Assert.AreEqual("Evening checks", app.Shell.Pages[0].Name);
+        Assert.AreEqual("jira runs/evening builder runs/mine runs/setup-check", Runbooks(app.Shell));
+        Assert.AreEqual("Evening checks", app.Shell.Pages.Single(page => page.Id == "runs/evening").Name);
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         Assert.AreEqual(("Mine", "Evening checks"), (builder.Mine.Single().Name, builder.Team.Single().Name));
         Assert.AreEqual(Path.Join(home, "settings", "my-runbooks.json"), folders.OwnRunbooksFile);
@@ -296,26 +300,26 @@ public sealed class CompositionTests
         Assert.AreEqual(AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", "Mine")), app.SwitchTo(DemoTenant.Profile.Name));
         builder.SaveCommand.Execute(null);
 
-        Assert.AreEqual("runs/windows-11-daily-checks runs/mine incidents", string.Join(' ', first.Pages.Take(3).Select(page => page.Id)));
-        Assert.AreEqual("runs/windows-11-daily-checks runs/mine incidents", string.Join(' ', second.Pages.Take(3).Select(page => page.Id)));
-        Assert.AreNotSame(first.Pages[1], second.Pages[1]);
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/mine runs/setup-check", Runbooks(first));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/mine runs/setup-check", Runbooks(second));
+        Assert.AreNotSame(Mine(first), Mine(second));
 
-        second.CurrentPage = second.Pages[1];
-        RunbookPageViewModel mine = (RunbookPageViewModel)second.Pages[1];
+        RunbookPageViewModel mine = Mine(second);
+        second.CurrentPage = mine;
         mine.IsRunning = true;
         builder.DraftPurpose = "Changed while it runs";
         builder.SaveCommand.Execute(null);
-        Assert.AreSame(mine, second.Pages[1]);
+        Assert.AreSame(mine, Mine(second));
         mine.IsRunning = false;
         builder.SaveCommand.Execute(null);
-        Assert.AreNotSame(mine, second.Pages[1]);
-        Assert.AreSame(second.Pages[1], second.CurrentPage);
+        Assert.AreNotSame(mine, Mine(second));
+        Assert.AreSame(Mine(second), second.CurrentPage);
 
         builder.DeleteCommand.Execute(null);
         builder.DeleteForGoodCommand.Execute(null);
 
-        Assert.AreEqual("runs/windows-11-daily-checks incidents", string.Join(' ', first.Pages.Take(2).Select(page => page.Id)));
-        Assert.AreEqual("runs/windows-11-daily-checks incidents", string.Join(' ', second.Pages.Take(2).Select(page => page.Id)));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/setup-check", Runbooks(first));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/setup-check", Runbooks(second));
         Assert.AreSame(second.Pages[0], second.CurrentPage);
         Assert.IsNull(app.SwitchTo(DemoTenant.Profile.Name));
     }
@@ -328,7 +332,7 @@ public sealed class CompositionTests
              "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}
             """);
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
-        RunbookPageViewModel evening = (RunbookPageViewModel)app.Shell.Pages[0];
+        RunbookPageViewModel evening = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
         evening.IsRunning = true;
 
         string? refused = app.SwitchTo("dev");
@@ -362,7 +366,7 @@ public sealed class CompositionTests
     public void Starting_reads_each_runbooks_kept_runs()
     {
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
-        RunbookPageViewModel runbook = (RunbookPageViewModel)app.Shell.Pages[0];
+        RunbookPageViewModel runbook = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
         Assert.IsNull(runbook.LoadHistoryCommand.ExecutionTask);
 
         app.Start();
@@ -440,4 +444,11 @@ public sealed class CompositionTests
         File.WriteAllText(folders.SettingsFile, json.Replace("TENANT", "aaaaaaaa-0000-0000-0000-000000000001", StringComparison.Ordinal));
         return folders;
     }
+
+    // The rail from the Jira page to the Setup check: where the runbooks go.
+    private static string Runbooks(ShellViewModel shell) =>
+        string.Join(' ', shell.Pages.Select(page => page.Id).SkipWhile(id => id != "jira").TakeWhile(id => id != "diagnostics"));
+
+    private static RunbookPageViewModel Mine(ShellViewModel shell) =>
+        shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/mine");
 }

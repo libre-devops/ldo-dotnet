@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Runbooks come after the app's own pages on the rail: the team's, then My runbooks with your own
+  beneath it, then the Setup check. The app opens on the Incidents page. The demo's Windows 11
+  daily checks are no longer built in: the demo starts with them saved as the made-up person's
+  own runbook, to run, change or delete like any other.
 - A Detections page lists the tenant's custom detection rules in Defender XDR, as
   `ldo xdr detections list` and `show` do, through Graph's beta: each rule's status, schedule,
   alert, tactics and query, narrowed by status and words typed, with those Defender turned off

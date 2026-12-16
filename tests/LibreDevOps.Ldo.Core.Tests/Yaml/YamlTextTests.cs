@@ -28,7 +28,7 @@ public sealed class YamlTextTests
         Assert.AreEqual("\"a\\ud800b\"", YamlText.Quoted("a\ud800b"));
         Assert.AreEqual("\"rocket \U0001F680\"", YamlText.Quoted("rocket \U0001F680"));
         Assert.AreEqual("null\n", YamlText.Write(null));
-        Assert.AreEqual("- null\n", YamlText.Write(new JsonArray((JsonNode?)null)));
+        Assert.AreEqual("- null\n", YamlText.Write(new JsonArray { null }));
     }
 
     private static string Read(string name)

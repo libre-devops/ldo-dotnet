@@ -25,6 +25,7 @@ using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
@@ -97,7 +98,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // What a profile's own pages are made from, and each profile's frame once it has been opened:
     // a switch back shows what was last read at once, and nothing is made, or listened to, twice.
     private readonly IReadOnlyList<TenantProfile> profiles = [];
-    private readonly Func<ProfileSession, List<PageViewModel>>? runbooksFor;
+    private readonly Func<ProfileSession, List<PageViewModel>>? teamRunbooksFor;
     private readonly HuntLibrary huntLibrary = HuntLibrary.Empty;
     private readonly TimeProvider? clock;
     private readonly bool isDemo;
@@ -128,9 +129,12 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         RunHistory runs = history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
-        // The demo's own runbooks are kept in memory too.
-        own = new OwnRunbooksInMemory();
-        runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs), .. OwnPages(session)];
+        // The demo's own runbooks are kept in memory too. The made-up person has one saved, the
+        // Windows 11 daily checks, as anyone's own flow would be; the made-up team has none.
+        OwnRunbooksInMemory saved = new();
+        _ = saved.Keep(RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), saved.Where)));
+        own = saved;
+        teamRunbooksFor = _ => [];
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
@@ -172,7 +176,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         own = new OwnRunbookFile(folders.OwnRunbooksFile);
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
         this.folders = folders;
-        runbooksFor = session => [.. Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs), .. OwnPages(session)];
+        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
         Settings = SettingsPage(folders);
@@ -321,7 +325,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profiles.First(each => each.Name == name));
             List<PageViewModel> pages = [.. frame.Shell.Pages];
-            frame.Shell.Put(RunbookPage(runbook, session), pages.FindIndex(page => page is IncidentsPageViewModel));
+            frame.Shell.Put(RunbookPage(runbook, session), pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
         }
     }
 
@@ -474,14 +478,18 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             PivotPageViewModel pivot = new(session, clock!, Copy, ShowHunt);
             DetectionsPageViewModel detections = new(session, clock!, Copy, new FileSaver(), new FilePicker(), ShowHunt);
 
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);
             }
 
-            // The builder and the app's own runbook come last of the profile's pages, before the app's own.
+            // The runbooks are flows a team or a person made of the pages above, so they come after
+            // them: the team's, then My runbooks with the person's own beneath it, then the app's
+            // own Setup check, last of the profile's pages.
+            pages.AddRange(teamRunbooksFor!(session));
             pages.Add(new BuilderPageViewModel(own!, team, this, Copy));
+            pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!));
             pages.Add(Diagnostics!);
             pages.Add(Settings);

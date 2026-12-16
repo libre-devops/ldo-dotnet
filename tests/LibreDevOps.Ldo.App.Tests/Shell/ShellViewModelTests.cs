@@ -3,13 +3,13 @@ using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
-using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using Microsoft.Extensions.Time.Testing;
 
@@ -100,7 +100,7 @@ public sealed class ShellViewModelTests
         using PimPageViewModel pim = new(session, clock);
         PageViewModel[] pages =
         [
-            new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, new RunHistory(null)),
+            new RunbookPageViewModel(SavedDemoRunbookTests.DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, new RunHistory(null)),
             new HuntPageViewModel(session.Hunts, HuntPageViewModel.Starter),
             pim,
             new JiraPageViewModel(jira, null),

@@ -119,6 +119,9 @@ public static partial class YamlText
 
     // A whole number as JSON writes it; any other as Python's repr writes a float, as ldo-cli
     // does, with a point before any exponent, since YAML 1.1 wants one: 1e-07 is 1.0e-07.
+    // Nothing is nearer zero than Epsilon, the smallest double above it, but zero itself, either sign.
+    private static bool IsZero(double value) => Math.Abs(value) < double.Epsilon;
+
     private static string Number(string raw)
     {
         if (raw.All(letter => char.IsAsciiDigit(letter) || letter == '-') && long.TryParse(raw, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long whole))
@@ -127,8 +130,9 @@ public static partial class YamlText
         }
 
         double value = double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture);
-        string sign = value < 0 || (value == 0 && double.IsNegative(value)) ? "-" : string.Empty;
-        if (value == 0)
+        // IsNegative is true of -0.0 too, which Python writes with its sign.
+        string sign = double.IsNegative(value) ? "-" : string.Empty;
+        if (IsZero(value))
         {
             return sign + "0.0";
         }

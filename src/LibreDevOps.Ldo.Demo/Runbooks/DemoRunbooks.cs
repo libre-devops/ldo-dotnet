@@ -1,22 +1,15 @@
-using LibreDevOps.Ldo.Atlassian;
-using LibreDevOps.Ldo.Atlassian.Jira;
-using LibreDevOps.Ldo.Core.Runbooks;
+using System.Text.Json.Nodes;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Words;
-using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
-using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
-using LibreDevOps.Ldo.MicrosoftCloud.Pim;
-using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
 namespace LibreDevOps.Ldo.Demo.Runbooks;
 
 /// <summary>The runbooks of the made-up tenant. Every name in them is invented, and nothing is sent.</summary>
 public static class DemoRunbooks
 {
-    private static readonly PimStepRole SecurityReader = new(PimArea.Entra, "Security Reader", null, "Windows 11 daily checks", "1h");
-
     private const string UpdatesQuery = """
         DeviceTvmSoftwareVulnerabilities
         | where OSPlatform == "Windows11"
@@ -57,30 +50,88 @@ public static class DemoRunbooks
         new("admins", DemoTexts.AdminsName.Format(), DemoTexts.AdminsPurpose.Format(), AdminsQuery, DemoTexts.DailyName.Format()),
     ];
 
-    /// <summary>The Windows 11 daily checks: sign in, activate, read the open high incidents and hunt side by side, then record what they found on the checks issue.</summary>
-    /// <param name="session">The made-up tenant's session.</param>
-    /// <param name="jira">The made-up Jira site's session.</param>
-    /// <param name="clock">The clock.</param>
-    /// <returns>The runbook.</returns>
-    public static Runbook Windows11DailyChecks(ProfileSession session, AtlassianSession jira, TimeProvider clock)
+    /// <summary>The made-up person's own runbook's id.</summary>
+    public const string DailyChecksId = "windows-11-daily-checks";
+
+    /// <summary>
+    /// The made-up person's own runbooks, as My runbooks keeps them: the Windows 11 daily checks,
+    /// which sign in, activate a role, read the open high incidents and run three hunts side by
+    /// side, then record what they found on the checks issue. It is one person's flow, not the
+    /// app's: the demo starts with it saved, to be run, changed or deleted like any other.
+    /// </summary>
+    /// <returns>The file's JSON.</returns>
+    public static string SavedRunbooks()
     {
-        RunbookStep[] checks =
+        string[] checks = ["incidents", "updates", "protection", "admins"];
+        JsonArray steps =
         [
-            new IncidentsStep("incidents", DemoTexts.IncidentsName.With(), DemoTexts.IncidentsPurpose.With(), session.Incidents, clock, ["pim"], HuntWindow.LastDay, "high", expect: HuntExpect.NoRows),
-            new HuntStep("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, session.Hunts, ["pim"], HuntWindow.LastWeek),
-            new HuntStep("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, session.Hunts, ["pim"], expect: HuntExpect.NoRows),
-            new HuntStep("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, session.Hunts, ["pim"], expect: HuntExpect.NoRows),
+            Step("sign-in", "sign-in", DemoTexts.SignInName, DemoTexts.SignInPurpose, []),
+            With(
+                Step("pim", "pim", DemoTexts.PimName, DemoTexts.PimPurpose, ["sign-in"]),
+                ("area", "entra"),
+                ("role", "Security Reader"),
+                ("reason", DemoTexts.DailyName.Format()),
+                ("duration", "1h")),
+            With(
+                Step("incidents", "incidents", DemoTexts.IncidentsName, DemoTexts.IncidentsPurpose, ["pim"]),
+                ("window", "24h"),
+                ("severity", "high"),
+                ("status", "open"),
+                ("expect", "none")),
+            Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null),
+            Hunt("protection", DemoTexts.ProtectionName, DemoTexts.ProtectionPurpose, ProtectionQuery, "30d", "none"),
+            Hunt("admins", DemoTexts.AdminsName, DemoTexts.AdminsPurpose, AdminsQuery, "30d", "none"),
+            With(Step("jira", "jira", DemoTexts.JiraName, DemoTexts.JiraPurpose, checks), ("issue", DemoJiraSite.ChecksIssue)),
         ];
-        JiraRecord record = new(DemoJiraSite.ChecksIssue, DemoTexts.DailyName.Format(), checks);
-        return new Runbook(
-            "windows-11-daily-checks",
-            DemoTexts.DailyName.With(),
-            DemoTexts.DailyPurpose.With(),
-            [
-                new SignInStep("sign-in", DemoTexts.SignInName.With(), DemoTexts.SignInPurpose.With(), session),
-                new PimActivateStep("pim", DemoTexts.PimName.With(), DemoTexts.PimPurpose.With(), ["sign-in"], SecurityReader, session, clock),
-                .. checks,
-                new JiraRecordStep("jira", DemoTexts.JiraName.With(), DemoTexts.JiraPurpose.With(), record, jira, clock),
-            ]);
+        JsonObject runbook = new()
+        {
+            ["name"] = DemoTexts.DailyName.Format(),
+            ["purpose"] = DemoTexts.DailyPurpose.Format(),
+            ["steps"] = steps,
+        };
+        JsonObject file = new()
+        {
+            ["version"] = 1,
+            ["runbooks"] = new JsonObject { [DailyChecksId] = runbook },
+        };
+        return file.ToJsonString();
+    }
+
+    private static JsonObject Step(string id, string kind, TextEntry name, TextEntry purpose, string[] after)
+    {
+        JsonObject step = new()
+        {
+            ["id"] = id,
+            ["kind"] = kind,
+            ["name"] = name.Format(),
+            ["purpose"] = purpose.Format(),
+        };
+        if (after.Length > 0)
+        {
+            step["after"] = new JsonArray([.. after.Select(each => (JsonNode)JsonValue.Create(each))]);
+        }
+
+        return step;
+    }
+
+    private static JsonObject Hunt(string id, TextEntry name, TextEntry purpose, string query, string window, string? expect)
+    {
+        JsonObject step = With(Step(id, "hunt", name, purpose, ["pim"]), ("query", query), ("window", window));
+        if (expect is not null)
+        {
+            step["expect"] = expect;
+        }
+
+        return step;
+    }
+
+    private static JsonObject With(JsonObject step, params (string Key, string Value)[] values)
+    {
+        foreach ((string key, string value) in values)
+        {
+            step[key] = value;
+        }
+
+        return step;
     }
 }

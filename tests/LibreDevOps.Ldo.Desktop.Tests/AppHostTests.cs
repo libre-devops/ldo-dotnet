@@ -42,7 +42,7 @@ public sealed class AppHostTests : IDisposable
         Write(folders, TwoProfiles);
         host.Shell.ReloadCommand.Execute(null);
 
-        Assert.AreEqual((1, "runs/evening incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/setup-check diagnostics settings"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((1, "incidents alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira runs/evening builder runs/setup-check diagnostics settings"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(("prod", false), (host.Current.ProfileName, host.Current.Started));
         Assert.IsNull(host.Shell.SignIn?.CheckCommand.ExecutionTask);
     }
@@ -89,7 +89,7 @@ public sealed class AppHostTests : IDisposable
         AppFolders folders = Folders();
         Write(folders, TwoProfiles);
         using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
-        ((RunbookPageViewModel)host.Shell.Pages[0]).IsRunning = true;
+        host.Shell.Pages.OfType<RunbookPageViewModel>().First().IsRunning = true;
         App.Shell.ShellViewModel before = host.Shell;
 
         before.ReloadCommand.Execute(null);

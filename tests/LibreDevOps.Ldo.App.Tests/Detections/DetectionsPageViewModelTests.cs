@@ -196,7 +196,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
     [TestMethod]
     public async Task A_refusal_says_which_permission_the_rules_need_and_without_hunting_there_is_no_open()
     {
-        DemoNetwork refusing = new(clock, strict: false);
+        using DemoNetwork refusing = new(clock, strict: false);
         using ProfileSessions others = new(DemoTenant.Parts(clock, refusing));
         DetectionsPageViewModel page = new(others.For(DemoTenant.Profile), clock, _ => false, saver, picker);
         page.Toasted += (_, note) => toasts.Add(note);
@@ -207,7 +207,6 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         Assert.IsTrue(toasts.Single().IsFailure);
         Assert.IsFalse(page.CanOpenHunt);
         Assert.IsFalse(page.OpenHuntCommand.CanExecute(null));
-        refusing.Dispose();
     }
 
     [TestMethod]

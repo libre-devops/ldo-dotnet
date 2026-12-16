@@ -63,7 +63,7 @@ edges in a real one.
 
 Open it with `--demo` to look round a made-up tenant (Contoso) without signing in to anything.
 
-![The Windows 11 daily checks runbook after a run: sign in, activate a role, three hunts side by side, then a record in Jira](docs/images/runs-recorded.png)
+![A runbook of your own after a run: the demo's saved Windows 11 daily checks sign in, activate a role, check four things side by side, then record in Jira](docs/images/runs-recorded.png)
 
 <details>
 <summary>More pictures</summary>

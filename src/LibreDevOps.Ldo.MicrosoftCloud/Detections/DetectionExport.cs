@@ -57,9 +57,9 @@ public static partial class DetectionExport
         ArgumentNullException.ThrowIfNull(rules);
         List<ExportedRule> exported = [];
         HashSet<string> taken = new(StringComparer.Ordinal);
-        foreach (JsonObject data in rules)
+        foreach (ExportedRule each in rules.Select(data => Export(data, keepId, now, exporter)))
         {
-            ExportedRule found = Export(data, keepId, now, exporter);
+            ExportedRule found = each;
             if (taken.Contains(found.Path))
             {
                 string folder = found.Path[..(found.Path.LastIndexOf('/') + 1)];
@@ -360,7 +360,8 @@ public static partial class DetectionExport
         {
             JsonValueKind.String => scalar.GetValue<string>().Length > 0,
             JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined => false,
-            JsonValueKind.Number => scalar.GetValue<double>() != 0,
+            // Nothing is nearer zero than Epsilon, the smallest double above it, but zero itself.
+            JsonValueKind.Number => Math.Abs(scalar.GetValue<double>()) >= double.Epsilon,
             JsonValueKind.True or JsonValueKind.Object or JsonValueKind.Array or _ => true,
         },
         _ => true,

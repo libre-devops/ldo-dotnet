@@ -761,7 +761,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]

@@ -1,8 +1,9 @@
 # Runbooks
 
 A runbook is a day's checks written down once: sign in, activate a role, run the hunts, and
-record what they found in Jira. Each runbook in the settings file has a page of its own, first
-in the list, which draws its steps as a diagram and runs them on a click. A step that fails
+record what they found in Jira. Runbooks are flows made of what the app's pages do, so they
+come after those pages on the rail: each runbook in the settings file has a page of its own,
+above My runbooks, which draws its steps as a diagram and runs them on a click. A step that fails
 keeps the rest: put right what failed, then run again from that step.
 
 Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, or under
@@ -95,8 +96,8 @@ own on the **My runbooks** page, without writing anything:
   it expects; a Jira record's issue. Each starts as a daily check would want it: an incidents
   check reads the last day's open high incidents and expects none, and a devices check lists
   those not seen for 30 days and expects none.
-- **Save** keeps it, and it joins the rail after the team's runbooks at once, on every profile
-  opened, to run like any other. Saving again changes it; **Delete** asks first, and its past runs
+- **Save** keeps it, and it joins the rail under My runbooks at once, on every profile opened,
+  to run like any other. Saving again changes it; **Delete** asks first, and its past runs
   are kept. Changes not saved are only let go once you say so.
 - **Start from the team's** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
@@ -112,7 +113,8 @@ are kept in `my-runbooks.json`, beside the settings file (`%APPDATA%\ldo-dotnet`
 under `LDO_DOTNET_HOME`), which the app writes; it never writes the settings file itself. The file
 is read with the settings file's own rules, and one that cannot be read is said so on the page
 and never saved over. A runbook of your own with the id of a team runbook is left out. The demo
-keeps its own runbooks in memory only.
+starts with one of the made-up person's own saved, the Windows 11 daily checks, to run, change
+or delete, and keeps its own runbooks in memory only.
 
 ## The setup check
 
