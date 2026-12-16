@@ -25,6 +25,9 @@ person who knows the other tools is not surprised.
   general hint about Graph's PIM permissions.
 - **Any error while sending fails that row and keeps the results so far.** The other tools lose
   the table when the error is not one from the service.
+- **Requests waiting on you can be approved or denied.** The other tools only activate and
+  deactivate your own roles. Deciding uses Graph beta and an Azure preview API, the only ones
+  Microsoft has for it.
 
 ## Profiles
 

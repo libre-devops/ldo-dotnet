@@ -254,6 +254,11 @@ internal sealed class ComposedApp : IDisposable
             return AppTexts.ProfilesBusyRun.Format(new TextValue("name", running.Name));
         }
 
+        if (Shell.Pages.OfType<ApprovalsPageViewModel>().Any(page => page.HasDecision))
+        {
+            return AppTexts.ProfilesBusyDecision.Format();
+        }
+
         return Pim?.Request is not null ? AppTexts.ProfilesBusyPim.Format() : null;
     }
 

@@ -28,6 +28,8 @@ public sealed class ProfileSession : IDisposable
         Pim = new PimReader(ResourceManager, Graph, parts.Clock);
         PimPlans = new PimPlanner(Pim, new TokenPrincipals(tokens.For(profile.Cloud.ResourceManagerScope), tokens.For(profile.Cloud.GraphScope)), ResourceManager, Graph, parts.Clock, parts.Pim);
         PimChanges = new PimSender(ResourceManager, Graph, parts.Clock);
+        PimDecisions = new DecisionPlanner(new ApprovalSteps(ResourceManager, Graph), parts.Clock);
+        PimDecisionSender = new DecisionSender(ResourceManager, Graph);
     }
 
     /// <summary>The profile.</summary>
@@ -50,6 +52,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Sends a confirmed PIM change, once.</summary>
     public PimSender PimChanges { get; }
+
+    /// <summary>Plans decisions on PIM requests waiting on the person. Sends nothing.</summary>
+    public DecisionPlanner PimDecisions { get; }
+
+    /// <summary>Records a confirmed decision on a PIM request, once.</summary>
+    public DecisionSender PimDecisionSender { get; }
 
     /// <summary>Runs hunting queries in its tenant.</summary>
     public IHuntRunner Hunts { get; }

@@ -70,4 +70,52 @@ public static partial class AppTexts
 
     /// <summary>The details heading when nothing is chosen.</summary>
     public static readonly TextEntry ApprovalsChoose = new("approvals.choose", "Choose a request to see what it asked for.");
+
+    /// <summary>The approve button.</summary>
+    public static readonly TextEntry DecisionApprove = new("approvals.approve", "Approve");
+
+    /// <summary>The deny button.</summary>
+    public static readonly TextEntry DecisionDeny = new("approvals.deny", "Deny");
+
+    /// <summary>The heading of an approval.</summary>
+    public static readonly TextEntry DecisionApproveTitle = new("approvals.approve.title", "Approve {who}'s request");
+
+    /// <summary>The heading of a denial.</summary>
+    public static readonly TextEntry DecisionDenyTitle = new("approvals.deny.title", "Deny {who}'s request");
+
+    /// <summary>The reason's label.</summary>
+    public static readonly TextEntry DecisionReason = new("approvals.reason", "Reason, recorded with your decision", kind: TextKind.Label);
+
+    /// <summary>The review button.</summary>
+    public static readonly TextEntry DecisionReview = new("approvals.review", "Review");
+
+    /// <summary>The back button.</summary>
+    public static readonly TextEntry DecisionBack = new("approvals.back", "Change the reason");
+
+    /// <summary>The close button.</summary>
+    public static readonly TextEntry DecisionClose = new("approvals.close", "Close");
+
+    /// <summary>Reading the approval.</summary>
+    public static readonly TextEntry DecisionReading = new("approvals.reading", "Reading the request's approval...");
+
+    /// <summary>The plan, to approve.</summary>
+    public static readonly TextEntry DecisionWillApprove = new("approvals.will.approve", "Your step of the approval waits on you: this approves {who}'s request.");
+
+    /// <summary>The plan, to deny.</summary>
+    public static readonly TextEntry DecisionWillDeny = new("approvals.will.deny", "Your step of the approval waits on you: this denies {who}'s request.");
+
+    /// <summary>Sent once.</summary>
+    public static readonly TextEntry DecisionOnce = new("approvals.once", "It is sent once, and cannot be taken back here.");
+
+    /// <summary>Decided already as asked.</summary>
+    public static readonly TextEntry DecisionAsAsked = new("approvals.as.asked", "You decided it already, as asked: nothing is sent.");
+
+    /// <summary>Approved.</summary>
+    public static readonly TextEntry DecisionApproved = new("approvals.approved", "Approved {who}'s request.");
+
+    /// <summary>Denied.</summary>
+    public static readonly TextEntry DecisionDenied = new("approvals.denied", "Denied {who}'s request.");
+
+    /// <summary>Why the profile cannot be switched while a decision is open.</summary>
+    public static readonly TextEntry ProfilesBusyDecision = new("profiles.busy.decision", "A decision is open on the Approvals page: send it or close it first.");
 }

@@ -93,3 +93,26 @@ for, and how long ago; the one waiting longest comes first. Choose a row to see 
 asked for: the reason, the ticket, when it starts and the request's id. The rail marks the page
 while anything waits, and it is read as the app opens and on Refresh. An area that cannot be
 read says why and leaves the others.
+
+### Approving and denying
+
+Approve and Deny, beside a request's details, decide it. Each asks for a reason, which PIM records
+with the decision, then reads the request's approval and shows what will happen before anything
+is sent:
+
+- the step assigned to you that is in progress is the one decided, and Approve or Deny sends it
+  once;
+- a request you already decided the same way sends nothing, and one you decided the other way, or
+  whose approval no longer waits on you, says so and sends nothing;
+- an approval that cannot be read says why, and nothing is sent.
+
+A plan more than five minutes old is read again rather than sent, and if another approver decided
+it in the meantime the send fails saying so. The page is read again after each decision, and the
+profile cannot be switched while one is open.
+
+Microsoft has these only outside its stable APIs. Entra roles and groups use Graph beta
+(`roleAssignmentApprovals` and `assignmentApprovals`: the approval has the request's id, and the
+step is updated with `reviewResult` and `justification`), and Azure roles use Resource Manager's
+`roleAssignmentApprovals` stages in api-version `2021-01-01-preview` (the approval is named by the
+request's `approvalId`). Graph needs `RoleAssignmentSchedule.ReadWrite.Directory` for Entra roles
+and `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup` for groups.

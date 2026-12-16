@@ -67,6 +67,39 @@ public sealed partial class ApprovalsPageViewModel : PageViewModel, IPaletteActi
     /// <summary>Whether a request is chosen.</summary>
     public bool HasSelected => Selected is not null;
 
+    /// <summary>The decision open over the page, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDecision))]
+    public partial DecisionViewModel? Decision { get; private set; }
+
+    /// <summary>Whether a decision is open.</summary>
+    public bool HasDecision => Decision is not null;
+
+    [RelayCommand]
+    private void Approve(ApprovalRowViewModel? row) => Open(row, PimDecision.Approve);
+
+    [RelayCommand]
+    private void Deny(ApprovalRowViewModel? row) => Open(row, PimDecision.Deny);
+
+    // One decision at a time: a second is not opened over the first.
+    private void Open(ApprovalRowViewModel? row, PimDecision decision)
+    {
+        if (Decision is null && (row ?? Selected) is { } chosen)
+        {
+            Decision = new DecisionViewModel(chosen, decision, session, clock, () => RefreshAsync(CancellationToken.None));
+        }
+    }
+
+    // A decision being read or sent is let finish: it is closed once it has.
+    [RelayCommand]
+    private void CloseDecision()
+    {
+        if (Decision is { IsBusy: false })
+        {
+            Decision = null;
+        }
+    }
+
     // A click on the row chosen closes its details.
     [RelayCommand]
     private void Choose(ApprovalRowViewModel? row) => Selected = row == Selected ? null : row;

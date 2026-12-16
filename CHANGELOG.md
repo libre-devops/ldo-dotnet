@@ -229,3 +229,7 @@
 - An Approvals page: the PIM requests in every area waiting on you to approve them, who asked,
   for what, where, for how long and how long ago, with everything a request asked for beside
   it. The rail marks it while anything waits.
+- Approve and Deny on the Approvals page: a reason, then a plan read from the request's approval
+  (sent only when your step is in progress, nothing when you decided it already), then the
+  decision sent once. Uses Graph beta for Entra roles and groups and an Azure preview API for
+  Azure roles.

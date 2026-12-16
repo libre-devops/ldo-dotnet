@@ -196,6 +196,29 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void A_decision_opens_over_the_approvals_page_with_its_plan_and_holds_the_profile_until_closed() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ApprovalsPageViewModel approvals = app.Shell.Pages.OfType<ApprovalsPageViewModel>().Single();
+        app.Start();
+        UiThreadHost.Until(() => approvals.HasRows && !approvals.IsLoading);
+        app.Shell.CurrentPage = approvals;
+        approvals.ChooseCommand.Execute(approvals.Rows[1]);
+        approvals.ApproveCommand.Execute(null);
+        DecisionViewModel decision = approvals.Decision!;
+        decision.Reason = "On the rota for the agent update";
+        decision.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => decision.IsPlanned);
+
+        Picture picture = Draw(app.Shell, "approvals-decision");
+
+        Assert.AreEqual(AppTexts.ProfilesBusyDecision.Format(), app.Busy());
+        AssertDrawnUnderRequest(picture);
+        approvals.CloseDecisionCommand.Execute(null);
+        Assert.IsNull(app.Busy());
+    });
+
+    [TestMethod]
     public void The_setup_check_reads_every_part_and_marks_the_rail_when_all_is_well() => UiThreadHost.Run(() =>
     {
         FakeTimeProvider clock = Clock();
