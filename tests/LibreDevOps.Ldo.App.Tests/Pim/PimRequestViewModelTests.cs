@@ -177,7 +177,8 @@ public sealed class PimRequestViewModelTests : IDisposable
     public async Task Ticked_roles_go_in_one_plan_and_one_that_cannot_be_planned_is_left_out_so_the_rest_are_sent()
     {
         PimPageViewModel page = await PageAsync();
-        foreach (string role in (string[])["Security Administrator", "Contributor", "Global Reader"])
+        string[] roles = ["Security Administrator", "Contributor", "Global Reader"];
+        foreach (string role in roles)
         {
             page.Rows.First(row => row.Role == role).IsTicked = true;
         }
