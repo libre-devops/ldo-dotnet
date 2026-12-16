@@ -12,6 +12,7 @@ using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Indicators;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Pivot;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
@@ -437,6 +438,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
             TimelinePageViewModel timeline = new(session, clock!, Copy);
 
             // The Devices page's Timeline button: the Timeline page, shown, reading that device.
@@ -447,8 +449,16 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
                 return timeline.OpenAsync(device);
             }
 
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), timeline, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            // The Pivot page's Open in Hunting button: the Hunting page, shown, with the query to run.
+            void ShowHunt(string query)
+            {
+                shell?.CurrentPage = hunt;
+                hunt.Query = query;
+            }
+
+            PivotPageViewModel pivot = new(session, clock!, Copy, ShowHunt);
+
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), timeline, pivot, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

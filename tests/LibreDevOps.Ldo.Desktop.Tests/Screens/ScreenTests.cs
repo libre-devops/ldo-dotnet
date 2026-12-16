@@ -9,6 +9,7 @@ using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Indicators;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Pivot;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
@@ -333,6 +334,26 @@ public sealed class ScreenTests
         Assert.AreSame(timeline, app.Shell.CurrentPage, "The Devices page's Timeline button opens the Timeline page.");
         Assert.AreEqual("14 events on lt-con-0142.contoso.example in the last 24 hours. 14 shown.", timeline.CountText);
         AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_pivot_page_draws_where_addresses_were_seen_and_opens_a_hunt() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        PivotPageViewModel pivot = app.Shell.Pages.OfType<PivotPageViewModel>().Single();
+        app.Shell.CurrentPage = pivot;
+        pivot.IndicatorsText = "203.0.113.66\n198.51.100.23\n192.0.2.44\n192.0.2.250";
+        pivot.FindCommand.Execute(null);
+        UiThreadHost.Until(() => pivot.HasRows && !pivot.IsLoading);
+        pivot.ChooseCommand.Execute(pivot.Rows[0]);
+        Picture drawn = Draw(app.Shell, "pivot");
+
+        Assert.AreEqual("3 of 4 indicators seen in the last 7 days: searched 45 columns in 27 tables.", pivot.CountText);
+        AssertDrawn(drawn);
+        pivot.OpenHuntCommand.Execute(null);
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        Assert.AreSame(hunt, app.Shell.CurrentPage, "Open in Hunting shows the Hunting page.");
+        Assert.AreEqual(pivot.Rows[0].Query, hunt.Query);
     });
 
     [TestMethod]

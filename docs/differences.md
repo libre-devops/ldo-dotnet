@@ -123,6 +123,15 @@ person who knows the other tools is not surprised.
   after a read they and a filter narrow what is shown without reading again; each kind's count, a
   chosen event's details, and the Devices page's **Timeline** button are the app's own.
 
+## Pivot
+
+- **`xdr pivot` is the Pivot page.** It sends the CLI's query, from the same copy of the tables
+  file. The window is the last day, week or month, where the CLI takes `--today`, `--yesterday`,
+  `--since`, `--from` and `--to`. It searches every table with a column for the kind: `--table` is
+  not here yet. It asks Graph's hunting API only, so `--endpoint` is not here. Indicators are
+  pasted, not read from a file (`--from-file`, `--column`, `--sheet`, `--where`). A hunt of each
+  sighting's events, to copy or open on the Hunting page, is the app's own.
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open

@@ -1,0 +1,167 @@
+let indicators = dynamic(["5b2a7f3c9d1e4b8a6c0f2e7d9b3a1c5e8f0d2b4a6c8e0f1a3b5c7d9e1f2a4b6c", "a3f1c9e7b5d24f6a8c0e2b4d6f8a1c3e5b7d9f0a", "0123456789abcdef0123456789abcdef"]);
+union isfuzzy=true
+    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),
+    (AlertEvidence | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "AlertEvidence", Found),
+    (AlertEvidence
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "AlertEvidence", Column),
+    (BehaviorEntities | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "BehaviorEntities", Found),
+    (BehaviorEntities
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "BehaviorEntities", Column),
+    (DeviceEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceEvents", Found),
+    (DeviceEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+            or column_ifexists("MD5", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")),
+            pack_array("MD5", column_ifexists("MD5", "")),
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceEvents", Column),
+    (DeviceFileCertificateInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceFileCertificateInfo", Found),
+    (DeviceFileCertificateInfo
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("SHA1", "")), Table = "DeviceFileCertificateInfo", Column = "SHA1"),
+    (DeviceFileEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceFileEvents", Found),
+    (DeviceFileEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+            or column_ifexists("MD5", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")),
+            pack_array("MD5", column_ifexists("MD5", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")),
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceFileEvents", Column),
+    (DeviceImageLoadEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceImageLoadEvents", Found),
+    (DeviceImageLoadEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+            or column_ifexists("MD5", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")),
+            pack_array("MD5", column_ifexists("MD5", "")),
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceImageLoadEvents", Column),
+    (DeviceLogonEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceLogonEvents", Found),
+    (DeviceLogonEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceLogonEvents", Column),
+    (DeviceNetworkEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceNetworkEvents", Found),
+    (DeviceNetworkEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceNetworkEvents", Column),
+    (DeviceProcessEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceProcessEvents", Found),
+    (DeviceProcessEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA1", "") in~ (indicators)
+            or column_ifexists("SHA256", "") in~ (indicators)
+            or column_ifexists("MD5", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SHA1", column_ifexists("SHA1", "")),
+            pack_array("SHA256", column_ifexists("SHA256", "")),
+            pack_array("MD5", column_ifexists("MD5", "")),
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceProcessEvents", Column),
+    (DeviceRegistryEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceRegistryEvents", Found),
+    (DeviceRegistryEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessSHA1", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessSHA256", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessMD5", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("InitiatingProcessSHA1", column_ifexists("InitiatingProcessSHA1", "")),
+            pack_array("InitiatingProcessSHA256", column_ifexists("InitiatingProcessSHA256", "")),
+            pack_array("InitiatingProcessMD5", column_ifexists("InitiatingProcessMD5", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceRegistryEvents", Column),
+    (EmailAttachmentInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "EmailAttachmentInfo", Found),
+    (EmailAttachmentInfo
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA256", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("SHA256", "")), Table = "EmailAttachmentInfo", Column = "SHA256"),
+    (FileMaliciousContentInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "FileMaliciousContentInfo", Found),
+    (FileMaliciousContentInfo
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SHA256", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("SHA256", "")), Table = "FileMaliciousContentInfo", Column = "SHA256")

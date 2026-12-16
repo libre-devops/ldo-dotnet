@@ -41,6 +41,7 @@ public sealed class ProfileSession : IDisposable
         EntraGroups = new EntraGroupReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Timelines = new TimelineReader(Hunts, parts.Clock);
+        Pivots = new PivotReader(Hunts, parts.Clock);
         Antivirus = new AntivirusReader(Hunts);
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
         Incidents = new IncidentReader(Graph);
@@ -100,6 +101,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads a device's timeline from Advanced Hunting.</summary>
     public TimelineReader Timelines { get; }
+
+    /// <summary>Finds where indicators have been seen, in Advanced Hunting.</summary>
+    public PivotReader Pivots { get; }
 
     /// <summary>Reads its tenant's devices in Entra ID, and the groups they are in.</summary>
     public EntraDeviceReader EntraDevices { get; }

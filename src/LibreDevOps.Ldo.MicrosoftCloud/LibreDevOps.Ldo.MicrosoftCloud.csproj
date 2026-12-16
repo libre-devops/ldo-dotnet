@@ -7,4 +7,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- A byte copy of ldo-cli's, which says where it comes from: change the two together. -->
+    <EmbeddedResource Include="Hunting/defender-tables.json" LogicalName="defender-tables.json" />
+  </ItemGroup>
 </Project>

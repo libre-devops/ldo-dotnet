@@ -1,0 +1,261 @@
+let indicators = dynamic(["203.0.113.66", "::ffff:203.0.113.66", "2001:db8::1:0:0:1", "198.51.100.7", "::ffff:198.51.100.7"]);
+let terms = dynamic(["203.0.113.66", "2001:db8::1:0:0:1", "198.51.100.7"]);
+union isfuzzy=true
+    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),
+    (AADSignInEventsBeta | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "AADSignInEventsBeta", Found),
+    (AADSignInEventsBeta
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "AADSignInEventsBeta", Column = "IPAddress"),
+    (AADSpnSignInEventsBeta | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "AADSpnSignInEventsBeta", Found),
+    (AADSpnSignInEventsBeta
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "AADSpnSignInEventsBeta", Column = "IPAddress"),
+    (AlertEvidence | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "AlertEvidence", Found),
+    (AlertEvidence
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("RemoteIP", "") in~ (indicators)
+            or column_ifexists("LocalIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("RemoteIP", column_ifexists("RemoteIP", "")),
+            pack_array("LocalIP", column_ifexists("LocalIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "AlertEvidence", Column),
+    (BehaviorEntities | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "BehaviorEntities", Found),
+    (BehaviorEntities
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("RemoteIP", "") in~ (indicators)
+            or column_ifexists("LocalIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("RemoteIP", column_ifexists("RemoteIP", "")),
+            pack_array("LocalIP", column_ifexists("LocalIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "BehaviorEntities", Column),
+    (CloudAppEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "CloudAppEvents", Found),
+    (CloudAppEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "CloudAppEvents", Column = "IPAddress"),
+    (CloudAuditEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "CloudAuditEvents", Found),
+    (CloudAuditEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "CloudAuditEvents", Column = "IPAddress"),
+    (CloudKeyVaultEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "CloudKeyVaultEvents", Found),
+    (CloudKeyVaultEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "CloudKeyVaultEvents", Column = "IPAddress"),
+    (CloudStorageAggregatedEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "CloudStorageAggregatedEvents", Found),
+    (CloudStorageAggregatedEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IpAddress", "") in~ (indicators)
+            or column_ifexists("IPAddress", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("IpAddress", column_ifexists("IpAddress", "")),
+            pack_array("IPAddress", column_ifexists("IPAddress", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "CloudStorageAggregatedEvents", Column),
+    (DataSecurityEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DataSecurityEvents", Found),
+    (DataSecurityEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "DataSecurityEvents", Column = "IPAddress"),
+    (DeviceEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceEvents", Found),
+    (DeviceEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("RemoteIP", "") in~ (indicators)
+            or column_ifexists("LocalIP", "") in~ (indicators)
+            or column_ifexists("FileOriginIP", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+            or column_ifexists("ProcessRemoteSessionIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("RemoteIP", column_ifexists("RemoteIP", "")),
+            pack_array("LocalIP", column_ifexists("LocalIP", "")),
+            pack_array("FileOriginIP", column_ifexists("FileOriginIP", "")),
+            pack_array("InitiatingProcessRemoteSessionIP", column_ifexists("InitiatingProcessRemoteSessionIP", "")),
+            pack_array("ProcessRemoteSessionIP", column_ifexists("ProcessRemoteSessionIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceEvents", Column),
+    (DeviceFileEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceFileEvents", Found),
+    (DeviceFileEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("FileOriginIP", "") in~ (indicators)
+            or column_ifexists("RequestSourceIP", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("FileOriginIP", column_ifexists("FileOriginIP", "")),
+            pack_array("RequestSourceIP", column_ifexists("RequestSourceIP", "")),
+            pack_array("InitiatingProcessRemoteSessionIP", column_ifexists("InitiatingProcessRemoteSessionIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceFileEvents", Column),
+    (DeviceImageLoadEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceImageLoadEvents", Found),
+    (DeviceImageLoadEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("InitiatingProcessRemoteSessionIP", "")), Table = "DeviceImageLoadEvents", Column = "InitiatingProcessRemoteSessionIP"),
+    (DeviceInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceInfo", Found),
+    (DeviceInfo
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("PublicIP", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("PublicIP", "")), Table = "DeviceInfo", Column = "PublicIP"),
+    (DeviceLogonEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceLogonEvents", Found),
+    (DeviceLogonEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("RemoteIP", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("RemoteIP", column_ifexists("RemoteIP", "")),
+            pack_array("InitiatingProcessRemoteSessionIP", column_ifexists("InitiatingProcessRemoteSessionIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceLogonEvents", Column),
+    (DeviceNetworkEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceNetworkEvents", Found),
+    (DeviceNetworkEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("RemoteIP", "") in~ (indicators)
+            or column_ifexists("LocalIP", "") in~ (indicators)
+            or column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("RemoteIP", column_ifexists("RemoteIP", "")),
+            pack_array("LocalIP", column_ifexists("LocalIP", "")),
+            pack_array("InitiatingProcessRemoteSessionIP", column_ifexists("InitiatingProcessRemoteSessionIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceNetworkEvents", Column),
+    (DeviceNetworkInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceNetworkInfo", Found),
+    (DeviceNetworkInfo
+        | extend At = column_ifexists("Timestamp", datetime(null)), Text = tostring(column_ifexists("IPAddresses", ""))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where Text has_any (terms)
+        | mv-apply Indicator = terms to typeof(string) on (where Text has Indicator)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceNetworkInfo", Column = "IPAddresses"),
+    (DeviceProcessEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceProcessEvents", Found),
+    (DeviceProcessEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+            or column_ifexists("ProcessRemoteSessionIP", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("InitiatingProcessRemoteSessionIP", column_ifexists("InitiatingProcessRemoteSessionIP", "")),
+            pack_array("ProcessRemoteSessionIP", column_ifexists("ProcessRemoteSessionIP", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DeviceProcessEvents", Column),
+    (DeviceRegistryEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DeviceRegistryEvents", Found),
+    (DeviceRegistryEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("InitiatingProcessRemoteSessionIP", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("InitiatingProcessRemoteSessionIP", "")), Table = "DeviceRegistryEvents", Column = "InitiatingProcessRemoteSessionIP"),
+    (DisruptionAndResponseEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "DisruptionAndResponseEvents", Found),
+    (DisruptionAndResponseEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SourceIpAddress", "") in~ (indicators)
+            or column_ifexists("IpAddress", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SourceIpAddress", column_ifexists("SourceIpAddress", "")),
+            pack_array("IpAddress", column_ifexists("IpAddress", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "DisruptionAndResponseEvents", Column),
+    (EmailEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "EmailEvents", Found),
+    (EmailEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("SenderIPv4", "") in~ (indicators)
+            or column_ifexists("SenderIPv6", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("SenderIPv4", column_ifexists("SenderIPv4", "")),
+            pack_array("SenderIPv6", column_ifexists("SenderIPv6", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "EmailEvents", Column),
+    (EntraIdSignInEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "EntraIdSignInEvents", Found),
+    (EntraIdSignInEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "EntraIdSignInEvents", Column = "IPAddress"),
+    (EntraIdSpnSignInEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "EntraIdSpnSignInEvents", Found),
+    (EntraIdSpnSignInEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "EntraIdSpnSignInEvents", Column = "IPAddress"),
+    (GraphAPIAuditEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "GraphAPIAuditEvents", Found),
+    (GraphAPIAuditEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IpAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IpAddress", "")), Table = "GraphAPIAuditEvents", Column = "IpAddress"),
+    (IdentityDirectoryEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "IdentityDirectoryEvents", Found),
+    (IdentityDirectoryEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("DestinationIPAddress", "") in~ (indicators)
+            or column_ifexists("IPAddress", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("DestinationIPAddress", column_ifexists("DestinationIPAddress", "")),
+            pack_array("IPAddress", column_ifexists("IPAddress", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "IdentityDirectoryEvents", Column),
+    (IdentityEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "IdentityEvents", Found),
+    (IdentityEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "IdentityEvents", Column = "IPAddress"),
+    (IdentityLogonEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "IdentityLogonEvents", Found),
+    (IdentityLogonEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+            or column_ifexists("DestinationIPAddress", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("IPAddress", column_ifexists("IPAddress", "")),
+            pack_array("DestinationIPAddress", column_ifexists("DestinationIPAddress", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "IdentityLogonEvents", Column),
+    (IdentityQueryEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "IdentityQueryEvents", Found),
+    (IdentityQueryEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+            or column_ifexists("DestinationIPAddress", "") in~ (indicators)
+        | mv-expand Hit = pack_array(
+            pack_array("IPAddress", column_ifexists("IPAddress", "")),
+            pack_array("DestinationIPAddress", column_ifexists("DestinationIPAddress", "")))
+        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))
+        | where Indicator in (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = "IdentityQueryEvents", Column),
+    (UrlClickEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), ",") | project Table = "UrlClickEvents", Found),
+    (UrlClickEvents
+        | extend At = column_ifexists("Timestamp", datetime(null))
+        | where At >= datetime(2026-12-09T09:30:00Z)
+        | where column_ifexists("IPAddress", "") in~ (indicators)
+        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists("IPAddress", "")), Table = "UrlClickEvents", Column = "IPAddress")

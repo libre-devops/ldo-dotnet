@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A Pivot page finds where IP addresses, file hashes or users were seen, as `ldo xdr pivot`
+  does: one hunt over every Defender XDR table with a column for them, with the CLI's query. It
+  shows each table and column with how many events and when, says which indicators were seen
+  nowhere and which tables and columns the tenant has not got to search, and gives a hunt of
+  each sighting's events to copy or open on the Hunting page. It ships a copy of the CLI's
+  Defender tables file, from Microsoft's advanced hunting reference.
 - A Timeline page shows one device's events from Advanced Hunting, the newest first, as
   `ldo xdr timeline` does: processes, network connections, files, registry, logons, image loads,
   other device events and alerts, over the last hour, day, week or month. The kinds chosen go into

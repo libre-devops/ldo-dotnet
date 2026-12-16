@@ -72,6 +72,11 @@ internal static class DemoHunts
             return DemoTimeline.Answer(query, now);
         }
 
+        if (DemoPivot.Asks(query))
+        {
+            return DemoPivot.Answer(query, now);
+        }
+
         (Column[] columns, object[][] all) = Table(FirstName(query), now);
         string[] names = [.. columns.Select(column => column.Name)];
         object[][] rows = DemoFilters.Within(DemoFilters.Apply(query, names, all), names, now, timespan);

@@ -258,4 +258,34 @@ public static partial class CloudTexts
 
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry TimelineNoKindsHint = new("timeline.no.kinds.hint", "Choose at least one: processes, network, files, registry, logons, image loads, other events or alerts.");
+
+    /// <summary>A pivot given nothing.</summary>
+    public static readonly TextEntry PivotNone = new("pivot.none", "No indicators were given.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry PivotNoneHint = new("pivot.none.hint", "Paste addresses, hashes or user principal names, one a line or separated by commas.");
+
+    /// <summary>A pivot given too many.</summary>
+    public static readonly TextEntry PivotTooMany = new("pivot.too.many", "{count} indicators is more than one query looks for ({most}).");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry PivotTooManyHint = new("pivot.too.many.hint", "Split the list, and look for it in parts.");
+
+    /// <summary>Not an address.</summary>
+    public static readonly TextEntry PivotNotIp = new("pivot.not.ip", "'{value}' is not an IP address.");
+
+    /// <summary>What an address looks like.</summary>
+    public static readonly TextEntry PivotNotIpHint = new("pivot.not.ip.hint", "Give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched).");
+
+    /// <summary>Not a hash.</summary>
+    public static readonly TextEntry PivotNotHash = new("pivot.not.hash", "'{value}' is not an MD5, SHA-1 or SHA-256 hash.");
+
+    /// <summary>What a hash looks like.</summary>
+    public static readonly TextEntry PivotNotHashHint = new("pivot.not.hash.hint", "A hash is 32, 40 or 64 hexadecimal characters.");
+
+    /// <summary>Not a user principal name.</summary>
+    public static readonly TextEntry PivotNotUser = new("pivot.not.user", "'{value}' is not a user principal name.");
+
+    /// <summary>What one looks like.</summary>
+    public static readonly TextEntry PivotNotUserHint = new("pivot.not.user.hint", "Give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @.");
 }

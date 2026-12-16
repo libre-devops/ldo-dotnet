@@ -179,3 +179,7 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
   the cancel. A fake that must end on a fake clock's move ends through a
   `TaskCompletionSource` registered on the token (`FakeTransport.Hang`).
 - A null `byte[]` converts to an empty `ReadOnlyMemory<byte>`, not to null.
+- `src/LibreDevOps.Ldo.MicrosoftCloud/Hunting/defender-tables.json` is a byte copy of
+  ldo-cli's `defender-tables.json`, which says where it comes from and how it is made. Change
+  the two together, with ldo-go's and the PowerShell module's, and write the pivot goldens in
+  `tests/LibreDevOps.Ldo.MicrosoftCloud.Tests/Defender/Pivot/` again with ldo-cli's own code.
