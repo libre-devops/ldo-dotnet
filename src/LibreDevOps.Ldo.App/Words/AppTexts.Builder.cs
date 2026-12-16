@@ -59,7 +59,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderEmpty = new("builder.empty", "Drag a step here from the right, or choose one there.");
 
     /// <summary>How the steps wait for each other.</summary>
-    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or a role wait for it, and the checks then run side by side. A Jira record waits for the checks before it.");
+    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or a role wait for it, and the checks then run side by side. A Jira record waits for the checks before it, and records what they found.");
 
     /// <summary>The label over the steps to add.</summary>
     public static readonly TextEntry BuilderBlocksLabel = new("builder.blocks.label", "Steps to add", kind: TextKind.Label);
@@ -90,6 +90,21 @@ public static partial class AppTexts
 
     /// <summary>What an incidents step does.</summary>
     public static readonly TextEntry BlockIncidentsPurpose = new("block.incidents.purpose", "Reads Defender XDR's queue, and can expect none.");
+
+    /// <summary>A devices step.</summary>
+    public static readonly TextEntry BlockDevicesName = new("block.devices.name", "Devices gone quiet");
+
+    /// <summary>What a devices step does.</summary>
+    public static readonly TextEntry BlockDevicesPurpose = new("block.devices.purpose", "Lists devices Defender for Endpoint has not seen lately, and can expect none.");
+
+    /// <summary>The days label.</summary>
+    public static readonly TextEntry BuilderDays = new("builder.days", "Not seen for", kind: TextKind.Label);
+
+    /// <summary>A number of days, on a chip.</summary>
+    public static readonly TextEntry BuilderDaysChip = new("builder.days.chip", "{days} days");
+
+    /// <summary>A devices step's summary.</summary>
+    public static readonly TextEntry BuilderDevicesSummary = new("builder.devices.summary", "Not seen for {days} days");
 
     /// <summary>A hunt step.</summary>
     public static readonly TextEntry BlockHuntName = new("block.hunt.name", "Hunt");
@@ -260,7 +275,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
 
     /// <summary>A Jira record with nothing to record.</summary>
-    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a hunt or an incidents check before it.");
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents or devices.");
 
     /// <summary>Something the settings file's own rules refuse.</summary>
     public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "It would not be read back: {problem}");

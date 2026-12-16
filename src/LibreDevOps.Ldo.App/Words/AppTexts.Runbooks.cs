@@ -35,6 +35,12 @@ public static partial class AppTexts
     /// <summary>An incidents step's own purpose.</summary>
     public static readonly TextEntry StepIncidentsPurpose = new("step.incidents.purpose", "Reads Defender XDR's incidents, Sentinel's included, changing nothing.");
 
+    /// <summary>A devices step's name, when the settings file gives none.</summary>
+    public static readonly TextEntry StepDevicesName = new("step.devices.name", "Devices not seen lately");
+
+    /// <summary>A devices step's purpose, when the settings file gives none.</summary>
+    public static readonly TextEntry StepDevicesPurpose = new("step.devices.purpose", "Lists the devices Defender for Endpoint has not seen for a while, changing nothing.");
+
     /// <summary>A sign-in step's own name.</summary>
     public static readonly TextEntry StepSignInName = new("runbook.step.sign.in.name", "Sign in to Azure");
 

@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using Microsoft.Extensions.Time.Testing;
@@ -45,6 +46,20 @@ public sealed class RunbookBuilderTests : IDisposable
             string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
         Assert.AreEqual("Keeps the day's record.", runbook.Steps[3].Purpose.ToString());
         Assert.Contains("Activates the role", runbook.Steps[1].Purpose.ToString());
+    }
+
+    [TestMethod]
+    public async Task A_devices_step_lists_the_devices_not_seen_lately_on_the_made_up_tenant()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"quiet","kind":"devices","older_than":"30d","expect":"none"}]}}""", null);
+        DevicesStep step = (DevicesStep)runbook.Steps.Single();
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("Devices not seen lately", StepKind.Query, 30), (step.Name.ToString(), step.Kind, step.Days));
+        Assert.AreEqual("2 devices not seen for 30 days, where none were expected.", outcome.Summary.ToString());
+        Assert.IsTrue(outcome.NeedsAttention);
+        Assert.AreEqual("web01.contoso.example lt-con-0077.contoso.example", string.Join(' ', outcome.Table!.Rows.Select(row => row[0])));
     }
 
     [TestMethod]

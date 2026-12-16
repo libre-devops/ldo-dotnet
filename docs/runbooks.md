@@ -40,6 +40,7 @@ run side by side.
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some` | runs the query through Microsoft Graph's advanced hunting, looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
+| `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
@@ -92,7 +93,8 @@ own on the **My runbooks** page, without writing anything:
 - Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
   window and what it expects; an incidents check's window, least severity, open or all, and what
   it expects; a Jira record's issue. Each starts as a daily check would want it: an incidents
-  check reads the last day's open high incidents and expects none.
+  check reads the last day's open high incidents and expects none, and a devices check lists
+  those not seen for 30 days and expects none.
 - **Save** keeps it, and it joins the rail after the team's runbooks at once, on every profile
   opened, to run like any other. Saving again changes it; **Delete** asks first, and its past runs
   are kept. Changes not saved are only let go once you say so.
@@ -101,7 +103,8 @@ own on the **My runbooks** page, without writing anything:
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
-waits for every hunt and incidents check before it. A sign-in is always first, and only once.
+waits for every hunt, incidents and devices check before it. A sign-in is always first, and only
+once.
 
 **Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
 in the settings file, so **Copy** and paste it there to share a runbook with the team. Your own

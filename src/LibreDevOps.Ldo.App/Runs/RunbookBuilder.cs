@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -63,6 +64,14 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 incidents.Severity,
                 incidents.OpenOnly,
                 incidents.Expect),
+            DevicesStepSettings devices => new DevicesStep(
+                basics.Id,
+                Named(basics, AppTexts.StepDevicesName.With()),
+                Meant(basics, AppTexts.StepDevicesPurpose.With()),
+                session.Machines,
+                basics.After,
+                devices.Days,
+                devices.Expect),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };

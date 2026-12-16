@@ -163,7 +163,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Step 1: give an issue key, such as OPS-123.", "Give the issue to comment on"), (page.ProblemText, jira.Summary));
 
         jira.Issue = "OPS-1";
-        Assert.AreEqual(("Step 1: a Jira record needs a hunt or an incidents check before it.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: a Jira record needs a check before it: a hunt, incidents or devices.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
 
         page.Drop(Block("incidents"), 0);
         page.Steps[0].Name = "Queue";
@@ -283,7 +283,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
-        Assert.HasCount(7, page.Blocks);
+        Assert.HasCount(8, page.Blocks);
     }
 
     [TestMethod]
@@ -295,6 +295,24 @@ public sealed class BuilderPageViewModelTests
         page.IsShown = true;
 
         Assert.AreEqual("Later", page.Mine.Single().Name);
+    }
+
+    [TestMethod]
+    public void A_devices_check_expects_none_gone_quiet_for_a_month_and_a_record_takes_it_in()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Sensors";
+        page.AddCommand.Execute(Block("devices"));
+        DevicesStepViewModel devices = (DevicesStepViewModel)page.Selected!;
+        Assert.AreEqual("Not seen for 30 days · expects none", devices.Summary);
+
+        devices.Days.ChooseCommand.Execute(devices.Days.Choices[0]);
+        page.AddCommand.Execute(Block("jira"));
+        ((JiraRecordStepViewModel)page.Selected!).Issue = "OPS-2";
+
+        Assert.AreEqual(("", "7 days"), (page.ProblemText, devices.Days.Choices[0].Text));
+        Assert.Contains("\"older_than\": \"7d\"", page.CodeText);
+        Assert.Contains("\"after\": [\n            \"devices\"\n          ]", page.CodeText.ReplaceLineEndings("\n"));
     }
 
     [TestMethod]

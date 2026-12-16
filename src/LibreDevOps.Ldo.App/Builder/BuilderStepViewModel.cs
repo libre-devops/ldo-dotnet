@@ -64,8 +64,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether others wait for it: a sign-in or a role.</summary>
     public bool IsGate => Kind is "sign-in" or "pim";
 
-    /// <summary>Whether a Jira record records what it found: a hunt or an incidents check.</summary>
-    public bool IsCheck => Kind is "hunt" or "incidents";
+    /// <summary>Whether a Jira record records what it found: a hunt, an incidents or a devices check.</summary>
+    public bool IsCheck => Kind is "hunt" or "incidents" or "devices";
 
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";
@@ -82,6 +82,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             PimStepSettings pim => new PimStepViewModel(basics.Id, pim.Role, basics.Name, basics.Purpose),
             HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
+            DevicesStepSettings devices => new DevicesStepViewModel(basics.Id, devices, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
             _ => new PlainStepViewModel(StepBlock.Of(RunbookJson.KindOf(step)), basics.Id, basics.Name, basics.Purpose),
         };
@@ -99,6 +100,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "pim" => new PimStepViewModel(id),
             "hunt" => new HuntStepViewModel(id),
             "incidents" => new IncidentsStepViewModel(id),
+            "devices" => new DevicesStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),
             _ => new PlainStepViewModel(block, id),
         };

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -56,6 +57,7 @@ public static class RunbookJson
         PimReadStepSettings => "pim-read",
         HuntStepSettings => "hunt",
         IncidentsStepSettings => "incidents",
+        DevicesStepSettings => "devices",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
         _ => throw new ArgumentException($"The step {step.Basics.Id} is of a kind the settings file does not know.", nameof(step)),
@@ -124,6 +126,10 @@ public static class RunbookJson
                 Optional(json, "severity", incidents.Severity);
                 json.WriteString("status", incidents.OpenOnly ? "open" : "any");
                 Optional(json, "expect", ExpectName(incidents.Expect));
+                break;
+            case DevicesStepSettings devices:
+                json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");
+                Optional(json, "expect", ExpectName(devices.Expect));
                 break;
             case JiraStepSettings jira:
                 json.WriteString("issue", jira.Issue);

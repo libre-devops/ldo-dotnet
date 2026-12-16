@@ -24,6 +24,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="hunt">
           <Setter Property="Data" Value="{StaticResource Icon.Hunt}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="devices">
+          <Setter Property="Data" Value="{StaticResource Icon.Devices}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="jira-check">
           <Setter Property="Data" Value="{StaticResource Icon.Record}" />
         </DataTrigger>
@@ -187,6 +190,27 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
           <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
+          <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:DevicesStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.days}" />
+          <ContentControl Grid.Column="1" Content="{Binding Days}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>

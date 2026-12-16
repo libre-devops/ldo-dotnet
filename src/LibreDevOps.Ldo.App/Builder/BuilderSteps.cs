@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Runs;
@@ -229,6 +230,38 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
         Severity.Value.Length > 0 ? Severity.Value : null,
         Status.Value == "open",
         ExpectOf(Expect.Value));
+}
+
+/// <summary>A step that lists the devices Defender for Endpoint has not seen lately.</summary>
+public sealed class DevicesStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one lists devices not seen for 30 days, expecting none.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="devices">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public DevicesStepViewModel(string id, DevicesStepSettings? devices = null, string? purpose = null)
+        : base(StepBlock.Of("devices"), id, devices?.Basics.Name, purpose)
+    {
+        Days = Watched(new ChoiceRow(
+            [Chip(7), Chip(30), Chip(90)],
+            (devices?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
+        Expect = Watched(new ChoiceRow(Expects(), devices is null ? "none" : RunbookJson.ExpectName(devices.Expect) ?? "any"));
+    }
+
+    /// <summary>How many days without a report makes a device stale.</summary>
+    public ChoiceRow Days { get; }
+
+    /// <summary>What it expects.</summary>
+    public ChoiceRow Expect { get; }
+
+    /// <inheritdoc />
+    public override string Summary => Joined(AppTexts.BuilderDevicesSummary.Format(new TextValue("days", Days.Value)), ExpectWords(Expect.Value));
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) =>
+        new DevicesStepSettings(basics, int.Parse(Days.Value, CultureInfo.InvariantCulture), ExpectOf(Expect.Value));
+
+    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
 }
 
 /// <summary>A step that comments what the checks before it found on a Jira issue.</summary>

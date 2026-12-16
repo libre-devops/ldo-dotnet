@@ -17,7 +17,8 @@ public sealed class RunbookJsonTests
               { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
               { "id": "one-line", "kind": "hunt", "after": ["pim"], "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
               { "id": "jira-check", "kind": "jira-check" },
-              { "id": "jira", "kind": "jira", "after": ["queue", "one-line"], "issue": "OPS-1" }
+              { "id": "quiet", "kind": "devices", "after": ["pim"], "older_than": "45d", "expect": "none" },
+              { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" }
             ]
           }
         }
@@ -45,6 +46,7 @@ public sealed class RunbookJsonTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"steps\": [\n", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"query\": \"DeviceInfo | where OSPlatform == 'Windows11' and Count > 2\"", written);
         Assert.Contains("\"status\": \"any\"", written);
+        Assert.Contains("\"older_than\": \"45d\"", written);
         Assert.Contains("\"expect\": \"some\"", written);
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));

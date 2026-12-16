@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A `devices` runbook step lists the devices Defender for Endpoint has not seen for a number of
+  days (`older_than`, 30 days when not given), and like a hunt can expect none or some. It is a
+  block on the My runbooks page too, so a daily MDE check can be built there.
 - A My runbooks page, to build runbooks of your own: drag steps (sign in, a PIM role, an
   incidents check, a hunt, a read of your roles, a Jira check or record) into a flow, move them by
   their grip, set each up on its card, and save. A runbook saved joins the rail after the team's at

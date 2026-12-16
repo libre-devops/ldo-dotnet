@@ -57,6 +57,21 @@ public sealed class RunbookSettingsTests
     }
 
     [TestMethod]
+    public void A_devices_step_takes_its_days_as_the_cli_does_and_thirty_when_not_given()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d": {"name": "D", "steps": [
+              {"id": "quiet", "kind": "devices", "older_than": "45d", "expect": "none"},
+              {"id": "any", "kind": "devices"}]}}
+            """)).Single();
+
+        DevicesStepSettings[] steps = [.. runbook.Steps.Cast<DevicesStepSettings>()];
+
+        Assert.AreEqual((45, HuntExpect.NoRows), (steps[0].Days, steps[0].Expect));
+        Assert.AreEqual((30, HuntExpect.Anything), (steps[1].Days, steps[1].Expect));
+    }
+
+    [TestMethod]
     public void A_file_with_no_runbooks_has_none() =>
         Assert.IsEmpty(RunbookSettings.AllFrom(SettingsFile.Parse("{}", "settings.json")));
 
@@ -74,7 +89,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, jira or jira-check.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, devices, jira or jira-check.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -85,6 +100,11 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","severity":"critical"}]}}""", "runbooks.d.steps[0].severity should be high, medium, low or informational.", DisplayName = "a severity it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","query":"T"}]}}""", "runbooks.d.steps[0].query.", DisplayName = "an incidents step with a hunt's key")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":["  "]}]}}""", "runbooks.d.steps[0].query should be a KQL query.", DisplayName = "an empty query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"devices","older_than":"0d"}]}}""", "runbooks.d.steps[0].older_than should be a number of days from 1d to 365d, such as 30d.", DisplayName = "no days")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"devices","older_than":"366d"}]}}""", "runbooks.d.steps[0].older_than should be a number", DisplayName = "too many days")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"devices","older_than":"30"}]}}""", "runbooks.d.steps[0].older_than should be a number", DisplayName = "days without a d")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"devices","older_than":"30d\n"}]}}""", "runbooks.d.steps[0].older_than should be a number", DisplayName = "days with a line break")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"devices","window":"7d"}]}}""", "runbooks.d.steps[0].window.", DisplayName = "a devices step with a window")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":7}]}}""", "runbooks.d.steps[0].query should be text, or a list of lines.", DisplayName = "a query that is not text")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"jira","issue":"OPS-1"}]}}""", "runbooks.d.steps[0].after should be the steps whose findings it records.", DisplayName = "a record of nothing")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"]}]}}""", "runbooks.d.steps[1] has no issue.", DisplayName = "no issue")]

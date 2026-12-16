@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
@@ -51,6 +52,12 @@ public sealed record IncidentsStepSettings(StepBasics Basics, HuntWindow Window 
 /// <param name="Issue">The issue's key.</param>
 public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics);
 
+/// <summary>A step that lists the devices Defender for Endpoint has not seen for a number of days.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Days">How many days without a report makes a device stale.</param>
+/// <param name="Expect">What it expects.</param>
+public sealed record DevicesStepSettings(StepBasics Basics, int Days = 30, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
+
 /// <summary>A step that reads the person's PIM roles in every area, changing nothing.</summary>
 /// <param name="Basics">What every step has.</param>
 public sealed record PimReadStepSettings(StepBasics Basics) : StepSettings(Basics);
@@ -76,7 +83,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -85,6 +92,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
+    private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "older_than", "expect"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
     /// <param name="root">The settings file's top level.</param>
@@ -132,6 +140,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "pim-read" => Reads(table, new PimReadStepSettings(basics)),
             "hunt" => Hunt(table, basics),
             "incidents" => Incidents(table, basics),
+            "devices" => Devices(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             _ => Jira(table, basics),
         };
@@ -206,6 +215,21 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
     }
 
+    // A number of days, as the CLI's --older-than takes it: 30d, from 1 to 365.
+    private static DevicesStepSettings Devices(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(DevicesKeys);
+        string older = table.Text("older_than") ?? "30d";
+        Match shape = DaysShape().Match(older);
+        int days = shape.Success ? int.Parse(shape.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        if (days is < 1 or > 365)
+        {
+            throw table.Wrong("older_than", "a number of days from 1d to 365d, such as 30d");
+        }
+
+        return new DevicesStepSettings(basics, days, HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+    }
+
     private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)
     {
         table.AllowOnly(JiraKeys);
@@ -227,4 +251,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]
     private static partial Regex IdShape();
+
+    [GeneratedRegex("^([0-9]{1,3})d\\z")]
+    private static partial Regex DaysShape();
 }
