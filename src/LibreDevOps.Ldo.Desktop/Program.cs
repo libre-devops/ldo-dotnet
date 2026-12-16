@@ -26,6 +26,10 @@ internal static class Program
 
         // A switch of profile, or the settings file read again, brings another frame.
         host.ShellChanged += (_, _) => window.DataContext = host.Shell;
+
+        // A change to the settings file is told in the status bar, and read when the person says.
+        using SettingsWatcher? watcher = demo ? null : new SettingsWatcher(folders.SettingsFile, TimeProvider.System);
+        watcher?.Changed += (_, _) => host.SettingsFileChanged();
         window.ContentRendered += (_, _) => host.Current.StartExport();
         return app.Run(window);
     }

@@ -176,10 +176,15 @@ public sealed class ShellViewModelTests
         shell.Palette.RunCommand.Execute(shell.Palette.Matches.Single());
 
         Assert.AreEqual((2, false, true), (asked, shell.HasNotice, shell.CanReload));
+        Assert.IsFalse(shell.OffersReload);
+        shell.SettingsChanged = true;
+        Assert.IsTrue(shell.OffersReload);
         ShellViewModel demo = Shell(isDemo: true);
         Assert.IsFalse(demo.CanReload);
         Assert.IsFalse(demo.ReloadCommand.CanExecute(null));
         Assert.IsFalse(demo.HasDiagnostics);
+        demo.SettingsChanged = true;
+        Assert.IsFalse(demo.OffersReload);
         demo.ShowDiagnosticsCommand.Execute(null);
         Assert.AreEqual("one", demo.CurrentPage.Id);
     }

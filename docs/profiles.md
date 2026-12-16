@@ -50,3 +50,7 @@ daily checks page when the runbooks could not be used, and in the command palett
 on the file as it is now, on the profile you were on when the file still has it, without closing
 the window. A browser sign-in is kept, so nobody is asked to sign in again. It is refused, with
 the reason in the status bar, while a runbook runs or a PIM request is open.
+
+The app watches the file while it runs. When it changes, the status bar says so with "Read it
+again", on whichever profile is open, until it is read. It is never read by itself: a reload
+opens fresh pages, and a hunt you were typing would go with the old ones.

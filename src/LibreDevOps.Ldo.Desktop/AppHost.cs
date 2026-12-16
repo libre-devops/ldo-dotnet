@@ -15,6 +15,9 @@ internal sealed class AppHost : IDisposable
     // on a network that is still there.
     private readonly List<ComposedApp> retired = [];
 
+    // Whether the settings file has changed since the app was composed from it.
+    private bool fileChanged;
+
     /// <summary>Composes the app.</summary>
     /// <param name="compose">Composes it, given what its reload command calls.</param>
     public AppHost(Func<Func<string?>, ComposedApp> compose)
@@ -32,6 +35,13 @@ internal sealed class AppHost : IDisposable
 
     /// <summary>Raised when <see cref="Shell" /> is another frame: a switch of profile, or a reload.</summary>
     public event EventHandler? ShellChanged;
+
+    /// <summary>Says the settings file has changed on disk, on every frame until it is read again.</summary>
+    public void SettingsFileChanged()
+    {
+        fileChanged = true;
+        Shell.SettingsChanged = true;
+    }
 
     /// <summary>Reads the settings file again and opens the app on it.</summary>
     /// <returns>Null once read again, or why it was not.</returns>
@@ -54,6 +64,7 @@ internal sealed class AppHost : IDisposable
         retired.Add(before);
         Current = next;
         Current.ShellChanged += OnShellChanged;
+        fileChanged = false;
         ShellChanged?.Invoke(this, EventArgs.Empty);
         next.Shell.Toasts.Show(new ToastEventArgs(AppTexts.SettingsReloaded.Format()));
         if (before.Started)
@@ -74,5 +85,10 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private void OnShellChanged(object? sender, EventArgs e) => ShellChanged?.Invoke(this, e);
+    // A switch of profile brings a frame that says so too, if the file has changed.
+    private void OnShellChanged(object? sender, EventArgs e)
+    {
+        Shell.SettingsChanged = fileChanged;
+        ShellChanged?.Invoke(this, e);
+    }
 }

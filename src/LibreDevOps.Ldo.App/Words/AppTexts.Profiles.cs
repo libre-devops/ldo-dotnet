@@ -49,6 +49,12 @@ public static partial class AppTexts
     /// <summary>A reload refused while something runs.</summary>
     public static readonly TextEntry SettingsReloadBusy = new("settings.reload.busy", "Not read again: {reason}");
 
+    /// <summary>The status bar's line when the settings file has changed since it was read.</summary>
+    public static readonly TextEntry SettingsChanged = new("settings.changed", "The settings file has changed.");
+
+    /// <summary>The status bar's button that reads the changed file.</summary>
+    public static readonly TextEntry SettingsReadAgain = new("settings.read.again", "Read it again");
+
     /// <summary>The note in the corner once the settings file has been read again.</summary>
     public static readonly TextEntry SettingsReloaded = new("settings.reloaded", "Read the settings file again.");
 

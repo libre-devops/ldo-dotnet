@@ -169,6 +169,8 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- The app notices when the settings file changes and offers "Read it again" in the status bar,
+  without reading it by itself.
 - A click on a PIM role opens its details beside the table: its dates in your own time, its
   PIM settings read when first chosen, what Microsoft will check, and the record as sent, with
   Copy role name and Copy as JSON. A pending request shows the request. The area column went,

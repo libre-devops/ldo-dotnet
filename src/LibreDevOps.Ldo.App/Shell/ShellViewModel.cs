@@ -56,6 +56,14 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Whether there is a notice.</summary>
     public bool HasNotice => NoticeText.Length > 0;
 
+    /// <summary>Whether the settings file has changed on disk since this frame was made from it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersReload))]
+    public partial bool SettingsChanged { get; set; }
+
+    /// <summary>Whether the status bar offers to read the changed file.</summary>
+    public bool OffersReload => SettingsChanged && CanReload;
+
     /// <summary>The pages, in the order the list shows them.</summary>
     public IReadOnlyList<PageViewModel> Pages { get; }
 

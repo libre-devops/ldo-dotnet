@@ -106,6 +106,25 @@ public sealed class AppHostTests : IDisposable
         Assert.AreEqual(DemoTenant.ProfileName, host.Shell.SignIn?.ProfileName);
     }
 
+    [TestMethod]
+    public void A_changed_file_is_told_on_every_profiles_frame_until_it_is_read_again()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        Assert.IsFalse(host.Shell.OffersReload);
+
+        host.SettingsFileChanged();
+        Assert.IsTrue(host.Shell.OffersReload);
+        _ = host.Current.SwitchTo("dev");
+        Assert.IsTrue(host.Shell.SettingsChanged);
+
+        Assert.IsNull(host.Reload());
+        Assert.IsFalse(host.Shell.SettingsChanged);
+        _ = host.Current.SwitchTo("prod");
+        Assert.IsFalse(host.Shell.SettingsChanged);
+    }
+
     private AppFolders Folders() => new(Path.Join(home, "settings"), Path.Join(home, "local"));
 
     private static void Write(AppFolders folders, string json)
