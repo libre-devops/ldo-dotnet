@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A README that says what the app is for, how it changes things, and how to install it, with
+  pictures that `just pictures` draws again.
+
 ## 0.1.0
 
 - The repository skeleton: fifteen projects that build with warnings as errors, a first

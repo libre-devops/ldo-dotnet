@@ -1,49 +1,178 @@
+<div align="center">
+
+<a href="https://libredevops.org">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://libredevops.org/assets/libre-devops-white.png">
+    <img alt="Libre DevOps" src="https://libredevops.org/assets/libre-devops-black.png" width="320">
+  </picture>
+</a>
+
 # ldo-dotnet
 
-A desktop app for Microsoft cloud work, written in C# on .NET 10 with WPF. A click in the
-window runs real .NET code in the same process, so it can be followed with .NET's own
-debugger and diagnostics.
+A Windows desktop app that runs a security team's daily checks on rails, with real .NET behind every click.
 
-It is an experiment, and it is at its very start: the projects build and a first window
-opens. The first feature will be Privileged Identity Management (PIM): seeing your roles,
-and activating and deactivating them.
+[![Lint and Test](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/libre-devops/ldo-dotnet?label=release&color=1793D1)](https://github.com/libre-devops/ldo-dotnet/releases)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](global.json)
+[![Windows](https://img.shields.io/badge/Windows-WPF-0078D4?logo=windows&logoColor=white)](src/LibreDevOps.Ldo.Desktop)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-## Try it
+</div>
 
-You need the .NET 10 SDK and [just](https://github.com/casey/just). The app runs on Windows.
-It builds on Linux too, which is how it is developed (in WSL, running on the Windows side).
+---
+
+A threat hunter's morning is the same every day: sign in to Azure, activate a role in PIM, run
+the team's hunts in Defender, and write down what they found in Jira. ldo-dotnet puts that in
+one window as a runbook: a named set of steps, drawn as a diagram, run with one button, each
+step opened with a click to show what it sent and what came back. A step that fails (a Jira
+token that has expired) stops only the steps that need it, and a second run does only what did
+not finish.
+
+It is not a copy of the Defender portal. It orchestrates the checks a team has agreed, the same
+way every time, on code that can be read, tested and traced. Each click runs C# in the same
+process, and every step and request is an OpenTelemetry span. It signs in as you, through the
+Azure CLI or the browser, and can do only what you can.
+
+It is young (0.1): so far it has been tested against a made-up tenant only, so expect rough
+edges in a real one.
+
+---
+
+## What it does
+
+| Page | What it is for |
+|---|---|
+| Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
+| Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting. |
+| PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
+| Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
+| Jira | The Jira site the runbooks record in, and whether its token still works. |
+| Diagnostics | Every request the app sent, how long it took and what came back, and any one copied as a curl command. |
+| Settings | Zoom, the version, and every key the settings file takes. |
+
+Open it with `--demo` to look round a made-up tenant (Contoso) without signing in to anything.
+
+![The Windows 11 daily checks runbook after a run: sign in, activate a role, three hunts side by side, then a record in Jira](docs/images/runs-recorded.png)
+
+<details>
+<summary>More pictures</summary>
+
+![The hunting page, with a KQL query and its results](docs/images/hunt.png)
+
+![The PIM page, with roles grouped by area](docs/images/pim.png)
+
+![Approving a colleague's PIM request: a reason, then the plan, then the decision sent once](docs/images/approvals-decision.png)
+
+</details>
+
+---
+
+## How it changes things
+
+It reads unless you ask it to change something. The few things that change a tenant or a site
+(activating and deactivating your own PIM roles, approving and denying requests waiting on you,
+and adding a comment to a Jira issue) all follow the same rules:
+
+- it reads everything first and plans, row by row, what it would change, leaving alone what is
+  already as asked, so a second run changes nothing;
+- on the PIM and Approvals pages nothing is sent until you have seen the plan and confirmed it,
+  and a plan more than five minutes old is read again; in a runbook, the team wrote the steps
+  down beforehand, and pressing Run is the go-ahead;
+- a change is sent once: if the answer is lost, it is never sent a second time;
+- no more than 20 changes go in one plan.
+
+Tokens are never shown or logged. Microsoft sign-ins go through Azure.Identity, with the Azure
+CLI's own sign-in or the browser; a Jira API token is kept in Windows Credential Manager. The app sends nothing anywhere you have not set
+it to: your tenant, your Jira site, and an OpenTelemetry collector only if you name one.
+
+---
+
+## Install
+
+Download `ldo-dotnet-<version>-win-x64.zip` from
+[Releases](https://github.com/libre-devops/ldo-dotnet/releases), unzip it, and run
+`LibreDevOps.Ldo.Desktop.exe`. It needs the
+[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+The app is not code-signed yet, so Windows SmartScreen may warn the first time it runs. Each
+release has a `SHA256SUMS` file and build provenance from GitHub, so you can check that the zip
+is the one CI built:
+
+```bash
+gh attestation verify ldo-dotnet-0.1.0-win-x64.zip --repo libre-devops/ldo-dotnet
+```
+
+With no settings file, the app opens on a welcome page with a form for your first profile.
+
+---
+
+## Build it
+
+You need the .NET 10 SDK and [just](https://github.com/casey/just). The app runs on Windows; it
+builds and most of its tests run on Linux too, which is how it is developed (in WSL, running the
+WPF tests on the Windows side).
 
 ```bash
 just build         # build every project
 just test          # the tests that run on Linux
 just test-windows  # the WPF tests, on Windows, with no window shown
+just check         # every check CI runs
 just run           # build the app and open its window
-just check         # all of the checks
+just demo          # the same, over the made-up tenant
+just screens       # draw every page off screen, with no window, and list the pictures
 ```
+
+---
 
 ## Docs
 
-- [Profiles](docs/profiles.md): the tenants the app signs in to, and switching between them.
-- [PIM](docs/pim.md): the tabs, the filter and the area chips on the PIM page.
-- [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
-- [Telemetry](docs/telemetry.md): sending spans to an OpenTelemetry collector, and what they hold.
+- [Profiles](docs/profiles.md): the tenants the app signs in to, the first profile, and
+  switching between them.
+- [Runbooks](docs/runbooks.md): the day's checks, written in the settings file, and the Setup
+  check.
+- [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.
+- [Telemetry](docs/telemetry.md): sending spans and metrics to an OpenTelemetry collector, and
+  what they hold.
 - [The Settings page](docs/settings.md): the zoom, every key the app answers to, and its version.
 - [Releasing](docs/releasing.md): tagging a version, and what a release holds.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
 
+---
+
 ## Layout
 
 ```text
-src/LibreDevOps.Ldo.Core             vendor-neutral rules: errors, HTTP, the rules for changes
-src/LibreDevOps.Ldo.MicrosoftCloud   sign-in, profiles and PIM for Microsoft's clouds
+src/LibreDevOps.Ldo.Core             vendor-neutral rules: errors, HTTP, the rules for changes, runbooks
+src/LibreDevOps.Ldo.MicrosoftCloud   sign-in, profiles, hunting and PIM for Microsoft's clouds
 src/LibreDevOps.Ldo.Atlassian        profiles, sign-in and Jira for Atlassian Cloud
 src/LibreDevOps.Ldo.Demo             a made-up tenant, for demo mode and the tests
 src/LibreDevOps.Ldo.App              view models and commands, with no WPF in them
-src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces
+src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces and metrics
 src/LibreDevOps.Ldo.Desktop          the WPF app
 tests/                               one test project for each, and the layering rules
 benchmarks/                          benchmarks, outside the solution
 ```
+
+---
+
+## The family
+
+ldo-dotnet is the desktop member of a set of tools that do the same work in different shapes:
+
+| Tool | What it is |
+|---|---|
+| [ldo](https://github.com/libre-devops/ldo-cli) | The command line, in Python, and the reference the others follow. |
+| [ldo-go](https://github.com/libre-devops/ldo-go-cli) | The same command line as one Go binary. |
+| [LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers) | The PowerShell module. |
+| ldo-dotnet | This app: the checks as runbooks, in a window. |
+
+---
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a
+vulnerability privately.
 
 ## Licence
 

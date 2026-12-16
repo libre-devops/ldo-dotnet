@@ -58,6 +58,16 @@ demo *args:
 screens: test-windows
     @ls -1 "{{ out }}"/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/*.png
 
+# Draw the pages again and copy the README's pictures into docs/images.
+pictures: test-windows
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p docs/images
+    for name in runs-recorded hunt pim approvals-decision; do
+        cp "{{ out }}/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/$name.png" "docs/images/$name.png"
+    done
+    ls -1 docs/images
+
 # Run the tests that run here with coverage, and fail below the floor.
 coverage:
     dotnet build src/LibreDevOps.Ldo.Desktop {{ props }} -v quiet
