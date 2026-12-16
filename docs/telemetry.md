@@ -32,7 +32,7 @@ podman run --rm -p 16686:16686 -p 4318:4318 docker.io/jaegertracing/all-in-one
 | A request, named by its method and route template (`GET /v1.0/roleManagement/...`) | `ApiClient.AttemptAsync` | the service, the host and port, the status, the resend count, whether it is sent once only |
 | A runbook run, named by the runbook's id | `RunbookRunner.RunAsync` | a trace of its own |
 | A step, named by the step's id | `RunbookRunner.RunOneAsync` | how it ended: `succeeded`, `failed` or `cancelled` |
-| A run of confirmed changes (`send changes`) | `ChangeRunner.RunAsync` | a trace of its own, linked to the span the plan was read in; how the run ended |
+| A run of confirmed changes (`send changes`) | `ChangeRunner.RunAsync` | linked to the span the plan was read in: a trace of its own when a click starts it, or under the runbook step that sends it; how the run ended |
 | A change sent (`send change`) | `ChangeRunner.SendAsync` | how it ended: `changed`, `waiting_for_approval`, `accepted_answer_unread` or `failed` |
 
 Every span also says the code that started it (`code.function.name`, `code.file.path` from the
@@ -50,6 +50,16 @@ as `ldo-dotnet` and its version, never the computer's name or yours.
 | `ldo.changes.sent`: each change sent | changes | how it ended (`ldo.outcome`) |
 
 Measurements carry only the tags spans may, and are recorded in one place, `CoreMetrics`.
+
+## The diagnostics page
+
+The last page in the list shows every request the app has sent since it opened, newest first,
+from memory only: the last 200, gone when the app closes. The one chosen shows its whole
+address, its status, which attempt it was, the service's request id, how it was reached (each
+span from the runbook down, with the method, file and line that started it) and what was sent,
+to 16 KB. None of that is on a span's tags: it rides on the span as a property no exporter
+reads. "Copy as curl" gives a command for a POSIX shell that reads the token from `TOKEN`, and a
+Jira account from `EMAIL`; the token itself is never shown or copied.
 
 ## What is never sent
 

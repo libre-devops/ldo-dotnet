@@ -161,3 +161,11 @@
   service's request id, the Authorization header's scheme (never its value) and a request's body
   to 16 KB. `DiagnosticsRecorder` keeps the last 200 in memory, each with the spans that led to
   it, from the runbook or change run down.
+- A Diagnostics page, last in the list: every request the app has sent since it opened, newest
+  first, with its time, method, address, status and how long it took, a failure in red. The one
+  chosen shows in full: the whole address, which attempt it was, the service's request id, how
+  it was reached (each span from the runbook down, with the method, file and line that started
+  it) and what was sent. "Copy as curl" puts it on the clipboard as a command for a shell that
+  reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
+- A run of confirmed changes started inside a runbook step is now a span under that step, still
+  linked to where it was planned; started by a click, it is a trace of its own as before.

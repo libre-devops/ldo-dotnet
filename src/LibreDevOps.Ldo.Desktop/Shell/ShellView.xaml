@@ -1,6 +1,8 @@
 <UserControl x:Class="LibreDevOps.Ldo.Desktop.Shell.ShellView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:diagnostics="clr-namespace:LibreDevOps.Ldo.App.Diagnostics;assembly=LibreDevOps.Ldo.App"
+             xmlns:diagnosticsView="clr-namespace:LibreDevOps.Ldo.Desktop.Diagnostics"
              xmlns:hunt="clr-namespace:LibreDevOps.Ldo.App.Hunt;assembly=LibreDevOps.Ldo.App"
              xmlns:jira="clr-namespace:LibreDevOps.Ldo.App.Jira;assembly=LibreDevOps.Ldo.App"
              xmlns:jiraView="clr-namespace:LibreDevOps.Ldo.Desktop.Jira"
@@ -30,6 +32,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type jira:JiraPageViewModel}">
       <jiraView:JiraView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type diagnostics:DiagnosticsPageViewModel}">
+      <diagnosticsView:DiagnosticsView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type welcome:WelcomePageViewModel}">
       <welcomeView:WelcomeView />
@@ -187,6 +192,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="jira">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Record}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="diagnostics">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Diagnostics}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="welcome">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />

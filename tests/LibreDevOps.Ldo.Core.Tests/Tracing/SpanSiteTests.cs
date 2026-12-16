@@ -73,6 +73,33 @@ public sealed class SpanSiteTests : IDisposable
     }
 
     [TestMethod]
+    public void A_run_goes_under_the_current_span_linked_to_what_it_follows_or_starts_a_trace_with_none()
+    {
+        ActivityContext planned = new(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
+        using (Spans.StartRun("alone", planned))
+        {
+        }
+
+        using (Activity outer = Spans.Start("outer")!)
+        {
+            using (Spans.StartRun("under", planned))
+            {
+                Spans.Start("inside")?.Dispose();
+            }
+
+            Assert.AreSame(outer, Activity.Current);
+        }
+
+        Activity alone = recorder.Named("alone");
+        Activity under = recorder.Named("under");
+        Assert.AreEqual((null, planned), (alone.ParentId, alone.Links.Single().Context));
+        Assert.AreEqual((recorder.Named("outer").SpanId, planned), (under.ParentSpanId, under.Links.Single().Context));
+        Assert.AreSame(recorder.Named("outer"), under.Parent);
+        Assert.AreEqual(under.SpanId, recorder.Named("inside").ParentSpanId);
+        Assert.AreEqual("LibreDevOps.Ldo.Core.Tests.Tracing.SpanSiteTests.A_run_goes_under_the_current_span_linked_to_what_it_follows_or_starts_a_trace_with_none", SpanTags.ReadCode(under).Function);
+    }
+
+    [TestMethod]
     public void A_span_no_site_started_reads_as_no_code()
     {
         using Activity bare = new("bare");

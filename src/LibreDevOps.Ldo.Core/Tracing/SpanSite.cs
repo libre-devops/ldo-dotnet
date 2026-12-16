@@ -50,5 +50,31 @@ public sealed class SpanSite(ActivitySource source, Type owner)
         return new RootSpan(span, earlier);
     }
 
+    /// <summary>
+    /// Starts the span of a run that follows from earlier work: under the current span when there is one, such as the
+    /// runbook step that planned and sends it, or as a trace of its own when a click starts it. Either way it is linked
+    /// to the span it follows from.
+    /// </summary>
+    /// <param name="name">The span's name: a fixed word, never a value a person typed.</param>
+    /// <param name="linkedTo">The span this one follows from, if any.</param>
+    /// <param name="member">Given by the compiler.</param>
+    /// <param name="file">Given by the compiler.</param>
+    /// <param name="line">Given by the compiler.</param>
+    /// <returns>The span, which puts the earlier current span back when it is disposed.</returns>
+    public RootSpan StartRun(string name, ActivityContext linkedTo = default, [CallerMemberName] string member = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        if (Activity.Current is not { } current)
+        {
+            return StartRoot(name, linkedTo, member, file, line);
+        }
+
+        // No parent is given, so the current span is taken as one: given its context instead, the
+        // span would know its parent's ids but not the span itself, and the pane could not walk up.
+        ActivityLink[]? links = linkedTo == default ? null : [new ActivityLink(linkedTo)];
+        Activity? span = source.StartActivity(name, ActivityKind.Internal, default(ActivityContext), null, links);
+        SpanTags.Code(span, Site(member, file, line));
+        return new RootSpan(span, current);
+    }
+
     private CodeSite Site(string member, string file, int line) => new($"{owner}.{member}", SourcePath.FromRepositoryRoot(file), line);
 }

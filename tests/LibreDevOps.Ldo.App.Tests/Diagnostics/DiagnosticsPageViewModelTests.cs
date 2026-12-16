@@ -1,0 +1,87 @@
+using LibreDevOps.Ldo.App.Diagnostics;
+using LibreDevOps.Ldo.App.Jira;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Tracing;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Jira;
+using LibreDevOps.Ldo.Demo.Network;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.App.Tests.Diagnostics;
+
+[TestClass]
+public sealed class DiagnosticsPageViewModelTests : IDisposable
+{
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+    private readonly DemoNetwork network;
+    private readonly DiagnosticsRecorder recorder = new(CoreTelemetry.Sources);
+    private readonly List<string> copied = [];
+
+    public DiagnosticsPageViewModelTests() => network = new DemoNetwork(clock, strict: true);
+
+    public void Dispose()
+    {
+        recorder.Dispose();
+        network.Dispose();
+    }
+
+    [TestMethod]
+    public async Task Each_request_shows_as_it_ends_newest_first_and_copies_as_curl_with_no_token()
+    {
+        DiagnosticsPageViewModel page = new(recorder, Copy);
+        Assert.AreEqual(("diagnostics", true, false), (page.Id, page.HasNoRequests, page.CopyCurlCommand.CanExecute(null)));
+
+        await Jira().CheckCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(page.HasRequests);
+        RequestRow newest = page.Requests[0];
+        Assert.AreSame(newest, page.Selected);
+        Assert.AreEqual(("GET", $"https://{DemoJiraSite.Host}/rest/api/3/myself", "200"), (newest.Method, newest.Address, newest.StatusText));
+        page.CopyCurlCommand.Execute(null);
+        Assert.AreEqual($"curl 'https://{DemoJiraSite.Host}/rest/api/3/myself' -u \"$EMAIL:$TOKEN\" -H 'Accept: application/json'", copied.Single());
+        Assert.DoesNotContain(DemoJiraSite.Token, copied.Single());
+        Assert.AreEqual(AppTexts.DiagnosticsCopied.Format(), page.CopiedText);
+    }
+
+    [TestMethod]
+    public async Task The_request_chosen_stays_chosen_as_new_ones_come()
+    {
+        JiraPageViewModel jira = Jira();
+        DiagnosticsPageViewModel page = new(recorder, Copy);
+        await jira.CheckCommand.ExecuteAsync(null);
+        RecordedExchange chosen = page.Requests[0].Recorded;
+
+        await jira.CheckCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(2, page.Requests.Count);
+        Assert.AreSame(chosen, page.Selected?.Recorded);
+        Assert.AreSame(chosen, page.Requests[1].Recorded);
+    }
+
+    [TestMethod]
+    public async Task A_busy_clipboard_is_said()
+    {
+        DiagnosticsPageViewModel page = new(recorder, _ => false);
+        await Jira().CheckCommand.ExecuteAsync(null);
+
+        page.CopyCurlCommand.Execute(null);
+
+        Assert.AreEqual(AppTexts.DiagnosticsCopyFailed.Format(), page.CopiedText);
+    }
+
+    [TestMethod]
+    public void It_needs_a_recorder_and_a_clipboard()
+    {
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => new DiagnosticsPageViewModel(null!, Copy));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => new DiagnosticsPageViewModel(recorder, null!));
+    }
+
+    private bool Copy(string text)
+    {
+        copied.Add(text);
+        return true;
+    }
+
+    private JiraPageViewModel Jira() => new(new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)), null);
+}

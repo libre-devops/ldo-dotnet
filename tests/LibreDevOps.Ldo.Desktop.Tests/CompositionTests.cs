@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
@@ -6,7 +5,6 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.Atlassian.SignIn;
-using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -74,7 +72,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs hunt pim jira diagnostics", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
@@ -122,7 +120,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/morning runs/evening hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/morning runs/evening hunt pim jira diagnostics", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
     }
@@ -137,7 +135,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
         RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual((true, "runs hunt pim jira"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((true, "runs hunt pim jira diagnostics"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -148,7 +146,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira diagnostics", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -157,19 +155,24 @@ public sealed class CompositionTests
     public void A_collector_in_the_settings_file_is_sent_spans_only_once_export_starts_and_the_demo_never_is()
     {
         AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"telemetry":{"otlp":"http://127.0.0.1:9"}}""");
-        using ActivitySource requests = new(ApiClient.SourceName);
         using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
         demo.StartExport();
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+        bool before = app.Exporting;
 
-        using (ComposedApp app = Composition.FromSettings(folders, clock, () => { }))
-        {
-            Assert.IsFalse(app.Exporting);
-            app.StartExport();
-            app.StartExport();
-            Assert.AreEqual((true, true), (app.Exporting, requests.HasListeners()));
-        }
+        app.StartExport();
+        app.StartExport();
 
-        Assert.AreEqual((false, false), (demo.Exporting, requests.HasListeners()));
+        Assert.AreEqual((false, true, false), (before, app.Exporting, demo.Exporting));
+    }
+
+    [TestMethod]
+    public void The_diagnostics_page_comes_last_and_sees_what_the_demo_sends()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+
+        Assert.AreSame(app.Diagnostics, app.Shell.Pages[^1]);
+        Assert.IsTrue(app.Diagnostics?.HasNoRequests);
     }
 
     [TestMethod]

@@ -7,9 +7,9 @@ namespace LibreDevOps.Ldo.Core.Changes;
 /// <summary>
 /// The only loop over changes, and the only maker of permits. It sends a confirmed plan's changes one
 /// at a time, in order; after one fails, the rest are not attempted; a person can stop it between
-/// changes, never in the middle of one. A run is a trace of its own, linked to the span the plan
-/// was read in, and each change sent is a span under it saying how it ended, on the source
-/// <see cref="SourceName" />.
+/// changes, never in the middle of one. A run is a span linked to the span the plan was read in:
+/// a trace of its own when a click starts it, or under the runbook step that sends it. Each change
+/// sent is a span under it saying how it ended, on the source <see cref="SourceName" />.
 /// </summary>
 public static class ChangeRunner
 {
@@ -37,7 +37,7 @@ public static class ChangeRunner
             throw new InvalidOperationException("A confirmed plan is carried out once.");
         }
 
-        using RootSpan run = Spans.StartRoot("send changes", plan.PlannedIn);
+        using RootSpan run = Spans.StartRun("send changes", plan.PlannedIn);
         List<ChangeRow<TChange>> rows = [];
         bool failed = false;
         int count = plan.ToSend.Count;

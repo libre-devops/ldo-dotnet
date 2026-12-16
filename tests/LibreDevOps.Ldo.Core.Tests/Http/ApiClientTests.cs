@@ -473,7 +473,7 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual(("GET", "https://graph.example/v1.0/things/abc?%24select=id", null, false), (read.Method, read.Url.AbsoluteUri, read.RequestJson, read.SentOnce));
         Assert.AreEqual(("POST", 201, "rid-9", null, true), (write.Method, write.Status, write.RequestId, write.Failure, write.SentOnce));
         Assert.AreEqual(("""{"action": "selfActivate"}""", "Bearer", 1), (write.RequestJson, write.AuthScheme, write.Send));
-        Assert.DoesNotContain("token-", write.ToString() + read.ToString());
+        Assert.DoesNotContain("token-", $"{write} {read}");
     }
 
     [TestMethod]

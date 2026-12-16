@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace LibreDevOps.Ldo.Core.Tracing;
 
-/// <summary>A span that starts a trace of its own, from <see cref="SpanSite.StartRoot" />.</summary>
+/// <summary>A span that starts a trace of its own, from <see cref="SpanSite.StartRoot" />, or a run's span, from <see cref="SpanSite.StartRun" />.</summary>
 public sealed class RootSpan : IDisposable
 {
     private readonly Activity? earlier;

@@ -1,4 +1,5 @@
 using System.IO;
+using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
@@ -152,10 +153,19 @@ public sealed class ScreenTests
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
         Picture done = Draw(shell, "runs-done");
 
+        // Every request the run sent, the refused reads among them, and the record it added chosen.
+        DiagnosticsPageViewModel diagnostics = app.Diagnostics ?? throw new AssertFailedException("The demo has a diagnostics page.");
+        shell.CurrentPage = diagnostics;
+        diagnostics.Selected = diagnostics.Requests.First(row => row.Method == "POST" && row.Address.EndsWith("/comment", StringComparison.Ordinal));
+        Picture seen = Draw(shell, "diagnostics");
+
         AssertDrawn(during);
         AssertDrawn(failed);
         AssertDrawn(recorded);
         AssertDrawn(done);
+        AssertDrawn(seen);
+        Assert.AreEqual(2, diagnostics.Requests.Count(row => row.StatusText == "401"));
+        Assert.AreEqual("windows-11-daily-checks jira send changes send change", string.Join(' ', diagnostics.Selected.Recorded.ReachedBy.Select(above => above.Name)));
     });
 
     [TestMethod]

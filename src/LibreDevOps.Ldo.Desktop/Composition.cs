@@ -1,5 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Windows;
+using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
@@ -64,6 +67,9 @@ internal sealed class ComposedApp : IDisposable
 {
     private readonly IDisposable? network;
     private readonly ProfileSessions? sessions;
+
+    // Made before anything can send a request, so the diagnostics page sees every one.
+    private readonly DiagnosticsRecorder? recorder;
     private readonly Uri? collector;
     private IDisposable? export;
 
@@ -72,13 +78,14 @@ internal sealed class ComposedApp : IDisposable
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
     public ComposedApp(TimeProvider clock, TimeSpan latency)
     {
+        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(CoreTelemetry.Sources);
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
         ProfileSession session = sessions.For(DemoTenant.Profile);
-        Open(session, clock, isDemo: true, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock)]);
+        Open(session, clock, isDemo: true, seen, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock)]);
     }
 
     /// <summary>
@@ -91,6 +98,7 @@ internal sealed class ComposedApp : IDisposable
     /// <param name="clock">Tells the time.</param>
     public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
     {
+        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(CoreTelemetry.Sources);
         HttpTransport transport = new();
         network = transport;
         string userAgent = $"ldo-dotnet/{Version}";
@@ -107,7 +115,7 @@ internal sealed class ComposedApp : IDisposable
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
         collector = settings.Telemetry.Otlp;
         ProfileSession session = sessions.For(profile);
-        Open(session, clock, isDemo: false, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock));
+        Open(session, clock, isDemo: false, seen, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock));
     }
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
@@ -122,6 +130,8 @@ internal sealed class ComposedApp : IDisposable
 
     /// <summary>The Jira page, when a profile is open.</summary>
     public JiraPageViewModel? Jira { get; }
+
+    public DiagnosticsPageViewModel? Diagnostics { get; private set; }
 
     public bool Exporting => export is not null;
 
@@ -152,6 +162,7 @@ internal sealed class ComposedApp : IDisposable
         export?.Dispose();
         sessions?.Dispose();
         network?.Dispose();
+        recorder?.Dispose();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -177,9 +188,23 @@ internal sealed class ComposedApp : IDisposable
         }
     }
 
-    // The runbooks' pages come first: the day starts there.
-    [MemberNotNull(nameof(Shell), nameof(Pim))]
-    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, List<PageViewModel> runbooks)
+    // The clipboard can be held by another program for a moment: that is said, not thrown.
+    private static bool Copy(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (ExternalException)
+        {
+            return false;
+        }
+    }
+
+    // The runbooks' pages come first: the day starts there. Diagnostics comes last.
+    [MemberNotNull(nameof(Shell), nameof(Pim), nameof(Diagnostics))]
+    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, DiagnosticsRecorder seen, List<PageViewModel> runbooks)
     {
         Pim = new PimPageViewModel(session, clock);
         HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
@@ -188,6 +213,9 @@ internal sealed class ComposedApp : IDisposable
         {
             pages.Add(Jira);
         }
+
+        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        pages.Add(Diagnostics);
 
         Shell = new ShellViewModel(pages, new SignInViewModel(session.SignIn, session.Profile.Name), isDemo, Version);
     }
