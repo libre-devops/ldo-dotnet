@@ -219,3 +219,7 @@
 - A release workflow: a signed tag (`just release 0.1.0`) is checked again, then the app CI built
   is published as a zip with its checksum and build provenance, with the version's changelog
   section as the notes.
+- A Setup check runbook in every profile, which changes nothing: it looks at the sign-in, reads
+  PIM in every area, asks hunting a one-row question and checks the Jira token, each failing with
+  what is missing. Two new step kinds that only read, `pim-read` and `jira-check`, can go in a
+  team's own runbooks too.

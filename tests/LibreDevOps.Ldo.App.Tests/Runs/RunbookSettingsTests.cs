@@ -45,6 +45,8 @@ public sealed class RunbookSettingsTests
 
     [TestMethod]
     [DataRow("""{"Daily":{}}""", "A runbook is named Daily, which the app does not take.", DisplayName = "a runbook's id")]
+    [DataRow("""{"setup-check":{}}""", "A runbook is named setup-check, which is the name of the app's own runbook that checks the setup.", DisplayName = "the app's own runbook's id")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read","area":"azure"}]}}""", "runbooks.d.steps[0].area.", DisplayName = "a read step with a key of another kind")]
     [DataRow("""{"d":{"steps":[{"id":"a","kind":"sign-in"}]}}""", "In the settings file, runbooks.d has no name.", DisplayName = "no name")]
     [DataRow("""{"d":{"name":"D","owner":"x","steps":[]}}""", "runbooks.d.owner.", DisplayName = "a key it does not know")]
     [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list of one or more steps.", DisplayName = "no steps")]
@@ -55,7 +57,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, hunt or jira.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, jira or jira-check.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]

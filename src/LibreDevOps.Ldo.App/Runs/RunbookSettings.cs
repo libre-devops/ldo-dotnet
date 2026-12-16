@@ -39,6 +39,14 @@ public sealed record HuntStepSettings(StepBasics Basics, string Query) : StepSet
 /// <param name="Issue">The issue's key.</param>
 public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics);
 
+/// <summary>A step that reads the person's PIM roles in every area, changing nothing.</summary>
+/// <param name="Basics">What every step has.</param>
+public sealed record PimReadStepSettings(StepBasics Basics) : StepSettings(Basics);
+
+/// <summary>A step that checks the Jira token kept, changing nothing.</summary>
+/// <param name="Basics">What every step has.</param>
+public sealed record JiraCheckStepSettings(StepBasics Basics) : StepSettings(Basics);
+
 /// <summary>
 /// A runbook as the settings file writes it, under <c>runbooks.ID</c>: a name, a purpose, and its
 /// steps in order, each waiting only for steps listed before it. Everything is checked as it is
@@ -53,7 +61,11 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The settings file's table for runbooks.</summary>
     public const string Section = "runbooks";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "hunt", "jira"];
+    /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
+    public const string SetupCheckId = "setup-check";
+
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "jira", "jira-check"];
+    private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
@@ -77,6 +89,11 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw new ConfigException(AppTexts.SettingsRunbookBadId.With(new TextValue("name", table.Key)), AppTexts.SettingsRunbookBadIdHint.With());
         }
 
+        if (table.Key == SetupCheckId)
+        {
+            throw new ConfigException(AppTexts.SettingsRunbookReserved.With(new TextValue("name", table.Key)), AppTexts.SettingsRunbookReservedHint.With());
+        }
+
         table.AllowOnly(["name", "purpose", "steps"]);
         string name = table.Required("name");
         IReadOnlyList<SettingsTable> written = table.TableList("steps") is { Count: > 0 } found ? found : throw table.Wrong("steps", "a list of one or more steps");
@@ -98,7 +115,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         {
             "sign-in" => SignIn(table, basics),
             "pim" => Pim(table, basics),
+            "pim-read" => Reads(table, new PimReadStepSettings(basics)),
             "hunt" => Hunt(table, basics),
+            "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             _ => Jira(table, basics),
         };
     }
@@ -123,6 +142,13 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
 
         return new StepBasics(id, table.Text("name"), table.Text("purpose"), after, table.Name);
+    }
+
+    // A step that only reads takes no keys beyond those every step has.
+    private static StepSettings Reads(SettingsTable table, StepSettings step)
+    {
+        table.AllowOnly(ReadKeys);
+        return step;
     }
 
     private static SignInStepSettings SignIn(SettingsTable table, StepBasics basics)

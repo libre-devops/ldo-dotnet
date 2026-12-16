@@ -47,6 +47,8 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 pim.Role,
                 session,
                 clock),
+            PimReadStepSettings => new PimReadStep(basics.Id, Named(basics, AppTexts.StepPimReadName.With()), Meant(basics, AppTexts.StepPimReadPurpose.With()), basics.After, session),
+            JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, Atlassian(basics)),
             HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
@@ -56,20 +58,19 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
     private JiraRecordStep Jira(JiraStepSettings record, RunbookSettings runbook, List<RunbookStep> built)
     {
         StepBasics basics = record.Basics;
-        if (jira is null)
-        {
-            throw new ConfigException(AppTexts.SettingsStepNoJira.With(new TextValue("key", basics.Place)), AppTexts.SettingsStepNoJiraHint.With());
-        }
-
+        AtlassianSession atlassian = Atlassian(basics);
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
         return new JiraRecordStep(
             basics.Id,
             Named(basics, AppTexts.StepJiraName.With()),
             Meant(basics, AppTexts.StepJiraPurpose.With(new TextValue("issue", record.Issue))),
             new JiraRecord(record.Issue, runbook.Name, checks),
-            jira,
+            atlassian,
             clock);
     }
+
+    private AtlassianSession Atlassian(StepBasics basics) =>
+        jira ?? throw new ConfigException(AppTexts.SettingsStepNoJira.With(new TextValue("key", basics.Place)), AppTexts.SettingsStepNoJiraHint.With());
 
     private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;
 

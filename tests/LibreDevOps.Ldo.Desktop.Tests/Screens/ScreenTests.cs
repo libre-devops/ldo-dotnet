@@ -107,7 +107,8 @@ public sealed class ScreenTests
     {
         using ComposedApp app = Compose();
         PimPageViewModel pim = Loaded(app);
-        foreach (string role in (string[])["Contributor", "Global Reader", "Security Administrator"])
+        string[] roles = ["Contributor", "Global Reader", "Security Administrator"];
+        foreach (string role in roles)
         {
             pim.Rows.First(row => row.Role == role).IsTicked = true;
         }
@@ -167,7 +168,7 @@ public sealed class ScreenTests
     {
         using ComposedApp app = Compose(Clock());
         ShellViewModel shell = app.Shell;
-        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
         shell.CurrentPage = runs;
 
         Picture picture = Draw(shell, "runs");
@@ -178,13 +179,32 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_setup_check_reads_every_part_and_marks_the_rail_when_all_is_well() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel setup = shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/setup-check");
+        shell.CurrentPage = setup;
+
+        setup.RunCommand.Execute(null);
+        PassUntil(clock, setup, "Succeeded Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => setup.History.Count == 1);
+        setup.SelectedStep = setup.Steps.Single(step => step.Id == "pim");
+        Picture picture = Draw(shell, "setup-check");
+
+        Assert.AreEqual(PageMark.Good, setup.Mark);
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>
     {
         // Each answer from the made-up tenant takes a second, so the run can be caught part way.
         FakeTimeProvider clock = Clock();
         using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
         ShellViewModel shell = app.Shell;
-        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
         shell.CurrentPage = runs;
 
         // Part of the way: signed in, the role found active, the three hunts out side by side.
@@ -234,7 +254,7 @@ public sealed class ScreenTests
         FakeTimeProvider clock = Clock();
         using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
         ShellViewModel shell = app.Shell;
-        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
         shell.CurrentPage = runs;
 
         // Stopped with the three hunts out: they stop, the record step never starts.
@@ -281,7 +301,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query|Run Setup check", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]
@@ -321,9 +341,9 @@ public sealed class ScreenTests
         app.Shell.Zoom.ZoomInCommand.Execute(null);
         Picture zoomed = Draw(app.Shell, "settings-zoomed");
 
-        // Larger, the rail is drawn wider, and the page no longer fits, so it scrolls.
+        // Larger, the rail is drawn wider (seen below its items), and the page no longer fits, so it scrolls.
         Assert.AreEqual("120%", app.Shell.Zoom.LevelText);
-        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 400), zoomed.ColourAt(240, 400)));
+        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 640), zoomed.ColourAt(240, 640)));
         Assert.IsGreaterThan(200, zoomed.Colours);
     });
 

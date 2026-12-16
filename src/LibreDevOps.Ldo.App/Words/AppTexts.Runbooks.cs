@@ -57,5 +57,38 @@ public static partial class AppTexts
     public static readonly TextEntry RunsHelpExample = new("runs.help.example", "a runbook, beside the profiles", kind: TextKind.Label);
 
     /// <summary>What a step can be.</summary>
-    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "A step is sign-in, pim, hunt or jira. Each waits for the steps it names in after, which come before it; steps that wait for the same ones run side by side. A jira step records what the steps it waits for found, as one comment a day.");
+    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "A step is sign-in, pim, pim-read, hunt, jira or jira-check. Each waits for the steps it names in after, which come before it; steps that wait for the same ones run side by side. A jira step records what the steps it waits for found, as one comment a day; pim-read and jira-check only read.");
+
+    /// <summary>A team runbook named as the app's own is.</summary>
+    public static readonly TextEntry SettingsRunbookReserved = new("settings.runbook.reserved", "A runbook is named {name}, which is the name of the app's own runbook that checks the setup.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry SettingsRunbookReservedHint = new("settings.runbook.reserved.hint", "Give yours another name.");
+
+    /// <summary>The read-only PIM step's name.</summary>
+    public static readonly TextEntry StepPimReadName = new("runbook.step.pim.read.name", "Read your PIM roles");
+
+    /// <summary>The read-only PIM step's purpose.</summary>
+    public static readonly TextEntry StepPimReadPurpose = new("runbook.step.pim.read.purpose", "Reads your roles in Azure, Entra and groups, changing nothing, and fails when an area cannot be read.");
+
+    /// <summary>The Jira check's name.</summary>
+    public static readonly TextEntry StepJiraCheckName = new("runbook.step.jira.check.name", "Check the Jira token");
+
+    /// <summary>The Jira check's purpose.</summary>
+    public static readonly TextEntry StepJiraCheckPurpose = new("runbook.step.jira.check.purpose", "Asks Jira who the kept token reads as, changing nothing.");
+
+    /// <summary>The app's own runbook's name.</summary>
+    public static readonly TextEntry SetupName = new("runbook.setup.name", "Setup check");
+
+    /// <summary>The app's own runbook's purpose.</summary>
+    public static readonly TextEntry SetupPurpose = new("runbook.setup.purpose", "Changes nothing. Checks the sign-in, PIM in each area, hunting and the Jira token. Run it first, and whenever something stops working.");
+
+    /// <summary>The sign-in check's purpose, in the app's own runbook.</summary>
+    public static readonly TextEntry SetupSignInPurpose = new("runbook.setup.sign.in.purpose", "Looks at the sign-in without signing in: the steps after it read as you.");
+
+    /// <summary>The hunting check's name.</summary>
+    public static readonly TextEntry SetupHuntName = new("runbook.setup.hunt.name", "Ask hunting a question");
+
+    /// <summary>The hunting check's purpose.</summary>
+    public static readonly TextEntry SetupHuntPurpose = new("runbook.setup.hunt.purpose", "Runs the smallest query there is on a table every Defender XDR tenant has, to show the sign-in may hunt.");
 }

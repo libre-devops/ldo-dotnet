@@ -40,6 +40,8 @@ run side by side.
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already |
 | `hunt`    | `query`: KQL, as one string or a list of lines               | runs the query through Microsoft Graph's advanced hunting |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
+| `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
+| `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
 
 The `jira` step follows the rules every change in the app follows: it reads the issue's comments
 first, and a comment that says the same already (the same day, the same findings) is left alone,
@@ -52,6 +54,16 @@ the change up without closing the app.
 Everything is checked as the file is read, and a problem names the key in full, such as
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
+
+## The setup check
+
+Every profile has one runbook of the app's own, `Setup check`, beside the Diagnostics page. It
+changes nothing: it looks at the sign-in, reads your PIM roles in every area, asks hunting the
+smallest question there is (`AlertInfo | take 1`, a table every Defender XDR tenant has), and,
+when there is an Atlassian profile, checks the Jira token. Each step that fails says what is
+missing (a permission, a licence, a token), and the Diagnostics page shows the requests it sent.
+Run it first on a new machine or a new tenant, and whenever something stops working. A runbook
+in the settings file cannot be called `setup-check`.
 
 ## Stopping a run
 

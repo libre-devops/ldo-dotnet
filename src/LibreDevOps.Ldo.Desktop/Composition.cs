@@ -86,6 +86,9 @@ internal sealed class ComposedApp : IDisposable
     private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
     private readonly Func<string?>? reload;
 
+    // The Jira site's session, for the setup check's Jira step; none without an Atlassian profile.
+    private readonly AtlassianSession? atlassian;
+
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
@@ -95,7 +98,7 @@ internal sealed class ComposedApp : IDisposable
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
-        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
+        AtlassianSession jira = atlassian = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         RunHistory runs = history = new RunHistory(null);
@@ -131,7 +134,7 @@ internal sealed class ComposedApp : IDisposable
             Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock),
             UserAgent = userAgent,
         });
-        AtlassianSession? atlassian = settings.Atlassian.Default is { } site
+        atlassian = settings.Atlassian.Default is { } site
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
@@ -337,6 +340,8 @@ internal sealed class ComposedApp : IDisposable
                 pages.Add(Jira);
             }
 
+            // The app's own runbook comes last of the profile's pages, before the app's own.
+            pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!));
             pages.Add(Diagnostics!);
             pages.Add(Settings);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);

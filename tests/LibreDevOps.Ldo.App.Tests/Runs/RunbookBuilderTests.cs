@@ -63,6 +63,49 @@ public sealed class RunbookBuilderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Steps_that_only_read_are_built_with_their_own_words_and_change_nothing()
+    {
+        Runbook runbook = Build("""
+            {"access":{"name":"Access","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"roles","kind":"pim-read","after":["sign-in"]},
+              {"id":"token","kind":"jira-check"}]}}
+            """, jira);
+
+        Assert.AreEqual("sign-in token | roles", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Check the Jira token", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    [TestMethod]
+    public void A_jira_check_with_no_atlassian_profile_is_refused_naming_where_it_is()
+    {
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Build("""{"d":{"name":"D","steps":[{"id":"token","kind":"jira-check"}]}}""", null));
+
+        Assert.StartsWith("runbooks.d.steps[0] records in Jira", refused.Message);
+    }
+
+    [TestMethod]
+    public async Task The_apps_own_setup_check_reads_every_part_and_checks_jira_only_when_there_is_a_site()
+    {
+        Runbook with = SetupCheck.For(sessions.For(DemoTenant.Profile), jira);
+        Runbook without = SetupCheck.For(sessions.For(DemoTenant.Profile), null);
+
+        Assert.AreEqual(("setup-check", "Setup check"), (with.Id, with.Name.ToString()));
+        Assert.AreEqual("sign-in jira | pim hunting", string.Join(" | ", with.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("sign-in | pim hunting", string.Join(" | ", without.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+
+        IReadOnlyList<StepReport> run = await RunAsync(with, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)), string.Join(" / ", run.Select(report => report.Error?.Message)));
+        Assert.AreEqual(1, run.Single(report => report.StepId == "hunting").Outcome?.Table?.Rows.Count);
+        Assert.IsTrue(network.Asked.Where(asked => !asked.Contains("runHuntingQuery", StringComparison.Ordinal)).All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    [TestMethod]
     public async Task A_written_runbook_runs_on_the_made_up_tenant_and_site_and_records_once()
     {
         Runbook runbook = Build(RunbookSettingsTests.DailyChecks, jira);

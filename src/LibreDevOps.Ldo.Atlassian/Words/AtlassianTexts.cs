@@ -73,4 +73,19 @@ public static class AtlassianTexts
 
     /// <summary>The comment was not taken.</summary>
     public static readonly TextEntry StepRefused = new("step.jira.refused", "{issue} did not get the record: {problem}");
+
+    /// <summary>The Jira check, when the site takes the token.</summary>
+    public static readonly TextEntry StepChecked = new("step.jira.checked", "{site} takes the token kept, as {person}.");
+
+    /// <summary>The Jira check, when no token is kept.</summary>
+    public static readonly TextEntry StepNoToken = new("step.jira.no.token", "No Jira token is kept for {site}.");
+
+    /// <summary>What to do with no token kept, or one refused.</summary>
+    public static readonly TextEntry StepTokenHint = new("step.jira.token.hint", "Give one on the Jira page, then run again from this step.");
+
+    /// <summary>The Jira check, when the site refused the token or could not be asked.</summary>
+    public static readonly TextEntry StepNotChecked = new("step.jira.not.checked", "{site} did not take the token kept: {problem}");
+
+    /// <summary>A fact of the Jira check: who the token reads as.</summary>
+    public static readonly TextEntry StepPerson = new("step.jira.person", "as", kind: TextKind.Label);
 }

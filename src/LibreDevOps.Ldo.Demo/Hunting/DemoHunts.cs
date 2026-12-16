@@ -68,6 +68,7 @@ internal static class DemoHunts
             [new("DeviceName", "String"), new("Missing", "Int64")],
             [["LT-CON-0142", 41], ["LT-CON-0087", 33], ["WS-CON-0019", 27]]),
         "DeviceTvmSecureConfigurationAssessment" => ([new("DeviceName", "String")], []),
+        "AlertInfo" => ([new("Timestamp", "DateTime")], [[now.AddHours(-2).AddMinutes(-41)]]),
         "DeviceEvents" => (
             [new("Timestamp", "DateTime"), new("DeviceName", "String"), new("AccountName", "String")],
             [[now.AddHours(-7).AddMinutes(-13), "LT-CON-0142", "t.nakamura"]]),

@@ -202,4 +202,19 @@ public static partial class CloudTexts
 
     /// <summary>The PIM step, when PIM refused.</summary>
     public static readonly TextEntry StepPimRefused = new("step.pim.refused", "{role} was not activated: {problem}");
+
+    /// <summary>The read-only PIM step's plan: the areas it reads.</summary>
+    public static readonly TextEntry StepPimReads = new("step.pim.reads", "reads", kind: TextKind.Label);
+
+    /// <summary>What the read-only PIM step reads.</summary>
+    public static readonly TextEntry StepPimReadsAreas = new("step.pim.reads.areas", "your roles in Azure, Entra and groups, changing nothing");
+
+    /// <summary>An area as the read-only PIM step found it.</summary>
+    public static readonly TextEntry StepPimAreaRead = new("step.pim.area.read", "{eligible} eligible, {active} active");
+
+    /// <summary>The read-only PIM step, when every area was read.</summary>
+    public static readonly TextEntry StepPimReadAll = new("step.pim.read.all", "Read your roles in every area: {eligible} eligible, {active} active.");
+
+    /// <summary>The read-only PIM step, when an area could not be read.</summary>
+    public static readonly TextEntry StepPimReadMissing = new("step.pim.read.missing", "{areas} could not be read: {problem}");
 }
