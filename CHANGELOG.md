@@ -8,6 +8,12 @@
   another thread, which WPF answers by stopping the app. The thread now has WPF's context before
   anything is made. CI also starts the published demo on Windows now, and fails if it stops or
   shows no window: every test starts inside WPF, so none of them could see this.
+- The rail is in three sections (Workspace, Runbooks and App) and scrolls when it is longer than
+  the window. Runbooks can be pinned to the top, the team's runbooks are a group that opens and
+  closes, and your own sit under My runbooks, whose chevron opens and closes them, in folders of
+  your own: right-click a runbook to pin it or move it to a folder (or a new one, named as it is
+  made), and a folder to rename or delete it. The layout is kept in `rail.json` beside the
+  settings, the same on every profile, and showing a runbook inside a closed group opens it.
 - The status bar says which build is running: the commit it was made from (`dev` and the short
   commit) between releases, and the version for a release. Settings give the version and the
   whole commit, and copy them with the runtime. A release is marked as one only when it is built

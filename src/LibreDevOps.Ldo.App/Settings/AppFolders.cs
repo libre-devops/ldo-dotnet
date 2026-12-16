@@ -32,6 +32,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>The person's own runbooks, made in the app: theirs, so kept with their settings, which roam with them.</summary>
     public string OwnRunbooksFile => Path.Join(Settings, "my-runbooks.json");
 
+    /// <summary>The rail's layout: the runbooks pinned, the folders and the groups closed. It goes where the settings go, so it follows the person.</summary>
+    public string RailFile => Path.Join(Settings, "rail.json");
+
     /// <summary>The folders for the person running the app.</summary>
     /// <returns>The folders.</returns>
     public static AppFolders ForThisUser() => From(

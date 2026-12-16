@@ -14,6 +14,18 @@ public static class DemoTexts
     /// <summary>Step: the sign-in.</summary>
     public static readonly TextEntry SignInName = new("demo.signin.name", "Sign in to Azure");
 
+    /// <summary>The made-up person's weekly runbook.</summary>
+    public static readonly TextEntry HandoverName = new("demo.handover.name", "Friday handover");
+
+    /// <summary>What the weekly runbook is for.</summary>
+    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Reads the week's incidents still open and the devices behind on fixes, so the weekend's on-call knows what is waiting.");
+
+    /// <summary>The weekly runbook's incidents step.</summary>
+    public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "The week's open incidents");
+
+    /// <summary>What the weekly runbook's incidents step is for.</summary>
+    public static readonly TextEntry WeekIncidentsPurpose = new("demo.week.incidents.purpose", "Every incident opened this week and not yet closed, whatever its severity.");
+
     /// <summary>What the sign-in step is for.</summary>
     public static readonly TextEntry SignInPurpose = new("demo.signin.purpose", "Checks that the Azure sign-in is still good before anything else starts, so that no later step stops to ask for a password.");
 

@@ -19,6 +19,9 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// </summary>
 public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions
 {
+    /// <inheritdoc />
+    public override RailPlace Place => RailPlace.OwnRunbooks;
+
     private readonly IOwnRunbooks own;
     private readonly IReadOnlyList<RunbookSettings> team;
     private readonly IRunbookShelf shelf;

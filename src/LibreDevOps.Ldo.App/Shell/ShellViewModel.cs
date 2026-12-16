@@ -21,7 +21,8 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="reload">Reads the settings file again and opens the app on it: gives null once it has, or why it would not. Null when there is no file to read (the demo).</param>
     /// <param name="clock">Tells the time, for how long a note stays in the corner; the system's when null.</param>
     /// <param name="zoom">How large the window is drawn, shared by every frame; the actual size when null.</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null, ZoomViewModel? zoom = null)
+    /// <param name="rail">The rail's layout, shared by every frame; one for this frame alone when null.</param>
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null, ZoomViewModel? zoom = null, RailLayoutKeeper? rail = null)
     {
         ArgumentNullException.ThrowIfNull(pages);
         shown = [.. pages];
@@ -40,6 +41,7 @@ public sealed partial class ShellViewModel : ObservableObject
         VersionText = AppTexts.ShellVersion.Format(new TextValue("version", version));
         StatusText = isDemo ? AppTexts.ShellDemo.Format() : string.Empty;
         CurrentPage = pages[0];
+        Rail = new RailViewModel(new ReadOnlyObservableCollection<PageViewModel>(shown), () => CurrentPage, page => CurrentPage = page, rail ?? new RailLayoutKeeper(RailLayout.Empty), Toasts.Show);
         Palette = new CommandPaletteViewModel(PaletteItems, Run);
     }
 
@@ -50,6 +52,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; }
+
+    /// <summary>The rail of pages down the side.</summary>
+    public RailViewModel Rail { get; }
 
     /// <summary>The notes in the corner of the window.</summary>
     public ToastsViewModel Toasts { get; }
@@ -173,6 +178,9 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         oldValue?.IsShown = false;
         newValue.IsShown = true;
+
+        // Null while the constructor sets the first page, before the rail is made.
+        Rail?.OnCurrentChanged();
     }
 
     // Every page to go to, then each page's commands, then the Azure sign-in's.

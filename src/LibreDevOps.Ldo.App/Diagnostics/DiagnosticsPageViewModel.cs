@@ -11,6 +11,9 @@ namespace LibreDevOps.Ldo.App.Diagnostics;
 /// <summary>The diagnostics page: the requests the app has sent, newest first, and what each was, to copy as curl.</summary>
 public sealed partial class DiagnosticsPageViewModel : PageViewModel
 {
+    /// <inheritdoc />
+    public override RailPlace Place => RailPlace.App;
+
     private readonly DiagnosticsRecorder recorder;
     private readonly Func<string, bool> copy;
     private readonly UiThread page = new();

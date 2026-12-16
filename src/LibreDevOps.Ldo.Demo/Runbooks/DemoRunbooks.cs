@@ -53,6 +53,12 @@ public static class DemoRunbooks
     /// <summary>The made-up person's own runbook's id.</summary>
     public const string DailyChecksId = "windows-11-daily-checks";
 
+    /// <summary>The id of the made-up person's weekly runbook.</summary>
+    public const string HandoverId = "friday-handover";
+
+    /// <summary>The made-up person's rail: the daily checks pinned to the top, and the weekly runbook in a folder.</summary>
+    public const string WeeklyFolder = "Weekly";
+
     /// <summary>
     /// The made-up person's own runbooks, as My runbooks keeps them: the Windows 11 daily checks,
     /// which sign in, activate a role, read the open high incidents and run three hunts side by
@@ -92,10 +98,21 @@ public static class DemoRunbooks
         JsonObject file = new()
         {
             ["version"] = 1,
-            ["runbooks"] = new JsonObject { [DailyChecksId] = runbook },
+            ["runbooks"] = new JsonObject { [DailyChecksId] = runbook, [HandoverId] = Handover() },
         };
         return file.ToJsonString();
     }
+
+    // The made-up person's weekly runbook, which they keep in a folder of their own.
+    private static JsonObject Handover() => new()
+    {
+        ["name"] = DemoTexts.HandoverName.Format(),
+        ["purpose"] = DemoTexts.HandoverPurpose.Format(),
+        ["steps"] = new JsonArray(
+            Step("sign-in", "sign-in", DemoTexts.SignInName, DemoTexts.SignInPurpose, []),
+            With(Step("incidents", "incidents", DemoTexts.WeekIncidentsName, DemoTexts.WeekIncidentsPurpose, ["sign-in"]), ("window", "7d"), ("status", "open")),
+            Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null, "sign-in")),
+    };
 
     private static JsonObject Step(string id, string kind, TextEntry name, TextEntry purpose, string[] after)
     {
@@ -114,9 +131,9 @@ public static class DemoRunbooks
         return step;
     }
 
-    private static JsonObject Hunt(string id, TextEntry name, TextEntry purpose, string query, string window, string? expect)
+    private static JsonObject Hunt(string id, TextEntry name, TextEntry purpose, string query, string window, string? expect, string after = "pim")
     {
-        JsonObject step = With(Step(id, "hunt", name, purpose, ["pim"]), ("query", query), ("window", window));
+        JsonObject step = With(Step(id, "hunt", name, purpose, [after]), ("query", query), ("window", window));
         if (expect is not null)
         {
             step["expect"] = expect;

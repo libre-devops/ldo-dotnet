@@ -10,6 +10,9 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <summary>The Settings page: the zoom, the keys the app answers to, and what the app is.</summary>
 public sealed partial class SettingsPageViewModel : PageViewModel
 {
+    /// <inheritdoc />
+    public override RailPlace Place => RailPlace.App;
+
     private readonly Func<string, bool> copy;
 
     /// <summary>Makes the page.</summary>

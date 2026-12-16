@@ -25,6 +25,25 @@ public sealed partial class ShellView : UserControl
         }
     }
 
+    // A folder's name is ready to be typed over as its box appears.
+    private void OnRenameShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true && sender is TextBox box)
+        {
+            _ = box.Focus();
+            box.SelectAll();
+        }
+    }
+
+    // Leaving the box keeps the name typed, as Enter would; Escape has already put it back.
+    private void OnRenameLeft(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is TextBox { DataContext: RailGroupEntry folder })
+        {
+            folder.CommitRenameCommand.Execute(null);
+        }
+    }
+
     // A click outside the picker closes it.
     private void OnProfilesBackdrop(object sender, MouseButtonEventArgs e) => Profiles?.CloseCommand.Execute(null);
 

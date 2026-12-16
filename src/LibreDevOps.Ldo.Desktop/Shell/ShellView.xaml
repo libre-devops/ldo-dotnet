@@ -246,99 +246,187 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- The list of pages -->
+      <!-- The rail: the day's work, the runbooks (pinned, the team's, the person's own in their
+           folders under My runbooks), then the app's own pages. It scrolls when it is longer
+           than the window. A runbook's or a folder's menu is on a right click. -->
       <Border Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,1,0">
-        <StackPanel Margin="10,18,10,0">
-          <TextBlock Margin="14,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text shell.pages}" />
-          <ListBox ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage}" Style="{StaticResource List.Bare}">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid ToolTip="{Binding Name}">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <Path x:Name="Mark" Data="{StaticResource Icon.Hunt}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource Icon}" />
-                  <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                  <Ellipse x:Name="Dot" Grid.Column="2" Width="7" Height="7" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding MarkText}" Visibility="Collapsed" />
-                </Grid>
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <ItemsControl Margin="10,8,10,12" Focusable="False" ItemsSource="{Binding Rail.Entries}">
+            <ItemsControl.Resources>
+              <DataTemplate DataType="{x:Type shell:RailSectionEntry}">
+                <TextBlock Margin="14,14,0,6" Style="{StaticResource Text.Label}" Text="{Binding Title}" />
+              </DataTemplate>
+
+              <DataTemplate DataType="{x:Type shell:RailPageEntry}">
+                <Button Command="{Binding ShowCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" Style="{StaticResource Rail.Row}" ToolTip="{Binding Page.Name}">
+                  <Button.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" ItemsSource="{Binding Menu}">
+                      <ContextMenu.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
+                          <Setter Property="Header" Value="{Binding Header}" />
+                          <Setter Property="Command" Value="{Binding Command}" />
+                        </Style>
+                      </ContextMenu.ItemContainerStyle>
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="{Binding Indent}" />
+                    <Path x:Name="Mark" Grid.Column="1" Data="{StaticResource Icon.Hunt}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Style="{StaticResource Icon}" />
+                    <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
+                    <Path Grid.Column="3" Margin="6,0,0,0" Data="{StaticResource Icon.Pin}" Stroke="{StaticResource Text.Accent}" Style="{StaticResource Icon.Small}" ToolTip="{m:Text rail.pinned}" Visibility="{Binding IsPinned, Converter={StaticResource Show.WhenTrue}}" />
+                    <Ellipse x:Name="Dot" Grid.Column="4" Width="7" Height="7" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding Page.MarkText}" Visibility="Collapsed" />
+                    <Button Grid.Column="5" Margin="4,0,-6,0" Command="{Binding ToggleCommand}" Style="{StaticResource Rail.Chevron}" ToolTip="{m:Text rail.toggle}" Visibility="{Binding HasChevron, Converter={StaticResource Show.WhenTrue}}">
+                      <Path x:Name="Chevron" Data="{StaticResource Icon.Disclosure}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon.Small}" RenderTransformOrigin="0.5,0.5" />
+                    </Button>
+                  </Grid>
+                </Button>
                 <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Busy}">
+                  <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Busy}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Accent}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Good}">
+                  <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Good}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Attention}">
+                  <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Attention}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Problem}">
+                  <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Problem}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="pim">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="pim">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pim}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="incidents">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="incidents">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Incidents}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="builder">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="builder">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Builder}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="devices">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="devices">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Devices}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="alerts">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="alerts">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Alerts}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="indicators">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="indicators">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Indicators}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="timeline">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="timeline">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="cases">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="cases">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Cases}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="detections">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="detections">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Detections}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="analyzer">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="analyzer">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Analyzer}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="pivot">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="pivot">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pivot}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="device-checks">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="device-checks">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.DeviceChecks}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="approvals">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="approvals">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Approvals}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="runs">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="runs">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Runs}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="jira">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="jira">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Record}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="diagnostics">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="diagnostics">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Diagnostics}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="settings">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="settings">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Settings}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Kind}" Value="welcome">
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="welcome">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                    <Setter TargetName="Chevron" Property="RenderTransform">
+                      <Setter.Value>
+                        <RotateTransform Angle="90" />
+                      </Setter.Value>
+                    </Setter>
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </StackPanel>
+
+              <DataTemplate DataType="{x:Type shell:RailGroupEntry}">
+                <Grid>
+                  <Button x:Name="Row" Command="{Binding ToggleCommand}" ContextMenuService.IsEnabled="{Binding HasMenu}" Style="{StaticResource Rail.Row}" ToolTip="{Binding Title}">
+                    <Button.ContextMenu>
+                      <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" ItemsSource="{Binding Menu}">
+                        <ContextMenu.ItemContainerStyle>
+                          <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
+                            <Setter Property="Header" Value="{Binding Header}" />
+                            <Setter Property="Command" Value="{Binding Command}" />
+                          </Style>
+                        </ContextMenu.ItemContainerStyle>
+                      </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Border Width="{Binding Indent}" />
+                      <Path x:Name="Chevron" Grid.Column="1" Data="{StaticResource Icon.Disclosure}" RenderTransformOrigin="0.5,0.5" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon.Small}" />
+                      <Path x:Name="Mark" Grid.Column="2" Margin="8,0,0,0" Data="{StaticResource Icon.Runs}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Style="{StaticResource Icon}" />
+                      <TextBlock Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="Count" Grid.Column="4" Margin="8,0,2,0" VerticalAlignment="Center" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding CountText}" />
+                    </Grid>
+                  </Button>
+                  <!-- A folder's name being changed: Enter keeps it, Escape leaves it as it was -->
+                  <DockPanel Visibility="{Binding IsRenaming, Converter={StaticResource Show.WhenTrue}}">
+                    <Border Width="{Binding Indent}" />
+                    <TextBox Margin="14,0,4,0" VerticalAlignment="Center" IsVisibleChanged="OnRenameShown" LostKeyboardFocus="OnRenameLeft" MaxLength="40" Style="{StaticResource Input.Line}" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}">
+                      <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding CommitRenameCommand}" />
+                        <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
+                      </TextBox.InputBindings>
+                    </TextBox>
+                  </DockPanel>
+                </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                    <Setter TargetName="Chevron" Property="RenderTransform">
+                      <Setter.Value>
+                        <RotateTransform Angle="90" />
+                      </Setter.Value>
+                    </Setter>
+                    <Setter TargetName="Count" Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Folder}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsRenaming}" Value="True">
+                    <Setter TargetName="Row" Property="Visibility" Value="Hidden" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.Resources>
+          </ItemsControl>
+        </ScrollViewer>
       </Border>
 
       <!-- The page on show -->

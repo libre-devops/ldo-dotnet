@@ -2,9 +2,10 @@
 
 A runbook is a day's checks written down once: sign in, activate a role, run the hunts, and
 record what they found in Jira. Runbooks are flows made of what the app's pages do, so they
-come after those pages on the rail: each runbook in the settings file has a page of its own,
-above My runbooks, which draws its steps as a diagram and runs them on a click. A step that fails
-keeps the rest: put right what failed, then run again from that step.
+come after those pages on the rail, under **Runbooks**: each runbook in the settings file has a
+page of its own, in **Team runbooks** above My runbooks, which draws its steps as a diagram and
+runs them on a click. A step that fails keeps the rest: put right what failed, then run again
+from that step.
 
 Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, or under
 `LDO_DOTNET_HOME`), beside the profiles, under `runbooks`. A runbook's key is its id, in
@@ -113,8 +114,32 @@ are kept in `my-runbooks.json`, beside the settings file (`%APPDATA%\ldo-dotnet`
 under `LDO_DOTNET_HOME`), which the app writes; it never writes the settings file itself. The file
 is read with the settings file's own rules, and one that cannot be read is said so on the page
 and never saved over. A runbook of your own with the id of a team runbook is left out. The demo
-starts with one of the made-up person's own saved, the Windows 11 daily checks, to run, change
-or delete, and keeps its own runbooks in memory only.
+starts with two of the made-up person's own saved, the Windows 11 daily checks and a Friday
+handover, to run, change or delete, and keeps its own runbooks in memory only.
+
+## The rail: pins and folders
+
+The rail has three sections: **Workspace** (the app's pages for the day's work), **Runbooks** and
+**App** (the setup check, diagnostics and settings). It scrolls when it is longer than the window.
+Under Runbooks, in order:
+
+- Runbooks **pinned to the top**, the team's or your own, with a pin beside them.
+- **Team runbooks**, a group that opens and closes on a click, showing how many it holds while
+  closed.
+- **My runbooks**, which opens the builder; its chevron opens and closes your own runbooks under
+  it: your folders first, each opening and closing on a click, then those in no folder.
+
+Right-click a runbook to **Pin to the top** or **Unpin** it, and one of your own to move it to a
+folder, to **Move to a new folder** (whose name is then ready to type: Enter keeps it, Escape
+leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete**
+it; its runbooks stay, back under My runbooks. A folder's name is 1 to 40 characters, and no two
+folders share one, whatever the case. Showing a runbook inside a closed group, from the palette or
+a link, opens the group so the page on show is always in sight.
+
+The layout is yours: it is kept in `rail.json`, beside the settings file, and every profile's rail
+shows the same. A file that cannot be read is an empty layout, and one that cannot be written
+lasts until the app closes, with a note to say so. The demo starts with the daily checks pinned
+and the Friday handover in a folder called Weekly, kept in memory only.
 
 ## The setup check
 

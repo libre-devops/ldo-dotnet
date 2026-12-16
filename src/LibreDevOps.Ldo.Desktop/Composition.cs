@@ -120,6 +120,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // Which build the status bar says this is: the demo's pictures give their own.
     private readonly BuildStamp stamp = Stamp;
 
+    // How the person has laid out the rail's runbooks, shared by every profile's frame.
+    private readonly RailLayoutKeeper rail;
+
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
@@ -142,6 +145,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         _ = saved.Keep(RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), saved.Where)));
         own = saved;
         teamRunbooksFor = _ => [];
+
+        // The made-up person's rail: the daily checks pinned, the weekly runbook in a folder.
+        rail = new RailLayoutKeeper(RailLayout.Empty
+            .Pin(RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId))
+            .MoveTo(RunbookPageViewModel.IdFor(DemoRunbooks.HandoverId), DemoRunbooks.WeeklyFolder));
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
@@ -183,6 +191,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         own = new OwnRunbookFile(folders.OwnRunbooksFile);
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
         this.folders = folders;
+        rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
         teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
@@ -198,7 +207,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     {
         this.reload = reload;
         Settings = SettingsPage(folders);
-        Shell = new ShellViewModel([welcome, Settings], null, isDemo: false, stamp.Shown, reload: reload, zoom: Settings.Zoom);
+        rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
+        Shell = new ShellViewModel([welcome, Settings], null, isDemo: false, stamp.Shown, reload: reload, zoom: Settings.Zoom, rail: rail);
     }
 
     /// <summary>The Settings page, shared by every profile's frame.</summary>
@@ -357,8 +367,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     {
         Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook);
         return folders is { } kept
-            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off))
-            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!);
+            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook)
+            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, place: RailPlace.OwnRunbook);
     }
 
     private void StartProfile()
@@ -502,11 +512,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.AddRange(teamRunbooksFor!(session));
             pages.Add(new BuilderPageViewModel(own!, team, this, Copy));
             pages.AddRange(OwnPages(session));
-            pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!));
+            pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
             pages.Add(Diagnostics!);
             pages.Add(Settings);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, stamp.Shown, picker, reload, clock, Settings.Zoom);
+            shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, stamp.Shown, picker, reload, clock, Settings.Zoom, rail);
             frame = (shell, pim);
             opened[profile.Name] = frame;
         }

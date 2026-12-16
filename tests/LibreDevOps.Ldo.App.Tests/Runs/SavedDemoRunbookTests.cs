@@ -34,7 +34,7 @@ public sealed class SavedDemoRunbookTests : IDisposable
     /// <param name="clock">The clock.</param>
     /// <returns>The runbook.</returns>
     internal static Runbook DailyChecks(ProfileSession session, AtlassianSession site, TimeProvider clock) =>
-        new RunbookBuilder(session, site, clock).Build(RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), "demo")).Single());
+        new RunbookBuilder(session, site, clock).Build(RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), "demo")).Single(runbook => runbook.Id == DemoRunbooks.DailyChecksId));
 
     private Runbook Saved => DailyChecks(sessions.For(DemoTenant.Profile), jira, clock);
 

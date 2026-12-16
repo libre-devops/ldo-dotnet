@@ -34,9 +34,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <param name="history">Where each run is kept.</param>
     /// <param name="turnedOff">The ids of the steps the person turned off; none when null.</param>
     /// <param name="keepTurnedOff">Keeps the steps turned off for next time, saying whether it could; kept for this session only when null.</param>
-    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock, RunHistory history, IReadOnlySet<string>? turnedOff = null, Func<IReadOnlyCollection<string>, bool>? keepTurnedOff = null)
+    /// <param name="place">Where it sits on the rail: with the team's runbooks unless it is the person's own or the app's.</param>
+    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock, RunHistory history, IReadOnlySet<string>? turnedOff = null, Func<IReadOnlyCollection<string>, bool>? keepTurnedOff = null, RailPlace place = RailPlace.TeamRunbook)
         : base(IdOf(runbook), runbook.Name.ToString())
     {
+        Place = place;
         this.runbook = runbook;
         this.runner = runner;
         this.clock = clock;
@@ -70,6 +72,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <inheritdoc />
     public override string Kind => "runs";
+
+    /// <inheritdoc />
+    public override RailPlace Place { get; }
 
     /// <summary>The page id of a runbook's page: each runbook has a page of its own, so its id goes in the page's.</summary>
     /// <param name="runbookId">The runbook's id.</param>

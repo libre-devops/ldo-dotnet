@@ -209,9 +209,9 @@ public sealed class CompositionTests
 
         Assert.IsInstanceOfType<IncidentsPageViewModel>(app.Shell.Pages[0]);
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
-        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/friday-handover runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
-        Assert.AreEqual(("Windows 11 daily checks", 0), (builder.Mine.Single().Name, builder.Team.Count));
+        Assert.AreEqual(("Windows 11 daily checks|Friday handover", 0), (string.Join("|", builder.Mine.Select(runbook => runbook.Name)), builder.Team.Count));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -311,8 +311,8 @@ public sealed class CompositionTests
         Assert.AreEqual(AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", "Mine")), app.SwitchTo(DemoTenant.Profile.Name));
         builder.SaveCommand.Execute(null);
 
-        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/mine runs/setup-check", Runbooks(first));
-        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/mine runs/setup-check", Runbooks(second));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/friday-handover runs/mine runs/setup-check", Runbooks(first));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/friday-handover runs/mine runs/setup-check", Runbooks(second));
         Assert.AreNotSame(Mine(first), Mine(second));
 
         RunbookPageViewModel mine = Mine(second);
@@ -329,8 +329,8 @@ public sealed class CompositionTests
         builder.DeleteCommand.Execute(null);
         builder.DeleteForGoodCommand.Execute(null);
 
-        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/setup-check", Runbooks(first));
-        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/setup-check", Runbooks(second));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/friday-handover runs/setup-check", Runbooks(first));
+        Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/friday-handover runs/setup-check", Runbooks(second));
         Assert.AreSame(second.Pages[0], second.CurrentPage);
         Assert.IsNull(app.SwitchTo(DemoTenant.Profile.Name));
     }

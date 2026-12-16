@@ -23,6 +23,7 @@ using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -370,6 +371,26 @@ public sealed class ScreenTests
         HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
         Assert.AreSame(hunt, app.Shell.CurrentPage, "Open in Hunting shows the Hunting page.");
         Assert.AreEqual(pivot.Rows[0].Query, hunt.Query);
+    });
+
+    [TestMethod]
+    public void The_rail_draws_its_sections_the_pinned_runbook_and_the_folder_the_runbook_on_show_is_in() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        app.Shell.CurrentPage = app.Shell.Pages.Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.HandoverId));
+        Picture drawn = Draw(app.Shell, "rail");
+
+        Assert.AreEqual(
+            "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|App",
+            string.Join('|', app.Shell.Rail.Entries.Select(entry => entry switch
+            {
+                RailSectionEntry section => section.Title,
+                RailGroupEntry group => group.Title,
+                RailPageEntry { Page.Place: not RailPlace.Workspace and not RailPlace.App } page => page.Page.Name,
+                _ => null,
+            }).OfType<string>()));
+        Assert.IsTrue(app.Shell.Rail.Entries.OfType<RailPageEntry>().Single(entry => entry.IsCurrent).IsInFolder);
+        AssertDrawn(drawn);
     });
 
     [TestMethod]
@@ -778,7 +799,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Friday handover|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]
