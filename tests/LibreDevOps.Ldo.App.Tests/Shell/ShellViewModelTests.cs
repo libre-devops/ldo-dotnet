@@ -1,10 +1,17 @@
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
+using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Shell;
 
@@ -81,6 +88,47 @@ public sealed class ShellViewModelTests
     [TestMethod]
     public void The_version_is_shown_with_the_apps_name() =>
         Assert.AreEqual(AppTexts.ShellVersion.Format(new TextValue("version", "1.2.3")), Shell(isDemo: false).VersionText);
+
+    [TestMethod]
+    public void The_palette_offers_every_page_each_pages_commands_and_the_azure_sign_in()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        using DemoNetwork network = new(clock, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        PageViewModel[] pages =
+        [
+            new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock),
+            new HuntPageViewModel(session.Hunts, HuntPageViewModel.Starter),
+            new PimPageViewModel(session, clock),
+            new JiraPageViewModel(jira, null),
+            new JiraPageViewModel(null, null),
+        ];
+        ShellViewModel shell = new(pages, new SignInViewModel(session.SignIn, "contoso"), isDemo: true, "1.2.3");
+
+        shell.Palette.OpenCommand.Execute(null);
+
+        Assert.AreEqual(
+            "Go to Windows 11 daily checks|Go to Hunting|Go to PIM|Go to Jira|Go to Jira|Run Windows 11 daily checks|Run the hunting query|Refresh PIM roles|Check the Jira sign-in again|Sign in to Azure|Sign out of Azure",
+            string.Join('|', shell.Palette.Matches.Select(item => item.Name)));
+    }
+
+    [TestMethod]
+    public void A_palette_item_goes_to_its_page_and_runs_its_command_there_if_it_can()
+    {
+        ShellViewModel shell = Shell(isDemo: false);
+        CommandPaletteViewModelTests.Counting allowed = new();
+        CommandPaletteViewModelTests.Counting refused = new() { Allowed = false };
+
+        shell.Palette.RunCommand.Execute(new PaletteItem("Go", "pages", shell.Pages[1], null));
+        Assert.AreSame(shell.Pages[1], shell.CurrentPage);
+        shell.Palette.RunCommand.Execute(new PaletteItem("Do", "here", null, allowed));
+        shell.Palette.RunCommand.Execute(new PaletteItem("Do not", "there", shell.Pages[0], refused));
+
+        Assert.AreEqual((1, 0), (allowed.Runs, refused.Runs));
+        Assert.AreSame(shell.Pages[0], shell.CurrentPage);
+    }
 
     private static ShellViewModel Shell(bool isDemo)
     {

@@ -35,6 +35,9 @@
       <welcomeView:WelcomeView />
     </DataTemplate>
   </UserControl.Resources>
+  <UserControl.InputBindings>
+    <KeyBinding Key="K" Command="{Binding Palette.OpenCommand}" Modifiers="Control" />
+  </UserControl.InputBindings>
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
@@ -56,7 +59,13 @@
           <Border Width="8" Height="16" Background="{StaticResource Accent}" />
           <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text shell.brand}" />
         </StackPanel>
-        <Border Grid.Column="1" Width="380" Height="30" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="15">
+        <Button Grid.Column="1" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <ContentPresenter />
+            </ControlTemplate>
+          </Button.Template>
+        <Border Width="380" Height="30" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="15">
           <Grid Margin="12,0,5,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -70,6 +79,7 @@
             </Border>
           </Grid>
         </Border>
+        </Button>
         <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
           <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock FontSize="11" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
@@ -202,5 +212,40 @@
         <TextBlock HorizontalAlignment="Right" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding VersionText}" />
       </Grid>
     </Border>
+
+    <!-- The command palette, over everything: Ctrl+K or the search pill opens it -->
+    <Grid x:Name="Palette" Grid.RowSpan="3" IsVisibleChanged="OnPaletteShown" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Show.WhenTrue}}">
+      <Border Background="#A0000000" MouseLeftButtonDown="OnPaletteBackdrop" />
+      <Border Width="560" Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Style="{StaticResource Card}">
+        <StackPanel Margin="12">
+          <TextBox x:Name="PaletteQuery" Style="{StaticResource Input.Line}" Tag="{m:Text palette.hint}" Text="{Binding Palette.Query, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Escape" Command="{Binding Palette.CloseCommand}" />
+              <KeyBinding Key="Down" Command="{Binding Palette.MoveDownCommand}" />
+              <KeyBinding Key="Up" Command="{Binding Palette.MoveUpCommand}" />
+              <KeyBinding Key="Enter" Command="{Binding Palette.RunCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <ScrollViewer MaxHeight="360" Margin="0,8,0,0" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <ListBox Focusable="False" ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Palette.Matches}" PreviewMouseLeftButtonUp="OnPaletteClick" SelectedItem="{Binding Palette.Selected}" Style="{StaticResource List.Bare}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding Detail}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </ScrollViewer>
+          <TextBlock Margin="14,8,0,4" Style="{StaticResource Text.Soft}" Text="{Binding Palette.NoneText}" Visibility="{Binding Palette.HasNoMatches, Converter={StaticResource Show.WhenTrue}}" />
+          <TextBlock Margin="14,8,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text palette.keys}" />
+        </StackPanel>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

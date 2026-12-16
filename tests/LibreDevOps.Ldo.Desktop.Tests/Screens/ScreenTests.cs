@@ -175,6 +175,23 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_command_palette_draws_over_the_page_with_what_matches_first() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        app.Shell.Palette.OpenCommand.Execute(null);
+        app.Shell.Palette.Query = "run";
+
+        Picture picture = Draw(app.Shell, "palette");
+
+        // The window is dimmed behind the palette, and the palette's card is drawn at the top.
+        Assert.IsTrue(File.Exists(picture.Path));
+        Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
+        Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
+        Assert.IsGreaterThan(200, picture.Colours);
+        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+    });
+
+    [TestMethod]
     public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
     {
         Problem problem = Problem.Of(

@@ -16,8 +16,11 @@ namespace LibreDevOps.Ldo.App.Jira;
 /// one, and an issue looked up by its key, which proves the reads work before a runbook records
 /// anything. With no Atlassian profile it says how to add one, or what was wrong with it.
 /// </summary>
-public sealed partial class JiraPageViewModel : PageViewModel
+public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 {
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => HasProfile ? [new(AppTexts.PaletteJira.Format(), Name, this, CheckCommand)] : [];
+
     /// <summary>An Atlassian profile as the settings file holds it: laid out as the CLI's config, with its keys.</summary>
     public const string Example = /*lang=json,strict*/ """
         {

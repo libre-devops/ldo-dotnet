@@ -134,3 +134,9 @@
   where the file is, what was wrong (naming the key in full) and what a runbook looks like, and
   the profile's own pages open either way. See [Runbooks](docs/runbooks.md).
 - A page's name too long for the list of pages ends in an ellipsis, and shows whole on hover.
+- A command palette: Ctrl+K, or the search pill in the header, opens it over the window. It
+  finds every page ("Go to PIM") and each page's own command ("Run Windows 11 daily checks",
+  "Run the hunting query", "Refresh PIM roles", "Check the Jira sign-in again", and signing in
+  to or out of Azure). Every word typed must be in an item's name or where it is, and names
+  that start with what was typed come first. Enter or a click runs it, going to its page first;
+  the arrows choose; Esc or a click outside closes it.

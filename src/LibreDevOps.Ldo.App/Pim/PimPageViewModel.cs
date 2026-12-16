@@ -13,8 +13,11 @@ namespace LibreDevOps.Ldo.App.Pim;
 /// The PIM page: the person's roles in the three areas, read by the real reader, each with the
 /// action it offers. An area that cannot be read says why and leaves the others.
 /// </summary>
-public sealed partial class PimPageViewModel : PageViewModel
+public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 {
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PalettePim.Format(), Name, this, RefreshCommand)];
+
     private static readonly PimArea[] Areas = [PimArea.Entra, PimArea.Azure, PimArea.Groups];
     private readonly ProfileSession session;
     private readonly TimeProvider clock;

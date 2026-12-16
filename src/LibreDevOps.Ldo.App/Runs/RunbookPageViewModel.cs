@@ -11,8 +11,11 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// The runbook page: one button that runs a named set of steps, a diagram of them that fills in
 /// as they run, and a pane that shows what the chosen step sends and what came back.
 /// </summary>
-public sealed partial class RunbookPageViewModel : PageViewModel
+public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteActions
 {
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteRun.Format(new TextValue("name", Title)), Name, this, RunCommand)];
+
     private readonly Runbook runbook;
     private readonly RunbookRunner runner;
     private readonly TimeProvider clock;

@@ -22,7 +22,11 @@ public sealed partial class ShellViewModel : ObservableObject
         VersionText = AppTexts.ShellVersion.Format(new TextValue("version", version));
         StatusText = isDemo ? AppTexts.ShellDemo.Format() : string.Empty;
         CurrentPage = pages[0];
+        Palette = new CommandPaletteViewModel(PaletteItems, Run);
     }
+
+    /// <summary>The command palette.</summary>
+    public CommandPaletteViewModel Palette { get; }
 
     /// <summary>The pages, in the order the list shows them.</summary>
     public IReadOnlyList<PageViewModel> Pages { get; }
@@ -54,6 +58,35 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [RelayCommand]
     private void Show(PageViewModel page) => CurrentPage = page;
+
+    // Every page to go to, then each page's commands, then the Azure sign-in's.
+    private List<PaletteItem> PaletteItems()
+    {
+        string pages = AppTexts.PalettePages.Format();
+        List<PaletteItem> found = [.. Pages.Select(page => new PaletteItem(AppTexts.PaletteGo.Format(new TextValue("name", page.Name)), pages, page, null))];
+        found.AddRange(Pages.OfType<IPaletteActions>().SelectMany(page => page.PaletteActions));
+        if (SignIn is { } signIn)
+        {
+            string azure = AppTexts.PaletteAzure.Format();
+            found.Add(new PaletteItem(AppTexts.PaletteSignIn.Format(), azure, null, signIn.SignInCommand));
+            found.Add(new PaletteItem(AppTexts.PaletteSignOut.Format(), azure, null, signIn.SignOutCommand));
+        }
+
+        return found;
+    }
+
+    private void Run(PaletteItem item)
+    {
+        if (item.Page is { } page)
+        {
+            CurrentPage = page;
+        }
+
+        if (item.Action?.CanExecute(null) == true)
+        {
+            item.Action.Execute(null);
+        }
+    }
 
     [RelayCommand]
     private void ShowJira()

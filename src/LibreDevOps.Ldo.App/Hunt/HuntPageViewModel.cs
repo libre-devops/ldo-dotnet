@@ -14,8 +14,11 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// The hunting page: a KQL editor whose text is checked as it changes, and a button that runs the
 /// query and shows the table it gives.
 /// </summary>
-public sealed partial class HuntPageViewModel : PageViewModel
+public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 {
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteHunt.Format(), Name, this, RunCommand)];
+
     /// <summary>A query to start the editor with in a real tenant: small, quick, and safe to run.</summary>
     public const string Starter = """
         // The ten devices seen most recently.
