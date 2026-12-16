@@ -35,7 +35,17 @@
       </Grid.RowDefinitions>
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text hunt.prompt}" />
       <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text hunt.title}" />
-      <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text hunt.intro}" />
+      <StackPanel Grid.Row="2" Margin="0,2,0,0">
+        <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text hunt.intro}" TextWrapping="Wrap" />
+
+        <!-- Where the query runs: Defender XDR, or a Log Analytics (or Sentinel) workspace -->
+        <WrapPanel Margin="0,12,0,0" Visibility="{Binding CanUseWorkspaces, Converter={StaticResource Show.WhenTrue}}">
+          <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.in}" />
+          <ToggleButton Margin="0,0,6,0" AutomationProperties.AutomationId="HuntInDefender" Command="{Binding ChooseWhereCommand}" CommandParameter="defender" Content="{m:Text hunt.in.defender}" IsChecked="{Binding InDefender, Mode=OneWay}" Style="{StaticResource Chip}" />
+          <ToggleButton Margin="0,0,12,0" AutomationProperties.AutomationId="HuntInWorkspace" Command="{Binding ChooseWhereCommand}" CommandParameter="workspace" Content="{m:Text hunt.in.workspace}" IsChecked="{Binding InWorkspace, Mode=OneWay}" Style="{StaticResource Chip}" ToolTip="{m:Text hunt.in.workspace.tip}" />
+          <TextBox Width="{DynamicResource Width.360}" AutomationProperties.AutomationId="HuntWorkspace" AutomationProperties.Name="{m:Text hunt.in.workspace}" Style="{StaticResource Input.Line}" Tag="{m:Text hunt.workspace.hint}" Text="{Binding Workspace, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding InWorkspace, Converter={StaticResource Show.WhenTrue}}" />
+        </WrapPanel>
+      </StackPanel>
 
       <!-- The editor, dressed as a terminal -->
       <Border Grid.Row="3" Margin="0,20,0,0" Background="{DynamicResource Bg.Base}" Style="{StaticResource Card}">

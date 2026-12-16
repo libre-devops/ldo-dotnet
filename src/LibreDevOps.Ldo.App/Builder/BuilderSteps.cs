@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Builder;
@@ -129,7 +130,12 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay)));
         Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any"));
         Query = hunt?.Query ?? string.Empty;
+        Workspace = hunt?.Workspace?.Value ?? string.Empty;
     }
+
+    /// <summary>The Log Analytics (or Sentinel) workspace it runs in, by any of its names; empty for Defender XDR.</summary>
+    [ObservableProperty]
+    public partial string Workspace { get; set; }
 
     /// <summary>The window it hunts over.</summary>
     public ChoiceRow Window { get; }
@@ -149,6 +155,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
             string? first = Query.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0);
             return Joined(
                 first ?? AppTexts.BuilderHuntNoQuery.Format(),
+                Workspace.Trim().Length > 0 ? AppTexts.BuilderInWorkspace.Format(new TextValue("workspace", Workspace.Trim())) : null,
                 AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
                 ExpectWords(Expect.Value));
         }
@@ -158,13 +165,34 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     public override string? Problem() =>
         Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
         : Query.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemQuery)
+        : Workspace.Trim().Length > 0 && WorkspaceOrNull() is null ? Numbered(AppTexts.BuilderProblemWorkspace)
         : null;
 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) =>
-        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value));
+        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceOrNull());
+
+    // The workspace as typed, or null when none is or it names none: the problem says which.
+    private WorkspaceRef? WorkspaceOrNull()
+    {
+        if (Workspace.Trim().Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return WorkspaceRef.Parse(Workspace);
+        }
+        catch (InputException)
+        {
+            return null;
+        }
+    }
 
     partial void OnQueryChanged(string value) => Touch();
+
+    partial void OnWorkspaceChanged(string value) => Touch();
 }
 
 /// <summary>A step that reads Defender XDR's incident queue.</summary>

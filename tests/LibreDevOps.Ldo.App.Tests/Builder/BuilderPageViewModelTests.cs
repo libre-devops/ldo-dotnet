@@ -503,6 +503,29 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual((false, false, false), (page.HasFiles, page.ExportCommand.CanExecute(null), page.ImportCommand.CanExecute(null)));
     }
 
+    [TestMethod]
+    public void A_hunt_step_can_name_a_workspace_to_run_in_and_one_that_names_none_keeps_it_from_being_saved()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Sentinel sign-ins";
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Failed sign-ins";
+        hunt.Query = "SigninLogs\n| where ResultType != 0";
+
+        hunt.Workspace = "law soc";
+        Assert.AreEqual(("Step 1: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to hunt in Defender XDR.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+
+        hunt.Workspace = "law-soc";
+        Assert.AreEqual(("", "SigninLogs · in law-soc · over 24h"), (page.ProblemText, hunt.Summary));
+        Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
+
+        page.SaveCommand.Execute(null);
+
+        HuntStepSettings saved = (HuntStepSettings)own.Read().Runbooks.Single().Steps.Single();
+        Assert.AreEqual("law-soc", new HuntStepViewModel("again", saved).Workspace);
+    }
+
     private static StepBlock Block(string kind) => StepBlock.Of(kind);
 
     private static string Ids(BuilderPageViewModel page) => string.Join(' ', page.Steps.Select(step => step.Id));

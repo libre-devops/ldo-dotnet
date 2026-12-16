@@ -151,6 +151,14 @@
             <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderWorkspace" AutomationProperties.Name="{m:Text builder.workspace}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.workspace.hint}" Text="{Binding Workspace, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
           <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
         </Grid>

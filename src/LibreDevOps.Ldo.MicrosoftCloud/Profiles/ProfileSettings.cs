@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -21,10 +22,10 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
     public const string Section = "microsoft";
 
     private static readonly string[] SectionKeys = ["default_profile", "profiles"];
-    private static readonly string[] ProfileKeys = ["tenant_id", "auth", "cloud", "client_id", "subscription_id", "description", "keep_sign_in"];
+    private static readonly string[] ProfileKeys = ["tenant_id", "auth", "cloud", "client_id", "subscription_id", "description", "keep_sign_in", "workspace", "workspace_id"];
 
     // The CLI's own keys, for what the app does not do yet: copied across, they do no harm.
-    private static readonly string[] CliOnlyKeys = ["workspace", "workspace_id", "mde_url", "token_cache"];
+    private static readonly string[] CliOnlyKeys = ["mde_url", "token_cache"];
     private static readonly string[] Methods = ["azure-cli", "interactive"];
     private static readonly string[] CliOnlyMethods = ["device-code", "client-secret", "workload-identity", "managed-identity"];
 
@@ -80,7 +81,29 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
             SubscriptionId = item.Id("subscription_id"),
             Description = item.Text("description"),
             KeepSignIn = item.Flag("keep_sign_in") ?? true,
+            Workspace = WorkspaceOf(item),
         };
+    }
+
+    // The CLI's workspace, or its older workspace_id: either of a workspace's three names.
+    private static WorkspaceRef? WorkspaceOf(SettingsTable item)
+    {
+        string key = item.Text("workspace") is not null ? "workspace" : "workspace_id";
+        if (item.Text(key) is not { } text)
+        {
+            return null;
+        }
+
+        try
+        {
+            return WorkspaceRef.Parse(text);
+        }
+        catch (InputException)
+        {
+            throw new ConfigException(
+                CloudTexts.SettingsBadWorkspace.With(new TextValue("profile", item.Key), new TextValue("key", key), new TextValue("value", text)),
+                CloudTexts.WorkspaceHint.With());
+        }
     }
 
     private static SignInMethod Method(SettingsTable item)

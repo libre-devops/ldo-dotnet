@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using Microsoft.Extensions.Time.Testing;
 
@@ -426,6 +427,52 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual("Look back over the last hour", page.Windows[3].Tip);
         Assert.StartsWith("Look back over the last 30 days", page.Windows[0].Tip);
         Assert.AreEqual("Look back over the last 7 days", page.Windows[1].Tip);
+    }
+
+    [TestMethod]
+    public async Task A_query_runs_in_the_workspace_chosen_with_one_runner_for_each_workspace()
+    {
+        StubRunner defender = new();
+        List<(WorkspaceRef Workspace, StubRunner Runner)> made = [];
+        HuntPageViewModel page = new(defender, Clean, inWorkspace: workspace =>
+        {
+            StubRunner runner = new() { Answer = new(["Count"], [["7"]], TimeSpan.Zero) { Warnings = ["Log Analytics gave part of the result: some shards failed."] } };
+            made.Add((workspace, runner));
+            return runner;
+        }, workspace: WorkspaceRef.Parse("law-soc"));
+        Assert.AreEqual((true, false, true, "law-soc"), (page.CanUseWorkspaces, page.InWorkspace, page.InDefender, page.Workspace));
+
+        page.ChooseWhereCommand.Execute("workspace");
+        page.ChooseWhereCommand.Execute("workspace");
+        Assert.AreEqual((true, false), (page.InWorkspace, page.InDefender));
+        await page.RunCommand.ExecuteAsync(null);
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(("law-soc", 1, Clean, null), (made.Single().Workspace.Value, made.Count, made.Single().Runner.Asked, defender.Asked));
+        Assert.AreEqual("1 row. Log Analytics gave part of the result: some shards failed.", page.ResultText);
+
+        page.ChooseWhereCommand.Execute("defender");
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual(Clean, defender.Asked);
+    }
+
+    [TestMethod]
+    public async Task A_workspace_that_names_none_is_said_and_nothing_is_run()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean, inWorkspace: _ => throw new InvalidOperationException("Not made for a workspace that names none.")) { InWorkspace = true, Workspace = "law soc" };
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("law soc is not a Log Analytics workspace's Workspace ID, resource id or name.", page.ErrorText);
+        Assert.StartsWith("Give the workspace's Workspace ID", page.ErrorHint);
+    }
+
+    [TestMethod]
+    public void Without_workspaces_there_is_no_choice_of_where_to_run()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean);
+
+        Assert.AreEqual((false, ""), (page.CanUseWorkspaces, page.Workspace));
     }
 
     private sealed class StubRunner : IHuntRunner

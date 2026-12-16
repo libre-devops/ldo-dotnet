@@ -9,6 +9,9 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 /// <param name="Cloud">The cloud the tenant is in.</param>
 public sealed record TenantProfile(string Name, string TenantId, SignInMethod Auth, Cloud Cloud)
 {
+    /// <summary>The Log Analytics (or Sentinel) workspace hunts run in when asked to, when one is set.</summary>
+    public LogAnalytics.WorkspaceRef? Workspace { get; init; }
+
     /// <summary>The subscription Resource Manager calls are made in, when one is set.</summary>
     public string? SubscriptionId { get; init; }
 

@@ -23,6 +23,9 @@ public static partial class CloudTexts
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry SettingsClientNeededHint = new("settings.microsoft.client.needed.hint", "Give it the app registration to sign in through, or sign in with the Azure CLI (azure-cli).");
 
+    /// <summary>A profile's workspace that is none of a workspace's names.</summary>
+    public static readonly TextEntry SettingsBadWorkspace = new("settings.microsoft.bad.workspace", "The profile {profile} has {key} {value}, which is not a Log Analytics workspace's Workspace ID, resource id or name.");
+
     /// <summary>A default that is not a profile.</summary>
     public static readonly TextEntry SettingsNoDefault = new("settings.microsoft.no.default", "microsoft.default_profile names {name}, which is not a profile in the file.");
 }

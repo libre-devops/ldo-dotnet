@@ -96,6 +96,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"azure","role":"R"}]}}""", "runbooks.d.steps[0] has no reason.", DisplayName = "no reason")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt"}]}}""", "runbooks.d.steps[0] has no query.", DisplayName = "no query")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect should be none or some.", DisplayName = "an expectation it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","workspace":"law soc"}]}}""", "runbooks.d.steps[0].workspace should be a Log Analytics workspace's Workspace ID, resource id or name.", DisplayName = "a workspace that names none")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","status":"closed"}]}}""", "runbooks.d.steps[0].status should be open or any.", DisplayName = "an incidents status it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","severity":"critical"}]}}""", "runbooks.d.steps[0].severity should be high, medium, low or informational.", DisplayName = "a severity it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","query":"T"}]}}""", "runbooks.d.steps[0].query.", DisplayName = "an incidents step with a hunt's key")]
@@ -111,6 +112,15 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS 1"}]}}""", "runbooks.d.steps[1].issue should be an issue key, such as OPS-123.", DisplayName = "an issue key that is not one")]
     public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
+
+    [TestMethod]
+    public void A_hunt_runs_in_a_workspace_when_it_names_one_and_in_defender_xdr_when_not()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","workspace":" AAAAAAAA-0000-0000-0000-00000000A001 "},{"id":"b","kind":"hunt","query":"T"}]}}""")).Single();
+
+        Assert.AreEqual("aaaaaaaa-0000-0000-0000-00000000a001", ((HuntStepSettings)runbook.Steps[0]).Workspace?.Value);
+        Assert.IsNull(((HuntStepSettings)runbook.Steps[1]).Workspace);
+    }
 
     internal static SettingsTable File(string runbooks) => SettingsFile.Parse($$"""{"runbooks":{{runbooks}}}""", "settings.json");
 }

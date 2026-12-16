@@ -9,6 +9,9 @@ public sealed record HuntResult(IReadOnlyList<string> Columns, IReadOnlyList<IRe
     /// <summary>Each column's type as the answer's schema gave it (such as <c>String</c> or <c>DateTime</c>), in order; empty when it gave none.</summary>
     public IReadOnlyList<string> ColumnTypes { get; init; } = [];
 
+    /// <summary>What the service said beside the table, such as that it is only part of the result.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
     /// <summary>A column's type, or null when it is not known.</summary>
     /// <param name="index">Where the column is, counting from 0.</param>
     /// <returns>The type, or null.</returns>

@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Runs;
@@ -37,7 +38,8 @@ public sealed record PimStepSettings(StepBasics Basics, PimStepRole Role) : Step
 /// <param name="Query">The KQL.</param>
 /// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 30d when not given.</param>
 /// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
-public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
+/// <param name="Workspace">The Log Analytics (or Sentinel) workspace it runs in, or null for Defender XDR's advanced hunting.</param>
+public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth, HuntExpect Expect = HuntExpect.Anything, WorkspaceRef? Workspace = null) : StepSettings(Basics);
 
 /// <summary>Reading Defender XDR's incident queue.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -88,7 +90,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
-    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window", "expect"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window", "expect", "workspace"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
@@ -199,7 +201,25 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         string query = table.Lines("query") ?? table.Required("query");
         HuntWindow window = HuntWindows.FromName(table.OneOf("window", HuntWindows.Names));
         HuntExpect expect = HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names));
-        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window, expect);
+        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window, expect, WorkspaceOf(table));
+    }
+
+    // A workspace by any of its three names; none runs the hunt in Defender XDR.
+    private static WorkspaceRef? WorkspaceOf(SettingsTable table)
+    {
+        if (table.Text("workspace") is not { } text)
+        {
+            return null;
+        }
+
+        try
+        {
+            return WorkspaceRef.Parse(text);
+        }
+        catch (InputException)
+        {
+            throw table.Wrong("workspace", "a Log Analytics workspace's Workspace ID, resource id or name");
+        }
     }
 
     // A window not given is the last day: a daily check's.

@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Intune;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.ResourceManager;
@@ -22,6 +23,7 @@ namespace LibreDevOps.Ldo.MicrosoftCloud;
 public sealed class ProfileSession : IDisposable
 {
     private readonly TokenCache tokens;
+    private readonly TimeProvider clock;
 
     internal ProfileSession(TenantProfile profile, EngineParts parts)
     {
@@ -42,6 +44,9 @@ public sealed class ProfileSession : IDisposable
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
+        Workspaces = new WorkspaceFinder(ResourceManager);
+        clock = parts.Clock;
         Timelines = new TimelineReader(Hunts, parts.Clock);
         Pivots = new PivotReader(Hunts, parts.Clock);
         Antivirus = new AntivirusReader(Hunts);
@@ -90,6 +95,17 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Runs hunting queries in its tenant.</summary>
     public IHuntRunner Hunts { get; }
+
+    /// <summary>The Log Analytics query API's client, for its workspaces and Microsoft Sentinel's.</summary>
+    public ApiClient Logs { get; }
+
+    /// <summary>Looks a workspace's Workspace ID up from its resource id or name.</summary>
+    public WorkspaceFinder Workspaces { get; }
+
+    /// <summary>Runs KQL in a Log Analytics (or Sentinel) workspace.</summary>
+    /// <param name="workspace">The workspace, named any of its three ways.</param>
+    /// <returns>What runs queries there.</returns>
+    public IHuntRunner HuntsIn(WorkspaceRef workspace) => new LogAnalyticsHuntRunner(Logs, workspace, Workspaces, clock);
 
     /// <summary>Defender for Endpoint's API, or null where its cloud has none.</summary>
     public ApiClient? Defender { get; }

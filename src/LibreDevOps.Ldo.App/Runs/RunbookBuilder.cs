@@ -52,7 +52,16 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             PimReadStepSettings => new PimReadStep(basics.Id, Named(basics, AppTexts.StepPimReadName.With()), Meant(basics, AppTexts.StepPimReadPurpose.With()), basics.After, session),
             JiraCheckStepSettings when jira is null => new NoSiteStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After),
             JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, jira),
-            HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After, hunt.Window, hunt.Expect),
+            HuntStepSettings hunt => new HuntStep(
+                basics.Id,
+                Named(basics, Written(basics.Id)),
+                Meant(basics, AppTexts.StepHuntPurpose.With()),
+                hunt.Query,
+                hunt.Workspace is { } workspace ? session.HuntsIn(workspace) : session.Hunts,
+                basics.After,
+                hunt.Window,
+                hunt.Expect,
+                hunt.Workspace?.Value),
             IncidentsStepSettings incidents => new IncidentsStep(
                 basics.Id,
                 Named(basics, AppTexts.StepIncidentsName.With()),

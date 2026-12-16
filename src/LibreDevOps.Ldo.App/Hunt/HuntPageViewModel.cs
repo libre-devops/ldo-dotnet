@@ -9,6 +9,7 @@ using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 
 namespace LibreDevOps.Ldo.App.Hunt;
 
@@ -46,7 +47,11 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     private readonly IFileSaver? saver;
     private readonly HuntLibrary library;
     private readonly AtlassianSession? jira;
+    private readonly Func<WorkspaceRef, IHuntRunner>? inWorkspace;
     private readonly List<HuntChoice> earlier = [];
+
+    // One runner for each workspace named, so a name or resource id is looked up only once.
+    private readonly Dictionary<WorkspaceRef, IHuntRunner> workspaceRunners = [];
 
     // The query and window the results on show came from, for a record of them: the editor may
     // have been changed since.
@@ -63,7 +68,9 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <param name="saver">Saves a file where the person chooses; with none, results cannot be saved.</param>
     /// <param name="library">The team's hunts to open; none when not given.</param>
     /// <param name="jira">The Atlassian site's session, to record results in Jira; with none, they cannot be.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null)
+    /// <param name="inWorkspace">Makes what runs a query in a Log Analytics workspace; with none, queries run in Defender XDR only.</param>
+    /// <param name="workspace">The profile's own workspace, to start the workspace box with.</param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null, Func<WorkspaceRef, IHuntRunner>? inWorkspace = null, WorkspaceRef? workspace = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
         this.runner = runner;
@@ -72,12 +79,29 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         this.saver = saver;
         this.library = library ?? HuntLibrary.Empty;
         this.jira = jira;
+        this.inWorkspace = inWorkspace;
+        Workspace = workspace?.Value ?? string.Empty;
         Findings = [];
         LineNumbers = string.Empty;
         ProblemsText = string.Empty;
         ResultText = AppTexts.HuntResultsNone.Format();
         Query = query;
     }
+
+    /// <summary>Whether a query can be run in a Log Analytics workspace here.</summary>
+    public bool CanUseWorkspaces => inWorkspace is not null;
+
+    /// <summary>Whether the query runs in a Log Analytics workspace rather than Defender XDR.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InDefender))]
+    public partial bool InWorkspace { get; set; }
+
+    /// <summary>Whether the query runs in Defender XDR: the other side of <see cref="InWorkspace"/>, for the choice's other chip.</summary>
+    public bool InDefender => !InWorkspace;
+
+    /// <summary>The workspace a query runs in, by any of its three names.</summary>
+    [ObservableProperty]
+    public partial string Workspace { get; set; }
 
     /// <summary>The query's text.</summary>
     [ObservableProperty]
@@ -340,6 +364,33 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         LineNumbers = string.Join('\n', Enumerable.Range(1, lines).Select(number => number.ToString(CultureInfo.InvariantCulture)));
     }
 
+    // A chip clicked toggles itself before this runs, so both are told again even when the choice
+    // stays as it was: a chip chosen twice stays chosen.
+    [RelayCommand]
+    private void ChooseWhere(string? where)
+    {
+        InWorkspace = where == "workspace";
+        OnPropertyChanged(nameof(InWorkspace));
+        OnPropertyChanged(nameof(InDefender));
+    }
+
+    // Defender XDR's runner, or the chosen workspace's, made once for each workspace.
+    private IHuntRunner Runner()
+    {
+        if (!InWorkspace || inWorkspace is null)
+        {
+            return runner;
+        }
+
+        WorkspaceRef workspace = WorkspaceRef.Parse(Workspace);
+        if (!workspaceRunners.TryGetValue(workspace, out IHuntRunner? found))
+        {
+            workspaceRunners[workspace] = found = inWorkspace(workspace);
+        }
+
+        return found;
+    }
+
     // A query the checks reject is not sent: the service would only refuse it, more slowly.
     private bool CanRun() => !HasProblems;
 
@@ -354,12 +405,13 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         HuntWindow window = Window;
         try
         {
-            HuntResult result = await runner.RunAsync(query, window, cancellationToken);
+            HuntResult result = await Runner().RunAsync(query, window, cancellationToken);
             ran = (query, window);
             Result = result;
-            ResultText = result.Took > TimeSpan.Zero
+            string rows = result.Took > TimeSpan.Zero
                 ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))
                 : AppTexts.HuntResultsCount.FormatCount(result.Rows.Count);
+            ResultText = string.Join(". ", [rows, .. result.Warnings]);
             Remember(query, AppTexts.HuntEarlierRows.FormatCount(result.Rows.Count), window);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

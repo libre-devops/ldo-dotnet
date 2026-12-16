@@ -85,6 +85,14 @@ public sealed class HuntStepTests
         Assert.IsEmpty(outcome.Facts);
     }
 
+    [TestMethod]
+    public void A_step_run_in_a_workspace_names_it_in_its_plan_after_the_query()
+    {
+        HuntStep step = new("hunt", Name.With(), Name.With(), Query, new StubRunner(0), [], workspace: "law-soc");
+
+        Assert.AreEqual("query|workspace law-soc|looks back over", string.Join('|', step.Plan.Select(fact => fact.Label.Code == "logs.workspace" ? $"{fact.Label} {fact.Value}" : fact.Label.ToString())));
+    }
+
     private static HuntStep Step(StubRunner runner, params string[] dependsOn) => new("hunt", Name.With(), Name.With(), Query, runner, dependsOn);
 
     private sealed class StubRunner(int rows) : IHuntRunner

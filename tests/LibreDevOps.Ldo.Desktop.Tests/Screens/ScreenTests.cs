@@ -1159,8 +1159,9 @@ public sealed class ScreenTests
         Assert.AreEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(DimmedPageColour, picture.ColourAt(Width - 4, 60));
 
-        // Inside the card's padding, at its left edge: the card stands out from the dim.
-        Assert.AreNotEqual(DimmedPageColour, picture.ColourAt(394, Height / 2));
+        // The middle of the page, beside the rail, which every request's card covers: it stands
+        // out from the dim. (A point at a card's edge landed on whatever the page had behind it.)
+        Assert.AreNotEqual(DimmedPageColour, picture.ColourAt(216 + ((Width - 216) / 2), Height / 2));
         Assert.IsGreaterThan(200, picture.Colours);
     }
 

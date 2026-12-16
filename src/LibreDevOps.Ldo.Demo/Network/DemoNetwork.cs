@@ -84,6 +84,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
 
             string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             DemoAnswer answer = Hunt(request.Method, url, body)
+                ?? Logs(request.Method, url, body)
                 ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString(), body)
                 ?? approvals.Answer(request.Method, url, body)
                 ?? incidents.Answer(request.Method, url, body)
@@ -116,6 +117,49 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
             return query.Trim().Length == 0
                 ? new DemoAnswer(400, new JsonObject { ["error"] = new JsonObject { ["code"] = "BadRequest", ["message"] = "A query is required." } }.ToJsonString())
                 : new DemoAnswer(200, DemoHunts.Answer(query, clock.GetUtcNow(), timespan).ToJsonString());
+        }
+
+        // A Log Analytics query is answered from the same made-up tables, as a Sentinel workspace
+        // fed by Defender XDR would be, in the query API's own shape: columns and rows of values.
+        private DemoAnswer? Logs(HttpMethod method, Uri url, string? body)
+        {
+            if (method != HttpMethod.Post || url.Host != "api.loganalytics.io" || !url.AbsolutePath.EndsWith("/query", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            JsonObject? asked = JsonNode.Parse(body ?? "{}") as JsonObject;
+            string query = asked?["query"]?.GetValue<string>() ?? string.Empty;
+            string? timespan = asked?["timespan"]?.GetValue<string>() is "P30D" ? null : asked?["timespan"]?.GetValue<string>();
+            if (query.Trim().Length == 0)
+            {
+                return new DemoAnswer(400, new JsonObject { ["error"] = new JsonObject { ["code"] = "BadArgumentError", ["message"] = "The request had some invalid properties." } }.ToJsonString());
+            }
+
+            JsonObject graph = DemoHunts.Answer(query, clock.GetUtcNow(), timespan);
+            JsonArray columns = [];
+            List<string> names = [];
+            foreach (JsonNode? column in graph["schema"]?.AsArray() ?? [])
+            {
+                string name = column?["name"]?.GetValue<string>() ?? string.Empty;
+                names.Add(name);
+                columns.Add(new JsonObject { ["name"] = name, ["type"] = column?["type"]?.GetValue<string>() ?? "string" });
+            }
+
+            JsonArray rows = [];
+            foreach (JsonNode? result in graph["results"]?.AsArray() ?? [])
+            {
+                JsonArray row = [];
+                foreach (string name in names)
+                {
+                    row.Add(result?[name]?.DeepClone());
+                }
+
+                rows.Add(row);
+            }
+
+            JsonObject table = new() { ["name"] = "PrimaryResult", ["columns"] = columns, ["rows"] = rows };
+            return new DemoAnswer(200, new JsonObject { ["tables"] = new JsonArray(table) }.ToJsonString());
         }
 
         private static string NotHere(Uri url) =>

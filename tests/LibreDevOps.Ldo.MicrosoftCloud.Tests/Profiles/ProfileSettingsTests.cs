@@ -93,6 +93,28 @@ public sealed class ProfileSettingsTests
             "In the settings file, microsoft.profiles.p.cloud should be public, usgov or china.",
             Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles":{"p":{"tenant_id":"TENANT","cloud":"mars"}}}""")).Message);
 
+    [TestMethod]
+    public void A_profiles_workspace_is_read_from_the_clis_key_or_its_older_one()
+    {
+        ProfileSettings settings = Read("""
+            {"profiles": {
+              "named": {"tenant_id": "TENANT", "workspace": "law-soc"},
+              "older": {"tenant_id": "TENANT", "workspace_id": "AAAAAAAA-0000-0000-0000-00000000A001"},
+              "none": {"tenant_id": "TENANT"}}}
+            """);
+
+        Assert.AreEqual("Name law-soc|WorkspaceId aaaaaaaa-0000-0000-0000-00000000a001|-", string.Join('|', settings.Profiles.Select(profile => profile.Workspace is { } workspace ? $"{workspace.Kind} {workspace.Value}" : "-")));
+    }
+
+    [TestMethod]
+    public void A_workspace_that_names_none_is_refused_with_the_profile_and_how_to_name_one()
+    {
+        ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "workspace": "law soc"}}}"""));
+
+        Assert.AreEqual("The profile soc has workspace law soc, which is not a Log Analytics workspace's Workspace ID, resource id or name.", error.Message);
+        Assert.StartsWith("Give the workspace's Workspace ID", error.Hint!.ToString());
+    }
+
     private static ProfileSettings Read(string section) =>
         ProfileSettings.From(SettingsFile.Parse($"{{\"microsoft\":{section.Replace("TENANT", Tenant, StringComparison.Ordinal)}}}", "settings.json"));
 }

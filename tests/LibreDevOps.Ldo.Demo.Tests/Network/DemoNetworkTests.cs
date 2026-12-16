@@ -1,5 +1,6 @@
 using System.Net;
 using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -54,6 +55,35 @@ public sealed class DemoNetworkTests : IDisposable
         Assert.HasCount(4, answer.Rows);
         Assert.HasCount(88, lastHour.Rows);
         Assert.AreEqual("DateTime String String String String String", string.Join(' ', lastHour.ColumnTypes));
+    }
+
+    [TestMethod]
+    public async Task The_real_log_analytics_runner_queries_the_made_up_sentinel_workspace_in_the_profile()
+    {
+        IHuntRunner workspace = Session.HuntsIn(DemoTenant.Profile.Workspace!);
+
+        HuntResult month = await workspace.RunAsync(DemoTenant.SampleHunt, HuntWindow.LastMonth, CancellationToken.None);
+        HuntResult lastHour = await workspace.RunAsync(DemoHunts.ProcessQuery, HuntWindow.LastHour, CancellationToken.None);
+        InputException empty = await Assert.ThrowsExactlyAsync<InputException>(() => workspace.RunAsync(" ", HuntWindow.LastHour, CancellationToken.None));
+
+        Assert.AreEqual(DemoTenant.WorkspaceId, DemoTenant.Profile.Workspace!.Value);
+        Assert.AreEqual("AccountName Logons Devices LastSeen", string.Join(' ', month.Columns));
+        Assert.AreEqual("a.fraser 41 3 2026-12-15T09:14:00Z", string.Join(' ', month.Rows[0]));
+        Assert.HasCount(4, month.Rows);
+        Assert.HasCount(88, lastHour.Rows);
+        Assert.IsNotNull(empty);
+    }
+
+    [TestMethod]
+    [DataRow("""{"query":"  "}""")]
+    [DataRow("{}")]
+    public async Task A_log_analytics_query_without_a_query_is_refused_as_the_service_refuses_it(string body)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, $"https://api.loganalytics.io/v1/workspaces/{DemoTenant.WorkspaceId}/query") { Content = new StringContent(body) };
+
+        using HttpResponseMessage answer = await network.GetInvoker().SendAsync(request, CancellationToken.None);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
     [TestMethod]

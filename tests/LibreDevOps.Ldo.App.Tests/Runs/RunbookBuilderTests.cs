@@ -63,6 +63,20 @@ public sealed class RunbookBuilderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_hunt_naming_a_workspace_runs_in_log_analytics_and_says_so_in_its_plan()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"sentinel","kind":"hunt","query":"DeviceInfo | take 1","window":"24h","workspace":"WORKSPACE"}]}}""".Replace("WORKSPACE", DemoTenant.WorkspaceId, StringComparison.Ordinal), null);
+        HuntStep step = (HuntStep)runbook.Steps.Single();
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual($"workspace {DemoTenant.WorkspaceId}", string.Join('|', step.Plan.Where(fact => fact.Label.Code == "logs.workspace").Select(fact => $"{fact.Label} {fact.Value}")));
+        Assert.Contains($"POST api.loganalytics.io/v1/workspaces/{DemoTenant.WorkspaceId}/query", network.Asked);
+        Assert.IsNotNull(outcome.Table);
+        Assert.DoesNotContain("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked);
+    }
+
+    [TestMethod]
     public void A_hunt_with_no_name_is_called_by_its_id_and_a_runbook_with_no_purpose_has_none()
     {
         Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"devices","kind":"hunt","after":["sign-in"],"query":"DeviceInfo | take 1"}]}}""", null);

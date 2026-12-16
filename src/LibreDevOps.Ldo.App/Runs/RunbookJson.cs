@@ -120,6 +120,7 @@ public static class RunbookJson
                 Query(json, hunt.Query);
                 json.WriteString("window", HuntWindows.Name(hunt.Window));
                 Optional(json, "expect", ExpectName(hunt.Expect));
+                Optional(json, "workspace", hunt.Workspace?.Value);
                 break;
             case IncidentsStepSettings incidents:
                 json.WriteString("window", HuntWindows.Name(incidents.Window));

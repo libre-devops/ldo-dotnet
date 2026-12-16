@@ -13,7 +13,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// <param name="dependsOn">The ids of the steps that must succeed first.</param>
 /// <param name="window">How far back the query looks; the last 30 days, Graph's default, when not given.</param>
 /// <param name="expect">What it expects to find; anything when not given.</param>
-public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth, HuntExpect expect = HuntExpect.Anything)
+/// <param name="workspace">The Log Analytics workspace it runs in, as named, to show in its plan; null for Defender XDR.</param>
+public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth, HuntExpect expect = HuntExpect.Anything, string? workspace = null)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
     /// <summary>The KQL the step runs.</summary>
@@ -29,6 +30,7 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
     public override IReadOnlyList<StepFact> Plan { get; } =
     [
         new StepFact(CloudTexts.HuntingQuery.With(), query, IsCode: true),
+        .. workspace is null ? Array.Empty<StepFact>() : [new StepFact(CloudTexts.LogsWorkspace.With(), workspace)],
         new StepFact(CloudTexts.HuntingWindow.With(), HuntWindows.Span(window).ToString()),
         .. HuntExpects.Words(expect) is { } words ? [new StepFact(CloudTexts.HuntingExpect.With(), words.ToString())] : Array.Empty<StepFact>(),
     ];

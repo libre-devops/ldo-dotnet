@@ -271,6 +271,18 @@ public static partial class AppTexts
     /// <summary>A hunt with no query.</summary>
     public static readonly TextEntry BuilderProblemQuery = new("builder.problem.query", "Step {number}: write the hunt's query.");
 
+    /// <summary>A hunt step's workspace that names none.</summary>
+    public static readonly TextEntry BuilderProblemWorkspace = new("builder.problem.workspace", "Step {number}: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to hunt in Defender XDR.");
+
+    /// <summary>The workspace field's label.</summary>
+    public static readonly TextEntry BuilderWorkspace = new("builder.workspace", "Workspace", kind: TextKind.Label);
+
+    /// <summary>The workspace field's hint.</summary>
+    public static readonly TextEntry BuilderWorkspaceHint = new("builder.workspace.hint", "Empty for Defender XDR, or a Log Analytics or Sentinel workspace");
+
+    /// <summary>Where a hunt runs, in its summary.</summary>
+    public static readonly TextEntry BuilderInWorkspace = new("builder.in.workspace", "in {workspace}");
+
     /// <summary>A Jira record with no good issue key.</summary>
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
 

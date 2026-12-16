@@ -18,7 +18,22 @@ public static partial class AppTexts
     public static readonly TextEntry HuntQueryName = new("hunt.query.name", "KQL query", kind: TextKind.Label);
 
     /// <summary>What the page is for.</summary>
-    public static readonly TextEntry HuntIntro = new("hunt.intro", "Write KQL, have its shape checked as you type, and run it against Defender XDR.");
+    public static readonly TextEntry HuntIntro = new("hunt.intro", "Write KQL, have its shape checked as you type, and run it against Defender XDR or a Log Analytics workspace.");
+
+    /// <summary>The label before where a hunt runs.</summary>
+    public static readonly TextEntry HuntRunIn = new("hunt.run.in", "Run in", kind: TextKind.Label);
+
+    /// <summary>Running in Defender XDR's advanced hunting.</summary>
+    public static readonly TextEntry HuntInDefender = new("hunt.in.defender", "Defender XDR");
+
+    /// <summary>Running in a Log Analytics workspace.</summary>
+    public static readonly TextEntry HuntInWorkspace = new("hunt.in.workspace", "Log Analytics workspace");
+
+    /// <summary>The workspace box's hint.</summary>
+    public static readonly TextEntry HuntWorkspaceHint = new("hunt.workspace.hint", "Workspace ID, resource id or name");
+
+    /// <summary>The tip on running in a workspace.</summary>
+    public static readonly TextEntry HuntInWorkspaceTip = new("hunt.in.workspace.tip", "Run the query in a Log Analytics or Microsoft Sentinel workspace. That needs Log Analytics Reader on it in Azure, not a Graph permission.");
 
     /// <summary>The button that runs the query.</summary>
     public static readonly TextEntry HuntRun = new("hunt.run", "Run query");

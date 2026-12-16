@@ -1,8 +1,10 @@
 # Hunting
 
-The Hunting page is a KQL editor for Defender's advanced hunting. It sends the query to
-Microsoft Graph (`POST /v1.0/security/runHuntingQuery`), which needs `ThreatHunting.Read.All`,
-and shows what came back as a table. A query only reads: nothing in a tenant changes.
+The Hunting page is a KQL editor for Defender's advanced hunting and for Log Analytics (and
+Microsoft Sentinel) workspaces. In Defender XDR it sends the query to Microsoft Graph
+(`POST /v1.0/security/runHuntingQuery`), which needs `ThreatHunting.Read.All`; in a workspace,
+to the Log Analytics query API (see [In a Log Analytics workspace](#in-a-log-analytics-workspace)).
+Either way it shows what came back as a table. A query only reads: nothing in a tenant changes.
 
 ## Writing a query
 
@@ -67,11 +69,35 @@ the runbooks' hunts are still offered: it never stops the app opening.
 Run sends the query; Stop gives up waiting. A run that fails or is stopped leaves the last table
 as it was and says why, and the rest of the app carries on.
 
+## In a Log Analytics workspace
+
+**Run in** under the page's title chooses where the query runs: **Defender XDR**, or a **Log
+Analytics workspace**, which is how Microsoft Sentinel's tables (`SigninLogs`, `SecurityEvent`,
+`AzureActivity` and the rest) are reached. Choosing a workspace shows a box for it, filled with
+the profile's own `workspace` (see [Profiles](profiles.md)) when it has one. A workspace can be
+named any of its three ways, as `ldo logs query --workspace` takes it:
+
+- its **Workspace ID**, the GUID on its Overview page, which the query API wants and which needs
+  nothing looked up;
+- its **resource id**, `/subscriptions/.../resourceGroups/.../providers/Microsoft.OperationalInsights/workspaces/NAME`,
+  read from Resource Manager;
+- its **name**, looked for with Resource Graph in every subscription you can read. A name used by
+  more than one workspace is refused, naming each, so you can give the one you mean.
+
+A resource id or a name is looked up once, the first time a query runs there. Querying a
+workspace rests on Azure roles, not Graph permissions: Log Analytics Reader (or Reader, or a
+Microsoft Sentinel role) on the workspace, and Reader to look one up by its resource id or name.
+The token is asked for the query API (`https://api.loganalytics.io/.default`, or its US Government
+or China address). The service gives up on a query at three minutes. When it gives part of a
+result, the table is kept and what it said is shown beside the count of rows. Queries are paced to
+its published limits: 200 every 30 seconds, and five at once.
+
 ## How far back a hunt looks
 
 The chips beside the editor's name (**30d**, **7d**, **24h**, **1h**) choose how far back a run
 looks, counted back from now. The choice goes to Graph as the query's `Timespan` (`P7D`, `P1D`,
-`PT1H`). 30 days is Graph's own default, so with **30d** chosen nothing extra is sent. If the query
+`PT1H`). 30 days is Graph's own default, so with **30d** chosen nothing extra is sent. A workspace
+has no default of its own, so it is always sent the window, `P30D` included. If the query
 has a time filter of its own as well (`where Timestamp > ago(1d)`), Graph applies the shorter of
 the two. A team's hunt or a runbook's hunt step can give its own `window`, which is chosen when it
 is opened; a query from earlier keeps the window it ran over.

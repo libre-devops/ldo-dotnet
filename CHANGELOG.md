@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Log Analytics and Microsoft Sentinel workspaces. The Hunting page runs a query in Defender XDR
+  or in a workspace, named by its Workspace ID, resource id or name (looked up in Resource
+  Manager once), as `ldo logs query --workspace` takes it. A profile's `workspace` key (or the
+  CLI's older `workspace_id`) fills the box, and a runbook's hunt step can name a `workspace` to
+  run in, in the settings file or the builder. A partial result is kept and says so.
 - Requests are paced to each service's published limits: Graph's advanced hunting (45 a minute,
   1,500 an hour), its security alerts and incidents (150 a minute), Identity Protection and
   Conditional Access (one a second), and Defender for Endpoint (100 a minute and 1,500 an hour for

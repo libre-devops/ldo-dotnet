@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.Demo;
@@ -16,6 +17,9 @@ public static class DemoTenant
 {
     /// <summary>The name of the profile that demo mode shows as signed in.</summary>
     public const string ProfileName = "contoso-demo";
+
+    /// <summary>The made-up Sentinel workspace's Workspace ID.</summary>
+    public const string WorkspaceId = "aaaaaaaa-0000-0000-0000-00000000a001";
 
     /// <summary>The made-up tenant's id.</summary>
     public const string TenantId = "aaaaaaaa-0000-0000-0000-000000000001";
@@ -28,6 +32,7 @@ public static class DemoTenant
     {
         ClientId = "aaaaaaaa-0000-0000-0000-0000000000c1",
         Description = "A made-up Contoso tenant. Nothing here is real.",
+        Workspace = WorkspaceRef.Parse(WorkspaceId),
     };
 
     /// <summary>A second profile on the same made-up tenant, so the demo has a profile to switch to.</summary>

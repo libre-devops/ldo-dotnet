@@ -27,6 +27,12 @@ public sealed class CloudTests
     }
 
     [TestMethod]
+    [DataRow("public", "https://api.loganalytics.io/.default")]
+    [DataRow("usgov", "https://api.loganalytics.us/.default")]
+    [DataRow("china", "https://api.loganalytics.azure.cn/.default")]
+    public void Each_cloud_has_its_own_log_analytics_query_api(string name, string scope) => Assert.AreEqual(scope, Cloud.Parse(name).LogAnalyticsScope);
+
+    [TestMethod]
     public void An_unknown_cloud_is_refused_with_the_names_that_work()
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));

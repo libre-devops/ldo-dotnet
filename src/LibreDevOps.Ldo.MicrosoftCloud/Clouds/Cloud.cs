@@ -15,16 +15,31 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph, Uri ResourceManager, bool Tried, Uri? Defender = null)
 {
     /// <summary>The Azure public cloud.</summary>
-    public static Cloud Public { get; } = new("public", "Azure public cloud", new("https://login.microsoftonline.com"), new("https://graph.microsoft.com"), new("https://management.azure.com"), true, new("https://api.securitycenter.microsoft.com"));
+    public static Cloud Public { get; } = new("public", "Azure public cloud", new("https://login.microsoftonline.com"), new("https://graph.microsoft.com"), new("https://management.azure.com"), true, new("https://api.securitycenter.microsoft.com"))
+    {
+        LogAnalytics = new("https://api.loganalytics.io"),
+    };
 
     /// <summary>Azure US Government (GCC High).</summary>
-    public static Cloud UsGov { get; } = new("usgov", "Azure US Government (GCC High)", new("https://login.microsoftonline.us"), new("https://graph.microsoft.us"), new("https://management.usgovcloudapi.net"), false, new("https://api-gov.securitycenter.microsoft.us"));
+    public static Cloud UsGov { get; } = new("usgov", "Azure US Government (GCC High)", new("https://login.microsoftonline.us"), new("https://graph.microsoft.us"), new("https://management.usgovcloudapi.net"), false, new("https://api-gov.securitycenter.microsoft.us"))
+    {
+        LogAnalytics = new("https://api.loganalytics.us"),
+    };
 
     /// <summary>Azure operated by 21Vianet.</summary>
-    public static Cloud China { get; } = new("china", "Azure operated by 21Vianet", new("https://login.chinacloudapi.cn"), new("https://microsoftgraph.chinacloudapi.cn"), new("https://management.chinacloudapi.cn"), false);
+    public static Cloud China { get; } = new("china", "Azure operated by 21Vianet", new("https://login.chinacloudapi.cn"), new("https://microsoftgraph.chinacloudapi.cn"), new("https://management.chinacloudapi.cn"), false)
+    {
+        LogAnalytics = new("https://api.loganalytics.azure.cn"),
+    };
 
     /// <summary>Every cloud, public first.</summary>
     public static IReadOnlyList<Cloud> All { get; } = [Public, UsGov, China];
+
+    /// <summary>The Log Analytics query API's address, which Microsoft Sentinel's workspaces answer at too.</summary>
+    public required Uri LogAnalytics { get; init; }
+
+    /// <summary>The scope a token for the Log Analytics query API is asked for.</summary>
+    public string LogAnalyticsScope => Scope(LogAnalytics);
 
     /// <summary>The scope a token for Graph is asked for.</summary>
     public string GraphScope => Scope(Graph);

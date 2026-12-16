@@ -12,8 +12,8 @@ public sealed class ReadRequest : ApiRequest
     {
     }
 
-    private ReadRequest(string template, string path, ReadOnlyMemory<byte> json)
-        : base(HttpMethod.Post, template, path, null, json)
+    private ReadRequest(string template, string path, ReadOnlyMemory<byte> json, IReadOnlyList<KeyValuePair<string, string>>? query)
+        : base(HttpMethod.Post, template, path, query, json)
     {
     }
 
@@ -21,6 +21,7 @@ public sealed class ReadRequest : ApiRequest
     /// <param name="template">The path with its ids left as names.</param>
     /// <param name="path">The path to send.</param>
     /// <param name="json">The question, as JSON.</param>
+    /// <param name="query">The query's names and values, not yet encoded, or null.</param>
     /// <returns>The request.</returns>
-    public static ReadRequest Post(string template, string path, ReadOnlyMemory<byte> json) => new(template, path, json);
+    public static ReadRequest Post(string template, string path, ReadOnlyMemory<byte> json, IReadOnlyList<KeyValuePair<string, string>>? query = null) => new(template, path, json, query);
 }
