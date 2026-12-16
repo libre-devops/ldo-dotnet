@@ -83,15 +83,15 @@
           </Grid.ColumnDefinitions>
           <StackPanel>
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.tags}" />
-            <TextBox Style="{StaticResource Input.Line}" Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text device.checks.tags}" Style="{StaticResource Input.Line}" Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
           <StackPanel Grid.Column="2">
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.device.groups}" />
-            <TextBox Style="{StaticResource Input.Line}" Text="{Binding DeviceGroupsText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text device.checks.device.groups}" Style="{StaticResource Input.Line}" Text="{Binding DeviceGroupsText, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
           <StackPanel Grid.Column="4">
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.groups}" />
-            <TextBox Style="{StaticResource Input.Line}" Text="{Binding GroupsText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text device.checks.groups}" Style="{StaticResource Input.Line}" Text="{Binding GroupsText, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
           <StackPanel Grid.Column="6">
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.signature}" />

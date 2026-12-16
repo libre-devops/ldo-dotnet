@@ -38,7 +38,7 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
-        <Button Grid.Column="1" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
+        <Button AutomationProperties.Name="{m:Text approvals.refresh}" Grid.Column="1" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
           <StackPanel Orientation="Horizontal">
             <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{StaticResource Text.Primary}" Style="{StaticResource Icon}" />
             <TextBlock Margin="8,0,0,0" Text="{m:Text approvals.refresh}" />

@@ -14,6 +14,9 @@ public static partial class AppTexts
     /// <summary>The page's title.</summary>
     public static readonly TextEntry HuntTitle = new("hunt.title", "Advanced hunting");
 
+    /// <summary>What a screen reader calls the box the query is typed in.</summary>
+    public static readonly TextEntry HuntQueryName = new("hunt.query.name", "KQL query", kind: TextKind.Label);
+
     /// <summary>What the page is for.</summary>
     public static readonly TextEntry HuntIntro = new("hunt.intro", "Write KQL, have its shape checked as you type, and run it against Defender XDR.");
 

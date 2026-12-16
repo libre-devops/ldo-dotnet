@@ -20,6 +20,12 @@ public static partial class AppTexts
     /// <summary>The keys that open the search.</summary>
     public static readonly TextEntry ShellPaletteKeys = new("shell.palette.keys", "Ctrl+K", kind: TextKind.Label);
 
+    /// <summary>What a screen reader calls the Jira button in the header, which shows the Jira page.</summary>
+    public static readonly TextEntry ShellJira = new("shell.jira", "Jira and its token", kind: TextKind.Label);
+
+    /// <summary>What a screen reader calls the profile button in the header, which opens the profiles.</summary>
+    public static readonly TextEntry ShellProfile = new("shell.profile", "Profile and sign-in", kind: TextKind.Label);
+
     /// <summary>The badge in the header band in demo mode.</summary>
     public static readonly TextEntry ShellDemoBadge = new("shell.demo.badge", "demo", kind: TextKind.Label);
 

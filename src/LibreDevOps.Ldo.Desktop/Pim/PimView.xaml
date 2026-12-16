@@ -109,7 +109,7 @@
             <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Pending}" Content="{Binding PendingTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Pending}" />
           </StackPanel>
           <TextBlock Grid.Column="1" Margin="16,0" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text pim.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Grid.Column="2" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
+          <Button AutomationProperties.Name="{m:Text pim.refresh}" Grid.Column="2" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
             <StackPanel Orientation="Horizontal">
               <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{StaticResource Text.Primary}" Style="{StaticResource Icon}" />
               <TextBlock Margin="8,0,0,0" Text="{m:Text pim.refresh}" />

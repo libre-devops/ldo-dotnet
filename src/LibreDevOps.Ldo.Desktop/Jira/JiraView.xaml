@@ -74,7 +74,7 @@
           <TextBlock Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.token}" />
           <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal">
-              <PasswordBox x:Name="Token" Width="280" Style="{StaticResource Input.Secret}" />
+              <PasswordBox x:Name="Token" Width="280" AutomationProperties.Name="{m:Text jira.token}" Style="{StaticResource Input.Secret}" />
               <Button Margin="10,0,0,0" Click="OnUseToken" Content="{m:Text jira.token.use}" Style="{StaticResource Button.Primary}" />
               <Button Margin="8,0,0,0" Command="{Binding ForgetCommand}" Content="{m:Text jira.token.forget}" Style="{StaticResource Button.Quiet}" />
               <Button Margin="8,0,0,0" Command="{Binding CheckCommand}" Content="{m:Text jira.check}" Style="{StaticResource Button.Quiet}" />

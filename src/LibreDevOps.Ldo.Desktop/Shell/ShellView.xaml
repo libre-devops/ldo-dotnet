@@ -132,7 +132,7 @@
           <Border Width="8" Height="16" Background="{StaticResource Accent}" />
           <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text shell.brand}" />
         </StackPanel>
-        <Button Grid.Column="1" Margin="24,0" HorizontalAlignment="Stretch" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
+        <Button Grid.Column="1" Margin="24,0" HorizontalAlignment="Stretch" AutomationProperties.Name="{m:Text shell.palette}" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <ContentPresenter />
@@ -157,7 +157,7 @@
           <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock FontSize="11" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
           </Border>
-          <Button Margin="0,0,8,0" Command="{Binding ShowJiraCommand}" Cursor="Hand" ToolTip="{Binding Jira.Detail}" Visibility="{Binding HasJira, Converter={StaticResource Show.WhenTrue}}">
+          <Button Margin="0,0,8,0" AutomationProperties.Name="{m:Text shell.jira}" Command="{Binding ShowJiraCommand}" Cursor="Hand" ToolTip="{Binding Jira.Detail}" Visibility="{Binding HasJira, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter />
@@ -192,7 +192,7 @@
             </Border>
           </Button>
           <Button Margin="0,0,8,0" Command="{Binding SignIn.SignInCommand}" Content="{m:Text shell.signin.action}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.CanSignIn, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
-          <Button x:Name="ProfileButton" Command="{Binding OpenProfilesCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
+          <Button x:Name="ProfileButton" AutomationProperties.Name="{m:Text shell.profile}" Command="{Binding OpenProfilesCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter />
@@ -444,7 +444,7 @@
         </StackPanel>
         <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
           <!-- Every request since the app opened: a red dot while a failure has not been looked at. -->
-          <Button Margin="0,0,16,0" Command="{Binding ShowDiagnosticsCommand}" Cursor="Hand" ToolTip="{Binding Diagnostics.MarkText}" Visibility="{Binding HasDiagnostics, Converter={StaticResource Show.WhenTrue}}">
+          <Button Margin="0,0,16,0" AutomationProperties.Name="{m:Text diagnostics.name}" Command="{Binding ShowDiagnosticsCommand}" Cursor="Hand" ToolTip="{Binding Diagnostics.MarkText}" Visibility="{Binding HasDiagnostics, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter />

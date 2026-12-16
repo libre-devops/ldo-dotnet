@@ -329,6 +329,8 @@
 
   <!-- A box to type one line in. Its Tag is the hint shown while it is empty. -->
   <Style x:Key="Input.Line" TargetType="TextBox">
+    <!-- A screen reader says the box's hint when it has no name of its own -->
+    <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
     <Setter Property="Background" Value="{StaticResource Bg.Base}" />
     <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
     <Setter Property="BorderBrush" Value="{StaticResource Border.Default}" />
@@ -391,6 +393,8 @@
 
   <!-- A secret's box: the one-line box's look, with nothing to bind (a password box never gives its text to a binding). -->
   <Style x:Key="Input.Secret" TargetType="PasswordBox">
+    <!-- A screen reader says the box's hint when it has no name of its own -->
+    <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
     <Setter Property="Background" Value="{StaticResource Bg.Base}" />
     <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
     <Setter Property="BorderBrush" Value="{StaticResource Border.Default}" />
@@ -418,6 +422,8 @@
 
   <!-- The code editor's box: its own text is clear, and the coloured copy under it shows through. -->
   <Style x:Key="Input.Code" TargetType="TextBox">
+    <!-- A screen reader says the box's hint when it has no name of its own -->
+    <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="Transparent" />
     <Setter Property="CaretBrush" Value="{StaticResource Text.Primary}" />

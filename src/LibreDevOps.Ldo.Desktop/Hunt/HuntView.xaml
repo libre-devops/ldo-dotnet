@@ -72,7 +72,7 @@
                 <Button Margin="0,0,12,0" Command="{Binding OpenPickerCommand}" Content="{m:Text hunt.pick}" Style="{StaticResource Button.Quiet}" ToolTip="Ctrl+O" />
                 <TextBlock Margin="0,0,12,0" FontSize="11" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.keys}" />
                 <Button Margin="0,0,8,0" Command="{Binding RunCancelCommand}" Content="{m:Text hunt.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
-                <Button Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+                <Button AutomationProperties.Name="{m:Text hunt.run}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
                   <StackPanel Orientation="Horizontal">
                     <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{StaticResource Text.OnAccent}" Stroke="{StaticResource Text.OnAccent}" Style="{StaticResource Icon}" />
                     <TextBlock Margin="8,0,0,0" Text="{m:Text hunt.run}" />
@@ -92,7 +92,7 @@
               <Grid Grid.Column="1" Margin="0,0,16,0">
                 <!-- The box's own text sits two pixels in: the coloured copy does the same. -->
                 <local:KqlTextBlock Margin="2,0" VerticalAlignment="Top" Findings="{Binding Findings}" FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{StaticResource Syntax.Text}" LineHeight="20" LineStackingStrategy="BlockLineHeight" Query="{Binding Query}" />
-                <TextBox VerticalAlignment="Top" Style="{StaticResource Input.Code}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight">
+                <TextBox VerticalAlignment="Top" AutomationProperties.Name="{m:Text hunt.query.name}" Style="{StaticResource Input.Code}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight">
                   <TextBox.InputBindings>
                     <KeyBinding Key="Return" Command="{Binding RunCommand}" Modifiers="Control" />
                   </TextBox.InputBindings>

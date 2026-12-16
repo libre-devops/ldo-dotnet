@@ -12,6 +12,11 @@
 - The builder fits a narrow window, down to one snapped to half a 1920 screen: below 1000 pixels
   your runbooks go above the runbook in a row that wraps, and Save and Code above its name, so
   the name and the steps keep their room. The name box is read out by name to a screen reader.
+- Every control on every page now has a name a screen reader says: boxes are named by their
+  label or hint (the filters, the palette's and the profiles' boxes, the hunt's query, the Jira
+  token, the device checks' boxes), and the header's search, Jira and profile buttons, the status
+  bar's diagnostics, and buttons drawn with an icon and words (Refresh, Run) by their words. A
+  UI test walks every page and fails on a control with no name.
 - The app is a little smaller: WPF's own messages in 13 other languages are left out (9 MB
   unpacked, about 3 MB in the package), as the app is in English.
 - UI tests now start the published demo on CI's Windows runner and drive it with the real mouse

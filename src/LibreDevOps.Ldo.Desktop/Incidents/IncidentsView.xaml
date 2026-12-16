@@ -98,7 +98,7 @@
           </ItemsControl>
           <ToggleButton Margin="10,0,0,0" Content="{m:Text incidents.open.only}" IsChecked="{Binding OpenOnly}" Style="{StaticResource Chip}" ToolTip="{m:Text incidents.open.only.tip}" />
         </StackPanel>
-        <Button Grid.Column="3" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
+        <Button Grid.Column="3" AutomationProperties.Name="{m:Text incidents.refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
           <StackPanel Orientation="Horizontal">
             <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{StaticResource Text.Primary}" Style="{StaticResource Icon}" />
             <TextBlock Margin="8,0,0,0" Text="{m:Text incidents.refresh}" />
