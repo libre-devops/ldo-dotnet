@@ -156,6 +156,31 @@ public sealed class ShellViewModelTests
         new ShellViewModel([new StubPage("one", "Page one")], null, isDemo: false, "1.2.3").OpenProfilesCommand.Execute(null);
     }
 
+    [TestMethod]
+    public void Reading_the_settings_again_says_only_why_it_was_refused_and_the_palette_offers_it()
+    {
+        string? answer = "A run is under way.";
+        int asked = 0;
+        ShellViewModel shell = new([new StubPage("one", "Page one")], null, isDemo: false, "1.2.3", reload: () =>
+        {
+            asked++;
+            return answer;
+        });
+
+        shell.ReloadCommand.Execute(null);
+        Assert.AreEqual((true, AppTexts.SettingsReloadBusy.Format(new TextValue("reason", "A run is under way."))), (shell.HasNotice, shell.NoticeText));
+
+        answer = null;
+        shell.Palette.OpenCommand.Execute(null);
+        shell.Palette.Query = "settings file again";
+        shell.Palette.RunCommand.Execute(shell.Palette.Matches.Single());
+
+        Assert.AreEqual((2, false, true), (asked, shell.HasNotice, shell.CanReload));
+        ShellViewModel demo = Shell(isDemo: true);
+        Assert.IsFalse(demo.CanReload);
+        Assert.IsFalse(demo.ReloadCommand.CanExecute(null));
+    }
+
     private static ShellViewModel Shell(bool isDemo)
     {
         using DemoNetwork network = new(TimeProvider.System, strict: true);

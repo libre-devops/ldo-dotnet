@@ -45,8 +45,9 @@ internal static class Composition
     /// <param name="folders">Where the settings are.</param>
     /// <param name="clock">Tells the time.</param>
     /// <param name="openDemo">Opens a copy of the app over the made-up tenant.</param>
+    /// <param name="reload">Reads the file again and opens the app on it, for the frame's reload command; null for none.</param>
     /// <returns>The frame with its pages, and what it runs on.</returns>
-    public static ComposedApp FromSettings(AppFolders folders, TimeProvider clock, Action openDemo)
+    public static ComposedApp FromSettings(AppFolders folders, TimeProvider clock, Action openDemo, Func<string?>? reload = null)
     {
         AppSettings settings;
         try
@@ -55,12 +56,12 @@ internal static class Composition
         }
         catch (LdoException error)
         {
-            return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo));
+            return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo), reload);
         }
 
         return settings.Microsoft.Default is { } profile
-            ? new ComposedApp(profile, settings, folders, clock)
-            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo));
+            ? new ComposedApp(profile, settings, folders, clock, reload)
+            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo), reload);
     }
 }
 
@@ -83,7 +84,7 @@ internal sealed class ComposedApp : IDisposable
     private readonly TimeProvider? clock;
     private readonly bool isDemo;
     private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
-    private bool started;
+    private readonly Func<string?>? reload;
 
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
@@ -112,8 +113,10 @@ internal sealed class ComposedApp : IDisposable
     /// <param name="settings">The settings, for the Atlassian profile and the runbooks.</param>
     /// <param name="folders">Where the sign-in records and the runs are kept.</param>
     /// <param name="clock">Tells the time.</param>
-    public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
+    /// <param name="reload">Reads the settings file again, for the frame's reload command; null for none.</param>
+    public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock, Func<string?>? reload = null)
     {
+        this.reload = reload;
         DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
         HttpTransport transport = new();
         network = transport;
@@ -139,7 +142,12 @@ internal sealed class ComposedApp : IDisposable
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
     /// <param name="welcome">The welcome page.</param>
-    public ComposedApp(WelcomePageViewModel welcome) => Shell = new ShellViewModel([welcome], null, isDemo: false, Version);
+    /// <param name="reload">Reads the settings file again, once the person has written it; null for none.</param>
+    public ComposedApp(WelcomePageViewModel welcome, Func<string?>? reload = null)
+    {
+        this.reload = reload;
+        Shell = new ShellViewModel([welcome], null, isDemo: false, Version, reload: reload);
+    }
 
     /// <summary>The frame, with its pages.</summary>
     public ShellViewModel Shell { get; private set; }
@@ -162,7 +170,7 @@ internal sealed class ComposedApp : IDisposable
     /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
     public void Start()
     {
-        started = true;
+        Started = true;
         Jira?.CheckCommand.Execute(null);
         StartProfile();
     }
@@ -187,7 +195,7 @@ internal sealed class ComposedApp : IDisposable
         {
             Open(profile);
             ShellChanged?.Invoke(this, EventArgs.Empty);
-            if (started)
+            if (Started)
             {
                 StartProfile();
             }
@@ -196,7 +204,32 @@ internal sealed class ComposedApp : IDisposable
         return null;
     }
 
-    private string? Busy()
+    /// <summary>The name of the profile the app is open on, or null on the welcome page.</summary>
+    public string? ProfileName => Shell.SignIn?.ProfileName;
+
+    /// <summary>Whether <see cref="Start" /> has run.</summary>
+    public bool Started { get; private set; }
+
+    /// <summary>Whether the settings file has a profile of this name.</summary>
+    /// <param name="profileName">The name.</param>
+    /// <returns>Whether it has.</returns>
+    public bool HasProfile(string profileName) => profiles.Any(each => each.Name == profileName);
+
+    /// <summary>
+    /// Stops sending spans and recording requests, for an app being replaced by one read again
+    /// from the settings file. Its network and sessions are left alone: a read still under way
+    /// finishes on them, unseen, and they go when the app closes.
+    /// </summary>
+    public void Retire()
+    {
+        export?.Dispose();
+        export = null;
+        recorder?.Dispose();
+    }
+
+    /// <summary>Why the app should not be switched or read again just now, or null: a runbook running, or a PIM request open.</summary>
+    /// <returns>The reason, or null.</returns>
+    public string? Busy()
     {
         if (Shell.Pages.OfType<RunbookPageViewModel>().FirstOrDefault(page => page.IsRunning) is { } running)
         {
@@ -292,7 +325,7 @@ internal sealed class ComposedApp : IDisposable
 
             pages.Add(Diagnostics!);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker), pim);
+            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload), pim);
             opened[profile.Name] = frame;
         }
 

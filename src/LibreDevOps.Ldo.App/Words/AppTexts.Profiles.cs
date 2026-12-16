@@ -40,6 +40,15 @@ public static partial class AppTexts
     /// <summary>A switch refused while a PIM request is open.</summary>
     public static readonly TextEntry ProfilesBusyPim = new("profiles.busy.pim", "A PIM request is open. Send it or close it, then switch.");
 
+    /// <summary>The button and palette line that read the settings file again.</summary>
+    public static readonly TextEntry SettingsReload = new("settings.reload", "Read the settings file again");
+
+    /// <summary>The palette's group for the app's own commands.</summary>
+    public static readonly TextEntry PaletteApp = new("palette.app", "App");
+
+    /// <summary>A reload refused while something runs.</summary>
+    public static readonly TextEntry SettingsReloadBusy = new("settings.reload.busy", "Not read again: {reason}");
+
     /// <summary>The palette's group for the profiles.</summary>
     public static readonly TextEntry PaletteProfiles = new("palette.profiles", "Profiles");
 

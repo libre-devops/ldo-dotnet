@@ -1,0 +1,115 @@
+using System.IO;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.Desktop.Tests;
+
+[TestClass]
+public sealed class AppHostTests : IDisposable
+{
+    private const string TwoProfiles = """
+        {"microsoft":{"profiles":{"prod":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"},"dev":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}},
+         "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}
+        """;
+
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+    private readonly string home = Path.Join(Path.GetTempPath(), $"ldo-host-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(home))
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void A_settings_file_written_after_the_app_opened_is_read_without_closing_it()
+    {
+        AppFolders folders = Folders();
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        int changes = 0;
+        host.ShellChanged += (_, _) => changes++;
+        Assert.IsInstanceOfType<WelcomePageViewModel>(host.Shell.Pages.Single());
+        Assert.IsTrue(host.Shell.CanReload);
+
+        Write(folders, TwoProfiles);
+        host.Shell.ReloadCommand.Execute(null);
+
+        Assert.AreEqual((1, "runs/evening hunt pim jira diagnostics"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual(("prod", false), (host.Current.ProfileName, host.Current.Started));
+        Assert.IsNull(host.Shell.SignIn?.CheckCommand.ExecutionTask);
+    }
+
+    [TestMethod]
+    public void A_reload_opens_on_the_profile_it_was_on_and_a_switch_of_profile_is_passed_on()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        int changes = 0;
+        host.ShellChanged += (_, _) => changes++;
+
+        Assert.IsNull(host.Current.SwitchTo("dev"));
+        Assert.IsNull(host.Reload());
+
+        Assert.AreEqual(("dev", 2), (host.Shell.SignIn?.ProfileName, changes));
+    }
+
+    [TestMethod]
+    public void A_reload_that_drops_the_profile_it_was_on_opens_on_the_default()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        _ = host.Current.SwitchTo("dev");
+
+        Write(folders, """{"microsoft":{"profiles":{"prod":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}}}""");
+
+        Assert.IsNull(host.Reload());
+        Assert.AreEqual("prod", host.Shell.SignIn?.ProfileName);
+    }
+
+    [TestMethod]
+    public void A_reload_is_refused_while_a_runbook_runs_and_the_frame_says_why()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        ((RunbookPageViewModel)host.Shell.Pages[0]).IsRunning = true;
+        App.Shell.ShellViewModel before = host.Shell;
+
+        before.ReloadCommand.Execute(null);
+
+        Assert.AreSame(before, host.Shell);
+        Assert.AreEqual(AppTexts.SettingsReloadBusy.Format(new TextValue("reason", AppTexts.ProfilesBusyRun.Format(new TextValue("name", "Evening checks")))), before.NoticeText);
+    }
+
+    [TestMethod]
+    public void A_started_app_read_again_starts_again_and_the_old_one_stops_recording()
+    {
+        using AppHost host = new(_ => Composition.Demo(clock, TimeSpan.Zero));
+        host.Current.Start();
+        ComposedApp before = host.Current;
+
+        Assert.IsNull(host.Reload());
+
+        Assert.AreNotSame(before, host.Current);
+        Assert.IsTrue(host.Current.Started);
+        Assert.IsNotNull(host.Shell.SignIn?.CheckCommand.ExecutionTask);
+        Assert.AreEqual(DemoTenant.ProfileName, host.Shell.SignIn?.ProfileName);
+    }
+
+    private AppFolders Folders() => new(Path.Join(home, "settings"), Path.Join(home, "local"));
+
+    private static void Write(AppFolders folders, string json)
+    {
+        _ = Directory.CreateDirectory(folders.Settings);
+        File.WriteAllText(folders.SettingsFile, json);
+    }
+}

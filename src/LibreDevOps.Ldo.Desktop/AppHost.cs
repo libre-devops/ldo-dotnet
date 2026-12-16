@@ -1,0 +1,76 @@
+using LibreDevOps.Ldo.App.Shell;
+
+namespace LibreDevOps.Ldo.Desktop;
+
+/// <summary>
+/// Holds the app as composed from the settings file, and composes it again when the person asks
+/// for the file to be read again: on the profile they were on, started if the old one was.
+/// </summary>
+internal sealed class AppHost : IDisposable
+{
+    private readonly Func<Func<string?>, ComposedApp> compose;
+
+    // An app replaced by a reload is kept until the end: a read still under way on it finishes
+    // on a network that is still there.
+    private readonly List<ComposedApp> retired = [];
+
+    /// <summary>Composes the app.</summary>
+    /// <param name="compose">Composes it, given what its reload command calls.</param>
+    public AppHost(Func<Func<string?>, ComposedApp> compose)
+    {
+        this.compose = compose;
+        Current = compose(Reload);
+        Current.ShellChanged += OnShellChanged;
+    }
+
+    /// <summary>The app as composed now.</summary>
+    public ComposedApp Current { get; private set; }
+
+    /// <summary>The frame on show.</summary>
+    public ShellViewModel Shell => Current.Shell;
+
+    /// <summary>Raised when <see cref="Shell" /> is another frame: a switch of profile, or a reload.</summary>
+    public event EventHandler? ShellChanged;
+
+    /// <summary>Reads the settings file again and opens the app on it.</summary>
+    /// <returns>Null once read again, or why it was not.</returns>
+    public string? Reload()
+    {
+        if (Current.Busy() is { } reason)
+        {
+            return reason;
+        }
+
+        ComposedApp before = Current;
+        ComposedApp next = compose(Reload);
+        if (before.ProfileName is { } name && next.HasProfile(name))
+        {
+            _ = next.SwitchTo(name);
+        }
+
+        before.ShellChanged -= OnShellChanged;
+        before.Retire();
+        retired.Add(before);
+        Current = next;
+        Current.ShellChanged += OnShellChanged;
+        ShellChanged?.Invoke(this, EventArgs.Empty);
+        if (before.Started)
+        {
+            next.Start();
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Current.Dispose();
+        foreach (ComposedApp old in retired)
+        {
+            old.Dispose();
+        }
+    }
+
+    private void OnShellChanged(object? sender, EventArgs e) => ShellChanged?.Invoke(this, e);
+}

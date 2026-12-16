@@ -15,11 +15,13 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="isDemo">Whether the app is running over the made-up tenant.</param>
     /// <param name="version">The app's version.</param>
     /// <param name="profiles">The profile picker, or null when there is nothing to switch between.</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null)
+    /// <param name="reload">Reads the settings file again and opens the app on it: gives null once it has, or why it would not. Null when there is no file to read (the demo).</param>
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null)
     {
         Pages = pages;
         SignIn = signIn;
         Profiles = profiles;
+        this.reload = reload;
         IsDemo = isDemo;
         VersionText = AppTexts.ShellVersion.Format(new TextValue("version", version));
         StatusText = isDemo ? AppTexts.ShellDemo.Format() : string.Empty;
@@ -27,8 +29,21 @@ public sealed partial class ShellViewModel : ObservableObject
         Palette = new CommandPaletteViewModel(PaletteItems, Run);
     }
 
+    private readonly Func<string?>? reload;
+
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; }
+
+    /// <summary>Whether the settings file can be read again.</summary>
+    public bool CanReload => reload is not null;
+
+    /// <summary>Something the app has to say for a moment, such as why a reload was refused, or nothing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string NoticeText { get; set; } = string.Empty;
+
+    /// <summary>Whether there is a notice.</summary>
+    public bool HasNotice => NoticeText.Length > 0;
 
     /// <summary>The pages, in the order the list shows them.</summary>
     public IReadOnlyList<PageViewModel> Pages { get; }
@@ -77,6 +92,11 @@ public sealed partial class ShellViewModel : ObservableObject
             found.Add(new PaletteItem(AppTexts.PaletteSignOut.Format(), azure, null, signIn.SignOutCommand));
         }
 
+        if (CanReload)
+        {
+            found.Add(new PaletteItem(AppTexts.SettingsReload.Format(), AppTexts.PaletteApp.Format(), null, ReloadCommand));
+        }
+
         if (Profiles is { } profiles)
         {
             string group = AppTexts.PaletteProfiles.Format();
@@ -99,6 +119,11 @@ public sealed partial class ShellViewModel : ObservableObject
             item.Action.Execute(null);
         }
     }
+
+    // Once read again, this frame is replaced: only a refusal is said here.
+    [RelayCommand(CanExecute = nameof(CanReload))]
+    private void Reload() =>
+        NoticeText = reload?.Invoke() is { } refused ? AppTexts.SettingsReloadBusy.Format(new TextValue("reason", refused)) : string.Empty;
 
     // The header's profile button: looks at the sign-in again, as it always has, and opens the picker.
     [RelayCommand]
