@@ -312,4 +312,7 @@ public static partial class CloudTexts
 
     /// <summary>Not XML.</summary>
     public static readonly TextEntry AnalyzerNotXml = new("analyzer.not.xml", "{source} cannot be read as XML: {reason}");
+
+    /// <summary>A refusal to list custom detection rules.</summary>
+    public static readonly TextEntry DetectionsHintScope = new("detections.hint.scope", "Custom detection rules need CustomDetection.Read.All on the sign-in. The Azure CLI's sign-in carries it only if an admin consents it for the Azure CLI's own app: otherwise use a profile that signs in in a browser with an app that has it.");
 }

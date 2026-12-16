@@ -1,0 +1,739 @@
+[
+ {
+  "name": "current",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "7506",
+    "displayName": "Certutil used to download remote content",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/certutil-used-to-download-remote-content.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\nid: \"7506\"\ndisplay_name: Certutil used to download remote content\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": []
+   }
+  ]
+ },
+ {
+  "name": "current-no-id",
+  "keep_id": false,
+  "input": [
+   {
+    "id": "7506",
+    "displayName": "Certutil used to download remote content",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/certutil-used-to-download-remote-content.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\ndisplay_name: Certutil used to download remote content\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": []
+   }
+  ]
+ },
+ {
+  "name": "legacy",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "42",
+    "displayName": "Old style rule",
+    "isEnabled": false,
+    "schedule": {
+     "period": "12H"
+    },
+    "queryCondition": {
+     "queryText": "DeviceEvents | take 1"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Old style",
+      "severity": "low",
+      "category": "Execution",
+      "mitreTechniques": [
+       "T1059"
+      ],
+      "impactedAssets": [
+       {
+        "@odata.type": "#microsoft.graph.security.impactedDeviceAsset"
+       }
+      ]
+     },
+     "responseActions": [
+      {
+       "@odata.type": "#microsoft.graph.security.isolateDeviceResponseAction"
+      }
+     ]
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "execution/old-style-rule.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): legacy impactedAssets not converted (the module uses entity_mappings); review: #microsoft.graph.security.impactedDeviceAsset.\n# TODO(export): legacy responseActions not converted (the module uses automated_actions); review the original rule.\nid: \"42\"\ndisplay_name: Old style rule\nstatus: disabled\nfrequency: PT12H\nquery: \"DeviceEvents | take 1\"\nalert:\n  title: Old style\n  severity: low\n  mitre:\n    - tactic: Execution\n      techniques:\n        - T1059\n",
+    "notes": [
+     "legacy impactedAssets not converted (the module uses entity_mappings); review: #microsoft.graph.security.impactedDeviceAsset.",
+     "legacy responseActions not converted (the module uses automated_actions); review the original rule."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "legacy-impact",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "43",
+    "displayName": "Legacy with impact",
+    "isEnabled": false,
+    "schedule": {
+     "period": "12H"
+    },
+    "queryCondition": {
+     "queryText": "DeviceEvents | take 1"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Old style",
+      "severity": "low",
+      "category": "Impact",
+      "mitreTechniques": [],
+      "impactedAssets": [
+       {
+        "@odata.type": "#microsoft.graph.security.impactedDeviceAsset"
+       }
+      ]
+     },
+     "responseActions": [
+      {
+       "@odata.type": "#microsoft.graph.security.isolateDeviceResponseAction"
+      }
+     ]
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "impact/legacy-with-impact.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): legacy impactedAssets not converted (the module uses entity_mappings); review: #microsoft.graph.security.impactedDeviceAsset.\n# TODO(export): legacy responseActions not converted (the module uses automated_actions); review the original rule.\nid: \"43\"\ndisplay_name: Legacy with impact\nstatus: disabled\nfrequency: PT12H\nquery: \"DeviceEvents | take 1\"\nalert:\n  title: Old style\n  severity: low\n  mitre:\n    - tactic: Impact\n",
+    "notes": [
+     "legacy impactedAssets not converted (the module uses entity_mappings); review: #microsoft.graph.security.impactedDeviceAsset.",
+     "legacy responseActions not converted (the module uses automated_actions); review the original rule."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "auto-disabled",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "7507",
+    "displayName": "Rule: turned off!",
+    "description": "certutil fetching from the internet",
+    "status": "autoDisabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/rule-turned-off.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): Defender turned this rule off itself (autoDisabled), usually after its query failed again and again; it is exported as disabled: fix the query before enabling it.\nid: \"7507\"\ndisplay_name: \"Rule: turned off!\"\ndescription: certutil fetching from the internet\nstatus: disabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": [
+     "Defender turned this rule off itself (autoDisabled), usually after its query failed again and again; it is exported as disabled: fix the query before enabling it."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "actions-and-oauth",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "7508",
+    "displayName": "Isolate on beacon",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "@odata.type": "x",
+       "Count": "EventCount",
+       "yes": "no"
+      },
+      "entityMappings": {
+       "@odata.type": "ignored",
+       "oAuthApplications": [
+        {
+         "oAuthAppIdColumn": "AppId"
+        }
+       ],
+       "users": [
+        {
+         "accountUpnColumn": "AccountUpn",
+         "accountSidColumn": "",
+         "lookup": true
+        }
+       ],
+       "hosts": []
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     },
+     "automatedActions": {
+      "@odata.type": "#microsoft.graph.security.automatedActions",
+      "devices": [
+       {
+        "@odata.type": "x",
+        "deviceIdColumn": "DeviceId",
+        "isolationType": "full",
+        "comment": ""
+       }
+      ],
+      "oAuthApplications": [
+       {
+        "oAuthAppIdColumn": "AppId",
+        "empty": null
+       }
+      ],
+      "files": []
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/isolate-on-beacon.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): the rule carries automated_actions: the module call needs allow_automated_actions = true.\nid: \"7508\"\ndisplay_name: Isolate on beacon\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    Count: EventCount\n    \"yes\": \"no\"\n  entity_mappings:\n    oauth_applications:\n      - oauth_app_id_column: AppId\n    users:\n      - account_upn_column: AccountUpn\n        lookup: true\ndevice_groups:\n  - Workstations-Corp\nautomated_actions:\n  devices:\n    - device_id_column: DeviceId\n      isolation_type: full\n  oauth_applications:\n    - oauth_app_id_column: AppId\n",
+    "notes": [
+     "the rule carries automated_actions: the module call needs allow_automated_actions = true."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "same-name-twice",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "7506",
+    "displayName": "Certutil used to download remote content",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   },
+   {
+    "id": "7509",
+    "displayName": "Certutil used to download remote content",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   },
+   {
+    "id": "7509",
+    "displayName": "Certutil used to download remote content",
+    "description": "certutil fetching from the internet",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "frequency": "PT3H",
+     "nextRunDateTime": "2026-09-25T12:00:00Z"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/certutil-used-to-download-remote-content.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\nid: \"7506\"\ndisplay_name: Certutil used to download remote content\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": []
+   },
+   {
+    "path": "command-and-control/certutil-used-to-download-remote-content-7509.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\nid: \"7509\"\ndisplay_name: Certutil used to download remote content\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": []
+   },
+   {
+    "path": "command-and-control/certutil-used-to-download-remote-content-7509.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\nid: \"7509\"\ndisplay_name: Certutil used to download remote content\ndescription: certutil fetching from the internet\nstatus: enabled\nfrequency: PT3H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": []
+   }
+  ]
+ },
+ {
+  "name": "bare",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "x-9/9",
+    "displayName": "!!!",
+    "schedule": {
+     "period": "6H"
+    },
+    "queryCondition": {
+     "queryText": "DeviceEvents\n| take 10\n"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "severity": "high",
+      "category": "Not a tactic's name",
+      "mitreTechniques": [
+       "T1",
+       "T2"
+      ]
+     },
+     "organizationalScope": {
+      "scopeNames": [
+       "Servers",
+       "",
+       null,
+       "Tier 0"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "uncategorised/rule-x99.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): legacy schedule period '6H' has no mapping; defaulted to PT24H, review.\n# TODO(export): legacy category \"Not a tactic's name\" is not an ATT&CK tactic; techniques not carried: T1, T2.\n# TODO(export): the rule maps no entities; the module needs at least one in entity_mappings.\nid: x-9/9\ndisplay_name: \"!!!\"\nstatus: enabled\nfrequency: PT24H\nquery: |\n  DeviceEvents\n  | take 10\nalert:\n  severity: high\ndevice_groups:\n  - Servers\n  - Tier 0\n",
+    "notes": [
+     "legacy schedule period '6H' has no mapping; defaulted to PT24H, review.",
+     "legacy category \"Not a tactic's name\" is not an ATT&CK tactic; techniques not carried: T1, T2.",
+     "the rule maps no entities; the module needs at least one in entity_mappings."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "unnamed",
+  "keep_id": true,
+  "input": [
+   {
+    "displayName": "",
+    "status": "disabled",
+    "schedule": {
+     "frequency": "PT0S"
+    },
+    "detectionAction": {}
+   }
+  ],
+  "output": [
+   {
+    "path": "uncategorised/rule-unnamed.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): the rule maps no entities; the module needs at least one in entity_mappings.\ndisplay_name: \"\"\nstatus: disabled\nfrequency: PT0S\nquery: \"\"\nalert:\n  severity: \"\"\n",
+    "notes": [
+     "the rule maps no entities; the module needs at least one in entity_mappings."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "quoted-period",
+  "keep_id": true,
+  "input": [
+   {
+    "id": "7510",
+    "displayName": "Quote 'this' rule",
+    "description": "multi\nline description\n",
+    "status": "enabled",
+    "createdBy": "ana@example.com",
+    "createdDateTime": "2026-07-01T09:00:00Z",
+    "lastModifiedBy": "ana@example.com",
+    "lastModifiedDateTime": "2026-09-20T09:00:00Z",
+    "schedule": {
+     "period": "it's"
+    },
+    "queryCondition": {
+     "queryText": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName"
+    },
+    "detectionAction": {
+     "alertTemplate": {
+      "title": "Certutil download",
+      "description": "certutil fetched remote content",
+      "severity": "medium",
+      "recommendedActions": "Recover and detonate the downloaded content.",
+      "tactics": [
+       {
+        "tactic": "CommandAndControl",
+        "techniques": [
+         {
+          "technique": "T1105"
+         },
+         {
+          "technique": "T1059",
+          "subTechniques": [
+           "T1059.001"
+          ]
+         }
+        ]
+       }
+      ],
+      "customDetails": {
+       "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+       "hosts": [
+        {
+         "deviceIdColumn": "DeviceId",
+         "nameColumn": "DeviceName"
+        }
+       ]
+      }
+     },
+     "organizationalScope": {
+      "deviceGroups": [
+       "Workstations-Corp"
+      ]
+     }
+    }
+   }
+  ],
+  "output": [
+   {
+    "path": "command-and-control/quote-this-rule.yaml",
+    "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json\n#\n# Exported from Microsoft Defender XDR by ldo-dotnet tests on 2026-12-16 09:30Z.\n# The id is the server assigned rule id, kept on purpose: the Terraform module keys\n# rules by id, so terraform import addresses and later plans line up. New rules\n# authored by hand should omit id. Review this file before committing.\n# TODO(export): legacy schedule period \"it's\" has no mapping; defaulted to PT24H, review.\nid: \"7510\"\ndisplay_name: \"Quote 'this' rule\"\ndescription: |\n  multi\n  line description\nstatus: enabled\nfrequency: PT24H\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp, ReportId, DeviceId, DeviceName\nalert:\n  title: Certutil download\n  description: certutil fetched remote content\n  severity: medium\n  recommended_actions: Recover and detonate the downloaded content.\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n  custom_details:\n    CommandLine: ProcessCommandLine\n  entity_mappings:\n    hosts:\n      - device_id_column: DeviceId\n        name_column: DeviceName\ndevice_groups:\n  - Workstations-Corp\n",
+    "notes": [
+     "legacy schedule period \"it's\" has no mapping; defaulted to PT24H, review."
+    ]
+   }
+  ]
+ }
+]

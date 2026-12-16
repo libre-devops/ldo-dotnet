@@ -53,6 +53,7 @@ edges in a real one.
 | Client analyzer | What MDE Client Analyzer results found, device by device: the zips the analyzer writes on Windows, Linux or macOS, opened or dropped on the page and read on this computer. Each device's findings errors first, narrowed by severity, device or words, with what to do about each and a copy for a ticket, or its facts. |
 | Timeline | One device's events from Advanced Hunting, newest first: processes, network, files, registry, logons, image loads, other events and alerts, over the last hour, day, week or month, narrowed by kind and words typed, and the one chosen with its IDs. Opened from the Devices page too. |
 | Pivot | Where IP addresses, file hashes or users were seen: one hunt over every Defender XDR table with a column for them, each table and column with how many events and when, which indicators were seen nowhere and what the tenant has not got to search, and a hunt of each sighting's events to copy or open. |
+| Detections | The tenant's custom detection rules, with those Defender turned off itself marked: each with its schedule, alert, tactics and query (copied or opened in Hunting), and as the YAML terraform-msgraph-xdr-custom-detection-rules reads, copied, saved, or the rules shown exported into a folder a file each. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -84,6 +85,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![The client analyzer page: three devices' results, their findings errors first, and one chosen with what to do about it](docs/images/analyzer.png)
 
 ![The pivot page: where four addresses were seen, by table and column, with a hunt of one sighting's events](docs/images/pivot.png)
+
+![The detections page: the tenant's custom detection rules, one turned off by Defender, and one chosen with its query and as YAML for Terraform](docs/images/detections.png)
 
 ![Device checks: five devices checked against Entra, Defender, an Entra group and Intune, a column a check](docs/images/device-checks.png)
 
@@ -176,6 +179,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   and what the portal's own timeline has that this cannot.
 - [Pivot](docs/pivot.md): where addresses, hashes or users were seen, which tables and columns
   are searched, and how "not seen" is told from "not searched".
+- [Detections](docs/detections.md): the tenant's custom detection rules, those Defender turned
+  off, and exporting them as YAML for Terraform.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
   the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.

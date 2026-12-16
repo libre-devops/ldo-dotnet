@@ -1,0 +1,228 @@
+[
+ {
+  "name": "plain-words",
+  "input": {
+   "name": "web01",
+   "spaced": "two words here",
+   "path": "a/b.c-d+e@f"
+  },
+  "yaml": "name: web01\nspaced: two words here\npath: a/b.c-d+e@f\n"
+ },
+ {
+  "name": "reserved-words",
+  "input": [
+   "yes",
+   "No",
+   "NULL",
+   "on",
+   "Off",
+   "y",
+   "n",
+   "none",
+   "NaN",
+   "inf",
+   "true",
+   "False"
+  ],
+  "yaml": "- \"yes\"\n- \"No\"\n- \"NULL\"\n- \"on\"\n- \"Off\"\n- \"y\"\n- \"n\"\n- \"none\"\n- \"NaN\"\n- \"inf\"\n- \"true\"\n- \"False\"\n"
+ },
+ {
+  "name": "looks-like-other-things",
+  "input": [
+   "1.0",
+   "2026-09-24",
+   "@odata.context",
+   "a: b",
+   "-x",
+   "#x",
+   "x ",
+   " x",
+   "",
+   "a  b",
+   "x:"
+  ],
+  "yaml": "- \"1.0\"\n- \"2026-09-24\"\n- \"@odata.context\"\n- \"a: b\"\n- \"-x\"\n- \"#x\"\n- \"x \"\n- \" x\"\n- \"\"\n- \"a  b\"\n- \"x:\"\n"
+ },
+ {
+  "name": "numbers",
+  "input": [
+   0,
+   -7,
+   42,
+   1.5,
+   100.0,
+   1e-07,
+   1e+16,
+   1e+22,
+   0.0001,
+   1e-05,
+   1.2345678901234568e+17
+  ],
+  "yaml": "- 0\n- -7\n- 42\n- 1.5\n- 100.0\n- 1.0e-07\n- 1.0e+16\n- 1.0e+22\n- 0.0001\n- 1.0e-05\n- 1.2345678901234568e+17\n"
+ },
+ {
+  "name": "scalars",
+  "input": [
+   true,
+   false,
+   null
+  ],
+  "yaml": "- true\n- false\n- null\n"
+ },
+ {
+  "name": "empties",
+  "input": {
+   "object": {},
+   "array": [],
+   "nested": [
+    {},
+    []
+   ]
+  },
+  "yaml": "object: {}\narray: []\nnested:\n  - {}\n  - []\n"
+ },
+ {
+  "name": "nested",
+  "input": {
+   "a": {
+    "b": [
+     1,
+     {
+      "c": "d",
+      "e": [
+       2,
+       3
+      ]
+     },
+     [
+      4,
+      [
+       5
+      ]
+     ]
+    ]
+   },
+   "f": [
+    [
+     {
+      "g": "h"
+     }
+    ]
+   ]
+  },
+  "yaml": "a:\n  b:\n    - 1\n    - c: d\n      e:\n        - 2\n        - 3\n    - - 4\n      - - 5\nf:\n  - - g: h\n"
+ },
+ {
+  "name": "blocks",
+  "input": {
+   "none": "line one\nline two",
+   "one": "line one\nline two\n",
+   "two": "line one\nline two\n\n",
+   "three": "a\n\n\n",
+   "blank-inside": "a\n\nb",
+   "trailing-space": "a \nb",
+   "trailing-tab": "a\t\nb",
+   "leading-space": " a\nb",
+   "leading-break": "\na",
+   "crlf": "a\r\nb",
+   "tab-inside": "a\tb\nc",
+   "control": "a\u0001\nb"
+  },
+  "yaml": "\"none\": |-\n  line one\n  line two\none: |\n  line one\n  line two\ntwo: |+\n  line one\n  line two\n\nthree: |+\n  a\n\n\nblank-inside: |-\n  a\n\n  b\ntrailing-space: \"a \\nb\"\ntrailing-tab: \"a\\t\\nb\"\nleading-space: \" a\\nb\"\nleading-break: \"\\na\"\ncrlf: \"a\\r\\nb\"\ntab-inside: |-\n  a\tb\n  c\ncontrol: \"a\\u0001\\nb\"\n"
+ },
+ {
+  "name": "quoting",
+  "input": {
+   "quote": "say \"hi\"",
+   "backslash": "C:\\temp",
+   "controls": "a\u0000b\bc\fd\re\tf\u001fg",
+   "c1": "a\u007fb\u0085c\u009fd",
+   "separators": "a\u2028b\u2029c",
+   "bom": "\ufeffx",
+   "nonchar": "a\ufffeb\uffffc",
+   "accents": "caf\u00e9 cr\u00e8me",
+   "accented-plain": "Caf\u00e9",
+   "astral": "rocket \ud83d\ude80 here",
+   "cjk": "\u65e5\u672c"
+  },
+  "yaml": "quote: \"say \\\"hi\\\"\"\nbackslash: \"C:\\\\temp\"\ncontrols: \"a\\u0000b\\bc\\fd\\re\\tf\\u001fg\"\nc1: \"a\\u007fb\\u0085c\\u009fd\"\nseparators: \"a\\u2028b\\u2029c\"\nbom: \"\\ufeffx\"\nnonchar: \"a\\ufffeb\\uffffc\"\naccents: caf\u00e9 cr\u00e8me\naccented-plain: Caf\u00e9\nastral: \"rocket \ud83d\ude80 here\"\ncjk: \"\u65e5\u672c\"\n"
+ },
+ {
+  "name": "keys",
+  "input": {
+   "@odata.type": 1,
+   "a: b": 2,
+   "yes": 3,
+   "1": 4,
+   "ok_key": 5,
+   "with space": 6
+  },
+  "yaml": "\"@odata.type\": 1\n\"a: b\": 2\n\"yes\": 3\n\"1\": 4\nok_key: 5\nwith space: 6\n"
+ },
+ {
+  "name": "deep-list-in-list",
+  "input": [
+   [
+    [
+     "x"
+    ]
+   ],
+   [
+    {
+     "a": [
+      {
+       "b": "c"
+      }
+     ]
+    }
+   ]
+  ],
+  "yaml": "- - - x\n- - a:\n      - b: c\n"
+ },
+ {
+  "name": "rule-like",
+  "input": {
+   "id": "7506",
+   "display_name": "Certutil used to download remote content",
+   "status": "enabled",
+   "query": "DeviceProcessEvents\n| where FileName =~ \"certutil.exe\"\n| project Timestamp",
+   "alert": {
+    "mitre": [
+     {
+      "tactic": "CommandAndControl",
+      "techniques": [
+       "T1105",
+       {
+        "technique": "T1059",
+        "sub_techniques": [
+         "T1059.001"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "yaml": "id: \"7506\"\ndisplay_name: Certutil used to download remote content\nstatus: enabled\nquery: |-\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\n  | project Timestamp\nalert:\n  mitre:\n    - tactic: CommandAndControl\n      techniques:\n        - T1105\n        - technique: T1059\n          sub_techniques:\n            - T1059.001\n"
+ },
+ {
+  "name": "top-string",
+  "input": "just text",
+  "yaml": "just text\n"
+ },
+ {
+  "name": "indent-four",
+  "input": {
+   "a": {
+    "b": [
+     1,
+     {
+      "c": "d"
+     }
+    ]
+   }
+  },
+  "yaml": "a:\n    b:\n        - 1\n        - c: d\n",
+  "indent": 4
+ }
+]

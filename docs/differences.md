@@ -140,6 +140,16 @@ person who knows the other tools is not surprised.
   pasted, not read from a file (`--from-file`, `--column`, `--sheet`, `--where`). A hunt of each
   sighting's events, to copy or open on the Hunting page, is the app's own.
 
+## Detections
+
+- **`xdr detections list`, `show` and `export` are the Detections page.** It reads the same
+  rules through Graph's beta and writes the same YAML, from a port of the CLI's conversion tested
+  on files the CLI wrote. `--status` is the status chips and `--name` the filter; `show` is
+  choosing a rule, and `--yaml` its YAML, to copy or save. `export` writes the rules shown, into
+  a folder chosen in Windows' dialog: `--no-id` is unticking **Keep ids**, and `--force` is
+  ticking **Overwrite files there**. Opening a rule's query on the Hunting page is the app's own.
+- **`check` and `test` are not here yet.**
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open

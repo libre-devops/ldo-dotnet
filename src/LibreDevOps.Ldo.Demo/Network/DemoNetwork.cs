@@ -87,6 +87,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString(), body)
                 ?? approvals.Answer(request.Method, url, body)
                 ?? incidents.Answer(request.Method, url, body)
+                ?? DemoDetections.Answer(request.Method, url, clock.GetUtcNow())
                 ?? defender.Answer(request.Method, url)
                 ?? deviceRecords.Answer(request.Method, url)
                 ?? tenant.Answer(request.Method, url, body)

@@ -13,5 +13,7 @@
     <EmbeddedResource Include="../../src/LibreDevOps.Ldo.Demo/Fixture/pim-read-fixture.json" LogicalName="pim-read-fixture.json" />
     <!-- ldo-cli's pivot queries for the same indicators, written by its own code: the port must match them. -->
     <EmbeddedResource Include="Defender/Pivot/*.kql" LogicalName="pivot-%(Filename).kql" />
+    <!-- Written by ldo-cli's own export_rules over its made-up rules, so the two export the same files. -->
+    <EmbeddedResource Include="Detections/export-cases.json" LogicalName="export-cases.json" />
   </ItemGroup>
 </Project>

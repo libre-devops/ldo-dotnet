@@ -3,6 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Written by ldo-cli's own yaml_text.dumps, so the two write the same YAML. -->
+    <EmbeddedResource Include="Yaml/yaml-cases.json" LogicalName="yaml-cases.json" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.Testing/LibreDevOps.Ldo.Testing.csproj" />
   </ItemGroup>

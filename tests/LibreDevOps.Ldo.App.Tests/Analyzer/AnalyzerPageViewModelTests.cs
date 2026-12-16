@@ -222,5 +222,7 @@ public sealed class AnalyzerPageViewModelTests
             Asked.Add($"{pick.Title}|{pick.Kind}|{string.Join(' ', pick.Patterns)}");
             return Answer;
         }
+
+        public string? PickFolder(string title) => throw new InvalidOperationException("The analyzer never asks for a folder.");
     }
 }

@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace LibreDevOps.Ldo.Desktop.Files;
 
-/// <summary>Asks which files to open with Windows' own Open dialog over the app's window, several at once.</summary>
+/// <summary>Asks which files to open, several at once, or which folder to use, with Windows' own dialogs over the app's window.</summary>
 public sealed class FilePicker : IFilePicker
 {
     /// <inheritdoc />
@@ -20,5 +20,12 @@ public sealed class FilePicker : IFilePicker
             CheckFileExists = true,
         };
         return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FileNames : [];
+    }
+
+    /// <inheritdoc />
+    public string? PickFolder(string title)
+    {
+        OpenFolderDialog dialog = new() { Title = title, Multiselect = false };
+        return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FolderName : null;
     }
 }

@@ -71,6 +71,7 @@
   <Geometry x:Key="Icon.Alerts">M6.5 16.5 V11 A5.5 5.5 0 0 1 17.5 11 V16.5 L19 18.5 H5 Z M10 21 H14</Geometry>
   <Geometry x:Key="Icon.Indicators">M5 21 V4 M5 4 H17 L15 8 L17 12 H5</Geometry>
   <Geometry x:Key="Icon.Timeline">M6 3 V21 M6 6 H18 M6 12 H15 M6 18 H19</Geometry>
+  <Geometry x:Key="Icon.Detections">M12 3 L20 6 V11 C20 16 16.5 19.5 12 21 C7.5 19.5 4 16 4 11 V6 Z M12 8 V13 M12 16 V16.5</Geometry>
   <Geometry x:Key="Icon.Analyzer">M4 4 H14 L20 10 V20 H4 Z M14 4 V10 H20 M8 14 L10.5 16.5 L16 11</Geometry>
   <Geometry x:Key="Icon.Pivot">M12 9 A3 3 0 1 1 11.99 9 Z M12 3 V9 M12 15 V21 M3 12 H9 M15 12 H21</Geometry>
   <Geometry x:Key="Icon.DeviceChecks">M5 6 H19 V15 H5 Z M3 18.5 H21 M9 10.6 L11 12.4 L15 8.6</Geometry>
@@ -503,17 +504,23 @@
     </Setter>
   </Style>
 
-  <!-- A row's tick box: a rounded square that fills with the accent when ticked -->
+  <!-- A tick box: a rounded square that fills with the accent when ticked, with its words beside it when it has any -->
   <Style x:Key="Tick" TargetType="CheckBox">
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Border x:Name="Box" Width="16" Height="16" Background="Transparent" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1.5" CornerRadius="4">
-            <Path x:Name="Mark" Data="M2.5 6.8 L5.4 9.6 L10.6 3.8" Stroke="{StaticResource Text.OnAccent}" StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeThickness="2" Visibility="Collapsed" />
-          </Border>
+          <StackPanel Background="Transparent" Orientation="Horizontal">
+            <Border x:Name="Box" Width="16" Height="16" Background="Transparent" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1.5" CornerRadius="4">
+              <Path x:Name="Mark" Data="M2.5 6.8 L5.4 9.6 L10.6 3.8" Stroke="{StaticResource Text.OnAccent}" StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeThickness="2" Visibility="Collapsed" />
+            </Border>
+            <ContentPresenter x:Name="Words" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False" TextElement.FontSize="13" TextElement.Foreground="{StaticResource Text.Secondary}" />
+          </StackPanel>
           <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False">
+              <Setter TargetName="Words" Property="Visibility" Value="Collapsed" />
+            </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
             </Trigger>

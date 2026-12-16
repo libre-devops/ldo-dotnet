@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
@@ -471,8 +472,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             }
 
             PivotPageViewModel pivot = new(session, clock!, Copy, ShowHunt);
+            DetectionsPageViewModel detections = new(session, clock!, Copy, new FileSaver(), new FilePicker(), ShowHunt);
 
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A Detections page lists the tenant's custom detection rules in Defender XDR, as
+  `ldo xdr detections list` and `show` do, through Graph's beta: each rule's status, schedule,
+  alert, tactics and query, narrowed by status and words typed, with those Defender turned off
+  itself marked on the page and the rail. Choose one for the rest of it, to copy its query or
+  open it on the Hunting page, and to see it as the YAML
+  terraform-msgraph-xdr-custom-detection-rules reads, as `show --yaml` writes it, with what to
+  review first. Copy or save that YAML, or export the rules shown into a folder, a file each, as
+  `export` does: ids kept or not, and files already there kept unless asked. It only reads the
+  tenant.
 - A Client analyzer page shows what MDE Client Analyzer results found, as `ldo xdr analyzer`
   does: the zips the analyzer writes on Windows, Linux or macOS, their folders or their XML,
   opened or dropped on the page and read on this computer, with nothing sent. Each device's

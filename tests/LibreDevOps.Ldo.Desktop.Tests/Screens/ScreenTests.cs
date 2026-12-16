@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
@@ -368,6 +369,25 @@ public sealed class ScreenTests
         HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
         Assert.AreSame(hunt, app.Shell.CurrentPage, "Open in Hunting shows the Hunting page.");
         Assert.AreEqual(pivot.Rows[0].Query, hunt.Query);
+    });
+
+    [TestMethod]
+    public void The_detections_page_draws_each_rule_and_the_one_chosen_as_yaml() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        DetectionsPageViewModel detections = app.Shell.Pages.OfType<DetectionsPageViewModel>().Single();
+        app.Shell.CurrentPage = detections;
+        detections.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => detections.HasRows && !detections.IsLoading);
+        detections.ChooseCommand.Execute(detections.Rows[4]);
+        Picture drawn = Draw(app.Shell, "detections");
+
+        Assert.AreEqual("6 rules: 4 enabled, 1 disabled, 1 turned off by Defender. 6 shown.", detections.CountText);
+        AssertDrawn(drawn);
+        detections.OpenHuntCommand.Execute(null);
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        Assert.AreSame(hunt, app.Shell.CurrentPage, "Open in Hunting shows the Hunting page.");
+        Assert.AreEqual(detections.Rows[4].Query, hunt.Query);
     });
 
     [TestMethod]

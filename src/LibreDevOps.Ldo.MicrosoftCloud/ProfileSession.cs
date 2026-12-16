@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
@@ -45,6 +46,7 @@ public sealed class ProfileSession : IDisposable
         Antivirus = new AntivirusReader(Hunts);
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
         Incidents = new IncidentReader(Graph);
+        DetectionRules = new DetectionRuleReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
         IncidentChanges = new IncidentSender(Graph);
         Pim = new PimReader(ResourceManager, Graph, parts.Clock);
@@ -122,6 +124,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }
+
+    /// <summary>Reads its custom detection rules, from Graph's beta.</summary>
+    public DetectionRuleReader DetectionRules { get; }
 
     /// <summary>Plans changes to its incidents, reading each first.</summary>
     public IncidentPlanner IncidentPlans { get; }
