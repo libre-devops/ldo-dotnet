@@ -10,57 +10,67 @@ namespace LibreDevOps.Ldo.App.Settings;
 public sealed partial class ZoomViewModel : ObservableObject
 {
     /// <summary>The smallest zoom.</summary>
-    public const double Smallest = 0.8;
+    public const double Smallest = Least / 10.0;
 
     /// <summary>The largest zoom.</summary>
-    public const double Largest = 2.0;
+    public const double Largest = Most / 10.0;
+
+    // The zoom is held in whole tenths, so that steps never drift and compare exactly.
+    private const int Least = 8;
+    private const int Most = 20;
+    private const int Actual = 10;
 
     private readonly Action<double> keep;
+    private int tenths;
 
     /// <summary>Starts at a zoom.</summary>
     /// <param name="level">The zoom, 1 for the actual size: held between the smallest and the largest.</param>
     /// <param name="keep">Keeps a changed zoom for next time; nothing when null.</param>
     public ZoomViewModel(double level = 1.0, Action<double>? keep = null)
     {
-        Level = Held(level);
+        tenths = Held(level);
         this.keep = keep ?? (_ => { });
     }
 
     /// <summary>The zoom, 1 for the actual size.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LevelText))]
-    [NotifyCanExecuteChangedFor(nameof(ZoomInCommand), nameof(ZoomOutCommand), nameof(ResetCommand))]
-    public partial double Level { get; private set; }
+    public double Level => tenths / 10.0;
 
     /// <summary>The zoom as a percentage.</summary>
-    public string LevelText => AppTexts.SettingsZoomLevel.Format(new TextValue("percent", Math.Round(Level * 100).ToString(CultureInfo.InvariantCulture)));
+    public string LevelText => AppTexts.SettingsZoomLevel.Format(new TextValue("percent", (tenths * 10).ToString(CultureInfo.InvariantCulture)));
 
-    private bool CanZoomIn => Level < Largest;
+    private bool CanZoomIn => tenths < Most;
 
-    private bool CanZoomOut => Level > Smallest;
+    private bool CanZoomOut => tenths > Least;
 
-    private bool IsZoomed => Level != 1.0;
+    private bool IsZoomed => tenths != Actual;
 
     [RelayCommand(CanExecute = nameof(CanZoomIn))]
-    private void ZoomIn() => Set(Level + 0.1);
+    private void ZoomIn() => Set(tenths + 1);
 
     [RelayCommand(CanExecute = nameof(CanZoomOut))]
-    private void ZoomOut() => Set(Level - 0.1);
+    private void ZoomOut() => Set(tenths - 1);
 
     [RelayCommand(CanExecute = nameof(IsZoomed))]
-    private void Reset() => Set(1.0);
+    private void Reset() => Set(Actual);
 
-    private void Set(double level)
+    private void Set(int wanted)
     {
-        double held = Held(level);
-        if (held != Level)
+        int held = Math.Clamp(wanted, Least, Most);
+        if (held == tenths)
         {
-            Level = held;
-            keep(held);
+            return;
         }
+
+        tenths = held;
+        OnPropertyChanged(nameof(Level));
+        OnPropertyChanged(nameof(LevelText));
+        ZoomInCommand.NotifyCanExecuteChanged();
+        ZoomOutCommand.NotifyCanExecuteChanged();
+        ResetCommand.NotifyCanExecuteChanged();
+        keep(Level);
     }
 
-    // Whole tenths only, so that steps never drift; anything not a number is the actual size.
-    private static double Held(double level) =>
-        double.IsFinite(level) ? Math.Clamp(Math.Round(level * 10) / 10, Smallest, Largest) : 1.0;
+    // Anything not a number is the actual size.
+    private static int Held(double level) =>
+        double.IsFinite(level) ? (int)Math.Clamp(Math.Round(level * 10), Least, Most) : Actual;
 }
