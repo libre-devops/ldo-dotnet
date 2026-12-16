@@ -53,12 +53,9 @@ public sealed partial class PimPageViewModel : PageViewModel
     {
         string wanted = value.Trim();
         Rows.Clear();
-        foreach (PimRoleRowViewModel row in all)
+        foreach (PimRoleRowViewModel row in all.Where(row => wanted.Length == 0 || Holds(row.Role, wanted) || Holds(row.Scope, wanted) || Holds(row.AreaText, wanted)))
         {
-            if (wanted.Length == 0 || Holds(row.Role, wanted) || Holds(row.Scope, wanted) || Holds(row.AreaText, wanted))
-            {
-                Rows.Add(row);
-            }
+            Rows.Add(row);
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.Time.Testing;
@@ -49,21 +48,9 @@ internal static class UiThreadHost
     {
         using ManualResetEventSlim ready = new();
         Dispatcher? dispatcher = null;
-        ExceptionDispatchInfo? failure = null;
         Thread thread = new(() =>
         {
-            try
-            {
-                _ = new DesktopApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                dispatcher = Dispatcher.CurrentDispatcher;
-            }
-#pragma warning disable CA1031 // Whatever stops the application starting is handed to the test that asked for it, and thrown there.
-            catch (Exception error)
-#pragma warning restore CA1031
-            {
-                failure = ExceptionDispatchInfo.Capture(error);
-            }
-
+            dispatcher = Dispatcher.CurrentDispatcher;
             ready.Set();
             Dispatcher.Run();
         })
@@ -74,7 +61,9 @@ internal static class UiThreadHost
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         ready.Wait();
-        failure?.Throw();
-        return dispatcher!;
+
+        // Made on the WPF thread through Invoke, which hands a failure back here to be thrown.
+        dispatcher!.Invoke(() => _ = new DesktopApp { ShutdownMode = ShutdownMode.OnExplicitShutdown });
+        return dispatcher;
     }
 }

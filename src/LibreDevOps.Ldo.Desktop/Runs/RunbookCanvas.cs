@@ -67,22 +67,16 @@ public sealed class RunbookCanvas : Panel
     {
         base.OnRender(dc);
         Dictionary<string, RunbookStepViewModel> steps = [];
-        foreach (UIElement child in InternalChildren)
+        foreach (RunbookStepViewModel step in InternalChildren.OfType<UIElement>().Select(StepOf).OfType<RunbookStepViewModel>())
         {
-            if (StepOf(child) is RunbookStepViewModel step)
-            {
-                steps[step.Id] = step;
-            }
+            steps[step.Id] = step;
         }
 
         foreach (RunbookStepViewModel to in steps.Values)
         {
-            foreach (string id in to.DependsOn)
+            foreach (RunbookStepViewModel from in to.DependsOn.Where(steps.ContainsKey).Select(id => steps[id]))
             {
-                if (steps.TryGetValue(id, out RunbookStepViewModel? from))
-                {
-                    DrawLine(dc, from, to);
-                }
+                DrawLine(dc, from, to);
             }
         }
     }

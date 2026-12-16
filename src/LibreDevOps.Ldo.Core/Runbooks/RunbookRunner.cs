@@ -63,12 +63,9 @@ public sealed class RunbookRunner(TimeProvider clock)
     private static Dictionary<string, StepOutcome> Inputs(RunbookStep step, Dictionary<string, StepReport> done)
     {
         Dictionary<string, StepOutcome> inputs = [];
-        foreach (string id in step.DependsOn)
+        foreach (string id in step.DependsOn.Where(id => done[id].Outcome is not null))
         {
-            if (done[id].Outcome is StepOutcome outcome)
-            {
-                inputs[id] = outcome;
-            }
+            inputs[id] = done[id].Outcome!;
         }
 
         return inputs;

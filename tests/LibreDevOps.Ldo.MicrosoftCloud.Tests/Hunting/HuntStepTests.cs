@@ -48,7 +48,7 @@ public sealed class HuntStepTests
 
     private sealed class StubRunner(int rows) : IHuntRunner
     {
-        public HuntResult Answer { get; } = new(["Name"], [.. Enumerable.Range(1, rows).Select(number => (IReadOnlyList<string>)[$"web{number}"])], TimeSpan.Zero);
+        public HuntResult Answer { get; } = new(["Name"], [.. Enumerable.Range(1, rows).Select(number => new[] { $"web{number}" })], TimeSpan.Zero);
 
         public string? Asked { get; private set; }
 
