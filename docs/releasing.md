@@ -13,6 +13,10 @@ publishes a GitHub release whose notes are the version's section of `CHANGELOG.m
 
 A released tag is never moved or used again: a fix is a new version.
 
+A build made from the tag is marked a release, so its status bar shows the version; every other
+build shows `dev` and the commit it was made from. The release workflow refuses a build that is
+not marked.
+
 ## What a release holds
 
 - `ldo-dotnet-0.1.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop

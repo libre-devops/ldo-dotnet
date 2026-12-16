@@ -192,6 +192,17 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
+    public void The_status_bar_says_which_build_this_is_and_settings_give_all_of_it()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        BuildStamp stamp = ComposedApp.Stamp;
+
+        Assert.AreEqual(AppTexts.ShellVersion.Format(new TextValue("version", stamp.Shown)), app.Shell.VersionText);
+        Assert.AreEqual(AppTexts.SettingsVersion.Format(new TextValue("version", stamp.Full)), app.Settings.VersionText);
+        Assert.AreEqual(stamp.IsRelease || stamp.Commit is null, !stamp.Shown.StartsWith("dev ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void The_demo_opens_on_the_incident_queue_with_the_made_up_persons_own_runbook_saved_under_my_runbooks()
     {
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);

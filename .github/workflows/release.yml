@@ -50,6 +50,8 @@ jobs:
           grep -q "<Version>${version}</Version>" Directory.Build.props || { echo "::error::Directory.Build.props does not say <Version>${version}</Version>"; exit 1; }
           grep -qx "## ${version}" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## ${version}' section"; exit 1; }
           grep -q "\"LibreDevOps.Ldo.Desktop/${version}\"" app/LibreDevOps.Ldo.Desktop.deps.json || { echo "::error::the build is not version ${version}"; exit 1; }
+          # Built from this tag, so the app shows its version and not a commit (Directory.Build.props).
+          grep -aq "LdoRelease" app/LibreDevOps.Ldo.Desktop.dll || { echo "::error::the build was not made from tag ${TAG}, so it is not marked a release"; exit 1; }
 
       - name: Pack the app
         env:

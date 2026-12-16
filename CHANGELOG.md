@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The status bar says which build is running: the commit it was made from (`dev` and the short
+  commit) between releases, and the version for a release. Settings give the version and the
+  whole commit, and copy them with the runtime. A release is marked as one only when it is built
+  from its own tag, and the release workflow checks it was.
 - A Cases page lists Defender XDR's cases through Graph's beta case management: those Defender
   made for incidents and those people made, the latest changed first, each with its worst service
   level (breached, at risk with the time left, on track, met), who has it and its status. Those

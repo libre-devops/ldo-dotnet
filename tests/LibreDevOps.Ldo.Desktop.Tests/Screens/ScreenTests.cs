@@ -898,7 +898,8 @@ public sealed class ScreenTests
     // The app looks at its sign-in as it opens: every picture shows the header once it has.
     private static ComposedApp Compose(FakeTimeProvider clock, TimeSpan latency = default)
     {
-        ComposedApp app = Composition.Demo(clock, latency);
+        // Without a commit, so the pictures are the same from one commit to the next.
+        ComposedApp app = Composition.Demo(clock, latency, ComposedApp.Stamp with { Commit = null });
         app.Start();
         UiThreadHost.Until(() => app.Shell.SignIn?.State == SignInState.SignedIn);
         return app;

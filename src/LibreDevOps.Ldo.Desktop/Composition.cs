@@ -48,8 +48,9 @@ internal static class Composition
     /// <summary>Makes the app over the made-up tenant. The real engine runs, over the made-up tenant's network: nothing leaves the machine.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes, so a run can be watched.</param>
+    /// <param name="stamp">Which build to say this is; the app's own when null. Pictures for the docs give one without a commit, so they are the same from one commit to the next.</param>
     /// <returns>The frame with its pages, and what it runs on.</returns>
-    public static ComposedApp Demo(TimeProvider clock, TimeSpan latency) => new(clock, latency);
+    public static ComposedApp Demo(TimeProvider clock, TimeSpan latency, BuildStamp? stamp = null) => new(clock, latency, stamp ?? ComposedApp.Stamp);
 
     /// <summary>
     /// Makes the app for what the settings say: their default profile, or the welcome page when
@@ -116,11 +117,16 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // Where steps turned off are kept; the demo keeps none.
     private readonly AppFolders? folders;
 
+    // Which build the status bar says this is: the demo's pictures give their own.
+    private readonly BuildStamp stamp = Stamp;
+
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
-    public ComposedApp(TimeProvider clock, TimeSpan latency)
+    /// <param name="stamp">Which build to say this is.</param>
+    public ComposedApp(TimeProvider clock, TimeSpan latency, BuildStamp stamp)
     {
+        this.stamp = stamp;
         DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
@@ -140,7 +146,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
         // The demo's zoom lasts as long as it does.
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), Version, null, Copy);
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy);
         Open(DemoTenant.Profile);
     }
 
@@ -192,7 +198,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     {
         this.reload = reload;
         Settings = SettingsPage(folders);
-        Shell = new ShellViewModel([welcome, Settings], null, isDemo: false, Version, reload: reload, zoom: Settings.Zoom);
+        Shell = new ShellViewModel([welcome, Settings], null, isDemo: false, stamp.Shown, reload: reload, zoom: Settings.Zoom);
     }
 
     /// <summary>The Settings page, shared by every profile's frame.</summary>
@@ -214,7 +220,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     public bool Exporting => export is not null;
 
-    private static string Version => typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    /// <summary>Which build this is: its version, and the commit it was made from.</summary>
+    internal static BuildStamp Stamp { get; } = BuildStamp.Read(typeof(Composition).Assembly);
+
+    // The version alone, for the user agent and telemetry.
+    private static string Version => Stamp.Version;
 
     /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
     public void Start()
@@ -446,7 +456,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     // The zoom read from the person's own file, and kept there whenever it changes.
     private static SettingsPageViewModel SettingsPage(AppFolders folders) =>
-        new(new ZoomViewModel(LookFile.ReadZoom(folders.LookFile), level => _ = LookFile.KeepZoom(folders.LookFile, level)), Version, folders.SettingsFile, Copy);
+        new(new ZoomViewModel(LookFile.ReadZoom(folders.LookFile), level => _ = LookFile.KeepZoom(folders.LookFile, level)), Stamp.Full, folders.SettingsFile, Copy);
 
     // The runbooks' pages come first: the day starts there. Diagnostics and Settings come last.
     // Jira, Diagnostics and Settings are the app's, not a profile's, so every profile's frame
@@ -496,7 +506,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(Diagnostics!);
             pages.Add(Settings);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock, Settings.Zoom);
+            shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, stamp.Shown, picker, reload, clock, Settings.Zoom);
             frame = (shell, pim);
             opened[profile.Name] = frame;
         }

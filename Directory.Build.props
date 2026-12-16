@@ -30,6 +30,15 @@
     <Copyright>Copyright (c) Craig Thacker (Libre DevOps)</Copyright>
     <Version>0.1.0</Version>
   </PropertyGroup>
+  <!-- A build from its own release tag (GitHub sets these for the release's CI run) is the
+       release, and the app shows its version. Any other build shows the commit it was made from,
+       which the SDK writes after a + in the informational version. -->
+  <PropertyGroup Condition="'$(GITHUB_REF_TYPE)' == 'tag' and '$(GITHUB_REF_NAME)' == 'v$(Version)'">
+    <LdoRelease>true</LdoRelease>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LdoRelease)' == 'true'">
+    <AssemblyMetadata Include="LdoRelease" Value="true" />
+  </ItemGroup>
   <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)/.unbuilt')">
     <!-- A project that holds a file named .unbuilt still has bodies to write. Signatures with
          unwritten bodies trip exactly these four rules. Whoever writes the project's last body
