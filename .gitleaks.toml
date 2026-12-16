@@ -1,0 +1,6 @@
+# Secret scanning: gitleaks' default rules. Add an allowance here only for a public value the
+# code holds on purpose, and keep it narrow, so a real secret beside it is still caught.
+title = "ldo-dotnet"
+
+[extend]
+useDefault = true

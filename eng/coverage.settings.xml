@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <Format>cobertura</Format>
+  <!-- A build made in WSL and run on Windows has no source files where its symbols say: count it all the same. -->
+  <ExcludeAssembliesWithoutSources>None</ExcludeAssembliesWithoutSources>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*LibreDevOps\.Ldo\.[^\\/]*\.dll$</ModulePath>
+      </Include>
+      <Exclude>
+        <ModulePath>.*\.Tests\.dll$</ModulePath>
+      </Exclude>
+    </ModulePaths>
+    <Sources>
+      <Exclude>
+        <!-- What a source generator wrote (JSON contracts, log methods, XAML) is not ours to cover. -->
+        <Source>.*[\\/]obj[\\/].*</Source>
+        <Source>.*\.g(\.i)?\.cs$</Source>
+      </Exclude>
+    </Sources>
+  </CodeCoverage>
+</Configuration>

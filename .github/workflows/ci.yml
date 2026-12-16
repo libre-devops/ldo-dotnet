@@ -1,0 +1,136 @@
+name: Lint and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+  GITLEAKS_VERSION: 8.30.1
+  # From the release's checksums file. Dependabot cannot update a pinned download, so bump
+  # both together when moving to a new gitleaks release.
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out (full history)
+        uses: actions/checkout@v7
+        with:
+          # Every commit, so a secret added and later removed is still found.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Scan every commit
+        run: '"$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --verbose .'
+
+  check:
+    name: Check (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The SDK that global.json names: the runner's own may be a patch behind.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+
+      # The format check, the build of every project with warnings as errors (the Windows
+      # projects build here too), and the tests that run on Linux with the coverage floor.
+      # Restoring checks every package against the known advisories and the lock files.
+      - name: Check
+        run: just ci
+
+      - name: Keep the coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: artifacts/bin/**/*.cobertura.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  windows:
+    name: Test (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Plain dotnet here: the justfile's recipes are written for bash.
+      - name: Build
+        run: dotnet build LibreDevOps.Ldo.slnx
+
+      # Every test project, the WPF ones included. They draw off screen: no window is shown.
+      - name: Test
+        run: dotnet test --solution LibreDevOps.Ldo.slnx --no-build
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+
+      # The app as it would be handed to someone: a release build for Windows that needs the
+      # .NET 10 Desktop Runtime. It is built on Linux, as it is in development.
+      - name: Publish the app
+        run: just publish
+
+      - name: Keep the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: ldo-dotnet-win-x64
+          path: artifacts/publish/LibreDevOps.Ldo.Desktop/release_win-x64/
+          retention-days: 14
+          if-no-files-found: error

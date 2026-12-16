@@ -1,0 +1,45 @@
+version: 2
+updates:
+  # NuGet: Directory.Packages.props holds every version, and each project has a lock file.
+  # Minor and patch are grouped into one PR a week; majors get their own, so they can be
+  # reviewed apart.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # From 1.21 OpenTelemetry needs System.Diagnostics.DiagnosticSource 11, which would be
+      # copied beside the app and loaded in place of the runtime's own at every start. Hold
+      # it while the app targets .NET 10 (see Directory.Packages.props).
+      - dependency-name: "OpenTelemetry*"
+        versions: [">=1.21.0"]
+      # The Microsoft.Extensions packages follow the runtime: stay on the .NET 10 line.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+
+  # GitHub Actions, grouped. Dependabot keeps setup-just's commit pin and its version
+  # comment in step.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    groups:
+      actions:
+        patterns: ["*"]
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - github-actions
