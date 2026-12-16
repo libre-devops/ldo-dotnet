@@ -1,0 +1,135 @@
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
+
+/// <summary>
+/// A profile's sign-in: looking at it without a person, signing in when the person asks, and
+/// signing out. It never starts a sign-in by itself.
+/// </summary>
+public sealed class ProfileSignIn
+{
+    private readonly TokenCache tokens;
+    private readonly Lazy<IProfileCredential> credential;
+    private SignInStatus status = SignInStatus.NotChecked;
+
+    internal ProfileSignIn(TenantProfile profile, TokenCache tokens, Lazy<IProfileCredential> credential)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        this.tokens = tokens;
+        this.credential = credential;
+        Scopes = profile.Auth == SignInMethod.AzureCli ? [profile.Cloud.ResourceManagerScope] : [profile.Cloud.GraphScope, profile.Cloud.ResourceManagerScope];
+    }
+
+    /// <summary>Raised when <see cref="Status" /> changes, on whichever thread changed it.</summary>
+    public event EventHandler? StatusChanged;
+
+    /// <summary>The sign-in as last seen.</summary>
+    public SignInStatus Status => Volatile.Read(ref status);
+
+    /// <summary>The scopes a check asks for, in order. The Azure CLI is asked for one only: each ask runs az, which takes a second or more.</summary>
+    public IReadOnlyList<string> Scopes { get; }
+
+    /// <summary>Asks for a token for each scope, without a person, and says where the sign-in stands.</summary>
+    /// <param name="cancellationToken">Stops the check; the status goes back to what it was.</param>
+    /// <returns>The status.</returns>
+    public async Task<SignInStatus> CheckAsync(CancellationToken cancellationToken)
+    {
+        SignInStatus before = Status;
+        Set(new SignInStatus(SignInState.Checking, before.Who, null));
+        tokens.ForgetNeedsPerson();
+        try
+        {
+            return Set(await LookAsync(cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Set(before);
+            throw;
+        }
+    }
+
+    /// <summary>Has the person sign in, then checks again. Only when the person asked to.</summary>
+    /// <param name="scope">The scope that needed it, or null for the first that does.</param>
+    /// <param name="cancellationToken">Stops the sign-in: the person gave up. The status goes back to what it was.</param>
+    /// <returns>The status afterwards.</returns>
+    public async Task<SignInStatus> SignInAsync(string? scope, CancellationToken cancellationToken)
+    {
+        SignInStatus before = Status;
+        string asked = scope ?? (before.NeedsPerson.Count > 0 ? before.NeedsPerson[0] : Scopes[0]);
+        Set(new SignInStatus(SignInState.SigningIn, before.Who, null) { NeedsPerson = before.NeedsPerson });
+        try
+        {
+            await credential.Value.SignInAsync(asked, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Set(before);
+            throw;
+        }
+        catch (LdoException error)
+        {
+            return Set(new SignInStatus(SignInState.Failed, null, Problem.From(error)) { NeedsPerson = before.NeedsPerson });
+        }
+
+        tokens.Clear();
+        return await CheckAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Forgets the sign-in: every token kept, and what the credential keeps.</summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that ends when it is forgotten.</returns>
+    public async Task SignOutAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await credential.Value.SignOutAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            tokens.Clear();
+            Set(new SignInStatus(SignInState.SignedOut, null, null));
+        }
+    }
+
+    // Every scope is asked for, so the status lists all that need the person, unless the sign-in
+    // cannot work at all: then one failure says so, and az is not run again for nothing.
+    private async Task<SignInStatus> LookAsync(CancellationToken cancellationToken)
+    {
+        SignInState state = SignInState.SignedIn;
+        SignedInPrincipal? who = null;
+        Problem? problem = null;
+        List<string> needsPerson = [];
+        foreach (string scope in Scopes)
+        {
+            try
+            {
+                BearerToken token = await tokens.GetAsync(scope, cancellationToken).ConfigureAwait(false);
+                who ??= SignedInPrincipal.From(token);
+            }
+            catch (SignInNeededException error)
+            {
+                needsPerson.Add(scope);
+                problem ??= Problem.From(error);
+                state = Worse(state, error.EntraCode is null ? SignInState.SignedOut : SignInState.Lapsed);
+            }
+            catch (LdoException error)
+            {
+                return new SignInStatus(SignInState.Failed, null, Problem.From(error)) { NeedsPerson = needsPerson };
+            }
+        }
+
+        return new SignInStatus(state, state == SignInState.SignedIn ? who : null, problem) { NeedsPerson = needsPerson };
+    }
+
+    private static SignInState Worse(SignInState now, SignInState seen) =>
+        now == SignInState.Lapsed || seen == SignInState.Lapsed ? SignInState.Lapsed : seen;
+
+    private SignInStatus Set(SignInStatus next)
+    {
+        Volatile.Write(ref status, next);
+        StatusChanged?.Invoke(this, EventArgs.Empty);
+        return next;
+    }
+}

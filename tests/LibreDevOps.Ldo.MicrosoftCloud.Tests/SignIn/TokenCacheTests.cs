@@ -13,12 +13,12 @@ public sealed class TokenCacheTests : IDisposable
     private const string Arm = "https://arm.example/.default";
     private static readonly TextEntry Lapsed = new("test.sign.in.lapsed", "The sign-in has lapsed.");
     private readonly FakeTimeProvider clock = new();
-    private readonly Credential credential;
+    private readonly FakeCredential credential;
     private readonly TokenCache cache;
 
     public TokenCacheTests()
     {
-        credential = new Credential(clock);
+        credential = new FakeCredential(clock);
         cache = new TokenCache(new Lazy<IProfileCredential>(() => credential), clock, SignInOptions.Default);
     }
 
@@ -161,56 +161,5 @@ public sealed class TokenCacheTests : IDisposable
         lazy.For(Graph);
 
         Assert.IsFalse(made);
-    }
-
-    private sealed class Credential(TimeProvider clock) : IProfileCredential
-    {
-        private readonly Lock gate = new();
-        private TaskCompletionSource? held;
-        private int running;
-
-        public int Calls { get; private set; }
-
-        public int MostAtOnce { get; private set; }
-
-        public List<string> Scopes { get; } = [];
-
-        public Exception? FailWith { get; set; }
-
-        public void Hold() => held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public void Release() => held?.SetResult();
-
-        public Task SignInAsync(string scope, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public async Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
-        {
-            lock (gate)
-            {
-                Calls++;
-                Scopes.Add(scope);
-                running++;
-                MostAtOnce = Math.Max(MostAtOnce, running);
-            }
-
-            try
-            {
-                if (held is not null)
-                {
-                    await held.Task.ConfigureAwait(false);
-                }
-
-                return FailWith is null ? new BearerToken($"token-{Calls}", clock.GetUtcNow().AddHours(1)) : throw FailWith;
-            }
-            finally
-            {
-                lock (gate)
-                {
-                    running--;
-                }
-            }
-        }
     }
 }

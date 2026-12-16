@@ -91,6 +91,15 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
     /// <summary>Lets go of the cache.</summary>
     public void Dispose() => fetching.Dispose();
 
+    /// <summary>Forgets which scopes needed a person, so the next ask tries again: before a check.</summary>
+    public void ForgetNeedsPerson()
+    {
+        lock (gate)
+        {
+            needsPerson.Clear();
+        }
+    }
+
     /// <summary>Forgets every token, and every remembered need for a person: after a sign-in or a sign-out.</summary>
     public void Clear()
     {

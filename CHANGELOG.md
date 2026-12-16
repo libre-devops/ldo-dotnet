@@ -47,3 +47,7 @@
   says why, from Entra ID's code (as the other ldo tools do), and a refused one says what to fix
   on the app. Which account a browser profile signed in as is kept, without its tokens, so the
   next start needs no browser.
+- A session for each profile: its sign-in, checked without a person (signed in as whom,
+  signed out, lapsed, or failed, with what needs the person), signing in only when the person
+  asks, and signing out; and its Graph client and hunt runner, sharing its tokens. A changed
+  profile gets a new session, so another tenant's tokens are never reused.
