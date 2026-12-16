@@ -39,6 +39,29 @@ public sealed class DemoDefenderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_devices_alerts_match_the_demo_incidents_and_its_vulnerabilities_come_most_severe_first()
+    {
+        DeviceFindingsReader findings = sessions.For(DemoTenant.Profile).DeviceFindings;
+        string laptop = (await Reader.FindAsync("lt-con-0142", CancellationToken.None)).Newest!.Id;
+        string database = (await Reader.FindAsync("srv-sql-01", CancellationToken.None)).Newest!.Id;
+        string quiet = (await Reader.FindAsync("web02", CancellationToken.None)).Newest!.Id;
+
+        IReadOnlyList<MachineAlert> alerts = await findings.AlertsAsync(laptop, CancellationToken.None);
+        IReadOnlyList<Vulnerability> vulnerabilities = await findings.VulnerabilitiesAsync(database, CancellationToken.None);
+
+        Assert.AreEqual("4127 New Medium|4127 New High|3990 Resolved Low", string.Join('|', alerts.Select(alert => $"{alert.IncidentId} {alert.Status} {alert.Severity}")));
+        Assert.AreEqual("lt-con-0142.contoso.example", alerts[0].DeviceName);
+        Assert.AreEqual("Critical High Medium Medium", string.Join(' ', vulnerabilities.Select(found => found.Severity)));
+        Assert.IsEmpty(await findings.AlertsAsync(quiet, CancellationToken.None));
+        Assert.IsEmpty(await findings.VulnerabilitiesAsync(quiet, CancellationToken.None));
+        await Assert.ThrowsExactlyAsync<NotFoundException>(() => findings.AlertsAsync(new string('a', 40), CancellationToken.None));
+        network.Defender.RefusesVulnerabilities = true;
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => findings.VulnerabilitiesAsync(database, CancellationToken.None));
+        Assert.AreEqual("vulnerability.hint.scope", refused.Hint?.Code);
+        Assert.HasCount(3, await findings.AlertsAsync(laptop, CancellationToken.None), "only the vulnerabilities are refused");
+    }
+
+    [TestMethod]
     public async Task Stale_devices_and_one_by_its_id()
     {
         IReadOnlyList<Machine> month = await Reader.StaleAsync(TimeSpan.FromDays(30), CancellationToken.None);

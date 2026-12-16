@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Devices page shows what Defender for Endpoint has found on the device chosen: its open
+  alerts, newest first, with their incidents, and its vulnerabilities, the most severe first, with
+  their CVSS scores and any exploit, as `ldo xdr alerts --device` and `ldo xdr vulns` do.
 - A `devices` runbook step lists the devices Defender for Endpoint has not seen for a number of
   days (`older_than`, 30 days when not given), and like a hunt can expect none or some. It is a
   block on the My runbooks page too, so a daily MDE check can be built there.

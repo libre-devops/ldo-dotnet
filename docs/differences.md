@@ -70,6 +70,11 @@ person who knows the other tools is not surprised.
 - **The operating system's version is called that.** Defender's `version` field is the
   operating system's version (24H2, 22.04); `ldo xdr machines` shows it as the agent version. The
   app shows it beside the platform, as Windows 11 24H2.
+- **A device's alerts and vulnerabilities are in its details.** `alerts --device` and `vulns` are
+  read when a device is chosen. Its alerts are every open one, of any age, with resolved ones
+  counted, where the CLI reads the last seven days (`--since`) and lists resolved ones only with
+  `--include-resolved`; its vulnerabilities list the 25 most severe, where the CLI lists them all.
+  `ldo xdr alerts` across the tenant, and `indicators`, are not in the app yet.
 - **One page for `machines` and `stale`.** Names are looked up as the CLI does; the stale list's
   days are chips (7, 30 or 90) where the CLI takes any number.
 - **Defender's long-standing address.** The app reads `api.securitycenter.microsoft.com`, as the

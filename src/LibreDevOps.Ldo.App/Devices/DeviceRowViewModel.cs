@@ -54,6 +54,9 @@ public sealed class DeviceRowViewModel
     /// <summary>The record seen last, or null when the name is not in Defender.</summary>
     public Machine? Machine { get; }
 
+    /// <summary>What Defender has found on it, read when it is chosen, or null for a name not in Defender.</summary>
+    public DeviceFindingsViewModel? Findings { get; init; }
+
     /// <summary>What keeps it chosen across a read: Defender's id, or the name asked when it is not found.</summary>
     public string Key => Machine?.Id ?? Asked;
 

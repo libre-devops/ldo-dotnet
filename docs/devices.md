@@ -1,7 +1,8 @@
 # Devices
 
-The Devices page looks devices up in Defender for Endpoint, as `ldo xdr machines` does, and lists
-those not seen lately. It reads Defender for Endpoint's own API
+The Devices page looks devices up in Defender for Endpoint, as `ldo xdr machines` does, lists
+those not seen lately, and shows what Defender has found on the one chosen, as `ldo xdr alerts
+--device` and `ldo xdr vulns` do. It reads Defender for Endpoint's own API
 (`https://api.securitycenter.microsoft.com/api/machines`), not Graph, and only reads: nothing on
 the page changes a device.
 
@@ -9,7 +10,11 @@ the page changes a device.
 
 A person (the Azure CLI's sign-in included) needs a Defender role that can see devices, such as
 Security Reader, and sees only the device groups that role covers. An app needs
-`Machine.Read.All` on the WindowsDefenderATP API. Defender for Endpoint has an API in the public
+`Machine.Read.All` on the WindowsDefenderATP API. A device's alerts need `Alert.Read.All` (or
+`Alert.ReadWrite.All`) for an app, and a role that can view data for a person; its vulnerabilities
+need `Vulnerability.Read.All` for an app, or `Vulnerability.Read` and a role that can view
+vulnerability management data for a person. Each is read on its own, so one refused leaves the
+other shown, with what it needs. Defender for Endpoint has an API in the public
 and US Government clouds; a profile in the China cloud is told so before anything is sent.
 
 Defender allows 100 calls a minute and 1,500 an hour. Looking up a name takes one to three calls
@@ -43,7 +48,17 @@ rail is marked while any are listed. **List devices not seen lately** in the com
 
 ## A device's details
 
-Choose a device to see its record: its Defender ID, health, when it was last and first seen, its
+Choose a device to see what Defender has found on it, then its record. Its findings are read when
+it is first chosen (two calls), and again only once the list is read again:
+
+- **Open alerts**, the newest first, each with its severity, when it was raised, its status and
+  the incident it is in. Resolved ones are counted, not listed.
+- **Vulnerabilities**, the most severe first and the highest scored within a severity, counted by
+  severity, each with its CVE, CVSS score, Defender's description and whether an exploit is
+  verified or public. The first 25 are listed and the rest counted. A device with more than
+  Defender sends at once is told to use its export of software vulnerabilities per device.
+
+Its record is its Defender ID, health, when it was last and first seen, its
 operating system with its build, its risk, exposure and value, its device group and tags, its
 last address and the address it was last seen from, and its Entra device ID. **Copy Defender ID**
 puts the ID on the clipboard, for the CLI or the portal. Choosing it again closes the details.

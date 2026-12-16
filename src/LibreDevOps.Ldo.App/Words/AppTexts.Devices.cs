@@ -14,7 +14,7 @@ public static partial class AppTexts
     public static readonly TextEntry DevicesTitle = new("devices.title", "Devices in Defender");
 
     /// <summary>What it is for.</summary>
-    public static readonly TextEntry DevicesIntro = new("devices.intro", "Look devices up in Defender for Endpoint by name, or list those not seen lately. Choose one to see its record. Nothing here changes a device.");
+    public static readonly TextEntry DevicesIntro = new("devices.intro", "Look devices up in Defender for Endpoint by name, or list those not seen lately. Choose one to see its alerts, vulnerabilities and record. Nothing here changes a device.");
 
     /// <summary>The look-up label.</summary>
     public static readonly TextEntry DevicesLookUpLabel = new("devices.look.up.label", "Look up", kind: TextKind.Label);
@@ -138,4 +138,43 @@ public static partial class AppTexts
 
     /// <summary>The palette's action.</summary>
     public static readonly TextEntry PaletteDevicesStale = new("palette.devices.stale", "List devices not seen lately");
+
+    /// <summary>The alerts label.</summary>
+    public static readonly TextEntry DevicesAlerts = new("devices.alerts", "Open alerts", kind: TextKind.Label);
+
+    /// <summary>A device with no alerts.</summary>
+    public static readonly TextEntry DevicesAlertsNone = new("devices.alerts.none", "No alerts.");
+
+    /// <summary>A device whose alerts are all resolved.</summary>
+    public static readonly TextEntry DevicesAlertsOnlyResolved = new("devices.alerts.only.resolved", "None open, 1 resolved.", "None open, {count} resolved.");
+
+    /// <summary>A device with open alerts only.</summary>
+    public static readonly TextEntry DevicesAlertsOpen = new("devices.alerts.open", "1 open.", "{count} open.");
+
+    /// <summary>A device with open and resolved alerts.</summary>
+    public static readonly TextEntry DevicesAlertsOpenAndResolved = new("devices.alerts.open.resolved", "{open} open, {resolved} resolved.");
+
+    /// <summary>An alert's caption.</summary>
+    public static readonly TextEntry DevicesAlertCaption = new("devices.alert.caption", "{ago} · {status}");
+
+    /// <summary>An alert's caption, with its incident.</summary>
+    public static readonly TextEntry DevicesAlertCaptionIncident = new("devices.alert.caption.incident", "{ago} · {status} · incident {incident}");
+
+    /// <summary>The vulnerabilities label.</summary>
+    public static readonly TextEntry DevicesVulnerabilities = new("devices.vulnerabilities", "Vulnerabilities", kind: TextKind.Label);
+
+    /// <summary>A device with no vulnerabilities.</summary>
+    public static readonly TextEntry DevicesVulnerabilitiesNone = new("devices.vulnerabilities.none", "None found.");
+
+    /// <summary>More vulnerabilities than are listed.</summary>
+    public static readonly TextEntry DevicesVulnerabilitiesMore = new("devices.vulnerabilities.more", "And {count} more, less severe.");
+
+    /// <summary>An exploit known to work.</summary>
+    public static readonly TextEntry DevicesExploitVerified = new("devices.exploit.verified", "exploit verified");
+
+    /// <summary>A public exploit.</summary>
+    public static readonly TextEntry DevicesExploitPublic = new("devices.exploit.public", "public exploit");
+
+    /// <summary>Findings being read.</summary>
+    public static readonly TextEntry DevicesFindingsReading = new("devices.findings.reading", "Reading what Defender has found...");
 }

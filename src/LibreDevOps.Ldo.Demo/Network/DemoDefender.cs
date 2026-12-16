@@ -17,9 +17,11 @@ public sealed class DemoDefender
 
     private const string List = "/api/machines";
     private readonly List<JsonObject> machines;
+    private readonly TimeProvider clock;
 
     internal DemoDefender(TimeProvider clock)
     {
+        this.clock = clock;
         DateTimeOffset now = clock.GetUtcNow();
         machines =
         [
@@ -58,9 +60,25 @@ public sealed class DemoDefender
             return new DemoAnswer(403, Error("Forbidden", "The user does not have the View Data role."));
         }
 
-        string id = path[List.Length..].Trim('/');
-        return id.Length > 0 ? One(id) : Listed(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty);
+        return path[List.Length..].Trim('/').Split('/') switch
+        {
+            [""] => Listed(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty),
+            [string id] => One(id),
+            [string id, "alerts"] => Found(id, machine => DemoDefenderFindings.Alerts(id, FixtureReplies.Text(machine, "computerDnsName"), clock.GetUtcNow())),
+            [string id, "vulnerabilities"] when RefusesVulnerabilities => new DemoAnswer(403, Error("Forbidden", "The application does not have Vulnerability.Read.")),
+            [string id, "vulnerabilities"] => Found(id, _ => DemoDefenderFindings.Vulnerabilities(id, clock.GetUtcNow())),
+            _ => new DemoAnswer(404, Error("ResourceNotFound", $"No such resource: {path}")),
+        };
     }
+
+    /// <summary>Whether reading a device's vulnerabilities is refused with 403, as for a sign-in without Vulnerability.Read.</summary>
+    public bool RefusesVulnerabilities { get; set; }
+
+    // A device's alerts or vulnerabilities, or 404 for a device Defender does not have.
+    private DemoAnswer Found(string id, Func<JsonObject, JsonArray> findings) =>
+        machines.FirstOrDefault(machine => FixtureReplies.Text(machine, "id") == id) is { } machine
+            ? new DemoAnswer(200, new JsonObject { ["value"] = findings(machine) }.ToJsonString())
+            : new DemoAnswer(404, Error("ResourceNotFound", $"Machine {id} was not found."));
 
     private DemoAnswer One(string id) =>
         machines.FirstOrDefault(machine => FixtureReplies.Text(machine, "id") == id) is { } machine

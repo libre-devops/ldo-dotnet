@@ -112,6 +112,61 @@ public sealed class DevicesPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_device_chosen_has_its_open_alerts_and_its_vulnerabilities_read_once()
+    {
+        DevicesPageViewModel page = Page();
+        page.NamesText = "lt-con-0142 srv-sql-01 web02 nope";
+        await page.LookUpCommand.ExecuteAsync(null);
+        Assert.IsNull(page.Rows[3].Findings, "a name not in Defender has nothing to read");
+
+        page.ChooseCommand.Execute(page.Rows[0]);
+        await page.FindingsRead;
+        DeviceFindingsViewModel laptop = page.Rows[0].Findings!;
+
+        Assert.AreEqual(("2 open, 1 resolved.", false), (laptop.AlertsText, laptop.IsLoading));
+        Assert.AreEqual(
+            "MEDIUM Medium A file downloaded from the internet was run from a Downloads folder (36 min ago · New · incident 4127)|HIGH High Suspicious PowerShell download cradle (38 min ago · New · incident 4127)",
+            string.Join('|', laptop.Alerts.Select(alert => $"{alert.Severity} {alert.SeverityText} {alert.Title} ({alert.Caption})")));
+        Assert.AreEqual("High 2 · Low 1", laptop.VulnerabilitiesText);
+        Assert.AreEqual(
+            "CVE-2026-21188 8.8 exploit verified|CVE-2026-20977 7.8 public exploit|CVE-2026-19044 3.3 ",
+            string.Join('|', laptop.Vulnerabilities.Select(found => $"{found.Id} {found.Score} {found.ExploitText}")));
+        Assert.AreEqual("Web browser use after free in the rendering engine", laptop.Vulnerabilities[0].Description);
+
+        int asked = network.Asked.Count;
+        page.ChooseCommand.Execute(page.Rows[0]);
+        page.ChooseCommand.Execute(page.Rows[0]);
+        await page.FindingsRead;
+        Assert.HasCount(asked, network.Asked, "a device chosen again is not read again");
+
+        page.ChooseCommand.Execute(page.Rows[2]);
+        await page.FindingsRead;
+        Assert.AreEqual(("No alerts.", "None found."), (page.Rows[2].Findings!.AlertsText, page.Rows[2].Findings!.VulnerabilitiesText));
+        page.ChooseCommand.Execute(page.Rows[3]);
+        await page.FindingsRead;
+        Assert.AreEqual("nope", page.Selected!.Name);
+    }
+
+    [TestMethod]
+    public async Task Vulnerabilities_refused_say_what_they_need_and_leave_the_alerts_shown()
+    {
+        DevicesPageViewModel page = Page();
+        network.Defender.RefusesVulnerabilities = true;
+        page.NamesText = "lt-con-0087";
+        await page.LookUpCommand.ExecuteAsync(null);
+
+        page.ChooseCommand.Execute(page.Rows[0]);
+        await page.FindingsRead;
+        DeviceFindingsViewModel findings = page.Rows[0].Findings!;
+
+        Assert.AreEqual(("1 open, 1 resolved.", false), (findings.AlertsText, findings.HasAlertsProblem));
+        Assert.AreEqual("INFORMATIONAL Informational", $"{findings.Alerts[0].Severity} {findings.Alerts[0].SeverityText}");
+        Assert.IsTrue(findings.HasVulnerabilitiesProblem);
+        Assert.Contains("Vulnerability.Read", findings.VulnerabilitiesProblem);
+        Assert.IsEmpty(findings.Vulnerabilities);
+    }
+
+    [TestMethod]
     public async Task The_chosen_devices_id_is_copied_and_a_busy_clipboard_says_so()
     {
         DevicesPageViewModel page = Page();

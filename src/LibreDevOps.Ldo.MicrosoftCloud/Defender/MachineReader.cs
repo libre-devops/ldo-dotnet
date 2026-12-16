@@ -101,9 +101,9 @@ public sealed partial class MachineReader
         {
             throw new NotFoundException(CloudTexts.MachineNotFound.With(new TextValue("id", checkedId)));
         }
-        catch (ApiException error) when (NeedsScopeHint(error))
+        catch (ApiException error) when (DefenderErrors.NeedsScopeHint(error))
         {
-            throw Explained(error);
+            throw DefenderErrors.Explained(error, CloudTexts.MachineHintScope.With());
         }
     }
 
@@ -153,25 +153,12 @@ public sealed partial class MachineReader
             // Defender answers a list with no recent device in it with 404.
             return [];
         }
-        catch (ApiException error) when (NeedsScopeHint(error))
+        catch (ApiException error) when (DefenderErrors.NeedsScopeHint(error))
         {
-            throw Explained(error);
+            throw DefenderErrors.Explained(error, CloudTexts.MachineHintScope.With());
         }
     }
 
     private ApiClient Client() =>
         defender ?? throw new ConfigException(CloudTexts.DefenderNoCloud.With(new TextValue("cloud", cloud)), CloudTexts.DefenderNoCloudHint.With());
-
-    // A demand for a stronger sign-in, or a suspended service, says more than the permission.
-    private static bool NeedsScopeHint(ApiException error) =>
-        error.Status is 401 or 403 && error.Challenge is null && error.Hint?.Code is not "http.hint.suspended";
-
-    private static ApiException Explained(ApiException error) =>
-        new(error.What, CloudTexts.MachineHintScope.With(), error)
-        {
-            Api = error.Api,
-            Status = error.Status,
-            ServiceCode = error.ServiceCode,
-            RequestId = error.RequestId,
-        };
 }

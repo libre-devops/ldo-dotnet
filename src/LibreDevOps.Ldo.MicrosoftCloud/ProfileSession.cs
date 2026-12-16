@@ -30,6 +30,7 @@ public sealed class ProfileSession : IDisposable
             ? new ApiClient(DefenderApi.Options(defender, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(defenderScope), parts.Clock)
             : null;
         Machines = new MachineReader(Defender, profile.Cloud.Name, parts.Clock);
+        DeviceFindings = new DeviceFindingsReader(Defender, profile.Cloud.Name);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Incidents = new IncidentReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
@@ -76,6 +77,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's devices from Defender for Endpoint.</summary>
     public MachineReader Machines { get; }
+
+    /// <summary>Reads what Defender for Endpoint has found on a device: its alerts and vulnerabilities.</summary>
+    public DeviceFindingsReader DeviceFindings { get; }
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }

@@ -47,6 +47,81 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- An alert's or a vulnerability's severity: red critical and high, amber medium, blue low -->
+    <Style x:Key="SeverityBadge" TargetType="Border">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{StaticResource Neutral.Tint}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Severity}" Value="CRITICAL">
+          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="HIGH">
+          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="MEDIUM">
+          <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="LOW">
+          <Setter Property="Background" Value="{StaticResource Info.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SeverityWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Severity}" Value="CRITICAL">
+          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="HIGH">
+          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="MEDIUM">
+          <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="LOW">
+          <Setter Property="Foreground" Value="{StaticResource Info.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="AlertLine">
+      <Grid Margin="0,5">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource SeverityBadge}">
+          <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
+        </Border>
+        <StackPanel Grid.Column="1">
+          <TextBlock FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+          <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="VulnerabilityLine">
+      <Grid Margin="0,5">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource SeverityBadge}">
+          <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
+        </Border>
+        <StackPanel Grid.Column="1">
+          <TextBlock FontSize="13" Foreground="{StaticResource Text.Primary}">
+            <Run FontFamily="{StaticResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
+            <Run Text="  " />
+            <Run Foreground="{StaticResource Text.Secondary}" Text="{Binding Score, Mode=OneWay}" />
+          </TextBlock>
+          <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" />
+          <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ExploitText}" Visibility="{Binding HasExploit, Converter={StaticResource Show.WhenTrue}}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
   </UserControl.Resources>
   <Grid Margin="32,24,32,24">
     <Grid.RowDefinitions>
@@ -125,9 +200,9 @@
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="190" />
+              <ColumnDefinition Width="176" />
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="140" />
               <ColumnDefinition Width="110" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text devices.health}" />
@@ -145,9 +220,9 @@
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="176" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="140" />
                         <ColumnDefinition Width="110" />
                       </Grid.ColumnDefinitions>
                       <Border Style="{StaticResource HealthBadge}">
@@ -189,7 +264,7 @@
       </Border>
 
       <!-- The device chosen: its record seen last, and any older ones under the same name -->
-      <Border Grid.Column="1" Width="340" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+      <Border Grid.Column="1" Width="370" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <Border Style="{StaticResource HealthBadge}">
@@ -197,7 +272,20 @@
             </Border>
             <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
             <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
+            <!-- What Defender has found on it, read when it is chosen -->
             <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
+              <StackPanel DataContext="{Binding Findings}">
+                <TextBlock Margin="0,14,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.alerts}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding AlertsText}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
+                <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource AlertLine}" ItemsSource="{Binding Alerts}" />
+                <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.vulnerabilities}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding VulnerabilitiesText}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding VulnerabilitiesProblem}" TextWrapping="Wrap" Visibility="{Binding HasVulnerabilitiesProblem, Converter={StaticResource Show.WhenTrue}}" />
+                <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource VulnerabilityLine}" ItemsSource="{Binding Vulnerabilities}" />
+                <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
               <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.record}" />
               <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
             </StackPanel>

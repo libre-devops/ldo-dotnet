@@ -46,7 +46,7 @@ edges in a real one.
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
 | My runbooks | Your own runbooks, built by dragging steps (a PIM role, an incidents check, hunts, a Jira record) into a flow and setting each up, then saved to the rail. The JSON behind each is shown as you build, ready to paste into a team's settings file. |
 | Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. Take, resolve, classify, tag or comment on one or several, each read first and the plan reviewed before anything is sent. |
-| Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has and the details of each. |
+| Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has, and for the one chosen its open alerts, its vulnerabilities and its details. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -67,7 +67,7 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 
 ![Changing two incidents: each read first, and only what differs planned before it is sent](docs/images/triage-plan.png)
 
-![The devices page: names looked up in Defender, one with two records, and one not found](docs/images/devices.png)
+![The devices page: names looked up in Defender, one not found, and the one chosen with its open alerts and vulnerabilities](docs/images/devices.png)
 
 ![Building a runbook of your own: steps dragged in from the right, one opened to set it up](docs/images/builder.png)
 

@@ -13,13 +13,14 @@ namespace LibreDevOps.Ldo.App.Devices;
 
 /// <summary>
 /// The Devices page: devices in Defender for Endpoint, looked up by name (one or a pasted list),
-/// or those not seen for a week, a month or three. Choose one to see its record, and any older
-/// records under the same name. It only reads.
+/// or those not seen for a week, a month or three. Choose one to see its open alerts, its
+/// vulnerabilities, its record, and any older records under the same name. It only reads.
 /// </summary>
 public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteActions
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(DevicesPageViewModel));
     private readonly MachineReader reader;
+    private readonly DeviceFindingsReader findings;
     private readonly TimeProvider clock;
     private readonly Func<string, bool> copy;
     private int reading;
@@ -33,6 +34,7 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
     {
         ArgumentNullException.ThrowIfNull(session);
         reader = session.Machines;
+        findings = session.DeviceFindings;
         this.clock = clock;
         this.copy = copy;
         StaleChoices = [new StaleChoice(7), new StaleChoice(30) { IsChosen = true }, new StaleChoice(90)];
@@ -94,6 +96,24 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
     [RelayCommand]
     private void Choose(DeviceRowViewModel? row) => Selected = row == Selected ? null : row;
 
+    /// <summary>The read of what Defender found on a device chosen, started last: done when there is none.</summary>
+    public Task FindingsRead { get; private set; } = Task.CompletedTask;
+
+    // A device chosen has what Defender found on it read, once.
+    partial void OnSelectedChanged(DeviceRowViewModel? value)
+    {
+        if (value?.Findings is { IsRead: false } found)
+        {
+            FindingsRead = ReadFindingsAsync(found);
+        }
+    }
+
+    private static async Task ReadFindingsAsync(DeviceFindingsViewModel found)
+    {
+        using RootSpan command = Spans.StartRoot("devices findings");
+        await found.ReadAsync(CancellationToken.None);
+    }
+
     [RelayCommand]
     private void CopyId(DeviceRowViewModel? row)
     {
@@ -122,7 +142,7 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
             {
                 IReadOnlyList<MachineLookup> found = await reader.FindManyAsync(names, token);
                 int missing = found.Count(lookup => !lookup.Found);
-                Show([.. found.Select(lookup => new DeviceRowViewModel(lookup, clock.GetUtcNow(), clock.LocalTimeZone))]);
+                Show([.. found.Select(lookup => new DeviceRowViewModel(lookup, clock.GetUtcNow(), clock.LocalTimeZone) { Findings = FindingsOf(lookup.Newest) })]);
                 CountText = AppTexts.DevicesFound.Format(new TextValue("found", found.Count - missing), new TextValue("count", found.Count));
                 Marked(missing, AppTexts.DevicesMarkMissing);
             },
@@ -154,7 +174,7 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
             async token =>
             {
                 IReadOnlyList<Machine> stale = await reader.StaleAsync(TimeSpan.FromDays(days), token);
-                Show([.. stale.Select(machine => new DeviceRowViewModel(machine, clock.GetUtcNow(), clock.LocalTimeZone))]);
+                Show([.. stale.Select(machine => new DeviceRowViewModel(machine, clock.GetUtcNow(), clock.LocalTimeZone) { Findings = FindingsOf(machine) })]);
                 CountText = (stale.Count == 0 ? AppTexts.DevicesStaleNone : AppTexts.DevicesStaleCount).FormatCount(stale.Count, new TextValue("days", days));
                 Marked(stale.Count, AppTexts.DevicesMarkStale);
             },
@@ -206,6 +226,9 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
         HasRows = Rows.Count > 0;
         Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.Key == chosen);
     }
+
+    private DeviceFindingsViewModel? FindingsOf(Machine? machine) =>
+        machine is null ? null : new DeviceFindingsViewModel(findings, machine.Id, clock);
 
     private void Marked(int count, TextEntry words)
     {

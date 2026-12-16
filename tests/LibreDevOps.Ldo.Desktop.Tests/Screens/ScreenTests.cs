@@ -254,7 +254,7 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
-    public void The_devices_page_draws_names_looked_up_with_the_one_chosen_and_those_not_seen_lately() => UiThreadHost.Run(() =>
+    public void The_devices_page_draws_names_looked_up_with_what_was_found_on_the_one_chosen_and_those_not_seen_lately() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
         DevicesPageViewModel devices = app.Shell.Pages.OfType<DevicesPageViewModel>().Single();
@@ -262,15 +262,22 @@ public sealed class ScreenTests
         devices.NamesText = "lt-con-0142.contoso.example\nweb01\nmac-con-0005.contoso.example\nkiosk-07\nlt-con-0200";
         devices.LookUpCommand.Execute(null);
         UiThreadHost.Until(() => devices.HasRows && !devices.IsLoading);
-        devices.ChooseCommand.Execute(devices.Rows[1]);
+        devices.ChooseCommand.Execute(devices.Rows[0]);
+        UiThreadHost.Until(() => devices.FindingsRead.IsCompleted);
+        string alerts = devices.Rows[0].Findings!.AlertsText;
         Picture looked = Draw(app.Shell, "devices");
+        devices.ChooseCommand.Execute(devices.Rows[1]);
+        UiThreadHost.Until(() => devices.FindingsRead.IsCompleted);
+        Picture records = Draw(app.Shell, "devices-records");
 
         devices.ChooseStaleCommand.Execute(devices.StaleChoices[0]);
         UiThreadHost.Until(() => devices.Rows.Count == 3 && !devices.IsLoading);
         Picture stale = Draw(app.Shell, "devices-stale");
 
         Assert.AreEqual("3 devices not seen for 7 days.", devices.CountText);
+        Assert.AreEqual("2 open, 1 resolved.", alerts);
         AssertDrawn(looked);
+        AssertDrawn(records);
         AssertDrawn(stale);
     });
 

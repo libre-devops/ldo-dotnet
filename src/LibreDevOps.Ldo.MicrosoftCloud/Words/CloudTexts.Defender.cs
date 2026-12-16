@@ -57,4 +57,13 @@ public static partial class CloudTexts
 
     /// <summary>A devices step that found none where it expected some.</summary>
     public static readonly TextEntry DevicesStepMissing = new("devices.step.missing", "Every device has been seen in the last {days} days, where some were expected not to be.");
+
+    /// <summary>Reading a device's alerts refused for want of a permission.</summary>
+    public static readonly TextEntry AlertHintScope = new("alert.hint.scope", "Reading a device's alerts needs Alert.Read.All or Alert.ReadWrite.All for an app, or, for a person (the Azure CLI's sign-in included), a Defender role that can view data, such as Security Reader, and a device group that holds the device.");
+
+    /// <summary>Reading a device's vulnerabilities refused for want of a permission.</summary>
+    public static readonly TextEntry VulnerabilityHintScope = new("vulnerability.hint.scope", "Reading a device's vulnerabilities needs Vulnerability.Read.All for an app, or Vulnerability.Read for a person (the Azure CLI's sign-in included), with a Defender role that can view vulnerability management data and a device group that holds the device.");
+
+    /// <summary>A device with more vulnerabilities than Defender sends at once.</summary>
+    public static readonly TextEntry VulnerabilityHintTooMany = new("vulnerability.hint.too.many", "Defender has more vulnerabilities for this device than it sends at once: its export of software vulnerabilities per device reads them all.");
 }
