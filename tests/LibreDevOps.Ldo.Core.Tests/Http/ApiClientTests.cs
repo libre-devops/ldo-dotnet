@@ -93,6 +93,45 @@ public sealed class ApiClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_service_that_says_it_is_busy_holds_back_every_request_to_it_not_only_the_one_refused()
+    {
+        network
+            .Answer(HttpStatusCode.TooManyRequests, null, response => response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(10)))
+            .Answer(HttpStatusCode.OK, "{}")
+            .Answer(HttpStatusCode.OK, "{}");
+
+        Task<ApiResponse> refused = client.GetAsync(Read(), CancellationToken.None);
+        Task<ApiResponse> other = client.GetAsync(new ReadRequest("/v1.0/others", "/v1.0/others"), CancellationToken.None);
+        Assert.HasCount(1, network.Sent);
+        clock.Advance(TimeSpan.FromSeconds(9.9));
+        Assert.HasCount(1, network.Sent);
+        clock.Advance(TimeSpan.FromSeconds(0.1));
+
+        Assert.AreEqual((200, 200), ((await refused).Status, (await other).Status));
+        Assert.HasCount(3, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_read_over_the_services_published_limit_waits_its_turn_and_the_pane_is_told_how_long()
+    {
+        using DiagnosticsRecorder recorder = new([ApiClient.SourceName]);
+        ApiClient paced = new(new ApiClientOptions("Graph", Graph, "ldo-dotnet/0.1.0", new Dictionary<string, TextEntry>(), HttpLimits.Default)
+        {
+            Pace = new Pace(4, [new PaceRule("things", 1, TimeSpan.FromMinutes(1), ["/things"])]),
+        }, network, tokens, clock)
+        { Jitter = () => TimeSpan.Zero };
+        network.Answer(HttpStatusCode.OK, "{}").Answer(HttpStatusCode.OK, "{}");
+
+        _ = await paced.GetAsync(Read(), CancellationToken.None);
+        Task<ApiResponse> second = paced.GetAsync(Read(), CancellationToken.None);
+        Assert.HasCount(1, network.Sent);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        _ = await second;
+
+        Assert.AreEqual((TimeSpan.Zero, TimeSpan.FromMinutes(1)), (recorder.Exchanges[1].Exchange.Waited, recorder.Exchanges[0].Exchange.Waited));
+    }
+
+    [TestMethod]
     public async Task A_read_that_never_gets_an_answer_fails_after_four_tries_naming_why_and_not_the_address()
     {
         network.Fail(HttpRequestError.ConnectionError).Fail(HttpRequestError.ConnectionError).Fail(HttpRequestError.NameResolutionError).Fail(HttpRequestError.ConnectionError);

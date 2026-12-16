@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Requests are paced to each service's published limits: Graph's advanced hunting (45 a minute,
+  1,500 an hour), its security alerts and incidents (150 a minute), Identity Protection and
+  Conditional Access (one a second), and Defender for Endpoint (100 a minute and 1,500 an hour for
+  each operation), with at most four out at once to any service.
+- When a service answers 429 or 503, every request to it waits as long as it asked, not only the
+  one refused. The Diagnostics page says how long a request waited for its turn.
 - The code side of My runbooks can be typed into: JSON typed or pasted there becomes the steps
   once it reads as one runbook, and says what is wrong under the box until then.
 - **Export...** and **Import...** on My runbooks: save a runbook you built to a file, and open

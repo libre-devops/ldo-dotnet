@@ -38,7 +38,7 @@ public sealed class RequestRow(RecordedExchange recorded)
     /// <summary>How long it took.</summary>
     public string TookText => AppTexts.DiagnosticsTook.Format(new TextValue("ms", Math.Round(Exchange.Took.TotalMilliseconds).ToString(CultureInfo.InvariantCulture)));
 
-    /// <summary>Which attempt it was and whether it is sent once only, or nothing for a first attempt at a read.</summary>
+    /// <summary>Which attempt it was, whether it is sent once only, and how long it waited for its turn, or nothing for a first attempt at a read sent at once.</summary>
     public string AttemptText => string.Join(", ", Attempt());
 
     /// <summary>The id the service gave it, or nothing.</summary>
@@ -77,6 +77,12 @@ public sealed class RequestRow(RecordedExchange recorded)
         if (Exchange.SentOnce)
         {
             yield return AppTexts.DiagnosticsSentOnce.Format();
+        }
+
+        // A wait under half a second is the ordinary give and take of requests side by side.
+        if (Exchange.Waited >= TimeSpan.FromSeconds(0.5))
+        {
+            yield return AppTexts.DiagnosticsWaited.Format(new TextValue("seconds", Math.Round(Exchange.Waited.TotalSeconds, 1).ToString(CultureInfo.InvariantCulture)));
         }
     }
 }

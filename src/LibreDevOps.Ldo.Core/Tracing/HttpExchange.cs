@@ -40,6 +40,9 @@ public sealed record HttpExchange
     /// <summary>How long the attempt took.</summary>
     public TimeSpan Took { get; init; }
 
+    /// <summary>How long it waited for its turn before it was sent, to keep within the service's limits.</summary>
+    public TimeSpan Waited { get; init; }
+
     /// <summary>The status it was answered with, or null when there was no answer.</summary>
     public int? Status { get; init; }
 

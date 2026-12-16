@@ -8,4 +8,8 @@ namespace LibreDevOps.Ldo.Core.Http;
 /// <param name="UserAgent">What the app calls itself, such as ldo-dotnet/0.1.0.</param>
 /// <param name="HintsByCode">A hint for each of the service's error codes it knows, and for statuses written as HTTP 403.</param>
 /// <param name="Limits">The time and size limits.</param>
-public sealed record ApiClientOptions(string Name, Uri BaseAddress, string UserAgent, IReadOnlyDictionary<string, TextEntry> HintsByCode, HttpLimits Limits);
+public sealed record ApiClientOptions(string Name, Uri BaseAddress, string UserAgent, IReadOnlyDictionary<string, TextEntry> HintsByCode, HttpLimits Limits)
+{
+    /// <summary>How the service is paced: how many requests may be out to it at once, and the limits it publishes.</summary>
+    public Pace Pace { get; init; } = Pace.Default;
+}

@@ -29,6 +29,9 @@ public static partial class AppTexts
     /// <summary>A change, which is sent once only.</summary>
     public static readonly TextEntry DiagnosticsSentOnce = new("diagnostics.sent.once", "sent once only", kind: TextKind.Label);
 
+    /// <summary>How long a request waited for its turn, to keep within the service's limits.</summary>
+    public static readonly TextEntry DiagnosticsWaited = new("diagnostics.waited", "waited {seconds} s for the service's limits", kind: TextKind.Label);
+
     /// <summary>A request made on its own.</summary>
     public static readonly TextEntry DiagnosticsAlone = new("diagnostics.alone", "Sent on its own, not from a runbook or a run of changes.");
 

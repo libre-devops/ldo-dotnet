@@ -56,7 +56,8 @@ Measurements carry only the tags spans may, and are recorded in one place, `Core
 
 The last page in the list shows every request the app has sent since it opened, newest first,
 from memory only: the last 200, gone when the app closes. The one chosen shows its whole
-address, its status, which attempt it was, the service's request id, how it was reached (each
+address, its status, which attempt it was, how long it waited for its turn under the service's
+limits (see [requests](differences.md#requests)), the service's request id, how it was reached (each
 span from the runbook down, with the method, file and line that started it) and what was sent,
 to 16 KB. None of that is on a span's tags: it rides on the span as a property no exporter
 reads. "Copy as curl" gives a command for a POSIX shell that reads the token from `TOKEN`, and a

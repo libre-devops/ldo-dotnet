@@ -4,6 +4,25 @@ The app does what the `ldo` command line tool and its Go port do, read from the 
 a few places it deliberately does something else. Each one is listed here with its reason, so a
 person who knows the other tools is not surprised.
 
+## Requests
+
+- **Requests are paced to each service's published limits**, so a runbook that runs many checks
+  side by side does not find them by being refused. The other tools send as fast as they are
+  asked, and wait only once refused. For each service, at most four requests are out at once,
+  and:
+  - Microsoft Graph's advanced hunting: 45 a minute and 1,500 an hour (Microsoft says at least
+    45, more in a large tenant, so 45 is safe in any);
+  - Graph's security alerts and incidents: 150 a minute between them;
+  - Graph's Identity Protection and Conditional Access: one a second;
+  - Defender for Endpoint: 100 a minute and 1,500 an hour for each of its operations.
+- **A service that says it is busy holds back every request to it.** When one request is answered
+  429 (too many requests) or 503 (busy), every request to that service waits as long as it asked
+  (or one to thirty seconds, doubling, when it does not say), not only the one refused. Microsoft
+  says a 429 can come before a published limit is reached, so this matters as much as the pacing.
+
+The Diagnostics page says how long a request waited for its turn, when it waited half a second
+or more.
+
 ## PIM
 
 - **A deactivation answered `Revoked` or `PendingRevocation` worked.** The other tools call it a

@@ -22,6 +22,9 @@ namespace LibreDevOps.Ldo.Core.Http;
 /// <para>A read is sent up to four times. A write is sent again only when the service said it did
 /// not take it, so a change is never made twice. Each attempt is a span on the source
 /// <c>LibreDevOps.Ldo.Core</c>, named by the method and the path's template.</para>
+/// <para>Every attempt waits its turn under the service's <see cref="Pace"/>: so many out at once,
+/// within the limits the service publishes. When the service says it is busy (429 or 503) every
+/// request to it waits as long as it asked, not only the one refused.</para>
 /// </remarks>
 /// <param name="options">The service.</param>
 /// <param name="transport">What sends over the network.</param>
@@ -38,6 +41,8 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
 
     // Graph names its id request-id; Resource Manager, x-ms-request-id.
     private static readonly string[] RequestIdHeaders = ["request-id", "x-ms-request-id"];
+
+    private readonly Pacer pacer = new(options.Pace, clock);
 
     /// <summary>Draws the small random extra on a backoff wait. Tests give a fixed one.</summary>
     internal Func<TimeSpan> Jitter { get; init; } = () => TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(0, 500));
@@ -118,7 +123,12 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         {
             AccessToken token = await tokens.GetAsync(cancellationToken).ConfigureAwait(false);
             sends++;
-            Answer answer = await AttemptAsync(sending, address, token, sends, cancellationToken).ConfigureAwait(false);
+            Answer answer;
+            using (Pacer.Turn turn = await pacer.TakeTurnAsync(sending.Request.Template, address.AbsolutePath, cancellationToken).ConfigureAwait(false))
+            {
+                answer = await AttemptAsync(sending, address, token, sends, turn.Waited, cancellationToken).ConfigureAwait(false);
+            }
+
             RetryDecision decision = RetryRules.Decide(sending.Mode, sends, renewed, answer.Result, options.Limits, Jitter());
             switch (decision.Step)
             {
@@ -130,6 +140,11 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
                     renewed = true;
                     sends--;
                     break;
+                case NextStep.WaitThenSend when answer.Result.Status is 429 or 503:
+                    // The service is busy for every request, not this one alone: all wait, and the
+                    // next turn is given after the wait.
+                    pacer.Hold(decision.Wait);
+                    break;
                 case NextStep.WaitThenSend:
                     await Task.Delay(decision.Wait, clock, cancellationToken).ConfigureAwait(false);
                     break;
@@ -140,7 +155,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         }
     }
 
-    private async Task<Answer> AttemptAsync(Sending sending, Uri address, AccessToken token, int send, CancellationToken cancellationToken)
+    private async Task<Answer> AttemptAsync(Sending sending, Uri address, AccessToken token, int send, TimeSpan waited, CancellationToken cancellationToken)
     {
         using Activity? span = Spans.Start(sending.Method.Method + " " + sending.Request.Template, ActivityKind.Client);
         SpanTags.Attempt(span, options.Name, sending.Method.Method, address, send, sending.Mode == Resend.OnlyWhenRefused);
@@ -150,7 +165,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         long started = clock.GetTimestamp();
 
         // What the attempt is recorded as, unless it ends another way: stopped by the caller.
-        HttpExchange exchange = Exchange(sending, address, send, message) with { Failure = "cancelled" };
+        HttpExchange exchange = Exchange(sending, address, send, message) with { Failure = "cancelled", Waited = waited };
         try
         {
             using HttpResponseMessage response = await transport.GetInvoker().SendAsync(message, both.Token).ConfigureAwait(false);

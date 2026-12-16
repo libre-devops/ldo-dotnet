@@ -30,6 +30,16 @@ public sealed class RequestRowTests
     }
 
     [TestMethod]
+    public void A_request_that_waited_its_turn_says_how_long_and_a_moments_wait_is_not_mentioned()
+    {
+        RequestRow waited = new(new RecordedExchange(Answered with { Waited = TimeSpan.FromSeconds(12.34), Send = 2 }, []));
+        RequestRow moment = new(new RecordedExchange(Answered with { Waited = TimeSpan.FromSeconds(0.4) }, []));
+
+        Assert.AreEqual("attempt 2, waited 12.3 s for the service's limits", waited.AttemptText);
+        Assert.AreEqual(string.Empty, moment.AttemptText);
+    }
+
+    [TestMethod]
     public void A_change_with_no_answer_says_why_which_attempt_it_was_and_how_it_was_reached()
     {
         HttpExchange change = Answered with { Method = "POST", Status = null, Failure = "timeout", Send = 2, SentOnce = true, RequestId = null, RequestJson = "{}", RequestJsonCut = true };
