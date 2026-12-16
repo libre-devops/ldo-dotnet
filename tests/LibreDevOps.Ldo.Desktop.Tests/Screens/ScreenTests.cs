@@ -2,6 +2,7 @@ using System.IO;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
@@ -193,6 +194,22 @@ public sealed class ScreenTests
         Picture picture = Draw(app.Shell, "approvals");
 
         Assert.AreEqual(PageMark.Attention, approvals.Mark);
+        AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_incidents_page_lists_the_queue_most_severe_first_and_the_one_chosen_with_its_alerts() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        IncidentsPageViewModel incidents = app.Shell.Pages.OfType<IncidentsPageViewModel>().Single();
+        app.Start();
+        UiThreadHost.Until(() => incidents.HasRows && !incidents.IsLoading);
+        app.Shell.CurrentPage = incidents;
+        incidents.ChooseCommand.Execute(incidents.Rows[0]);
+
+        Picture picture = Draw(app.Shell, "incidents");
+
+        Assert.AreEqual((PageMark.Attention, "2 open high incidents"), (incidents.Mark, incidents.MarkText));
         AssertDrawn(picture);
     });
 

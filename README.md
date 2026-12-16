@@ -44,6 +44,7 @@ edges in a real one.
 | Page | What it is for |
 |---|---|
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
+| Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -59,6 +60,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 <summary>More pictures</summary>
 
 ![The hunting page, with a KQL query and its results](docs/images/hunt.png)
+
+![The incidents page: the queue most severe first, and one incident with its alerts](docs/images/incidents.png)
 
 ![The PIM page, with roles grouped by area](docs/images/pim.png)
 
@@ -132,6 +135,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   switching between them.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file, and the Setup
   check.
+- [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, and the permission it
+  needs.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
   the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.

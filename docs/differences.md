@@ -61,3 +61,11 @@ person who knows the other tools is not surprised.
 - **Runbooks are the app's own.** The CLI has no `runbooks` table: the app's settings file is laid
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
+
+## Incidents
+
+- **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open
+  incidents, or all of them) and sorts it most severe first; the severity chips give the
+  summary's counts, and the filter and chips narrow it without reading again.
+- **No 2,000-incident cap.** `ldo` stops at 2,000 and says the list was cut short. The app's
+  windows stop at 30 days, so it reads the whole window, up to the page limit every list has.

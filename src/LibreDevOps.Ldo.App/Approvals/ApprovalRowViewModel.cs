@@ -77,7 +77,11 @@ public sealed partial class ApprovalRowViewModel : ObservableObject
     public bool Holds(string word) =>
         new[] { Who, Role, Scope, AreaText, Request.Reason, Request.Ticket }.Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase));
 
-    private static string Ago(DateTimeOffset? asked, DateTimeOffset now)
+    /// <summary>How long ago a moment was, in words: "35 min ago".</summary>
+    /// <param name="asked">The moment, or null.</param>
+    /// <param name="now">Now.</param>
+    /// <returns>The words, or a dash for no moment.</returns>
+    internal static string Ago(DateTimeOffset? asked, DateTimeOffset now)
     {
         if (asked is not { } at)
         {

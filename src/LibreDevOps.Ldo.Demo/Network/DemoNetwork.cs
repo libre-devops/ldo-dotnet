@@ -30,7 +30,8 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         DemoPimTenant tenant = new(replies, clock);
         Jira = new DemoJiraSite(clock);
         Approvals = new DemoApprovals(clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, Approvals, asked, clock, strict, latency), disposeHandler: true));
+        Incidents = new DemoIncidents(clock);
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, Approvals, Incidents, asked, clock, strict, latency), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
@@ -41,6 +42,9 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
 
     /// <summary>The requests waiting on the made-up person to approve them.</summary>
     public DemoApprovals Approvals { get; }
+
+    /// <summary>The made-up incident queue.</summary>
+    public DemoIncidents Incidents { get; }
 
     /// <summary>Every request made, in order, as its method and address: for a test to see what was asked, and how often.</summary>
     public IReadOnlyList<string> Asked => [.. asked];
@@ -57,7 +61,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, DemoApprovals approvals, ConcurrentQueue<string> asked, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, DemoApprovals approvals, DemoIncidents incidents, ConcurrentQueue<string> asked, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
     {
         private const string Hunting = "/v1.0/security/runHuntingQuery";
 
@@ -74,6 +78,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
             DemoAnswer answer = Hunt(request.Method, url, body)
                 ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString(), body)
                 ?? approvals.Answer(request.Method, url, body)
+                ?? incidents.Answer(request.Method, url)
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

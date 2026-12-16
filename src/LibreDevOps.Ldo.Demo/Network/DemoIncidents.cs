@@ -1,0 +1,190 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+
+namespace LibreDevOps.Ldo.Demo.Network;
+
+/// <summary>
+/// The made-up tenant's incident queue: eight incidents from the last week, six still open, from
+/// Defender's own services and from Sentinel, each with its alerts and the devices and people
+/// they name. Graph's filter on the window, the status and the severity is honoured, as far as
+/// the app writes one; anything else is refused, as Graph refuses a filter it cannot read.
+/// </summary>
+public sealed class DemoIncidents
+{
+    private const string Graph = "graph.microsoft.com";
+    private const string List = "/v1.0/security/incidents";
+    private const string Endpoint = "microsoftDefenderForEndpoint";
+
+    private readonly Lock gate = new();
+    private readonly List<JsonObject> incidents;
+
+    internal DemoIncidents(TimeProvider clock)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        incidents =
+        [
+            Incident(4127, "Multi-stage incident involving Initial access & Execution on one endpoint", "high", "active", now.AddMinutes(-38), now.AddMinutes(-20), string.Empty,
+                Alert("da4127-1", "Suspicious PowerShell download cradle", "high", Endpoint, "microsoftDefenderForEndpoint", now.AddMinutes(-38), Device("lt-con-0142"), User("morgan.lee")),
+                Alert("da4127-2", "A file downloaded from the internet was run from a Downloads folder", "medium", Endpoint, "microsoftDefenderForEndpoint", now.AddMinutes(-36), Device("lt-con-0142"), User("morgan.lee"))),
+            Incident(4126, "Password spray against several accounts", "high", "active", now.AddHours(-2).AddMinutes(-10), now.AddHours(-2), string.Empty,
+                Alert("sa4126-1", "Password spray from one address", "high", "microsoftSentinel", "scheduledAlerts", now.AddHours(-2).AddMinutes(-10), User("morgan.lee"), User("riley.chen"), User("sam.okafor"))),
+            Incident(4124, "Suspicious inbox forwarding rule", "medium", "inProgress", now.AddHours(-5), now.AddHours(-1), "avery.quinn@contoso.example",
+                Alert("fa4124-1", "Suspicious inbox forwarding rule", "medium", "microsoftDefenderForOffice365", "microsoftDefenderForOffice365", now.AddHours(-5), User("riley.chen")))
+                .With("customTags", "BEC"),
+            Incident(4121, "Impossible travel activity", "medium", "active", now.AddHours(-9), now.AddHours(-9), string.Empty,
+                Alert("ca4121-1", "Impossible travel activity", "medium", "microsoftDefenderForCloudApps", "microsoftDefenderForCloudApps", now.AddHours(-9), User("jordan.blake"))),
+            Incident(4118, "Unwanted software was detected on one endpoint", "low", "active", now.AddHours(-20), now.AddHours(-20), string.Empty,
+                Alert("da4118-1", "'Presenoker' unwanted software was detected", "low", Endpoint, "antivirus", now.AddHours(-20), Device("ws-con-0019"), User("priya.natarajan"))),
+            Incident(4112, "Security tool test alert", "informational", "active", now.AddDays(-2), now.AddDays(-2), string.Empty,
+                Alert("da4112-1", "[Test Alert] Suspicious PowerShell command line", "informational", Endpoint, "microsoftDefenderForEndpoint", now.AddDays(-2), Device("lt-con-0087"))),
+            Incident(4109, "Ransomware behaviour was blocked on one endpoint", "high", "resolved", now.AddDays(-3), now.AddDays(-2), "avery.quinn@contoso.example",
+                Alert("da4109-1", "Ransomware behaviour was detected in the file system", "high", Endpoint, "microsoftDefenderForEndpoint", now.AddDays(-3), Device("lt-con-0087"), User("jordan.blake")))
+                .Resolved("truePositive", "malware", "The device was isolated and rebuilt."),
+            Incident(4101, "Suspicious activity in a cloud app", "medium", "resolved", now.AddDays(-6), now.AddDays(-5), "avery.quinn@contoso.example",
+                Alert("ca4101-1", "Mass download by a single user", "medium", "microsoftDefenderForCloudApps", "microsoftDefenderForCloudApps", now.AddDays(-6), User("sam.okafor")))
+                .Resolved("falsePositive", "notMalicious", "A planned export for the audit."),
+        ];
+    }
+
+    /// <summary>Every incident's id, newest first.</summary>
+    public IReadOnlyList<string> Ids
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. incidents.Select(incident => FixtureReplies.Text(incident, "id"))];
+            }
+        }
+    }
+
+    /// <summary>Answers a request, or gives null when it is not one of these.</summary>
+    internal DemoAnswer? Answer(HttpMethod method, Uri url)
+    {
+        string path = Uri.UnescapeDataString(url.AbsolutePath);
+        if (method != HttpMethod.Get || url.Host != Graph || !path.StartsWith(List, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        lock (gate)
+        {
+            return path == List ? Listed(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty) : One(path[List.Length..].TrimStart('/'));
+        }
+    }
+
+    private DemoAnswer Listed(string filter)
+    {
+        List<Func<JsonObject, bool>> tests = [];
+        foreach (string term in filter.Split(" and ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (Test(term) is not { } test)
+            {
+                return new DemoAnswer(400, Error("BadRequest", $"Invalid filter clause: {term}"));
+            }
+
+            tests.Add(test);
+        }
+
+        JsonArray value = [.. incidents.Where(incident => tests.All(test => test(incident))).Select(incident => incident.DeepClone())];
+        return new DemoAnswer(200, new JsonObject { ["value"] = value }.ToJsonString());
+    }
+
+    private DemoAnswer One(string id) =>
+        incidents.FirstOrDefault(incident => FixtureReplies.Text(incident, "id") == id) is { } incident
+            ? new DemoAnswer(200, incident.ToJsonString())
+            : new DemoAnswer(404, Error("NotFound", $"Incident {id} was not found."));
+
+    // The terms the app writes: a time from which, or one value of several.
+    private static Func<JsonObject, bool>? Test(string term)
+    {
+        string[] parts = term.Trim().Trim('(', ')').Split(' ');
+        if (parts.Length == 3 && parts[0] is "createdDateTime" or "lastUpdateDateTime" && parts[1] == "ge"
+            && DateTimeOffset.TryParse(parts[2], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset since))
+        {
+            string field = parts[0];
+            return incident => DateTimeOffset.Parse(FixtureReplies.Text(incident, field), CultureInfo.InvariantCulture) >= since;
+        }
+
+        List<(string Field, string Value)> either = [];
+        foreach (string choice in term.Trim().Trim('(', ')').Split(" or "))
+        {
+            string[] words = choice.Split(' ', 3);
+            if (words.Length != 3 || words[0] is not ("status" or "severity") || words[1] != "eq" || words[2].Length < 2 || words[2][0] != '\'' || words[2][^1] != '\'')
+            {
+                return null;
+            }
+
+            either.Add((words[0], words[2][1..^1]));
+        }
+
+        return incident => either.Any(pair => FixtureReplies.Text(incident, pair.Field) == pair.Value);
+    }
+
+    private static JsonObject Incident(int id, string title, string severity, string status, DateTimeOffset created, DateTimeOffset updated, string owner, params JsonObject[] alerts) => new()
+    {
+        ["id"] = id.ToString(CultureInfo.InvariantCulture),
+        ["incidentWebUrl"] = $"https://security.microsoft.com/incidents/{id}?tid={DemoTenant.TenantId}",
+        ["displayName"] = title,
+        ["severity"] = severity,
+        ["status"] = status,
+        ["createdDateTime"] = Time(created),
+        ["lastUpdateDateTime"] = Time(updated),
+        ["assignedTo"] = owner.Length > 0 ? owner : null,
+        ["classification"] = "unknown",
+        ["determination"] = "unknown",
+        ["customTags"] = new JsonArray(),
+        ["systemTags"] = new JsonArray(),
+        ["comments"] = new JsonArray(),
+        ["alerts"] = new JsonArray([.. alerts]),
+    };
+
+    private static JsonObject Alert(string id, string title, string severity, string source, string detection, DateTimeOffset created, params JsonObject[] evidence) => new()
+    {
+        ["id"] = id,
+        ["title"] = title,
+        ["severity"] = severity,
+        ["status"] = "new",
+        ["serviceSource"] = source,
+        ["detectionSource"] = detection,
+        ["createdDateTime"] = Time(created),
+        ["evidence"] = new JsonArray([.. evidence]),
+    };
+
+    private static JsonObject Device(string name) => new()
+    {
+        ["@odata.type"] = "#microsoft.graph.security.deviceEvidence",
+        ["deviceDnsName"] = $"{name}.contoso.example",
+    };
+
+    private static JsonObject User(string name) => new()
+    {
+        ["@odata.type"] = "#microsoft.graph.security.userEvidence",
+        ["userAccount"] = new JsonObject { ["accountName"] = name, ["userPrincipalName"] = $"{name}@contoso.example" },
+    };
+
+    private static string Time(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+
+    private static string Error(string code, string message) =>
+        new JsonObject { ["error"] = new JsonObject { ["code"] = code, ["message"] = message } }.ToJsonString();
+}
+
+/// <summary>Sets what a made-up incident holds beyond the usual.</summary>
+internal static class DemoIncidentFields
+{
+    /// <summary>Gives it the tags people gave it.</summary>
+    public static JsonObject With(this JsonObject incident, string field, params string[] values)
+    {
+        incident[field] = new JsonArray([.. values.Select(value => (JsonNode?)value)]);
+        return incident;
+    }
+
+    /// <summary>Records what it was found to be, and why it was closed.</summary>
+    public static JsonObject Resolved(this JsonObject incident, string classification, string determination, string comment)
+    {
+        incident["classification"] = classification;
+        incident["determination"] = determination;
+        incident["resolvingComment"] = comment;
+        return incident;
+    }
+}

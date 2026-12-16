@@ -10,7 +10,8 @@ public sealed partial class HuntWindowChoice : ObservableObject
 {
     /// <summary>Makes the choice.</summary>
     /// <param name="window">The window.</param>
-    public HuntWindowChoice(HuntWindow window)
+    /// <param name="tip">What the window means where it is chosen, with {span} for how far back; null for a hunt's.</param>
+    public HuntWindowChoice(HuntWindow window, TextEntry? tip = null)
     {
         Window = window;
         Text = window switch
@@ -22,7 +23,7 @@ public sealed partial class HuntWindowChoice : ObservableObject
         };
         Span = HuntWindows.Span(window).ToString();
         TextValue span = new("span", Span);
-        Tip = window == HuntWindow.LastMonth ? AppTexts.HuntWindowDefaultTip.Format(span) : AppTexts.HuntWindowTip.Format(span);
+        Tip = tip is not null ? tip.Format(span) : window == HuntWindow.LastMonth ? AppTexts.HuntWindowDefaultTip.Format(span) : AppTexts.HuntWindowTip.Format(span);
     }
 
     /// <summary>The window.</summary>

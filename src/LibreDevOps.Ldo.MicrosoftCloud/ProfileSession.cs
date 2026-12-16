@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.ResourceManager;
@@ -25,6 +26,7 @@ public sealed class ProfileSession : IDisposable
         Graph = new ApiClient(GraphApi.Options(profile.Cloud.Graph, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.GraphScope), parts.Clock);
         ResourceManager = new ApiClient(ResourceManagerApi.Options(profile.Cloud.ResourceManager, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.ResourceManagerScope), parts.Clock);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Incidents = new IncidentReader(Graph);
         Pim = new PimReader(ResourceManager, Graph, parts.Clock);
         PimPlans = new PimPlanner(Pim, new TokenPrincipals(tokens.For(profile.Cloud.ResourceManagerScope), tokens.For(profile.Cloud.GraphScope)), ResourceManager, Graph, parts.Clock, parts.Pim);
         PimChanges = new PimSender(ResourceManager, Graph, parts.Clock);
@@ -61,6 +63,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Runs hunting queries in its tenant.</summary>
     public IHuntRunner Hunts { get; }
+
+    /// <summary>Reads its tenant's incidents.</summary>
+    public IncidentReader Incidents { get; }
 
     /// <summary>Forgets its tokens.</summary>
     public void Dispose()
