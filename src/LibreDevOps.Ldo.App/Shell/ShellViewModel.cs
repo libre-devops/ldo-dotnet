@@ -10,13 +10,13 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     /// <summary>Makes the frame, showing its first page.</summary>
     /// <param name="pages">The pages, in the order the list shows them. At least one.</param>
-    /// <param name="profileName">The name of the profile in use.</param>
+    /// <param name="signIn">The sign-in of the profile in use.</param>
     /// <param name="isDemo">Whether the app is running over the made-up tenant.</param>
     /// <param name="version">The app's version.</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, string profileName, bool isDemo, string version)
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel signIn, bool isDemo, string version)
     {
         Pages = pages;
-        ProfileName = profileName;
+        SignIn = signIn;
         IsDemo = isDemo;
         VersionText = AppTexts.ShellVersion.Format(new TextValue("version", version));
         StatusText = isDemo ? AppTexts.ShellDemo.Format() : string.Empty;
@@ -26,8 +26,8 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>The pages, in the order the list shows them.</summary>
     public IReadOnlyList<PageViewModel> Pages { get; }
 
-    /// <summary>The name of the profile in use.</summary>
-    public string ProfileName { get; }
+    /// <summary>The sign-in of the profile in use.</summary>
+    public SignInViewModel SignIn { get; }
 
     /// <summary>Whether the app is running over the made-up tenant.</summary>
     public bool IsDemo { get; }

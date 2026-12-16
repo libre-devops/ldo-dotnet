@@ -1,6 +1,9 @@
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
 
 namespace LibreDevOps.Ldo.App.Tests.Shell;
 
@@ -15,7 +18,7 @@ public sealed class ShellViewModelTests
         Assert.AreSame(shell.Pages[0], shell.CurrentPage);
         Assert.AreEqual("one", shell.CurrentPage.Id);
         Assert.AreEqual("Page one", shell.CurrentPage.Name);
-        Assert.AreEqual("contoso", shell.ProfileName);
+        Assert.AreEqual("contoso", shell.SignIn.ProfileName);
     }
 
     [TestMethod]
@@ -53,8 +56,13 @@ public sealed class ShellViewModelTests
     public void The_version_is_shown_with_the_apps_name() =>
         Assert.AreEqual(AppTexts.ShellVersion.Format(new TextValue("version", "1.2.3")), Shell(isDemo: false).VersionText);
 
-    private static ShellViewModel Shell(bool isDemo) =>
-        new([new StubPage("one", "Page one"), new StubPage("two", "Page two")], "contoso", isDemo, "1.2.3");
+    private static ShellViewModel Shell(bool isDemo)
+    {
+        using DemoNetwork network = new(TimeProvider.System, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(TimeProvider.System, network));
+        SignInViewModel signIn = new(sessions.For(DemoTenant.Profile).SignIn, "contoso");
+        return new([new StubPage("one", "Page one"), new StubPage("two", "Page two")], signIn, isDemo, "1.2.3");
+    }
 
     private sealed class StubPage(string id, string name) : PageViewModel(id, name);
 }

@@ -28,4 +28,31 @@ public static partial class AppTexts
 
     /// <summary>The app's name and version, at the end of the status bar.</summary>
     public static readonly TextEntry ShellVersion = new("shell.version", "ldo-dotnet {version}", kind: TextKind.Label);
+
+    /// <summary>A sign-in not looked at yet.</summary>
+    public static readonly TextEntry ShellSignInNotChecked = new("shell.signin.not.checked", "not checked", kind: TextKind.Label);
+
+    /// <summary>A sign-in being looked at.</summary>
+    public static readonly TextEntry ShellSignInChecking = new("shell.signin.checking", "checking", kind: TextKind.Label);
+
+    /// <summary>The person is signing in.</summary>
+    public static readonly TextEntry ShellSignInSigningIn = new("shell.signin.signing.in", "signing in", kind: TextKind.Label);
+
+    /// <summary>Not signed in.</summary>
+    public static readonly TextEntry ShellSignInSignedOut = new("shell.signin.signed.out", "signed out", kind: TextKind.Label);
+
+    /// <summary>Signed in before, and Entra ID wants the person again.</summary>
+    public static readonly TextEntry ShellSignInLapsed = new("shell.signin.lapsed", "sign in again", kind: TextKind.Label);
+
+    /// <summary>Signing in cannot work as things are.</summary>
+    public static readonly TextEntry ShellSignInFailed = new("shell.signin.failed", "cannot sign in", kind: TextKind.Label);
+
+    /// <summary>Who is signed in, and to which tenant.</summary>
+    public static readonly TextEntry ShellSignInAs = new("shell.signin.as", "Signed in to tenant {tenant} as {name}.");
+
+    /// <summary>What a click on the sign-in does, when there is nothing more to say.</summary>
+    public static readonly TextEntry ShellSignInCheck = new("shell.signin.check", "Click to look at the sign-in again.");
+
+    /// <summary>The button that signs in.</summary>
+    public static readonly TextEntry ShellSignInAction = new("shell.signin.action", "Sign in");
 }

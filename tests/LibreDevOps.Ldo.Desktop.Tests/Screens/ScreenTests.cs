@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
+using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Desktop.Tests.Screens;
@@ -155,7 +156,13 @@ public sealed class ScreenTests
 
     private static ComposedApp Compose() => Compose(Clock());
 
-    private static ComposedApp Compose(FakeTimeProvider clock) => Composition.Demo(clock);
+    // The app looks at its sign-in as it opens: every picture shows the header once it has.
+    private static ComposedApp Compose(FakeTimeProvider clock)
+    {
+        ComposedApp app = Composition.Demo(clock);
+        UiThreadHost.Until(() => app.Shell.SignIn.State == SignInState.SignedIn);
+        return app;
+    }
 
     // The real engine reads the made-up tenant on the thread pool: the page is drawn once it has.
     private static PimPageViewModel Loaded(ComposedApp app)

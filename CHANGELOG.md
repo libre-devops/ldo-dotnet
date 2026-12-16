@@ -91,3 +91,6 @@
 - The hunting page runs queries through Microsoft Graph's runHuntingQuery, as `ldo xdr hunt`
   does. A query that fails says why and what to do, and keeps the last table; a running query
   can be stopped. The made-up tenant answers hunts too, its times counted back from now.
+- The header shows the profile's sign-in as the engine sees it: who is signed in, or that the
+  person must sign in (with a Sign in button), or why signing in cannot work. Clicking it looks
+  again. The app looks once as it opens, and never signs in unless asked.
