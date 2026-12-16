@@ -29,6 +29,12 @@ public static partial class AppTexts
     /// <summary>The value of a Jira step's plan with no Atlassian profile.</summary>
     public static readonly TextEntry StepNoSiteValue = new("step.no.site.value", "none set up on this computer");
 
+    /// <summary>An incidents step's own name.</summary>
+    public static readonly TextEntry StepIncidentsName = new("step.incidents.name", "Read the incident queue");
+
+    /// <summary>An incidents step's own purpose.</summary>
+    public static readonly TextEntry StepIncidentsPurpose = new("step.incidents.purpose", "Reads Defender XDR's incidents, Sentinel's included, changing nothing.");
+
     /// <summary>A sign-in step's own name.</summary>
     public static readonly TextEntry StepSignInName = new("runbook.step.sign.in.name", "Sign in to Azure");
 
@@ -63,7 +69,7 @@ public static partial class AppTexts
     public static readonly TextEntry RunsHelpExample = new("runs.help.example", "a runbook, beside the profiles", kind: TextKind.Label);
 
     /// <summary>What a step can be.</summary>
-    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "A step is sign-in, pim, pim-read, hunt, jira or jira-check. Each waits for the steps it names in after, which come before it; steps that wait for the same ones run side by side. A jira step records what the steps it waits for found, as one comment a day; pim-read and jira-check only read.");
+    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "A step is sign-in, pim, pim-read, hunt, incidents, jira or jira-check. Each waits for the steps it names in after, which come before it; steps that wait for the same ones run side by side. A jira step records what the steps it waits for found, as one comment a day; pim-read and jira-check only read.");
 
     /// <summary>A team runbook named as the app's own is.</summary>
     public static readonly TextEntry SettingsRunbookReserved = new("settings.runbook.reserved", "A runbook is named {name}, which is the name of the app's own runbook that checks the setup.");

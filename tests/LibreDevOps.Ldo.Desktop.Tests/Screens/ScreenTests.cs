@@ -176,7 +176,7 @@ public sealed class ScreenTests
 
         Picture picture = Draw(shell, "runs");
 
-        Assert.HasCount(6, runs.Steps);
+        Assert.HasCount(7, runs.Steps);
         Assert.IsTrue(runs.Steps.All(step => step.State == StepState.Waiting));
         AssertDrawn(picture);
     });
@@ -400,7 +400,7 @@ public sealed class ScreenTests
 
         runs.TurnCommand.Execute(pim);
         runs.RunCommand.Execute(null);
-        PassUntil(clock, runs, "Succeeded TurnedOff Succeeded Succeeded Succeeded Failed");
+        PassUntil(clock, runs, "Succeeded TurnedOff Succeeded Succeeded Succeeded Succeeded Failed");
         UiThreadHost.Until(() => runs.History.Count == 1);
         runs.SelectedStep = pim;
         _ = Draw(shell, "runs-off");
@@ -419,14 +419,14 @@ public sealed class ScreenTests
         RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
         shell.CurrentPage = runs;
 
-        // Part of the way: signed in, the role found active, the three hunts out side by side.
+        // Part of the way: signed in, the role found active, the queue and the three hunts out side by side.
         runs.RunCommand.Execute(null);
-        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Waiting");
+        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Running Waiting");
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "pim");
         Picture during = Draw(shell, "runs-running");
 
         // To the end: the record step fails, as an expired sign-in would, and is chosen.
-        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
         UiThreadHost.Until(() => runs.History.Count == 1);
         Picture failed = Draw(shell, "runs-failed");
         Assert.AreEqual("jira", runs.SelectedStep.Id);
@@ -435,7 +435,7 @@ public sealed class ScreenTests
 
         // Again from that step: only it runs, and it reads what the hunts gave.
         runs.RunAgainCommand.Execute(null);
-        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded");
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded");
         UiThreadHost.Until(() => runs.History.Count == 2);
         Picture recorded = Draw(shell, "runs-recorded");
         Assert.AreEqual("True:True False:False", string.Join(' ', runs.History.Select(row => $"{row.AllDone}:{row.IsAgain}")));
@@ -475,17 +475,17 @@ public sealed class ScreenTests
         RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
         shell.CurrentPage = runs;
 
-        // Stopped with the three hunts out: they stop, the record step never starts.
+        // Stopped with the queue and the three hunts out: they stop, the record step never starts.
         runs.RunCommand.Execute(null);
-        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Waiting");
+        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Running Waiting");
         runs.StopCommand.Execute(null);
         UiThreadHost.Until(() => !runs.IsRunning && runs.History.Count == 1);
         Picture stopped = Draw(shell, "runs-stopped");
 
-        Assert.AreEqual("Succeeded Succeeded Stopped Stopped Stopped Waiting", States(runs));
+        Assert.AreEqual("Succeeded Succeeded Stopped Stopped Stopped Stopped Waiting", States(runs));
         Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));
         Assert.IsTrue(runs.History[0].IsStopped);
-        Assert.AreEqual("updates", runs.SelectedStep.Id);
+        Assert.AreEqual("incidents", runs.SelectedStep.Id);
         AssertDrawn(stopped);
     });
 
@@ -571,7 +571,7 @@ public sealed class ScreenTests
         using ComposedApp app = Compose();
         ShellViewModel shell = app.Shell;
         shell.Toasts.Show(new ToastEventArgs("Global Reader: Done"));
-        shell.Toasts.Show(new ToastEventArgs("Windows 11 daily checks: 5 of 6 steps done.", isFailure: true));
+        shell.Toasts.Show(new ToastEventArgs("Windows 11 daily checks: 6 of 7 steps done.", isFailure: true));
 
         Picture picture = Draw(shell, "toasts");
 

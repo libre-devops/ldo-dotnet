@@ -9,7 +9,7 @@ public static class DemoTexts
     public static readonly TextEntry DailyName = new("demo.daily.name", "Windows 11 daily checks");
 
     /// <summary>What the runbook is for.</summary>
-    public static readonly TextEntry DailyPurpose = new("demo.daily.purpose", "Signs in, activates the role the checks need, runs the three hunts side by side, and records what they found in Jira.");
+    public static readonly TextEntry DailyPurpose = new("demo.daily.purpose", "Signs in, activates the role the checks need, reads the open high incidents and runs the three hunts side by side, and records what they found in Jira.");
 
     /// <summary>Step: the sign-in.</summary>
     public static readonly TextEntry SignInName = new("demo.signin.name", "Sign in to Azure");
@@ -41,11 +41,17 @@ public static class DemoTexts
     /// <summary>What the administrators hunt is for.</summary>
     public static readonly TextEntry AdminsPurpose = new("demo.admins.purpose", "Finds accounts added to a local Administrators group in the last day.");
 
+    /// <summary>The incidents step's name.</summary>
+    public static readonly TextEntry IncidentsName = new("demo.incidents.name", "Open high incidents");
+
+    /// <summary>What the incidents step is for.</summary>
+    public static readonly TextEntry IncidentsPurpose = new("demo.incidents.purpose", "The day's open high-severity incidents, from Defender and Sentinel: none should be left waiting.");
+
     /// <summary>Step: the record.</summary>
     public static readonly TextEntry JiraName = new("demo.jira.name", "Record in Jira");
 
     /// <summary>What the record step is for.</summary>
-    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds what the three hunts found to the checks issue as a comment, so the day's checks are on record in the same place and the same shape every day. A comment that says the same already is left alone.");
+    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds what the four checks found to the checks issue as a comment, so the day's checks are on record in the same place and the same shape every day. A comment that says the same already is left alone.");
 
     /// <summary>A made-up team hunt's name.</summary>
     public static readonly TextEntry LogonsName = new("demo.logons.name", "Who signed in to the most devices");

@@ -107,9 +107,8 @@ public sealed class DemoIncidents
         }
 
         List<(string Field, string Value)> either = [];
-        foreach (string choice in term.Trim().Trim('(', ')').Split(" or "))
+        foreach (string[] words in term.Trim().Trim('(', ')').Split(" or ").Select(choice => choice.Split(' ', 3)))
         {
-            string[] words = choice.Split(' ', 3);
             if (words.Length != 3 || words[0] is not ("status" or "severity") || words[1] != "eq" || words[2].Length < 2 || words[2][0] != '\'' || words[2][^1] != '\'')
             {
                 return null;

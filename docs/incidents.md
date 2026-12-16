@@ -42,6 +42,20 @@ Choose an incident to see:
 
 A second click on the incident closes it.
 
+## In a runbook
+
+An `incidents` step reads the queue as part of a runbook: for example the day's open
+high-severity incidents, expecting none.
+
+```json
+{ "id": "queue", "kind": "incidents", "after": ["pim"], "severity": "high", "expect": "none" }
+```
+
+It looks back over the last 24 hours unless `window` says otherwise, reads open incidents unless
+`status` is `any`, and reads every severity unless `severity` names the least severe. With
+`"expect": "none"` any incident it finds needs a look, so the run says so, and a `jira` step after
+it records the incidents with the rest of the day's checks. See [Runbooks](runbooks.md).
+
 ## If it cannot be read
 
 A refusal says why, and what to do. A 401 or 403 is most often the missing permission above;

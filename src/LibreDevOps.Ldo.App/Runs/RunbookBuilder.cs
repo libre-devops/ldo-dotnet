@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -51,6 +52,17 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             JiraCheckStepSettings when jira is null => new NoSiteStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After),
             JiraCheckStepSettings => new JiraCheckStep(basics.Id, Named(basics, AppTexts.StepJiraCheckName.With()), Meant(basics, AppTexts.StepJiraCheckPurpose.With()), basics.After, jira),
             HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After, hunt.Window, hunt.Expect),
+            IncidentsStepSettings incidents => new IncidentsStep(
+                basics.Id,
+                Named(basics, AppTexts.StepIncidentsName.With()),
+                Meant(basics, AppTexts.StepIncidentsPurpose.With()),
+                session.Incidents,
+                clock,
+                basics.After,
+                incidents.Window,
+                incidents.Severity,
+                incidents.OpenOnly,
+                incidents.Expect),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };

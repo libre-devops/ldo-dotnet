@@ -35,15 +35,15 @@ public sealed class DemoRunbooksTests : IDisposable
     }
 
     [TestMethod]
-    public void The_daily_checks_sign_in_then_activate_then_hunt_side_by_side_then_record()
+    public void The_daily_checks_sign_in_then_activate_then_read_the_queue_and_hunt_side_by_side_then_record()
     {
         Runbook runbook = DailyChecks;
 
         Assert.AreEqual("windows-11-daily-checks", runbook.Id);
         Assert.AreEqual(
-            "sign-in | pim | updates protection admins | jira",
+            "sign-in | pim | incidents updates protection admins | jira",
             string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
-        Assert.AreEqual("SignIn Elevate Query Query Query Record", string.Join(' ', runbook.Steps.Select(step => step.Kind)));
+        Assert.AreEqual("SignIn Elevate Query Query Query Query Record", string.Join(' ', runbook.Steps.Select(step => step.Kind)));
         Assert.IsTrue(runbook.Steps.All(step => step.Plan.Count > 0));
     }
 
@@ -61,19 +61,20 @@ public sealed class DemoRunbooksTests : IDisposable
     {
         IReadOnlyList<StepReport> reports = await RunAsync(DailyChecks, []);
 
-        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Failed", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed", string.Join(' ', reports.Select(report => report.State)));
         Assert.AreEqual("Signed in as Avery Quinn.", reports[0].Outcome?.Summary.ToString());
         Assert.AreEqual("Security Reader is active already, so nothing was sent.", reports[1].Outcome?.Summary.ToString());
-        Assert.AreEqual("1 3 0 1", string.Join(' ', reports.Skip(1).Take(4).Select(report => report.Outcome?.Table?.Rows.Count ?? report.Outcome!.Facts.Count)));
-        Assert.AreEqual("False False False True", string.Join(' ', reports.Skip(1).Take(4).Select(report => report.Outcome!.NeedsAttention)));
-        Assert.AreEqual("The query gave 1 row, where none were expected.", reports[4].Outcome?.Summary.ToString());
-        ApiException expired = Assert.IsInstanceOfType<ApiException>(reports[5].Error);
+        Assert.AreEqual("1 2 3 0 1", string.Join(' ', reports.Skip(1).Take(5).Select(report => report.Outcome?.Table?.Rows.Count ?? report.Outcome!.Facts.Count)));
+        Assert.AreEqual("False True False False True", string.Join(' ', reports.Skip(1).Take(5).Select(report => report.Outcome!.NeedsAttention)));
+        Assert.AreEqual("2 incidents, where none were expected.", reports[2].Outcome?.Summary.ToString());
+        Assert.AreEqual("The query gave 1 row, where none were expected.", reports[5].Outcome?.Summary.ToString());
+        ApiException expired = Assert.IsInstanceOfType<ApiException>(reports[6].Error);
         Assert.AreEqual((401, "atlassian.hint.not.accepted"), (expired.Status, expired.Hint?.Code));
         Assert.IsEmpty(network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
 
     [TestMethod]
-    public async Task Run_again_only_the_record_step_runs_and_it_counts_what_the_hunts_found()
+    public async Task Run_again_only_the_record_step_runs_and_it_counts_what_the_checks_found()
     {
         Runbook runbook = DailyChecks;
         IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
@@ -83,12 +84,12 @@ public sealed class DemoRunbooksTests : IDisposable
 
         Assert.IsTrue(second.All(report => report.State == StepState.Succeeded));
         Assert.AreEqual("jira jira", string.Join(' ', ran));
-        StepOutcome recorded = second[5].Outcome!;
+        StepOutcome recorded = second[6].Outcome!;
         Assert.AreEqual("step.jira.recorded", recorded.Summary.Code);
 
-        // Three devices behind, none unprotected, one new administrator.
-        Assert.AreEqual(4, recorded.Summary.Values.Single(value => value.Name == "findings").Value);
-        Assert.AreEqual(3, recorded.Summary.Values.Single(value => value.Name == "checks").Value);
+        // Two open high incidents, three devices behind, none unprotected, one new administrator.
+        Assert.AreEqual(6, recorded.Summary.Values.Single(value => value.Name == "findings").Value);
+        Assert.AreEqual(4, recorded.Summary.Values.Single(value => value.Name == "checks").Value);
         Assert.AreEqual($"https://{DemoJiraSite.Host}/browse/{DemoJiraSite.ChecksIssue}", recorded.Facts[1].Value);
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
@@ -102,7 +103,7 @@ public sealed class DemoRunbooksTests : IDisposable
 
         IReadOnlyList<StepReport> again = await RunAsync(runbook, []);
 
-        Assert.AreEqual("step.jira.already", again[5].Outcome?.Summary.Code);
+        Assert.AreEqual("step.jira.already", again[6].Outcome?.Summary.Code);
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
 

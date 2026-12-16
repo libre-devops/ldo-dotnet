@@ -5,6 +5,8 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
@@ -74,14 +76,19 @@ public sealed class RunbookBuilderTests : IDisposable
             {"access":{"name":"Access","steps":[
               {"id":"sign-in","kind":"sign-in"},
               {"id":"roles","kind":"pim-read","after":["sign-in"]},
+              {"id":"queue","kind":"incidents","after":["sign-in"],"severity":"high","expect":"none"},
               {"id":"token","kind":"jira-check"}]}}
             """, jira);
 
-        Assert.AreEqual("sign-in token | roles", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
-        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Check the Jira token", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        Assert.AreEqual("sign-in token | roles queue", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Read the incident queue|Check the Jira token", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        IncidentsStep queue = Assert.IsInstanceOfType<IncidentsStep>(runbook.Steps[2]);
+        Assert.AreEqual((HuntWindow.LastDay, "high", true, HuntExpect.NoRows), (queue.Window, queue.Severity, queue.OpenOnly, queue.Expect));
         IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
 
-        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        StepOutcome found = run.Single(report => report.StepId == "queue").Outcome!;
+        Assert.AreEqual(("2 incidents, where none were expected.", true, 2), (found.Summary.ToString(), found.NeedsAttention, found.Table?.Rows.Count));
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 

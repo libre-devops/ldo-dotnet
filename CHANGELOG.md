@@ -6,6 +6,9 @@
   last 30 days, 7 days or 24 hours, open ones or all, most severe first. Severity chips and a
   filter narrow it; an incident chosen shows its alerts, the devices and users they name, its
   comments, and a link to the portal. It needs `SecurityIncident.Read.All`, and only reads.
+- An `incidents` runbook step reads the queue over a window, open incidents or all, from a
+  severity up, and like a hunt can expect none or some. The demo's daily checks now read the
+  day's open high incidents beside the hunts, expecting none.
 - A README that says what the app is for, how it changes things, and how to install it, with
   pictures that `just pictures` draws again.
 - Hunt results can be copied as a table or saved as CSV. A saved cell that a spreadsheet would
