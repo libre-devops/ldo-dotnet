@@ -1,7 +1,9 @@
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.App.Tests.Hunt;
 
@@ -88,16 +90,74 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual(AppTexts.HuntResultsTimed.FormatCount(1, new TextValue("seconds", 1.3)), page.ResultText);
     }
 
+    [TestMethod]
+    public async Task A_run_that_fails_says_why_and_what_to_do_and_keeps_the_last_table()
+    {
+        StubRunner runner = new();
+        HuntPageViewModel page = new(runner, Clean);
+        await page.RunCommand.ExecuteAsync(null);
+        runner.Refusal = new ApiException(CloudTexts.HuntingEmpty.With(), CloudTexts.HuntingHintScope.With()) { Api = "Microsoft Graph", Status = 403 };
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(page.HasError);
+        Assert.AreEqual(CloudTexts.HuntingEmpty.With().ToString(), page.ErrorText);
+        Assert.AreEqual(CloudTexts.HuntingHintScope.With().ToString(), page.ErrorHint);
+        Assert.AreSame(runner.Answer, page.Result);
+        Assert.IsFalse(page.IsRunning);
+    }
+
+    [TestMethod]
+    public async Task A_run_that_works_clears_the_last_failure()
+    {
+        StubRunner runner = new() { Refusal = new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Microsoft Graph" } };
+        HuntPageViewModel page = new(runner, Clean);
+        await page.RunCommand.ExecuteAsync(null);
+        runner.Refusal = null;
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((false, string.Empty), (page.HasError, page.ErrorHint));
+        Assert.IsNotNull(page.Result);
+    }
+
+    [TestMethod]
+    public async Task A_run_can_be_stopped_and_says_so()
+    {
+        TaskCompletionSource<HuntResult> never = new();
+        StubRunner runner = new() { Pending = never.Task };
+        HuntPageViewModel page = new(runner, Clean);
+
+        Task running = page.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual((true, AppTexts.HuntRunning.Format()), (page.IsRunning, page.StatusText));
+        page.RunCancelCommand.Execute(null);
+        await running;
+
+        Assert.AreEqual(AppTexts.HuntStopped.Format(), page.ErrorText);
+        Assert.AreEqual(AppTexts.HuntResultsNone.Format(), page.StatusText);
+        Assert.IsFalse(page.IsRunning);
+        Assert.IsNull(page.Result);
+    }
+
     private sealed class StubRunner : IHuntRunner
     {
         public HuntResult Answer { get; init; } = new(["Name"], [["web01"], ["web02"]], TimeSpan.Zero);
 
         public string? Asked { get; private set; }
 
-        public Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+        public LdoException? Refusal { get; set; }
+
+        public Task<HuntResult>? Pending { get; init; }
+
+        public async Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
         {
             Asked = query;
-            return Task.FromResult(Answer);
+            if (Refusal is not null)
+            {
+                throw Refusal;
+            }
+
+            return Pending is null ? Answer : await Pending.WaitAsync(cancellationToken);
         }
     }
 }

@@ -31,6 +31,9 @@ public sealed class ScreenTests
         shell.CurrentPage = hunt;
         hunt.RunCommand.Execute(null);
 
+        // The real Graph runner asks the made-up tenant's network on the thread pool.
+        UiThreadHost.Until(() => hunt.Result is not null && !hunt.IsRunning);
+
         Picture picture = Draw(shell, "hunt");
 
         Assert.IsNotNull(hunt.Result);

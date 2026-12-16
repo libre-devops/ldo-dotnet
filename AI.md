@@ -34,7 +34,7 @@ its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up
 and deactivations on the change rules, and three pages over a
 made-up tenant (a runbook, hunting, PIM). The PIM page runs on a profile's session; the app opens
 only over the made-up tenant (`Composition.Demo`, on `Demo/Network/DemoNetwork`), so nothing
-reaches a real service. Tests never ask Azure.Identity for a token (it would run az or open a
+reaches a real service. The hunting page runs the session's Graph runner the same way. Tests never ask Azure.Identity for a token (it would run az or open a
 browser): they use `FakeCredential`. Never add an action that changes a tenant without being asked.
 Where the app deliberately does something other than `ldo` and `ldo-go`, say so in
 `docs/differences.md`.

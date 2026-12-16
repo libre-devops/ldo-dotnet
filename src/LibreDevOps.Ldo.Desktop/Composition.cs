@@ -26,9 +26,10 @@ internal static class Composition
         {
             network = new DemoNetwork(clock, strict: false);
             sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
-            PimPageViewModel pim = new(sessions.For(DemoTenant.Profile), clock);
+            ProfileSession session = sessions.For(DemoTenant.Profile);
+            PimPageViewModel pim = new(session, clock);
             RunbookPageViewModel runs = new(DemoRunbooks.Windows11DailyChecks(clock), new RunbookRunner(clock), clock);
-            HuntPageViewModel hunt = new(new DemoHuntRunner(), DemoHuntRunner.SampleQuery);
+            HuntPageViewModel hunt = new(session.Hunts, DemoHuntRunner.SampleQuery);
             string version = typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
             ShellViewModel shell = new([runs, hunt, pim], DemoTenant.ProfileName, isDemo: true, version);
             ComposedApp app = new(shell, pim, [sessions, network]);

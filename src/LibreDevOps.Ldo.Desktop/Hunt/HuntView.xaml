@@ -35,6 +35,7 @@
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
               <TextBlock Margin="0,0,12,0" FontSize="11" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.keys}" />
+              <Button Margin="0,0,8,0" Command="{Binding RunCancelCommand}" Content="{m:Text hunt.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
               <Button Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
                 <StackPanel Orientation="Horizontal">
                   <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{StaticResource Text.OnAccent}" Stroke="{StaticResource Text.OnAccent}" Style="{StaticResource Icon}" />
@@ -115,8 +116,21 @@
       <StackPanel>
         <Grid Height="38" Margin="18,0">
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text hunt.results}" />
-          <TextBlock HorizontalAlignment="Right" Style="{StaticResource Text.Caption}" Text="{Binding ResultText}" />
+          <TextBlock HorizontalAlignment="Right" Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
         </Grid>
+        <Border Margin="18,0,18,14" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasError, Converter={StaticResource Show.WhenTrue}}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+              <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ErrorText}" TextWrapping="Wrap" />
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ErrorHint}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </Border>
         <StackPanel>
           <StackPanel.Style>
             <Style TargetType="StackPanel">

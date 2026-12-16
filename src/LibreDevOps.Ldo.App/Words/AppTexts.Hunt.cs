@@ -41,6 +41,15 @@ public static partial class AppTexts
     /// <summary>The heading of the results.</summary>
     public static readonly TextEntry HuntResults = new("hunt.results", "results", kind: TextKind.Label);
 
+    /// <summary>The button that stops a running query.</summary>
+    public static readonly TextEntry HuntStop = new("hunt.stop", "Stop");
+
+    /// <summary>What the results card says while a query runs.</summary>
+    public static readonly TextEntry HuntRunning = new("hunt.running", "Running the query");
+
+    /// <summary>A run stopped by the person.</summary>
+    public static readonly TextEntry HuntStopped = new("hunt.stopped", "Stopped before it finished.");
+
     /// <summary>Shown where the results will be, before the query has been run.</summary>
     public static readonly TextEntry HuntResultsNone = new("hunt.results.none", "Run the query to see its results.");
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Demo.Hunting;
 
 namespace LibreDevOps.Ldo.Demo.Network;
 
@@ -22,7 +23,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         (IReadOnlyList<FixtureReply> replies, string me) = FixtureReplies.Load(clock);
         Me = me;
         DemoPimTenant tenant = new(replies, clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, strict), disposeHandler: true));
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, clock, strict), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
@@ -40,13 +41,16 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, bool strict) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, TimeProvider clock, bool strict) : HttpMessageHandler
     {
+        private const string Hunting = "/v1.0/security/runHuntingQuery";
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uri url = request.RequestUri ?? throw new InvalidOperationException("A request without an address.");
             string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            DemoAnswer answer = tenant.Answer(request.Method, url, body)
+            DemoAnswer answer = Hunt(request.Method, url, body)
+                ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")
                     : new DemoAnswer(404, NotHere(url)));
@@ -55,6 +59,20 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 Content = new StringContent(answer.Json, Encoding.UTF8, "application/json"),
                 RequestMessage = request,
             };
+        }
+
+        // A hunt is a question sent by POST: it changes nothing, so it is answered here, not by the tenant.
+        private DemoAnswer? Hunt(HttpMethod method, Uri url, string? body)
+        {
+            if (method != HttpMethod.Post || url.Host != "graph.microsoft.com" || url.AbsolutePath != Hunting)
+            {
+                return null;
+            }
+
+            string query = (JsonNode.Parse(body ?? "{}") as JsonObject)?["Query"]?.GetValue<string>() ?? string.Empty;
+            return query.Trim().Length == 0
+                ? new DemoAnswer(400, new JsonObject { ["error"] = new JsonObject { ["code"] = "BadRequest", ["message"] = "A query is required." } }.ToJsonString())
+                : new DemoAnswer(200, DemoHunts.Answer(query, clock.GetUtcNow()).ToJsonString());
         }
 
         private static string NotHere(Uri url) =>

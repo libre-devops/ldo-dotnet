@@ -1,7 +1,9 @@
 using System.Net;
 using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
 
@@ -39,6 +41,28 @@ public sealed class DemoNetworkTests : IDisposable
         Assert.IsNull(azure.Warning ?? entra.Warning ?? groups.Warning);
         Assert.AreEqual("Exchange Administrator", entra.Roles[0].Name);
         Assert.IsNotNull(entra.Roles[0].Waiting);
+    }
+
+    [TestMethod]
+    public async Task The_real_graph_runner_hunts_in_the_made_up_tenant()
+    {
+        HuntResult answer = await Session.Hunts.RunAsync(DemoHuntRunner.SampleQuery, CancellationToken.None);
+
+        Assert.AreEqual("AccountName Logons Devices LastSeen", string.Join(' ', answer.Columns));
+        Assert.AreEqual("a.fraser 41 3 2026-12-15T09:14:00Z", string.Join(' ', answer.Rows[0]));
+        Assert.HasCount(4, answer.Rows);
+    }
+
+    [TestMethod]
+    [DataRow("""{"Query":"  "}""")]
+    [DataRow("{}")]
+    public async Task A_hunt_without_a_query_is_refused_as_graph_refuses_it(string body)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "https://graph.microsoft.com/v1.0/security/runHuntingQuery") { Content = new StringContent(body) };
+
+        using HttpResponseMessage answer = await network.GetInvoker().SendAsync(request, CancellationToken.None);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
     [TestMethod]

@@ -88,3 +88,6 @@
   left alone or cannot be planned), and Send sends it once and reads the roles again. A plan
   more than five minutes old is reviewed again rather than sent. An area that cannot be read
   says why, and the others are shown. In demo mode all of it runs over the made-up tenant.
+- The hunting page runs queries through Microsoft Graph's runHuntingQuery, as `ldo xdr hunt`
+  does. A query that fails says why and what to do, and keeps the last table; a running query
+  can be stopped. The made-up tenant answers hunts too, its times counted back from now.

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
@@ -55,10 +56,31 @@ public sealed partial class HuntPageViewModel : PageViewModel
 
     /// <summary>How many rows the last run gave, in words, or what to do to get some.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial string ResultText { get; set; }
+
+    /// <summary>Why the last run gave no table, or empty when it did.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string ErrorText { get; set; } = string.Empty;
+
+    /// <summary>What to do about it, or empty.</summary>
+    [ObservableProperty]
+    public partial string ErrorHint { get; set; } = string.Empty;
+
+    /// <summary>Whether a query is running now.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    public partial bool IsRunning { get; set; }
+
+    /// <summary>What the results card says: that a query is running, or what the last run gave.</summary>
+    public string StatusText => IsRunning ? AppTexts.HuntRunning.Format() : ResultText;
 
     /// <summary>Whether the checks found anything.</summary>
     public bool HasProblems => Findings.Count > 0;
+
+    /// <summary>Whether the last run failed.</summary>
+    public bool HasError => ErrorText.Length > 0;
 
     partial void OnQueryChanged(string value)
     {
@@ -71,13 +93,32 @@ public sealed partial class HuntPageViewModel : PageViewModel
     // A query the checks reject is not sent: the service would only refuse it, more slowly.
     private bool CanRun() => !HasProblems;
 
-    [RelayCommand(CanExecute = nameof(CanRun))]
+    // A run that fails or is stopped leaves the last table as it was and says why; the rest of the
+    // app carries on.
+    [RelayCommand(CanExecute = nameof(CanRun), IncludeCancelCommand = true)]
     private async Task RunAsync(CancellationToken cancellationToken)
     {
-        HuntResult result = await runner.RunAsync(Query, cancellationToken);
-        Result = result;
-        ResultText = result.Took > TimeSpan.Zero
-            ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))
-            : AppTexts.HuntResultsCount.FormatCount(result.Rows.Count);
+        (ErrorText, ErrorHint, IsRunning) = (string.Empty, string.Empty, true);
+        try
+        {
+            HuntResult result = await runner.RunAsync(Query, cancellationToken);
+            Result = result;
+            ResultText = result.Took > TimeSpan.Zero
+                ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))
+                : AppTexts.HuntResultsCount.FormatCount(result.Rows.Count);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            ErrorText = AppTexts.HuntStopped.Format();
+        }
+        catch (LdoException error)
+        {
+            Problem problem = Problem.From(error);
+            (ErrorText, ErrorHint) = (problem.Text, problem.Hint ?? string.Empty);
+        }
+        finally
+        {
+            IsRunning = false;
+        }
     }
 }
