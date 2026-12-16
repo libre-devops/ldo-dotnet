@@ -20,6 +20,11 @@ props := "-p:ArtifactsPath=" + out
 default:
     @just --list --unsorted
 
+# Check every project's packages.lock.json still matches its packages, as CI's restore does.
+# After changing a package, `dotnet restore --force-evaluate` writes them again.
+locked:
+    dotnet restore {{ solution }} --locked-mode --force
+
 # Build every project, the Windows ones too (they build on Linux and run on Windows).
 build:
     dotnet build {{ solution }} {{ props }}
@@ -105,4 +110,4 @@ release version:
 check: build fmt-check coverage test-windows
 
 # What CI runs on Linux: the same, without the tests that need Windows (CI runs those on Windows).
-ci: build fmt-check coverage
+ci: locked build fmt-check coverage
