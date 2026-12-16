@@ -62,3 +62,9 @@
   field: a reason always (one line, at most 500 characters), whole minutes, a ticket system only
   with a ticket. Durations are read as a person types them (8h, 1h 30m) or as PIM writes them
   (PT8H); a bare number is refused rather than guessed at.
+- Reading a role's PIM settings: the longest activation, whether it needs MFA, a reason, a
+  ticket or an approver (and who approves), an authentication context, and how long an
+  administrator may assign it for. Read from the ids the role's row already carries, so no
+  name is looked up. For Azure the answer is searched for the role's own policy, as Microsoft
+  documents no filter on that list, and a scope from a reply is checked before it goes into a
+  request.

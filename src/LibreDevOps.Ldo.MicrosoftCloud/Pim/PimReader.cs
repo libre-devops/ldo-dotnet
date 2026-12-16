@@ -13,6 +13,7 @@ public sealed class PimReader
     private readonly AzureRoles azure;
     private readonly EntraRoles entra;
     private readonly GroupRoles groups;
+    private readonly PimPolicies policies;
     private readonly TimeProvider clock;
 
     internal PimReader(ApiClient resourceManager, ApiClient graph, TimeProvider clock)
@@ -20,6 +21,7 @@ public sealed class PimReader
         azure = new AzureRoles(resourceManager);
         entra = new EntraRoles(graph);
         groups = new GroupRoles(graph);
+        policies = new PimPolicies(resourceManager, graph);
         this.clock = clock;
     }
 
@@ -43,6 +45,23 @@ public sealed class PimReader
         catch (LdoException error)
         {
             return new AreaRead(area, [], [], Warning(area, error), clock.GetUtcNow());
+        }
+    }
+
+    /// <summary>Reads what a role's PIM policy asks of an activation.</summary>
+    /// <param name="role">A role as read.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The settings, or why they could not be read.</returns>
+    public async Task<SettingsRead> ReadSettingsAsync(Standing role, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        try
+        {
+            return new SettingsRead(role.Key, await policies.ReadAsync(role, cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (LdoException error)
+        {
+            return new SettingsRead(role.Key, null, Warning(role.Key.Area, error));
         }
     }
 

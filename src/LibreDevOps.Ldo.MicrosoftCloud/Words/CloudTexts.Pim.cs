@@ -52,4 +52,16 @@ public static partial class CloudTexts
 
     /// <summary>A duration of nothing.</summary>
     public static readonly TextEntry PimDurationZero = new("pim.duration.zero", "The duration '{text}' must be more than zero.");
+
+    /// <summary>A role with no PIM policy.</summary>
+    public static readonly TextEntry PimSettingsNone = new("pim.settings.none", "There are no PIM settings for {name}.");
+
+    /// <summary>A group access that is neither member nor owner.</summary>
+    public static readonly TextEntry PimAccessBad = new("pim.access.bad", "'{value}' is not member or owner.");
+
+    /// <summary>Text that is not an Azure scope.</summary>
+    public static readonly TextEntry PimScopeBad = new("pim.scope.bad", "'{value}' is not an Azure scope.");
+
+    /// <summary>What an Azure scope looks like.</summary>
+    public static readonly TextEntry PimScopeBadHint = new("pim.scope.bad.hint", "Use /subscriptions/ID, a resource group or resource under it, or /providers/Microsoft.Management/managementGroups/NAME.");
 }
