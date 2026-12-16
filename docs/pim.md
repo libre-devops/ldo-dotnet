@@ -19,6 +19,10 @@ out. Ctrl+1, Ctrl+2 and Ctrl+3 choose a tab.
 Rows are grouped by area, Azure, then Entra, then Groups: roles by name and then scope, and a
 group's by the group's name, member before owner.
 
+Click an area's heading (or press Enter or Space on it) to fold its rows away; the heading stays,
+with its count, and a second click opens it again. An area folded stays folded on every tab and
+after a refresh. Its rows are unticked, and Ctrl+A leaves them out: only what is seen is acted on.
+
 ## Filtering
 
 - The filter box (Ctrl+F from anywhere on the page) narrows the rows as you type, with no

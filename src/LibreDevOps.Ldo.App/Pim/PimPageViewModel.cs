@@ -30,6 +30,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     private readonly ProfileSession session;
     private readonly TimeProvider clock;
     private List<PimRoleRowViewModel> all = [];
+    private readonly HashSet<PimArea> folded = [];
 
     // Each tab keeps its own filter, chips and Permanent only while the app runs.
     private readonly Dictionary<PimTab, TabChoice> choices = new()
@@ -284,7 +285,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(CanTick))]
     private void TickAll()
     {
-        foreach (PimRoleRowViewModel row in Rows)
+        foreach (PimRoleRowViewModel row in Rows.Where(row => !row.IsFolded))
         {
             row.IsTicked = true;
         }
@@ -386,6 +387,23 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 
     private TabChoice Choice() => new(FilterText, ShowAzure, ShowEntra, ShowGroups, PermanentOnly);
 
+    // An area folded stays folded on every tab and after a refresh, until its heading is clicked again.
+    [RelayCommand]
+    private void Fold(PimRoleRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        if (!folded.Add(row.Area))
+        {
+            _ = folded.Remove(row.Area);
+        }
+
+        Filter();
+    }
+
     private void Filter()
     {
         if (choosing)
@@ -399,11 +417,12 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         Rows.Clear();
         foreach (PimRoleRowViewModel row in shown)
         {
+            row.IsFolded = folded.Contains(row.Area);
             Rows.Add(row);
         }
 
-        // What is ticked is what is seen: a role filtered out is unticked, so it is never acted on unseen.
-        Untick(all.Except(shown));
+        // What is ticked is what is seen: a role filtered out or folded away is unticked, so it is never acted on unseen.
+        Untick(all.Except(shown).Concat(shown.Where(row => row.IsFolded)));
         CountTicked();
 
         TextEntry shownWords = Tab switch

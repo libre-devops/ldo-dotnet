@@ -233,3 +233,6 @@
   (sent only when your step is in progress, nothing when you decided it already), then the
   decision sent once. Uses Graph beta for Entra roles and groups and an Azure preview API for
   Azure roles.
+- PIM's area headings fold their rows away and open them again, on every tab and after a
+  refresh; rows folded away are unticked. The approvals table shows a long role or scope in full
+  on hover.

@@ -86,6 +86,9 @@ public static partial class AppTexts
     /// <summary>What the Pending tab shows when something is filtered out.</summary>
     public static readonly TextEntry PimShownPending = new("pim.shown.pending", "{shown} of {count} pending requests shown");
 
+    /// <summary>What an area's heading does when clicked.</summary>
+    public static readonly TextEntry PimFoldTip = new("pim.fold.tip", "Fold this area's rows away, or open them again");
+
     /// <summary>The button that clears the filter, the area chips and Permanent only.</summary>
     public static readonly TextEntry PimClearFilters = new("pim.clear.filters", "Clear filters");
 

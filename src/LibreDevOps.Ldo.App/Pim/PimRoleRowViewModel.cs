@@ -57,6 +57,10 @@ public sealed partial class PimRoleRowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsTicked { get; set; }
 
+    /// <summary>Whether the row's area is folded away under its heading.</summary>
+    [ObservableProperty]
+    public partial bool IsFolded { get; set; }
+
     /// <summary>Whether a word typed in the filter is in the row: its role, scope, where it applies, area, state, or a waiting request's status or reason, case ignored.</summary>
     /// <param name="word">The word.</param>
     /// <returns>Whether it is.</returns>

@@ -16,6 +16,7 @@ using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -216,6 +217,19 @@ public sealed class ScreenTests
         AssertDrawnUnderRequest(picture);
         approvals.CloseDecisionCommand.Execute(null);
         Assert.IsNull(app.Busy());
+    });
+
+    [TestMethod]
+    public void A_folded_area_draws_only_its_heading() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
+        pim.FoldCommand.Execute(pim.Rows.First(row => row.Area == PimArea.Azure));
+
+        Picture picture = Draw(app.Shell, "pim-folded");
+
+        Assert.IsTrue(pim.Rows.Where(row => row.Area == PimArea.Azure).All(row => row.IsFolded));
+        AssertDrawn(picture);
     });
 
     [TestMethod]

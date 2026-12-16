@@ -20,6 +20,20 @@
       </CollectionViewSource.GroupDescriptions>
     </CollectionViewSource>
 
+    <!-- An area's heading as a button: only what it holds is drawn, with the focus ring on the keyboard -->
+    <Style x:Key="Fold" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <ContentPresenter />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- A line of the details panel: a label, and what it holds -->
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
@@ -222,13 +236,36 @@
                   <ItemsControl.GroupStyle>
                     <GroupStyle>
                       <GroupStyle.HeaderTemplate>
+                        <!-- An area's heading folds its rows away, or opens them again: every row of a group shares its fold -->
                         <DataTemplate>
-                          <Border Height="32" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
-                            <StackPanel Margin="18,0" VerticalAlignment="Center" Orientation="Horizontal">
-                              <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Name}" />
-                              <TextBlock Margin="8,0,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
-                            </StackPanel>
-                          </Border>
+                          <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.FoldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Items[0]}" Style="{StaticResource Fold}" ToolTip="{m:Text pim.fold.tip}">
+                            <Border Height="32" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                              <StackPanel Margin="14,0" VerticalAlignment="Center" Orientation="Horizontal">
+                                <Path Width="10" Height="10" Margin="0,1,8,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{StaticResource Text.Secondary}">
+                                  <Path.Style>
+                                    <Style BasedOn="{StaticResource Icon}" TargetType="Path">
+                                      <Setter Property="RenderTransform">
+                                        <Setter.Value>
+                                          <RotateTransform Angle="0" />
+                                        </Setter.Value>
+                                      </Setter>
+                                      <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Items[0].IsFolded}" Value="True">
+                                          <Setter Property="RenderTransform">
+                                            <Setter.Value>
+                                              <RotateTransform Angle="-90" />
+                                            </Setter.Value>
+                                          </Setter>
+                                        </DataTrigger>
+                                      </Style.Triggers>
+                                    </Style>
+                                  </Path.Style>
+                                </Path>
+                                <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Name}" />
+                                <TextBlock Margin="8,0,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
+                              </StackPanel>
+                            </Border>
+                          </Button>
                         </DataTemplate>
                       </GroupStyle.HeaderTemplate>
                     </GroupStyle>
@@ -260,6 +297,9 @@
                         </DockPanel>
                       </Border>
                       <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsFolded}" Value="True">
+                          <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding IsTicked}" Value="True">
                           <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
                         </DataTrigger>

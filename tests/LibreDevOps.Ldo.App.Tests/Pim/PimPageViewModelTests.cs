@@ -173,6 +173,33 @@ public sealed class PimPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task An_area_folded_hides_its_rows_unticks_them_and_stays_folded_on_every_tab_and_after_a_refresh()
+    {
+        PimPageViewModel page = await LoadedAsync();
+        page.TickAllCommand.Execute(null);
+        PimRoleRowViewModel azure = page.Rows.First(row => row.Area == PimArea.Azure);
+        int azureRows = page.Rows.Count(row => row.Area == PimArea.Azure);
+
+        page.FoldCommand.Execute(azure);
+
+        Assert.IsTrue(page.Rows.Where(row => row.Area == PimArea.Azure).All(row => row.IsFolded && !row.IsTicked));
+        Assert.IsTrue(page.Rows.Where(row => row.Area != PimArea.Azure).All(row => !row.IsFolded && row.IsTicked));
+        Assert.AreEqual(page.Rows.Count - azureRows, page.TickedCount);
+        page.ClearSelectionCommand.Execute(null);
+        page.TickAllCommand.Execute(null);
+        Assert.AreEqual(page.Rows.Count - azureRows, page.TickedCount);
+
+        page.Tab = PimTab.Active;
+        Assert.IsTrue(page.Rows.Where(row => row.Area == PimArea.Azure).All(row => row.IsFolded));
+        await page.RefreshCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.Rows.Where(row => row.Area == PimArea.Azure).All(row => row.IsFolded));
+
+        page.FoldCommand.Execute(page.Rows.First(row => row.Area == PimArea.Azure));
+        page.FoldCommand.Execute(null);
+        Assert.IsFalse(page.Rows.Any(row => row.IsFolded));
+    }
+
+    [TestMethod]
     public async Task The_ticked_roles_are_copied_as_the_table_shows_them_with_a_header_and_a_busy_clipboard_says_so()
     {
         List<string> copied = [];

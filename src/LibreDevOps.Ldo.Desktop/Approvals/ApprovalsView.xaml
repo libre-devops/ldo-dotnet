@@ -102,10 +102,10 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                          <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
                           <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AreaText}" />
                         </StackPanel>
-                        <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
                         <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding ForText}" />
                         <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding AskedText}" />
                       </Grid>
