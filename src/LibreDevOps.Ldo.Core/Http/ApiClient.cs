@@ -115,7 +115,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         bool renewed = false;
         while (true)
         {
-            BearerToken token = await tokens.GetAsync(cancellationToken).ConfigureAwait(false);
+            AccessToken token = await tokens.GetAsync(cancellationToken).ConfigureAwait(false);
             sends++;
             Answer answer = await AttemptAsync(sending, address, token, sends, cancellationToken).ConfigureAwait(false);
             RetryDecision decision = RetryRules.Decide(sending.Mode, sends, renewed, answer.Result, options.Limits, Jitter());
@@ -139,7 +139,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         }
     }
 
-    private async Task<Answer> AttemptAsync(Sending sending, Uri address, BearerToken token, int send, CancellationToken cancellationToken)
+    private async Task<Answer> AttemptAsync(Sending sending, Uri address, AccessToken token, int send, CancellationToken cancellationToken)
     {
         using Activity? span = Source.StartActivity(sending.Method.Method + " " + sending.Request.Template, ActivityKind.Client);
         SpanTags.Attempt(span, options.Name, sending.Method.Method, address, send, sending.Mode == Resend.OnlyWhenRefused);
@@ -188,7 +188,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
     // A new message for every attempt: one cannot be sent twice. Anything but a GET carries a
     // body, even an empty one, because the handler sends a request with none again by itself when
     // a pooled connection closes, and a change must never go twice.
-    private HttpRequestMessage Build(Sending sending, Uri address, BearerToken token)
+    private HttpRequestMessage Build(Sending sending, Uri address, AccessToken token)
     {
         HttpRequestMessage message = new(sending.Method, address)
         {

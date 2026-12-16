@@ -109,3 +109,9 @@
   key in full, such as `microsoft.profiles.prod.tenant_id`. With no profile, or a file that cannot be used, it opens on a welcome
   page saying where the file goes, what a profile looks like and what was wrong, with a button
   that opens the demo in a second window. `--demo` opens the made-up tenant as before.
+- The engine reads Jira Cloud, as `ldo jira` does: an Atlassian profile (`atlassian.profiles`
+  in the settings file, with the CLI's `site` and `email`) signs in with its email and an API
+  token sent as HTTP Basic. The token is never in the settings file: it is kept in a secret
+  store, and one the site refuses is forgotten so it is never sent again. Jira's own error
+  messages are shown as they are. A broken `atlassian` table is that vendor's problem alone:
+  the Microsoft profiles still open. Nothing in the window uses it yet.

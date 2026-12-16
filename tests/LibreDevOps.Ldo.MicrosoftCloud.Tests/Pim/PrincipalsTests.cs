@@ -45,10 +45,10 @@ public sealed class PrincipalsTests
 
     private sealed class Fixed(string payload) : ITokenSource
     {
-        public Task<BearerToken> GetAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(new BearerToken("eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(payload)) + ".sig", DateTimeOffset.MaxValue));
+        public Task<AccessToken> GetAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new AccessToken("eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(payload)) + ".sig", DateTimeOffset.MaxValue));
 
-        public void Drop(BearerToken used)
+        public void Drop(AccessToken used)
         {
         }
     }

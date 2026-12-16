@@ -316,9 +316,16 @@
         "type": "Project",
         "dependencies": {
           "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "LibreDevOps.Ldo.Atlassian": "[0.1.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
           "LibreDevOps.Ldo.MicrosoftCloud": "[0.1.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )"
+        }
+      },
+      "libredevops.ldo.atlassian": {
+        "type": "Project",
+        "dependencies": {
+          "LibreDevOps.Ldo.Core": "[0.1.0, )"
         }
       },
       "libredevops.ldo.core": {
@@ -339,6 +346,7 @@
         "type": "Project",
         "dependencies": {
           "LibreDevOps.Ldo.App": "[0.1.0, )",
+          "LibreDevOps.Ldo.Atlassian": "[0.1.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
           "LibreDevOps.Ldo.Demo": "[0.1.0, )",
           "LibreDevOps.Ldo.MicrosoftCloud": "[0.1.0, )",

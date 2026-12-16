@@ -35,7 +35,7 @@ internal sealed class ScriptedCredentials(TimeProvider clock, string me, TokenAn
 
     private sealed class Credential(ScriptedCredentials script, IProfileCredential fine, string tenant) : IProfileCredential
     {
-        public Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken) => script.Answer switch
+        public Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken) => script.Answer switch
         {
             TokenAnswer.NeedsPerson => throw new SignInNeededException(CloudTexts.SignInNeeded.With(new TextValue("tenant", tenant))) { TenantId = tenant, Scope = scope },
             TokenAnswer.Lapsed => throw new SignInNeededException(CloudTexts.SignInLapsed.With(new TextValue("tenant", tenant), new TextValue("reason", "a password changed"))) { TenantId = tenant, Scope = scope, EntraCode = "AADSTS50173" },

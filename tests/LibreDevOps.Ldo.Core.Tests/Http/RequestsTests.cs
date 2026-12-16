@@ -42,7 +42,7 @@ public sealed class RequestsTests
     [TestMethod]
     public void A_token_never_shows_its_text()
     {
-        BearerToken token = new("secret-text", DateTimeOffset.UnixEpoch);
+        AccessToken token = new("secret-text", DateTimeOffset.UnixEpoch);
         using HttpRequestMessage message = new();
 
         token.ApplyTo(message);

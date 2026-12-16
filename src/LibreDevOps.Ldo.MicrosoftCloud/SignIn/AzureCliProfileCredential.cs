@@ -1,10 +1,9 @@
-using Azure.Core;
 using Azure.Identity;
 using LibreDevOps.Ldo.Core.Errors;
-using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
+using AccessToken = LibreDevOps.Ldo.Core.Http.AccessToken;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -13,12 +12,12 @@ internal sealed class AzureCliProfileCredential(TenantProfile profile, SignInOpt
 {
     private readonly AzureCliCredential cli = new(new AzureCliCredentialOptions { TenantId = profile.TenantId, ProcessTimeout = options.CliProcessLimit });
 
-    public async Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
+    public async Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
     {
         try
         {
-            AccessToken token = await cli.GetTokenAsync(Requests.For(scope, profile), cancellationToken).ConfigureAwait(false);
-            return new BearerToken(token.Token, token.ExpiresOn);
+            Azure.Core.AccessToken token = await cli.GetTokenAsync(Requests.For(scope, profile), cancellationToken).ConfigureAwait(false);
+            return new AccessToken(token.Token, token.ExpiresOn);
         }
         catch (Exception error) when (error is AuthenticationFailedException or CredentialUnavailableException
             || (error is OperationCanceledException && !cancellationToken.IsCancellationRequested))

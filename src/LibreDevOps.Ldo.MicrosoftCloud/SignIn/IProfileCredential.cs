@@ -10,7 +10,7 @@ public interface IProfileCredential
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>The token.</returns>
     /// <exception cref="Core.Errors.SignInNeededException">A person has to sign in first.</exception>
-    Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken);
+    Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken);
 
     /// <summary>Has the person sign in, in a browser, for a scope. Only when they asked to.</summary>
     /// <param name="scope">The scope that needed it.</param>

@@ -6,7 +6,7 @@ namespace LibreDevOps.Ldo.Testing.Http;
 /// <param name="clock">Tells the time, for each token's expiry.</param>
 public sealed class FakeTokens(TimeProvider clock) : ITokenSource
 {
-    private BearerToken? current;
+    private AccessToken? current;
 
     /// <summary>How many tokens have been made.</summary>
     public int Made { get; private set; }
@@ -18,24 +18,24 @@ public sealed class FakeTokens(TimeProvider clock) : ITokenSource
     public Exception? FailWith { get; set; }
 
     /// <inheritdoc />
-    public Task<BearerToken> GetAsync(CancellationToken cancellationToken)
+    public Task<AccessToken> GetAsync(CancellationToken cancellationToken)
     {
         if (FailWith is not null)
         {
-            return Task.FromException<BearerToken>(FailWith);
+            return Task.FromException<AccessToken>(FailWith);
         }
 
         if (current is null)
         {
             Made++;
-            current = new BearerToken($"token-{Made}", clock.GetUtcNow().AddHours(1));
+            current = new AccessToken($"token-{Made}", clock.GetUtcNow().AddHours(1));
         }
 
         return Task.FromResult(current);
     }
 
     /// <inheritdoc />
-    public void Drop(BearerToken used)
+    public void Drop(AccessToken used)
     {
         Dropped++;
         if (ReferenceEquals(used, current))

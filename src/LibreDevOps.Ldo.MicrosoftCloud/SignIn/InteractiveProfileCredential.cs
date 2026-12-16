@@ -1,7 +1,6 @@
-using Azure.Core;
 using Azure.Identity;
-using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+using AccessToken = LibreDevOps.Ldo.Core.Http.AccessToken;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -18,13 +17,13 @@ internal sealed class InteractiveProfileCredential(TenantProfile profile, SignIn
     private readonly Lock gate = new();
     private Task<InteractiveBrowserCredential>? credential;
 
-    public async Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
+    public async Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
     {
         InteractiveBrowserCredential browser = await CredentialAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            AccessToken token = await browser.GetTokenAsync(Requests.For(scope, profile), cancellationToken).ConfigureAwait(false);
-            return new BearerToken(token.Token, token.ExpiresOn);
+            Azure.Core.AccessToken token = await browser.GetTokenAsync(Requests.For(scope, profile), cancellationToken).ConfigureAwait(false);
+            return new AccessToken(token.Token, token.ExpiresOn);
         }
         catch (Exception error) when (error is AuthenticationFailedException or CredentialUnavailableException)
         {

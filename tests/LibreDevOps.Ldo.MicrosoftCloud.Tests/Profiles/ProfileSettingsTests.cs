@@ -68,6 +68,7 @@ public sealed class ProfileSettingsTests
     [DataRow("""{"profiles":[]}""", "settings.not.table")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","tennant":"x"}}}""", "settings.unknown.key")]
     [DataRow("""{"profiles":{"-p":{"tenant_id":"TENANT"}}}""", "settings.microsoft.bad.name")]
+    [DataRow("""{"profiles":{"p\n":{"tenant_id":"TENANT"}}}""", "settings.microsoft.bad.name")]
     [DataRow("""{"profiles":{"p":{}}}""", "settings.missing")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"contoso.example"}}}""", "settings.bad.field")]
     [DataRow("""{"profiles":{"p":{"tenant_id":"TENANT","auth":"device-code"}}}""", "settings.microsoft.auth.not.here")]

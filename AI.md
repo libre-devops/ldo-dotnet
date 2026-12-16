@@ -31,7 +31,9 @@ the Azure CLI's own sign-in or a browser, a `TokenCache` a profile's clients sha
 a `ProfileSession` for each profile with its Graph and Resource Manager clients, its hunt runner
 its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up replies in
 `Pim/pim-read-fixture.json`) and its `PimPlanner` and `PimSender`, which plan and send activations
-and deactivations on the change rules, and three pages over a
+and deactivations on the change rules, the Atlassian layer (`LibreDevOps.Ldo.Atlassian`: profiles,
+`JiraClient`, `AtlassianSignIn`; an API token from `Core/Secrets/ISecretStore` goes as HTTP Basic
+through `AccessToken.Basic`), and three pages over a
 made-up tenant (a runbook, hunting, PIM). The pages run on a profile's session. The app opens
 the default profile of its settings file (JSON laid out as the CLI's config: `Core/Settings`
 reads it as tables, each vendor reads its own, such as `MicrosoftCloud/Profiles/ProfileSettings`,
@@ -65,8 +67,10 @@ Where the app deliberately does something other than `ldo` and `ldo-go`, say so 
 ## Layout and layering
 
 ```text
-src/LibreDevOps.Ldo.Core             vendor-neutral: words (the text catalogue), errors, HTTP rules, runbooks
+src/LibreDevOps.Ldo.Core             vendor-neutral: words (the text catalogue), errors, HTTP rules, runbooks,
+                                     settings, secrets
 src/LibreDevOps.Ldo.MicrosoftCloud   the Microsoft layer: sign-in, profiles, and a namespace a feature (Kql, Pim)
+src/LibreDevOps.Ldo.Atlassian        the Atlassian layer: profiles, API token sign-in, Jira
 src/LibreDevOps.Ldo.Demo             a made-up tenant, for demo mode and the tests
 src/LibreDevOps.Ldo.App              view models and commands. No WPF, so they are tested on Linux
 src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces, the only place OpenTelemetry may be used
@@ -77,8 +81,9 @@ eng/                                 scripts the justfile uses
 ```
 
 Transitive project references are off: a project names every project it uses. Core
-references nothing of ours; MicrosoftCloud references Core; Demo references both; App
-references Core and MicrosoftCloud and never Demo; Desktop references all five. A namespace
+references nothing of ours; MicrosoftCloud and Atlassian each reference Core and never each
+other; Demo references Core and MicrosoftCloud; App references Core and both vendor layers and
+never Demo; Desktop references all six. A namespace
 segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
 
 ## Tests

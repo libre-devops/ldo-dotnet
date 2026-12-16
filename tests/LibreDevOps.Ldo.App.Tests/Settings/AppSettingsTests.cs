@@ -7,24 +7,50 @@ namespace LibreDevOps.Ldo.App.Tests.Settings;
 public sealed class AppSettingsTests
 {
     [TestMethod]
-    public void The_microsoft_section_holds_the_profiles_and_the_clis_other_vendors_are_let_be()
+    public void Each_vendor_reads_its_own_section_and_the_clis_other_vendor_is_let_be()
     {
         string file = Path.Join(Path.GetTempPath(), $"ldo-app-settings-{Guid.NewGuid():N}.json");
         File.WriteAllText(file, """
             {
               "microsoft": { "profiles": { "contoso": { "tenant_id": "aaaaaaaa-0000-0000-0000-000000000001" } } },
-              "atlassian": { "profiles": { "work": { "site": "https://contoso.atlassian.net" } } },
+              "atlassian": { "profiles": { "work": { "site": "contoso", "email": "a.fraser@contoso.example" } } },
               "servicenow": {}
             }
             """);
         try
         {
-            Assert.AreEqual("contoso", AppSettings.Load(file).Microsoft.Default?.Name);
+            AppSettings settings = AppSettings.Load(file);
+            Assert.AreEqual("contoso", settings.Microsoft.Default?.Name);
+            Assert.AreEqual(new Uri("https://contoso.atlassian.net"), settings.Atlassian.Default?.Site);
+            Assert.IsNull(settings.AtlassianProblem);
         }
         finally
         {
             File.Delete(file);
         }
+    }
+
+    [TestMethod]
+    public void A_broken_atlassian_table_stays_with_atlassian_and_the_microsoft_profiles_still_open()
+    {
+        AppSettings settings = AppSettings.From(Core.Settings.SettingsFile.Parse("""
+            {
+              "microsoft": { "profiles": { "contoso": { "tenant_id": "aaaaaaaa-0000-0000-0000-000000000001" } } },
+              "atlassian": { "profiles": { "work": { "site": "http://contoso.example", "email": "a.fraser@contoso.example" } } }
+            }
+            """, "s"));
+
+        Assert.AreEqual("contoso", settings.Microsoft.Default?.Name);
+        Assert.IsNull(settings.Atlassian.Default);
+        Assert.Contains("atlassian.profiles.work.site", settings.AtlassianProblem?.Text ?? string.Empty);
+    }
+
+    [TestMethod]
+    public void A_broken_microsoft_table_stops_the_file()
+    {
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => AppSettings.From(Core.Settings.SettingsFile.Parse("""{"microsoft":{"profiles":{"p":{}}}}""", "s")));
+
+        Assert.AreEqual("settings.missing", refused.Code);
     }
 
     [TestMethod]

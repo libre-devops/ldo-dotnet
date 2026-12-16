@@ -50,7 +50,18 @@ public sealed class ApiErrorsTests
     }
 
     [TestMethod]
+    public void Atlassians_shape_gives_its_messages_and_each_fields_problem_and_no_code()
+    {
+        ApiErrors.Fields fields = ApiErrors.Read(Encoding.UTF8.GetBytes("""
+            {"errorMessages":["Issue does not exist or you do not have permission to see it. ", 4],"errors":{"comment":"Comment body can not be empty!","n":1}}
+            """));
+
+        Assert.AreEqual((null, "Issue does not exist or you do not have permission to see it.; comment: Comment body can not be empty!"), (fields.Code, fields.Message));
+    }
+
+    [TestMethod]
     [DataRow("")]
+    [DataRow("""{"errorMessages":[""],"errors":{}}""")]
     [DataRow("not json")]
     [DataRow("[]")]
     [DataRow("""{"errorMessages": []}""")]

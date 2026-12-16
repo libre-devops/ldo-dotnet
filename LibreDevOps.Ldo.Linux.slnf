@@ -4,6 +4,7 @@
     "projects": [
       "src/LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj",
       "src/LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj",
+      "src/LibreDevOps.Ldo.Atlassian/LibreDevOps.Ldo.Atlassian.csproj",
       "src/LibreDevOps.Ldo.Demo/LibreDevOps.Ldo.Demo.csproj",
       "src/LibreDevOps.Ldo.App/LibreDevOps.Ldo.App.csproj",
       "src/LibreDevOps.Ldo.Telemetry.Otlp/LibreDevOps.Ldo.Telemetry.Otlp.csproj",
@@ -11,6 +12,7 @@
       "tests/LibreDevOps.Ldo.Testing/LibreDevOps.Ldo.Testing.csproj",
       "tests/LibreDevOps.Ldo.Core.Tests/LibreDevOps.Ldo.Core.Tests.csproj",
       "tests/LibreDevOps.Ldo.MicrosoftCloud.Tests/LibreDevOps.Ldo.MicrosoftCloud.Tests.csproj",
+      "tests/LibreDevOps.Ldo.Atlassian.Tests/LibreDevOps.Ldo.Atlassian.Tests.csproj",
       "tests/LibreDevOps.Ldo.Demo.Tests/LibreDevOps.Ldo.Demo.Tests.csproj",
       "tests/LibreDevOps.Ldo.App.Tests/LibreDevOps.Ldo.App.Tests.csproj",
       "tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests.csproj",

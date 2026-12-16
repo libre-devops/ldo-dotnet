@@ -105,7 +105,7 @@ public sealed class ProfileSignIn
         {
             try
             {
-                BearerToken token = await tokens.GetAsync(scope, cancellationToken).ConfigureAwait(false);
+                AccessToken token = await tokens.GetAsync(scope, cancellationToken).ConfigureAwait(false);
                 who ??= SignedInPrincipal.From(token);
             }
             catch (SignInNeededException error)

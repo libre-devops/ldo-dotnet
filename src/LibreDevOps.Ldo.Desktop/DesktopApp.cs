@@ -1,5 +1,6 @@
 using System.Windows;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
@@ -12,7 +13,7 @@ public sealed class DesktopApp : Application
     /// <summary>Makes the application.</summary>
     public DesktopApp()
     {
-        TextCatalogue.Load(typeof(CoreTexts), typeof(AppTexts), typeof(CloudTexts), typeof(DemoTexts));
+        TextCatalogue.Load(typeof(CoreTexts), typeof(AppTexts), typeof(CloudTexts), typeof(AtlassianTexts), typeof(DemoTexts));
 
         // A view looks its colours up when it is made, so the theme goes in first.
         Uri theme = new("/LibreDevOps.Ldo.Desktop;component/Themes/Theme.xaml", UriKind.Relative);

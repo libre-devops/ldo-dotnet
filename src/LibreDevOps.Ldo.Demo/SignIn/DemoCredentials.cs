@@ -24,10 +24,10 @@ public sealed class DemoCredentials(TimeProvider clock, string me) : ICredential
         // An unsigned token's header, written out at run time: the demo network takes it, and nothing else would.
         private static readonly string Header = Encoded(new JsonObject { ["alg"] = "none" });
 
-        public Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
+        public Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
         {
             JsonObject payload = new() { ["oid"] = me, ["tid"] = tenantId, ["name"] = "Avery Quinn", ["idtyp"] = "user", ["scp"] = "demo" };
-            return Task.FromResult(new BearerToken($"{Header}.{Encoded(payload)}.demo", clock.GetUtcNow().AddHours(1)));
+            return Task.FromResult(new AccessToken($"{Header}.{Encoded(payload)}.demo", clock.GetUtcNow().AddHours(1)));
         }
 
         public Task SignInAsync(string scope, CancellationToken cancellationToken) => Task.CompletedTask;

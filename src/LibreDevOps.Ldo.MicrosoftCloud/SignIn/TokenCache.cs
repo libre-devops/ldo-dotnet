@@ -17,9 +17,9 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
 {
     private readonly Lock gate = new();
     private readonly SemaphoreSlim fetching = new(1, 1);
-    private readonly Dictionary<string, BearerToken> tokens = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AccessToken> tokens = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SignInNeededException> needsPerson = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, TaskCompletionSource<BearerToken>> inFlight = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TaskCompletionSource<AccessToken>> inFlight = new(StringComparer.Ordinal);
 
     /// <summary>The scopes that cannot be had without a person, as last seen.</summary>
     public IReadOnlyList<string> NeedsPerson
@@ -38,25 +38,25 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
     /// <param name="cancellationToken">Stops this caller's wait. The fetch goes on for the others.</param>
     /// <returns>The token.</returns>
     /// <exception cref="SignInNeededException">A person has to sign in.</exception>
-    public Task<BearerToken> GetAsync(string scope, CancellationToken cancellationToken)
+    public Task<AccessToken> GetAsync(string scope, CancellationToken cancellationToken)
     {
-        TaskCompletionSource<BearerToken>? started = null;
-        TaskCompletionSource<BearerToken>? waiting;
+        TaskCompletionSource<AccessToken>? started = null;
+        TaskCompletionSource<AccessToken>? waiting;
         lock (gate)
         {
-            if (tokens.TryGetValue(scope, out BearerToken? kept) && kept.ExpiresOn - clock.GetUtcNow() > options.RenewBefore)
+            if (tokens.TryGetValue(scope, out AccessToken? kept) && kept.ExpiresOn - clock.GetUtcNow() > options.RenewBefore)
             {
                 return Task.FromResult(kept);
             }
 
             if (needsPerson.TryGetValue(scope, out SignInNeededException? refusal))
             {
-                return Task.FromException<BearerToken>(refusal);
+                return Task.FromException<AccessToken>(refusal);
             }
 
             if (!inFlight.TryGetValue(scope, out waiting))
             {
-                started = waiting = new TaskCompletionSource<BearerToken>();
+                started = waiting = new TaskCompletionSource<AccessToken>();
                 inFlight[scope] = started;
             }
         }
@@ -77,11 +77,11 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
     /// <summary>Forgets a token a service would not take, unless a newer one is kept already.</summary>
     /// <param name="scope">The scope.</param>
     /// <param name="used">The token that was refused.</param>
-    public void Drop(string scope, BearerToken used)
+    public void Drop(string scope, AccessToken used)
     {
         lock (gate)
         {
-            if (tokens.TryGetValue(scope, out BearerToken? kept) && ReferenceEquals(kept, used))
+            if (tokens.TryGetValue(scope, out AccessToken? kept) && ReferenceEquals(kept, used))
             {
                 tokens.Remove(scope);
             }
@@ -112,9 +112,9 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
 
     // One caller's cancellation must not fail the others' shared fetch, so it is not passed down:
     // the credential has time limits of its own.
-    private async Task FetchAsync(string scope, TaskCompletionSource<BearerToken> result)
+    private async Task FetchAsync(string scope, TaskCompletionSource<AccessToken> result)
     {
-        BearerToken? token = null;
+        AccessToken? token = null;
         Exception? failure = null;
         await fetching.WaitAsync().ConfigureAwait(false);
         try
@@ -157,8 +157,8 @@ public sealed class TokenCache(Lazy<IProfileCredential> credential, TimeProvider
 
     private sealed class ScopeSource(TokenCache cache, string scope) : ITokenSource
     {
-        public Task<BearerToken> GetAsync(CancellationToken cancellationToken) => cache.GetAsync(scope, cancellationToken);
+        public Task<AccessToken> GetAsync(CancellationToken cancellationToken) => cache.GetAsync(scope, cancellationToken);
 
-        public void Drop(BearerToken used) => cache.Drop(scope, used);
+        public void Drop(AccessToken used) => cache.Drop(scope, used);
     }
 }

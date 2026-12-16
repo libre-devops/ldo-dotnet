@@ -44,7 +44,7 @@ internal sealed class FakeCredential(TimeProvider clock) : IProfileCredential
 
     public void HoldSignIn() => signInHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public async Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
+    public async Task<AccessToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
     {
         int call;
         lock (gate)
@@ -63,7 +63,7 @@ internal sealed class FakeCredential(TimeProvider clock) : IProfileCredential
             }
 
             Exception? failure = FailWith ?? FailFor?.Invoke(scope);
-            return failure is null ? new BearerToken(Payload is null ? Jwt(call) : "eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(Payload)) + ".sig", clock.GetUtcNow().AddHours(1)) : throw failure;
+            return failure is null ? new AccessToken(Payload is null ? Jwt(call) : "eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(Payload)) + ".sig", clock.GetUtcNow().AddHours(1)) : throw failure;
         }
         finally
         {

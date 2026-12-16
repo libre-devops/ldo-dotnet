@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <Project Path="src/LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />
+    <Project Path="src/LibreDevOps.Ldo.Atlassian/LibreDevOps.Ldo.Atlassian.csproj" />
     <Project Path="src/LibreDevOps.Ldo.Demo/LibreDevOps.Ldo.Demo.csproj" />
     <Project Path="src/LibreDevOps.Ldo.App/LibreDevOps.Ldo.App.csproj" />
     <Project Path="src/LibreDevOps.Ldo.Telemetry.Otlp/LibreDevOps.Ldo.Telemetry.Otlp.csproj" />
@@ -11,6 +12,7 @@
     <Project Path="tests/LibreDevOps.Ldo.Testing/LibreDevOps.Ldo.Testing.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.Core.Tests/LibreDevOps.Ldo.Core.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.MicrosoftCloud.Tests/LibreDevOps.Ldo.MicrosoftCloud.Tests.csproj" />
+    <Project Path="tests/LibreDevOps.Ldo.Atlassian.Tests/LibreDevOps.Ldo.Atlassian.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.Demo.Tests/LibreDevOps.Ldo.Demo.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.App.Tests/LibreDevOps.Ldo.App.Tests.csproj" />
     <Project Path="tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests/LibreDevOps.Ldo.Telemetry.Otlp.Tests.csproj" />

@@ -26,6 +26,7 @@ just check         # all of the checks
 ```text
 src/LibreDevOps.Ldo.Core             vendor-neutral rules: errors, HTTP, the rules for changes
 src/LibreDevOps.Ldo.MicrosoftCloud   sign-in, profiles and PIM for Microsoft's clouds
+src/LibreDevOps.Ldo.Atlassian        profiles, sign-in and Jira for Atlassian Cloud
 src/LibreDevOps.Ldo.Demo             a made-up tenant, for demo mode and the tests
 src/LibreDevOps.Ldo.App              view models and commands, with no WPF in them
 src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces

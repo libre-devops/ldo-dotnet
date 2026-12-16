@@ -103,16 +103,21 @@ internal static partial class ApiErrors
         }
     }
 
-    /// <summary>Takes the code, the message and the request id out of an error body, in the shapes Graph, Resource Manager and Kusto use.</summary>
+    /// <summary>Takes the code, the message and the request id out of an error body, in the shapes Graph, Resource Manager, Kusto and Atlassian use.</summary>
     internal static Fields Read(byte[] body)
     {
         try
         {
             using JsonDocument document = JsonDocument.Parse(body);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("error", out JsonElement error))
+            if (root.ValueKind != JsonValueKind.Object)
             {
                 return Fields.None;
+            }
+
+            if (!root.TryGetProperty("error", out JsonElement error))
+            {
+                return Atlassian(root);
             }
 
             return error.ValueKind switch
@@ -128,6 +133,25 @@ internal static partial class ApiErrors
         {
             return Fields.None;
         }
+    }
+
+    // Atlassian says what is wrong in a list, and what is wrong with each field by its name. It has
+    // no codes, so a hint goes by status.
+    private static Fields Atlassian(JsonElement root)
+    {
+        List<string> said = [];
+        if (root.TryGetProperty("errorMessages", out JsonElement messages) && messages.ValueKind == JsonValueKind.Array)
+        {
+            said.AddRange(messages.EnumerateArray().Where(message => message.ValueKind == JsonValueKind.String).Select(message => message.GetString()!.Trim()));
+        }
+
+        if (root.TryGetProperty("errors", out JsonElement fields) && fields.ValueKind == JsonValueKind.Object)
+        {
+            said.AddRange(fields.EnumerateObject().Where(field => field.Value.ValueKind == JsonValueKind.String).Select(field => $"{field.Name}: {field.Value.GetString()!.Trim()}"));
+        }
+
+        string joined = string.Join("; ", said.Where(text => text.Length > 0));
+        return joined.Length > 0 ? new Fields(null, joined, null) : Fields.None;
     }
 
     // Kusto and Log Analytics nest the real error, and say where in the query it is.

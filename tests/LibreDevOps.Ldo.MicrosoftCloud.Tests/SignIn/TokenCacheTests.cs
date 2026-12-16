@@ -27,12 +27,12 @@ public sealed class TokenCacheTests : IDisposable
     [TestMethod]
     public async Task A_token_is_kept_until_five_minutes_before_it_expires()
     {
-        BearerToken first = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken first = await cache.GetAsync(Graph, CancellationToken.None);
         // Kept while more than five minutes are left: at 54:59 there are 5:01.
         clock.Advance(TimeSpan.FromMinutes(55) - TimeSpan.FromSeconds(1));
-        BearerToken same = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken same = await cache.GetAsync(Graph, CancellationToken.None);
         clock.Advance(TimeSpan.FromSeconds(1));
-        BearerToken renewed = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken renewed = await cache.GetAsync(Graph, CancellationToken.None);
 
         Assert.AreSame(first, same);
         Assert.AreNotSame(first, renewed);
@@ -42,8 +42,8 @@ public sealed class TokenCacheTests : IDisposable
     [TestMethod]
     public async Task Each_scope_has_its_own_token()
     {
-        BearerToken graph = await cache.GetAsync(Graph, CancellationToken.None);
-        BearerToken arm = await cache.GetAsync(Arm, CancellationToken.None);
+        AccessToken graph = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken arm = await cache.GetAsync(Arm, CancellationToken.None);
 
         Assert.AreNotSame(graph, arm);
         Assert.AreEqual($"{Graph} {Arm}", string.Join(' ', credential.Scopes));
@@ -53,8 +53,8 @@ public sealed class TokenCacheTests : IDisposable
     public async Task Callers_that_arrive_during_a_fetch_share_it()
     {
         credential.Hold();
-        Task<BearerToken> one = cache.GetAsync(Graph, CancellationToken.None);
-        Task<BearerToken> two = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> one = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> two = cache.GetAsync(Graph, CancellationToken.None);
 
         credential.Release();
 
@@ -66,8 +66,8 @@ public sealed class TokenCacheTests : IDisposable
     public async Task Two_fetches_never_run_at_once_even_for_two_scopes()
     {
         credential.Hold();
-        Task<BearerToken> graph = cache.GetAsync(Graph, CancellationToken.None);
-        Task<BearerToken> arm = cache.GetAsync(Arm, CancellationToken.None);
+        Task<AccessToken> graph = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> arm = cache.GetAsync(Arm, CancellationToken.None);
 
         Assert.AreEqual(1, credential.Calls);
         credential.Release();
@@ -83,8 +83,8 @@ public sealed class TokenCacheTests : IDisposable
     {
         credential.Hold();
         credential.FailWith = new AuthException(Lapsed.With());
-        Task<BearerToken> one = cache.GetAsync(Graph, CancellationToken.None);
-        Task<BearerToken> two = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> one = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> two = cache.GetAsync(Graph, CancellationToken.None);
         credential.Release();
 
         await Assert.ThrowsExactlyAsync<AuthException>(() => one);
@@ -118,8 +118,8 @@ public sealed class TokenCacheTests : IDisposable
     {
         credential.Hold();
         using CancellationTokenSource stop = new();
-        Task<BearerToken> leaving = cache.GetAsync(Graph, stop.Token);
-        Task<BearerToken> staying = cache.GetAsync(Graph, CancellationToken.None);
+        Task<AccessToken> leaving = cache.GetAsync(Graph, stop.Token);
+        Task<AccessToken> staying = cache.GetAsync(Graph, CancellationToken.None);
 
         await stop.CancelAsync();
         credential.Release();
@@ -131,9 +131,9 @@ public sealed class TokenCacheTests : IDisposable
     [TestMethod]
     public async Task A_refused_token_is_dropped_but_a_newer_one_is_kept()
     {
-        BearerToken first = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken first = await cache.GetAsync(Graph, CancellationToken.None);
         cache.Drop(Graph, first);
-        BearerToken second = await cache.GetAsync(Graph, CancellationToken.None);
+        AccessToken second = await cache.GetAsync(Graph, CancellationToken.None);
         cache.Drop(Graph, first);
 
         Assert.AreSame(second, await cache.GetAsync(Graph, CancellationToken.None));
@@ -145,7 +145,7 @@ public sealed class TokenCacheTests : IDisposable
     {
         ITokenSource source = cache.For(Arm);
 
-        BearerToken token = await source.GetAsync(CancellationToken.None);
+        AccessToken token = await source.GetAsync(CancellationToken.None);
         source.Drop(token);
         await source.GetAsync(CancellationToken.None);
 

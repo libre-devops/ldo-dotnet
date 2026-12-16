@@ -18,7 +18,7 @@ internal sealed class TokenPrincipals(ITokenSource resourceManager, ITokenSource
 {
     public async Task<string> ForAsync(PimArea area, CancellationToken cancellationToken)
     {
-        BearerToken token = await (area == PimArea.Azure ? resourceManager : graph).GetAsync(cancellationToken).ConfigureAwait(false);
+        AccessToken token = await (area == PimArea.Azure ? resourceManager : graph).GetAsync(cancellationToken).ConfigureAwait(false);
         if (IsApp(token))
         {
             throw new ConfigException(CloudTexts.PimPrincipalApp.With(), CloudTexts.PimPrincipalHint.With());
@@ -31,7 +31,7 @@ internal sealed class TokenPrincipals(ITokenSource resourceManager, ITokenSource
     }
 
     // The idtyp claim when there is one; else a token with no delegated scopes but app roles is an app's.
-    private static bool IsApp(BearerToken token)
+    private static bool IsApp(AccessToken token)
     {
         string? kind = token.Claim("idtyp");
         return kind is { Length: > 0 }

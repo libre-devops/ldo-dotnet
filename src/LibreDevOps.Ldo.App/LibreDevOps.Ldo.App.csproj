@@ -7,5 +7,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />
+    <ProjectReference Include="../LibreDevOps.Ldo.Atlassian/LibreDevOps.Ldo.Atlassian.csproj" />
   </ItemGroup>
 </Project>

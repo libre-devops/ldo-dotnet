@@ -11,7 +11,7 @@ public sealed record SignedInPrincipal(string ObjectId, string TenantId, string?
     /// <summary>Reads who a token was issued to.</summary>
     /// <param name="token">The token.</param>
     /// <returns>Who, or null when the token does not say.</returns>
-    public static SignedInPrincipal? From(BearerToken token)
+    public static SignedInPrincipal? From(AccessToken token)
     {
         ArgumentNullException.ThrowIfNull(token);
         string? objectId = token.Claim("oid");

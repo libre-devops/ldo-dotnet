@@ -1,19 +1,31 @@
 using System.Buffers.Text;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace LibreDevOps.Ldo.Core.Http;
 
-/// <summary>An access token. Its text goes into a request's header and nowhere else.</summary>
+/// <summary>
+/// What a request is signed in with: a bearer token from a sign-in, or an account and its API
+/// token sent as HTTP Basic, as Atlassian takes them. Its text goes into a request's header and
+/// nowhere else.
+/// </summary>
 /// <remarks>
 /// A class and not a record, so that no generated <see cref="object.ToString" /> or equality can read
 /// the text. Nothing outside this assembly can read it at all; its claims can be read one at a time.
 /// </remarks>
-/// <param name="value">The token's text.</param>
+/// <param name="value">The bearer token's text.</param>
 /// <param name="expiresOn">When it stops being accepted.</param>
-public sealed class BearerToken(string value, DateTimeOffset expiresOn)
+public sealed class AccessToken(string value, DateTimeOffset expiresOn)
 {
+    private const string BearerScheme = "Bearer";
+    private const string BasicScheme = "Basic";
+
     private readonly string value = value;
+    private readonly string scheme = BearerScheme;
+
+    private AccessToken(string scheme, string value, DateTimeOffset expiresOn)
+        : this(value, expiresOn) => this.scheme = scheme;
 
     /// <summary>When the token stops being accepted.</summary>
     public DateTimeOffset ExpiresOn { get; } = expiresOn;
@@ -43,7 +55,24 @@ public sealed class BearerToken(string value, DateTimeOffset expiresOn)
 
     /// <summary>Puts the token in a request's Authorization header: the one place its text is read.</summary>
     /// <param name="request">The request.</param>
-    internal void ApplyTo(HttpRequestMessage request) => request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", value);
+    internal void ApplyTo(HttpRequestMessage request) => request.Headers.Authorization = new AuthenticationHeaderValue(scheme, value);
+
+    /// <summary>An account and its API token, sent together as HTTP Basic. It has no claims and does not lapse by itself.</summary>
+    /// <param name="account">The account, such as the email an Atlassian API token belongs to.</param>
+    /// <param name="secret">The API token.</param>
+    /// <returns>The token.</returns>
+    /// <exception cref="ArgumentException">Either is empty, or the account holds a colon, which Basic cannot carry.</exception>
+    public static AccessToken Basic(string account, string secret)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(account);
+        ArgumentException.ThrowIfNullOrWhiteSpace(secret);
+        if (account.Contains(':', StringComparison.Ordinal))
+        {
+            throw new ArgumentException("HTTP Basic cannot carry an account with a colon in it.", nameof(account));
+        }
+
+        return new AccessToken(BasicScheme, Convert.ToBase64String(Encoding.UTF8.GetBytes($"{account}:{secret}")), DateTimeOffset.MaxValue);
+    }
 
     private JsonValueKind? Payload(string name, Action<JsonElement>? read = null)
     {
