@@ -19,6 +19,7 @@ public sealed class AtlassianSession
         ApiClient api = new(JiraApi.Options(profile.Site, parts.UserAgent, parts.Http), parts.Transport, new ApiTokenSource(profile, parts.Secrets), parts.Clock);
         Jira = new JiraClient(api);
         SignIn = new AtlassianSignIn(profile, parts.Secrets, Jira);
+        Comments = new JiraComments(Jira, parts.Clock);
     }
 
     /// <summary>The profile.</summary>
@@ -29,4 +30,7 @@ public sealed class AtlassianSession
 
     /// <summary>Whether the profile's token is kept, and taken.</summary>
     public AtlassianSignIn SignIn { get; }
+
+    /// <summary>Comments added to issues, under the change rules.</summary>
+    public JiraComments Comments { get; }
 }

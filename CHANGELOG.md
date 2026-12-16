@@ -120,3 +120,10 @@
   (kept in Windows Credential Manager on this machine, as `ldo-dotnet/atlassian/NAME`), a
   button to forget it, and an issue looked up by its key. With no Atlassian profile it shows
   what to add to the settings file. The demo has a made-up Jira site that starts signed in.
+- The daily checks runbook's last step records what the hunts found as a comment on the checks
+  issue in Jira, under the same rules as `ldo jira comment --write`: the issue's comments are
+  read first, and a comment that says the same already (the same day, the same findings) is
+  left alone, so running the runbook again changes nothing; the comment is sent once, never
+  again on a timeout. Each check's rows are listed, twenty at most. In the demo the made-up
+  site refuses the first read of comments, as a lapsed token would, so the step fails once and
+  works when run again from that step.

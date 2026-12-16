@@ -49,3 +49,6 @@ person who knows the other tools is not surprised.
   the CLI sends whatever its variable holds.
 - **There is no profile from the environment** (`JIRA_INSTANCE` and `JIRA_EMAIL`): the app reads
   only its settings file.
+- **The runbook's record is a comment written for it**, a line for each check and its rows, rather
+  than text a person passes to `ldo jira comment`. Like the CLI, it reads the issue's comments
+  first and leaves alone a comment that says the same already.

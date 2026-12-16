@@ -62,7 +62,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
 
             string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             DemoAnswer answer = Hunt(request.Method, url, body)
-                ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString())
+                ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString(), body)
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

@@ -13,6 +13,12 @@ namespace LibreDevOps.Ldo.Desktop.Secrets;
 /// on this machine. Windows protects them with the person's sign-in; the app never writes a
 /// secret anywhere else. Each copy of a secret's bytes the app makes is zeroed once used.
 /// </summary>
+/// <remarks>
+/// It calls advapi32 itself because .NET has no managed API for Credential Manager: Microsoft's own
+/// Git Credential Manager makes these same calls. CodeQL's advice to use managed code instead
+/// (cs/call-to-unmanaged-code) has nothing to point to here; the calls are kept to these four,
+/// loaded only from System32.
+/// </remarks>
 internal sealed partial class WindowsCredentialStore : ISecretStore
 {
     private const uint Generic = 1;

@@ -45,29 +45,5 @@ public static class DemoTexts
     public static readonly TextEntry JiraName = new("demo.jira.name", "Record in Jira");
 
     /// <summary>What the record step is for.</summary>
-    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Raises one issue that holds what the three hunts found, so that the day's checks are on record in the same place and the same shape every day.");
-
-    /// <summary>The issue was raised.</summary>
-    public static readonly TextEntry JiraDone = new("demo.jira.done", "Raised {issue} with {findings} findings from {checks} checks.");
-
-    /// <summary>The Jira sign-in has run out.</summary>
-    public static readonly TextEntry JiraExpired = new("demo.jira.expired", "The Jira sign-in has expired, so the issue was not raised.");
-
-    /// <summary>What to do about the Jira sign-in.</summary>
-    public static readonly TextEntry JiraExpiredHint = new("demo.jira.expired.hint", "Sign in to Jira again, then run again from this step. What the hunts found is kept. (In the demo the second try works.)");
-
-    /// <summary>Label: the Jira site.</summary>
-    public static readonly TextEntry LabelSite = new("demo.label.site", "site", kind: TextKind.Label);
-
-    /// <summary>Label: the Jira project.</summary>
-    public static readonly TextEntry LabelProject = new("demo.label.project", "project", kind: TextKind.Label);
-
-    /// <summary>Label: the issue's summary line.</summary>
-    public static readonly TextEntry LabelSummary = new("demo.label.summary", "summary", kind: TextKind.Label);
-
-    /// <summary>Label: the issue raised.</summary>
-    public static readonly TextEntry LabelIssue = new("demo.label.issue", "issue", kind: TextKind.Label);
-
-    /// <summary>Label: the issue's address.</summary>
-    public static readonly TextEntry LabelLink = new("demo.label.link", "link", kind: TextKind.Label);
+    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds what the three hunts found to the checks issue as a comment, so the day's checks are on record in the same place and the same shape every day. A comment that says the same already is left alone.");
 }

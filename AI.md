@@ -84,8 +84,10 @@ eng/                                 scripts the justfile uses
 
 Transitive project references are off: a project names every project it uses. Core
 references nothing of ours; MicrosoftCloud and Atlassian each reference Core and never each
-other; Demo references Core and MicrosoftCloud; App references Core and both vendor layers and
-never Demo; Desktop references all six. A namespace
+other; Demo references Core and both vendor layers; App references Core and both vendor layers
+and never Demo; Desktop references all six. A runbook step lives with its vendor
+(`MicrosoftCloud/Pim/PimActivateStep`, `Atlassian/Jira/JiraRecordStep`), and a step that
+changes something plans, reads first and sends through `Core/Changes/ChangeRunner`. A namespace
 segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
 
 ## Tests

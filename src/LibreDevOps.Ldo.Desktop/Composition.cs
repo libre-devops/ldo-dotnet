@@ -70,8 +70,10 @@ internal sealed class ComposedApp : IDisposable
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
-        Jira = new JiraPageViewModel(new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo)), null);
-        Open(sessions.For(DemoTenant.Profile), clock, isDemo: true);
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
+        Jira = new JiraPageViewModel(jira, null);
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        Open(session, clock, isDemo: true, new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock));
     }
 
     /// <summary>
@@ -131,16 +133,14 @@ internal sealed class ComposedApp : IDisposable
         network?.Dispose();
     }
 
-    // The demo has the daily checks runbook, whose record step is still made up; a real profile
-    // has the pages that run wholly on the engine.
+    // The demo has the daily checks runbook; a real profile has no runbook yet, until runbooks
+    // can be written down rather than built in code.
     [MemberNotNull(nameof(Shell), nameof(Pim))]
-    private void Open(ProfileSession session, TimeProvider clock, bool isDemo)
+    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, RunbookPageViewModel? runbook = null)
     {
         Pim = new PimPageViewModel(session, clock);
         HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
-        List<PageViewModel> pages = isDemo
-            ? [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, clock), new RunbookRunner(clock), clock), hunt, Pim]
-            : [hunt, Pim];
+        List<PageViewModel> pages = runbook is null ? [hunt, Pim] : [runbook, hunt, Pim];
         if (Jira is not null)
         {
             pages.Add(Jira);
