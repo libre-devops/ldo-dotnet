@@ -1,0 +1,232 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Runs.RunbookView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:hunt="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
+             xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:rb="clr-namespace:LibreDevOps.Ldo.Core.Runbooks;assembly=LibreDevOps.Ldo.Core">
+  <UserControl.Resources>
+
+    <!-- A step in the diagram: the card. Its colours follow the step's state. -->
+    <Style x:Key="Run.Node" TargetType="ListBoxItem">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Grid>
+              <Border x:Name="Card" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="8" />
+              <Border x:Name="Ring" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed" />
+              <ContentPresenter Margin="10,0,8,0" VerticalAlignment="Center" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
+              </Trigger>
+              <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
+                <Setter TargetName="Card" Property="Background" Value="{StaticResource Accent.Tint}" />
+                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Accent}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Failed}">
+                <Setter TargetName="Card" Property="Background" Value="{StaticResource Danger.Tint}" />
+                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Danger.Text}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
+                <Setter Property="Opacity" Value="0.55" />
+              </DataTrigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A step in the diagram: what is on the card. -->
+    <DataTemplate x:Key="Run.NodeContent">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Width="28" Height="28" Background="{StaticResource Bg.Base}" CornerRadius="6">
+          <Path x:Name="Kind" HorizontalAlignment="Center" Data="{StaticResource Icon.Hunt}" Stroke="{StaticResource Text.Accent}" Style="{StaticResource Icon}" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
+          <TextBlock MaxHeight="34" FontSize="13" FontWeight="SemiBold" LineHeight="17" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+          <TextBlock x:Name="Line" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding StatusLine}" />
+        </StackPanel>
+        <Path x:Name="Mark" Grid.Column="2" Data="{StaticResource Icon.Waiting}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon}" />
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.SignIn}">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.SignIn}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Elevate}">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Pim}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Record}">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Record}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Running}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Text.Accent}" />
+          <Setter TargetName="Line" Property="Foreground" Value="{StaticResource Text.Accent}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Fine}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Failed}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Danger.Text}" />
+          <Setter TargetName="Line" Property="Foreground" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- One line of a step's detail: a label, then its value as text or as code. -->
+    <DataTemplate x:Key="Run.Fact">
+      <Grid Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="76" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Margin="0,2,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" />
+        <TextBlock x:Name="Plain" Grid.Column="1" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <Border x:Name="Code" Grid.Column="1" Padding="10,8" Background="{StaticResource Bg.Base}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+          <hunt:KqlTextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Syntax.Text}" LineHeight="18" LineStackingStrategy="BlockLineHeight" Query="{Binding Value}" />
+        </Border>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsCode}" Value="True">
+          <Setter TargetName="Plain" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Code" Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- The chosen step, opened up: what it is for, what it sends, what came back. -->
+    <DataTemplate x:Key="Run.Detail">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="46" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1">
+          <Grid Margin="18,0,12,0">
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+              <TextBlock FontSize="15" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="10">
+                <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
+              </Border>
+              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="10">
+                <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
+              </Border>
+            </StackPanel>
+            <Button HorizontalAlignment="Right"
+                    Command="{Binding DataContext.RunAgainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Content="{m:Text runs.again}"
+                    Foreground="{StaticResource Text.OnAccent}"
+                    Height="30"
+                    Style="{StaticResource Button.Primary}"
+                    FontSize="13"
+                    Visibility="{Binding IsFailed, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+        </Border>
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.15*" />
+            <ColumnDefinition Width="1" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="18,14,18,12">
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
+            <TextBlock Margin="0,4,0,14" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" />
+          </StackPanel>
+          <Border Grid.Column="1" Background="{StaticResource Border.Default}" />
+          <StackPanel Grid.Column="2" Margin="18,14,18,12">
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.result}" />
+            <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,6,0,0" FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
+            <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" />
+            <Border Margin="0,6,0,0" BorderBrush="{StaticResource Border.Default}" BorderThickness="1,0,1,1" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
+              <parts:ResultTable Columns="{Binding Table.Columns}" RowHeight="28" Rows="{Binding Table.Rows}" />
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
+          <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Accent.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Text.Accent}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
+          <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Success.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Failed}">
+          <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter TargetName="Said" Property="Foreground" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource Text.Prompt}" Text="{Binding PromptText}" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{Binding Title}" />
+    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
+
+    <StackPanel Grid.Row="3" Margin="0,18,0,0" Orientation="Horizontal">
+      <Button Height="36" Padding="14,0" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+        <StackPanel Orientation="Horizontal">
+          <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{StaticResource Text.OnAccent}" Stroke="{StaticResource Text.OnAccent}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
+        </StackPanel>
+      </Button>
+      <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" />
+    </StackPanel>
+
+    <!-- The diagram -->
+    <Border Grid.Row="4" Margin="0,16,0,0" Padding="18,12,18,18" Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text runs.diagram}" />
+        <ListBox HorizontalAlignment="Center"
+                 ItemContainerStyle="{StaticResource Run.Node}"
+                 ItemTemplate="{StaticResource Run.NodeContent}"
+                 ItemsSource="{Binding Steps}"
+                 SelectedItem="{Binding SelectedStep}"
+                 Style="{StaticResource List.Bare}">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <local:RunbookCanvas Pulse="{Binding Progress}" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+        </ListBox>
+      </StackPanel>
+    </Border>
+
+    <!-- The chosen step -->
+    <Border Grid.Row="5" Margin="0,16,0,0" Style="{StaticResource Card}">
+      <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
+    </Border>
+  </Grid>
+</UserControl>
