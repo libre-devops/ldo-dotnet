@@ -25,3 +25,15 @@ person who knows the other tools is not surprised.
   general hint about Graph's PIM permissions.
 - **Any error while sending fails that row and keeps the results so far.** The other tools lose
   the table when the error is not one from the service.
+
+## Profiles
+
+- **The app keeps its profiles in its own JSON file**, `%APPDATA%\ldo-dotnet\settings.json`,
+  not in the CLI's `config.toml`. The keys are the CLI's own, so a profile can be copied across
+  by hand; the CLI's keys for what the app does not do yet (`workspace`, `workspace_id`,
+  `mde_url`, `token_cache`) are let be, and any other key is refused. Reading TOML would need a
+  parser the app does not otherwise depend on, and a file of its own means the app can never
+  break the CLI's.
+- **Only two sign-in methods**: `azure-cli` and `interactive`. A profile set to one of the
+  CLI's others (`device-code`, `client-secret`, `workload-identity`, `managed-identity`) is
+  refused with a line saying so, rather than opened and failing at its first call.

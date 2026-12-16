@@ -101,3 +101,10 @@
   the made-up tenant answers, each answer taking a moment so the run can be watched.
 - PIM reads each area's lists (eligible, active, requests, and Entra's role names) at once
   instead of one after another, so an area takes as long as its slowest list.
+- The app opens a real tenant: the default profile of its settings file
+  (`%APPDATA%\ldo-dotnet\settings.json`, or under `LDO_DOTNET_HOME`), whose keys are the
+  CLI's own (`tenant_id`, `auth`, `cloud`, `client_id`, `subscription_id`, `description`). A
+  typo, a key the app does not know, or a sign-in method only the CLI has is refused with a
+  line saying which. With no profile, or a file that cannot be used, it opens on a welcome
+  page saying where the file goes, what a profile looks like and what was wrong, with a button
+  that opens the demo in a second window. `--demo` opens the made-up tenant as before.

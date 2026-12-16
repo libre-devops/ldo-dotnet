@@ -1,15 +1,33 @@
+using System.Diagnostics;
+using LibreDevOps.Ldo.App.Settings;
+
 namespace LibreDevOps.Ldo.Desktop;
 
 /// <summary>Where the process starts.</summary>
 internal static class Program
 {
+    /// <summary>The switch that opens the app over the made-up tenant.</summary>
+    public const string DemoSwitch = "--demo";
+
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         DesktopApp app = new();
 
-        // Until profiles are written there is only the made-up tenant to open over.
-        using ComposedApp composed = Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300));
+        // Demo mode is chosen as the app starts: it never reads the settings or the network.
+        using ComposedApp composed = args.Contains(DemoSwitch, StringComparer.OrdinalIgnoreCase)
+            ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
+            : Composition.FromSettings(AppFolders.ForThisUser(), TimeProvider.System, OpenDemo);
+        composed.Start();
         return app.Run(new MainWindow(composed.Shell));
+    }
+
+    // A second copy of the app, so the demo never mixes with a real tenant.
+    private static void OpenDemo()
+    {
+        if (Environment.ProcessPath is { } self)
+        {
+            using Process? demo = Process.Start(new ProcessStartInfo(self, DemoSwitch) { UseShellExecute = false });
+        }
     }
 }

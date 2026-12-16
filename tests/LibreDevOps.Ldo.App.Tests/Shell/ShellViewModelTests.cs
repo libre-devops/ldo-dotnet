@@ -18,7 +18,8 @@ public sealed class ShellViewModelTests
         Assert.AreSame(shell.Pages[0], shell.CurrentPage);
         Assert.AreEqual("one", shell.CurrentPage.Id);
         Assert.AreEqual("Page one", shell.CurrentPage.Name);
-        Assert.AreEqual("contoso", shell.SignIn.ProfileName);
+        Assert.AreEqual("contoso", shell.SignIn?.ProfileName);
+        Assert.IsTrue(shell.HasSignIn);
     }
 
     [TestMethod]
@@ -50,6 +51,15 @@ public sealed class ShellViewModelTests
 
         Assert.IsFalse(shell.IsDemo);
         Assert.AreEqual(string.Empty, shell.StatusText);
+    }
+
+    [TestMethod]
+    public void With_no_profile_open_there_is_no_sign_in_to_show()
+    {
+        ShellViewModel shell = new([new StubPage("welcome", "Welcome")], null, isDemo: false, "1.2.3");
+
+        Assert.IsFalse(shell.HasSignIn);
+        Assert.IsNull(shell.SignIn);
     }
 
     [TestMethod]

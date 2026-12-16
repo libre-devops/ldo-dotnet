@@ -3,9 +3,12 @@ using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -150,6 +153,20 @@ public sealed class ScreenTests
         AssertDrawn(done);
     });
 
+    [TestMethod]
+    public void The_welcome_page_says_where_the_settings_go_and_what_was_wrong_with_them() => UiThreadHost.Run(() =>
+    {
+        // A made-up path, so the pictures are the same on every machine and name no one.
+        const string file = @"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json";
+        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => ProfileSettings.Parse("""{"profiles":{"contoso":{"tenant_id":"contoso.example"}}}""", file));
+
+        using ComposedApp empty = new(new WelcomePageViewModel(file, null, () => { }));
+        using ComposedApp broken = new(new WelcomePageViewModel(file, Problem.From(wrong), () => { }));
+
+        AssertDrawn(Draw(empty.Shell, "welcome"));
+        AssertDrawn(Draw(broken.Shell, "welcome-problem"));
+    });
+
     private static FakeTimeProvider Clock() => new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
     private static ComposedApp Compose() => Compose(Clock());
@@ -158,16 +175,18 @@ public sealed class ScreenTests
     private static ComposedApp Compose(FakeTimeProvider clock, TimeSpan latency = default)
     {
         ComposedApp app = Composition.Demo(clock, latency);
-        UiThreadHost.Until(() => app.Shell.SignIn.State == SignInState.SignedIn);
+        app.Start();
+        UiThreadHost.Until(() => app.Shell.SignIn?.State == SignInState.SignedIn);
         return app;
     }
 
     // The real engine reads the made-up tenant on the thread pool: the page is drawn once it has.
     private static PimPageViewModel Loaded(ComposedApp app)
     {
-        app.Shell.CurrentPage = app.Pim;
-        UiThreadHost.Until(() => !app.Pim.IsLoading && app.Pim.Rows.Count > 0);
-        return app.Pim;
+        PimPageViewModel pim = app.Pim ?? throw new AssertFailedException("The demo has a PIM page.");
+        app.Shell.CurrentPage = pim;
+        UiThreadHost.Until(() => !pim.IsLoading && pim.Rows.Count > 0);
+        return pim;
     }
 
     private static PimRequestViewModel Reviewed(PimPageViewModel pim, string role, string reason, string duration)

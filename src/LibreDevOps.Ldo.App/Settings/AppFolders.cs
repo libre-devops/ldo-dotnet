@@ -1,0 +1,43 @@
+namespace LibreDevOps.Ldo.App.Settings;
+
+/// <summary>
+/// Where the app keeps what is its own: the settings, which roam with the person, and the
+/// sign-in records, which stay on the machine. One environment variable moves both, for tests
+/// and for a copy of the app carried on a stick.
+/// </summary>
+/// <param name="Settings">The folder of the settings file.</param>
+/// <param name="Local">The folder of what stays on this machine.</param>
+public sealed record AppFolders(string Settings, string Local)
+{
+    /// <summary>The environment variable that moves both folders under one.</summary>
+    public const string HomeVariable = "LDO_DOTNET_HOME";
+
+    private const string AppName = "ldo-dotnet";
+
+    /// <summary>The settings file.</summary>
+    public string SettingsFile => Path.Join(Settings, "settings.json");
+
+    /// <summary>The folder of the sign-in records: which account each browser profile signed in as, and no token.</summary>
+    public string SignIns => Path.Join(Local, "sign-ins");
+
+    /// <summary>The folders for the person running the app.</summary>
+    /// <returns>The folders.</returns>
+    public static AppFolders ForThisUser() => From(
+        Environment.GetEnvironmentVariable,
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
+    /// <summary>The folders, given where the system keeps roaming and local data.</summary>
+    /// <param name="environment">Reads an environment variable.</param>
+    /// <param name="roaming">The system's folder for data that roams.</param>
+    /// <param name="local">The system's folder for data that stays on the machine.</param>
+    /// <returns>The folders.</returns>
+    public static AppFolders From(Func<string, string?> environment, string roaming, string local)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        string? home = environment(HomeVariable);
+        return string.IsNullOrWhiteSpace(home)
+            ? new AppFolders(Path.Join(roaming, AppName), Path.Join(local, AppName))
+            : new AppFolders(Path.Join(home, "settings"), Path.Join(home, "local"));
+    }
+}

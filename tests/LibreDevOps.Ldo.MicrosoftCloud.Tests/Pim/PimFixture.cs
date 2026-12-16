@@ -50,9 +50,8 @@ internal static class PimFixture
     private static Dictionary<string, string> Query(Uri url)
     {
         Dictionary<string, string> fields = [];
-        foreach (string pair in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string[] parts in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=', 2)))
         {
-            string[] parts = pair.Split('=', 2);
             fields[Uri.UnescapeDataString(parts[0])] = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
         }
 

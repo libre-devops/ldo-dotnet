@@ -16,6 +16,15 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// </summary>
 public sealed partial class HuntPageViewModel : PageViewModel
 {
+    /// <summary>A query to start the editor with in a real tenant: small, quick, and safe to run.</summary>
+    public const string Starter = """
+        // The ten devices seen most recently.
+        DeviceInfo
+        | where Timestamp > ago(1d)
+        | summarize LastSeen = max(Timestamp) by DeviceName, OSPlatform
+        | top 10 by LastSeen desc
+        """;
+
     private readonly IHuntRunner runner;
 
     /// <summary>Makes the page.</summary>

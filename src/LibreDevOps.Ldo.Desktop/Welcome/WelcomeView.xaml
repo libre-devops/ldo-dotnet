@@ -1,0 +1,45 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Welcome.WelcomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:welcome="clr-namespace:LibreDevOps.Ldo.App.Welcome;assembly=LibreDevOps.Ldo.App">
+  <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,24" MaxWidth="880" HorizontalAlignment="Left">
+      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text welcome.prompt}" />
+      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text welcome.title}" />
+      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text welcome.intro}" TextWrapping="Wrap" />
+
+      <!-- What was wrong with the file, when it could not be used -->
+      <Border Margin="0,20,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+          <StackPanel Grid.Column="1" Margin="10,0,0,0">
+            <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ProblemHint}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Margin="0,20,0,0" Style="{StaticResource Card}">
+        <StackPanel Margin="18,14">
+          <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text welcome.file}" />
+          <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
+          <TextBlock Margin="0,16,0,0" Style="{StaticResource Text.Label}" Text="{m:Text welcome.example}" />
+          <Border Margin="0,6,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="6">
+            <TextBlock Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{x:Static welcome:WelcomePageViewModel.Example}" />
+          </Border>
+          <TextBlock Margin="0,12,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text welcome.steps}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Margin="0,20,0,0" Orientation="Horizontal">
+        <Button Command="{Binding OpenDemoCommand}" Content="{m:Text welcome.demo}" Style="{StaticResource Button.Primary}" />
+        <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text welcome.demo.note}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

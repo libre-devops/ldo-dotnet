@@ -8,6 +8,8 @@
              xmlns:pimView="clr-namespace:LibreDevOps.Ldo.Desktop.Pim"
              xmlns:runs="clr-namespace:LibreDevOps.Ldo.App.Runs;assembly=LibreDevOps.Ldo.App"
              xmlns:runsView="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
+             xmlns:welcome="clr-namespace:LibreDevOps.Ldo.App.Welcome;assembly=LibreDevOps.Ldo.App"
+             xmlns:welcomeView="clr-namespace:LibreDevOps.Ldo.Desktop.Welcome"
              Background="{StaticResource Bg.Base}"
              TextOptions.TextFormattingMode="Display"
              UseLayoutRounding="True">
@@ -20,6 +22,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type runs:RunbookPageViewModel}">
       <runsView:RunbookView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type welcome:WelcomePageViewModel}">
+      <welcomeView:WelcomeView />
     </DataTemplate>
   </UserControl.Resources>
   <Grid>
@@ -61,8 +66,8 @@
           <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
             <TextBlock FontSize="11" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
           </Border>
-          <Button Margin="0,0,8,0" Command="{Binding SignIn.SignInCommand}" Content="{m:Text shell.signin.action}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.CanSignIn, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Command="{Binding SignIn.CheckCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}">
+          <Button Margin="0,0,8,0" Command="{Binding SignIn.SignInCommand}" Content="{m:Text shell.signin.action}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.CanSignIn, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          <Button Command="{Binding SignIn.CheckCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter />
@@ -123,6 +128,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Id}" Value="runs">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Runs}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Id}" Value="welcome">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
