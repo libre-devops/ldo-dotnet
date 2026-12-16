@@ -35,6 +35,7 @@ public sealed class ProfileSession : IDisposable
         Machines = new MachineReader(Defender, profile.Cloud.Name, parts.Clock);
         DeviceFindings = new DeviceFindingsReader(Defender, profile.Cloud.Name);
         Alerts = new AlertReader(Defender, profile.Cloud.Name, parts.Clock);
+        Indicators = new IndicatorReader(Defender, profile.Cloud.Name);
         EntraDevices = new EntraDeviceReader(Graph);
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
@@ -92,6 +93,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads the tenant's alerts in Defender for Endpoint.</summary>
     public AlertReader Alerts { get; }
+
+    /// <summary>Reads the tenant's custom indicators in Defender for Endpoint.</summary>
+    public IndicatorReader Indicators { get; }
 
     /// <summary>Reads its tenant's devices in Entra ID, and the groups they are in.</summary>
     public EntraDeviceReader EntraDevices { get; }

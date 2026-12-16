@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- An Indicators page lists the tenant's custom indicators in Defender for Endpoint, as
+  `ldo xdr indicators` does, the newest first: what each blocks, allows, warns on or audits,
+  narrowed by type and by words typed. An indicator expired, or expiring within a week, is marked,
+  and the rail marks the page while one expires within a week. Choose one to see its device
+  groups, who made it and its description, and to copy its value. It only reads, though Defender
+  has no read-only permission for indicators: the docs say what listing them needs.
 - An Alerts page lists the alerts Defender for Endpoint raised in the last day, week or month, the
   newest first, as `ldo xdr alerts` does: open ones or all, at or above a severity, narrowed by
   words typed. Choose one to see its incident, techniques, classification, who has it and its ID.

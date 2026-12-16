@@ -1,0 +1,191 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Indicators.IndicatorsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Fact">
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="112" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+    <!-- What an indicator does: red blocks, green allows, amber watches (warn, audit, alert) -->
+    <Style x:Key="ActionBadge" TargetType="Border">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ActionKey}" Value="BLOCK">
+          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding ActionKey}" Value="ALLOW">
+          <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="ActionWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ActionKey}" Value="BLOCK">
+          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding ActionKey}" Value="ALLOW">
+          <Setter Property="Foreground" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <ItemsPanelTemplate x:Key="Across">
+      <StackPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text indicators.prompt}" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text indicators.title}" />
+    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text indicators.intro}" TextWrapping="Wrap" />
+
+    <!-- Which types, and words to narrow them -->
+    <WrapPanel Grid.Row="3" Margin="0,20,0,0">
+      <StackPanel Margin="0,0,24,10">
+        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text indicators.type.label}" />
+        <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Types}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseTypeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Margin="0,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
+        <TextBox Width="300" Style="{StaticResource Input.Line}" Tag="{m:Text indicators.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <Button Margin="10,0,0,0" Command="{Binding ReadCommand}" Content="{m:Text indicators.read}" Style="{StaticResource Button.Primary}" />
+      </StackPanel>
+    </WrapPanel>
+
+    <!-- What was read, and why not -->
+    <StackPanel Grid.Row="4" Margin="0,6,0,0">
+      <Grid>
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+      </Grid>
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+        <StackPanel Orientation="Horizontal">
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid Grid.Row="5">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- The indicators, the newest first -->
+      <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="38" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="150" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="90" />
+              <ColumnDefinition Width="110" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text indicators.action}" />
+            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text indicators.indicator}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text indicators.type}" />
+            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text indicators.expires}" />
+          </Grid>
+          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Row" Height="58" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                    <Border.InputBindings>
+                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                    </Border.InputBindings>
+                    <Grid Margin="18,0,14,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="110" />
+                      </Grid.ColumnDefinitions>
+                      <Border Style="{StaticResource ActionBadge}">
+                        <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                          <Run Foreground="{StaticResource Text.Secondary}" Text="{Binding Title, Mode=OneWay}" />
+                          <Run Text="  " />
+                          <Run Text="{Binding Caption, Mode=OneWay}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding TypeText}" />
+                      <TextBlock x:Name="Expiry" Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ExpiresText}" />
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding ExpiryKey}" Value="SOON">
+                      <Setter TargetName="Expiry" Property="Foreground" Value="{StaticResource Warning.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ExpiryKey}" Value="EXPIRED">
+                      <Setter TargetName="Expiry" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Value="True">
+                      <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource Same}">
+                          <Binding />
+                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                        </MultiBinding>
+                      </DataTrigger.Binding>
+                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                    </DataTrigger>
+                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- The indicator chosen -->
+      <Border Grid.Column="1" Width="370" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <StackPanel Margin="18,14,18,16">
+            <Border Style="{StaticResource ActionBadge}">
+              <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" />
+            </Border>
+            <TextBlock Margin="0,8,0,2" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,0,0,10" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Secondary}" Text="{Binding Value}" TextWrapping="Wrap" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyValueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text indicators.copy.value}" Style="{StaticResource Button.Quiet}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

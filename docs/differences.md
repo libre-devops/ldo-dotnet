@@ -106,6 +106,13 @@ person who knows the other tools is not surprised.
   choice on the page (`--include-resolved`). `--device` is the Devices page: choose the device to
   see its alerts. The page also narrows what was read by words typed, which the CLI does not.
 
+## Indicators
+
+- **`xdr indicators` is the Indicators page.** It reads the same list and shows the same columns,
+  and adds a type chip, a filter, the expiry flagged within a week, and an indicator's device
+  groups, description and recommended actions when it is chosen. It sorts newest first, where the
+  CLI keeps Defender's order unless `--sort` is given.
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open

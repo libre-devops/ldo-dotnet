@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Incidents;
+using LibreDevOps.Ldo.App.Indicators;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
@@ -295,6 +296,21 @@ public sealed class ScreenTests
         Picture drawn = Draw(app.Shell, "alerts");
 
         Assert.AreEqual("5 alerts raised in the last 7 days, 4 open. 5 shown.", alerts.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_indicators_page_draws_each_indicator_and_the_one_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        IndicatorsPageViewModel indicators = app.Shell.Pages.OfType<IndicatorsPageViewModel>().Single();
+        app.Shell.CurrentPage = indicators;
+        indicators.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => indicators.HasRows && !indicators.IsLoading);
+        indicators.ChooseCommand.Execute(indicators.Rows[2]);
+        Picture drawn = Draw(app.Shell, "indicators");
+
+        Assert.AreEqual("7 indicators: 3 block, 2 allow, 1 expired. 7 shown.", indicators.CountText);
         AssertDrawn(drawn);
     });
 
@@ -709,9 +725,9 @@ public sealed class ScreenTests
         app.Shell.Zoom.ZoomInCommand.Execute(null);
         Picture zoomed = Draw(app.Shell, "settings-zoomed");
 
-        // Larger, the rail is drawn wider (seen below its items), and the page no longer fits, so it scrolls.
+        // Larger, the rail is drawn wider (seen beside its heading), and the page no longer fits, so it scrolls.
         Assert.AreEqual("120%", app.Shell.Zoom.LevelText);
-        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 735), zoomed.ColourAt(240, 735)));
+        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 75), zoomed.ColourAt(240, 75)));
         Assert.IsGreaterThan(200, zoomed.Colours);
     });
 

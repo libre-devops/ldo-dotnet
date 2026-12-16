@@ -17,6 +17,7 @@ public sealed class DemoDefender
 
     private const string List = "/api/machines";
     private const string AlertList = "/api/alerts";
+    private const string IndicatorList = "/api/indicators";
     private readonly List<JsonObject> machines;
     private readonly TimeProvider clock;
 
@@ -63,6 +64,13 @@ public sealed class DemoDefender
                 : Alerts(FixtureReplies.QueryOf(url));
         }
 
+        if (path == IndicatorList)
+        {
+            return RefusesIndicators
+                ? new DemoAnswer(403, Error("Forbidden", "The application does not have Ti.ReadWrite."))
+                : new DemoAnswer(200, new JsonObject { ["value"] = DemoIndicators.All(clock.GetUtcNow()) }.ToJsonString());
+        }
+
         if (!path.StartsWith(List, StringComparison.Ordinal))
         {
             return null;
@@ -101,6 +109,9 @@ public sealed class DemoDefender
             .Take(top)];
         return new DemoAnswer(200, new JsonObject { ["value"] = found }.ToJsonString());
     }
+
+    /// <summary>Whether listing indicators is refused with 403, as for a sign-in without Ti.ReadWrite.</summary>
+    public bool RefusesIndicators { get; set; }
 
     /// <summary>Whether reading a device's vulnerabilities is refused with 403, as for a sign-in without Vulnerability.Read.</summary>
     public bool RefusesVulnerabilities { get; set; }

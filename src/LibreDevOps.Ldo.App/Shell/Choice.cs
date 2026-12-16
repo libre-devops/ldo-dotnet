@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace LibreDevOps.Ldo.App.Alerts;
+namespace LibreDevOps.Ldo.App.Shell;
 
 /// <summary>One of a row of chips, of which one is chosen.</summary>
 /// <param name="value">What it stands for.</param>

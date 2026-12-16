@@ -249,4 +249,7 @@ public static partial class CloudTexts
 
     /// <summary>Reading the tenant's alerts refused.</summary>
     public static readonly TextEntry AlertsHintScope = new("alerts.hint.scope", "Reading alerts needs Alert.Read.All or Alert.ReadWrite.All for an app, or, for a person (the Azure CLI's sign-in included), a Defender role that can view data, such as Security Reader. A person sees only the alerts on devices in the device groups their role covers.");
+
+    /// <summary>Reading the tenant's indicators refused.</summary>
+    public static readonly TextEntry IndicatorsHintScope = new("indicators.hint.scope", "Listing indicators needs Ti.ReadWrite.All for an app to see them all (with Ti.ReadWrite an app sees only those it made), or Ti.ReadWrite on a person's sign-in. Defender has no read-only permission for them, though this only reads.");
 }
