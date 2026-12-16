@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -34,6 +36,8 @@ public enum RequestStage
 /// </summary>
 public sealed partial class PimRequestViewModel : ObservableObject
 {
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(PimRequestViewModel));
+
     private readonly ProfileSession session;
     private readonly TimeProvider clock;
     private readonly Func<Task> afterSend;
@@ -176,6 +180,7 @@ public sealed partial class PimRequestViewModel : ObservableObject
             return;
         }
 
+        using RootSpan command = Spans.StartRoot("pim review");
         Stage = RequestStage.Reading;
         Lines.Clear();
         try
@@ -208,6 +213,8 @@ public sealed partial class PimRequestViewModel : ObservableObject
         {
             return;
         }
+
+        using RootSpan command = Spans.StartRoot("pim send");
 
         // A plan more than five minutes old is read again rather than sent.
         if (plan.Check(clock) != PlanCheck.Ready)

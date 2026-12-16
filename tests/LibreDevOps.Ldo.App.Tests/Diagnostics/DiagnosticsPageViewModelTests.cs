@@ -1,11 +1,14 @@
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Jira;
+using LibreDevOps.Ldo.App.Pim;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Diagnostics;
@@ -15,7 +18,7 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
 {
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
     private readonly DemoNetwork network;
-    private readonly DiagnosticsRecorder recorder = new(CoreTelemetry.Sources);
+    private readonly DiagnosticsRecorder recorder = new(AppTelemetry.Sources);
     private readonly List<string> copied = [];
 
     public DiagnosticsPageViewModelTests() => network = new DemoNetwork(clock, strict: true);
@@ -42,6 +45,21 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
         Assert.AreEqual($"curl 'https://{DemoJiraSite.Host}/rest/api/3/myself' -u \"$EMAIL:$TOKEN\" -H 'Accept: application/json'", copied.Single());
         Assert.DoesNotContain(DemoJiraSite.Token, copied.Single());
         Assert.AreEqual(AppTexts.DiagnosticsCopied.Format(), page.CopiedText);
+        Assert.AreEqual(new SpanStep("jira check", new CodeSite("LibreDevOps.Ldo.App.Jira.JiraPageViewModel.CheckAsync", "src/LibreDevOps.Ldo.App/Jira/JiraPageViewModel.cs", newest.Recorded.ReachedBy[0].Code.Line)), newest.Recorded.ReachedBy.Single());
+    }
+
+    [TestMethod]
+    public async Task Each_page_command_is_where_its_requests_came_from()
+    {
+        DiagnosticsPageViewModel page = new(recorder, Copy);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+        PimPageViewModel pim = new(sessions.For(DemoTenant.Profile), clock);
+
+        await pim.RefreshCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(page.Requests.Count > 1);
+        Assert.IsTrue(page.Requests.All(row => row.Recorded.ReachedBy.Single().Name == "pim refresh"));
+        Assert.AreEqual("LibreDevOps.Ldo.App.Pim.PimPageViewModel.RefreshAsync", page.Requests[0].Recorded.ReachedBy[0].Code.Function);
     }
 
     [TestMethod]

@@ -78,7 +78,7 @@ internal sealed class ComposedApp : IDisposable
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
     public ComposedApp(TimeProvider clock, TimeSpan latency)
     {
-        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(CoreTelemetry.Sources);
+        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
         DemoNetwork demo = new(clock, strict: false, latency);
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
@@ -98,7 +98,7 @@ internal sealed class ComposedApp : IDisposable
     /// <param name="clock">Tells the time.</param>
     public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
     {
-        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(CoreTelemetry.Sources);
+        DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
         HttpTransport transport = new();
         network = transport;
         string userAgent = $"ldo-dotnet/{Version}";
@@ -166,7 +166,7 @@ internal sealed class ComposedApp : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, CoreTelemetry.Sources, CoreTelemetry.Meters);
+    private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, AppTelemetry.Sources, CoreTelemetry.Meters);
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
     // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.

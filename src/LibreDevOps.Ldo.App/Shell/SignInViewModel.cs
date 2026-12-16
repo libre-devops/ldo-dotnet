@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -32,6 +33,8 @@ public enum SignInTone
 /// </summary>
 public sealed partial class SignInViewModel : ObservableObject
 {
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(SignInViewModel));
+
     private readonly ProfileSignIn signIn;
     private readonly UiThread page = new();
 
@@ -108,6 +111,7 @@ public sealed partial class SignInViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("sign-in check");
         try
         {
             await signIn.CheckAsync(cancellationToken);
@@ -121,6 +125,7 @@ public sealed partial class SignInViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanSignIn))]
     private async Task SignInAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("sign in");
         try
         {
             await signIn.SignInAsync(null, cancellationToken);
@@ -134,6 +139,7 @@ public sealed partial class SignInViewModel : ObservableObject
     [RelayCommand]
     private async Task SignOutAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("sign out");
         try
         {
             await signIn.SignOutAsync(cancellationToken);

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -15,6 +16,8 @@ namespace LibreDevOps.Ldo.App.Pim;
 /// </summary>
 public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 {
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(PimPageViewModel));
+
     /// <inheritdoc />
     public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PalettePim.Format(), Name, this, RefreshCommand)];
 
@@ -75,6 +78,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand]
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("pim refresh");
         IsLoading = true;
         try
         {

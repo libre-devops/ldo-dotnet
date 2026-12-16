@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Jira;
@@ -18,6 +19,8 @@ namespace LibreDevOps.Ldo.App.Jira;
 /// </summary>
 public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 {
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(JiraPageViewModel));
+
     /// <inheritdoc />
     public IEnumerable<PaletteItem> PaletteActions => HasProfile ? [new(AppTexts.PaletteJira.Format(), Name, this, CheckCommand)] : [];
 
@@ -168,6 +171,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     {
         if (session is not null)
         {
+            using RootSpan command = Spans.StartRoot("jira check");
             _ = await session.SignIn.CheckAsync(cancellationToken);
         }
     }
@@ -179,6 +183,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     {
         if (session is not null && !string.IsNullOrWhiteSpace(token))
         {
+            using RootSpan command = Spans.StartRoot("jira token");
             _ = await session.SignIn.UseTokenAsync(token, cancellationToken);
         }
     }
@@ -193,6 +198,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(CanLookUp))]
     private async Task LookUpAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("jira look up");
         (LookUpText, LookUpHint) = (string.Empty, string.Empty);
         try
         {

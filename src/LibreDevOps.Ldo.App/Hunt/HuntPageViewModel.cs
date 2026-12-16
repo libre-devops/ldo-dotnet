@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
@@ -16,6 +17,8 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// </summary>
 public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 {
+    private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(HuntPageViewModel));
+
     /// <inheritdoc />
     public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteHunt.Format(), Name, this, RunCommand)];
 
@@ -110,6 +113,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(CanRun), IncludeCancelCommand = true)]
     private async Task RunAsync(CancellationToken cancellationToken)
     {
+        using RootSpan command = Spans.StartRoot("hunt run");
         (ErrorText, ErrorHint, IsRunning) = (string.Empty, string.Empty, true);
         try
         {
