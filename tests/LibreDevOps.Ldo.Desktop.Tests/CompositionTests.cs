@@ -92,7 +92,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs incidents hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
@@ -140,7 +140,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/morning runs/evening incidents hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/morning runs/evening incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
     }
@@ -172,7 +172,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
         RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual((true, "runs incidents hunt pim approvals jira runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((true, "runs incidents devices hunt pim approvals jira runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -194,7 +194,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs/windows-11-daily-checks incidents hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }

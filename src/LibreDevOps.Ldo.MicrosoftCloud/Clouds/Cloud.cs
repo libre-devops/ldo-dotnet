@@ -11,13 +11,14 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 /// <param name="Graph">Microsoft Graph's address.</param>
 /// <param name="ResourceManager">Azure Resource Manager's address.</param>
 /// <param name="Tried">Whether the app has been tried in it. Only the public cloud has.</param>
-public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph, Uri ResourceManager, bool Tried)
+/// <param name="Defender">Defender for Endpoint's API, or null where the cloud has none.</param>
+public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph, Uri ResourceManager, bool Tried, Uri? Defender = null)
 {
     /// <summary>The Azure public cloud.</summary>
-    public static Cloud Public { get; } = new("public", "Azure public cloud", new("https://login.microsoftonline.com"), new("https://graph.microsoft.com"), new("https://management.azure.com"), true);
+    public static Cloud Public { get; } = new("public", "Azure public cloud", new("https://login.microsoftonline.com"), new("https://graph.microsoft.com"), new("https://management.azure.com"), true, new("https://api.securitycenter.microsoft.com"));
 
     /// <summary>Azure US Government (GCC High).</summary>
-    public static Cloud UsGov { get; } = new("usgov", "Azure US Government (GCC High)", new("https://login.microsoftonline.us"), new("https://graph.microsoft.us"), new("https://management.usgovcloudapi.net"), false);
+    public static Cloud UsGov { get; } = new("usgov", "Azure US Government (GCC High)", new("https://login.microsoftonline.us"), new("https://graph.microsoft.us"), new("https://management.usgovcloudapi.net"), false, new("https://api-gov.securitycenter.microsoft.us"));
 
     /// <summary>Azure operated by 21Vianet.</summary>
     public static Cloud China { get; } = new("china", "Azure operated by 21Vianet", new("https://login.chinacloudapi.cn"), new("https://microsoftgraph.chinacloudapi.cn"), new("https://management.chinacloudapi.cn"), false);
@@ -30,6 +31,9 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
 
     /// <summary>The scope a token for Resource Manager is asked for. One slash before .default, as the other ldo tools ask.</summary>
     public string ResourceManagerScope => Scope(ResourceManager);
+
+    /// <summary>The scope a token for Defender for Endpoint asks for, or null where the cloud has none.</summary>
+    public string? DefenderScope => Defender is null ? null : Scope(Defender);
 
     /// <summary>Finds a cloud by its name, ignoring case and white space around it.</summary>
     /// <param name="name">The name.</param>

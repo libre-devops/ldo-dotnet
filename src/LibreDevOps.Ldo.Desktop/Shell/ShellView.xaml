@@ -21,6 +21,8 @@
              xmlns:settingsView="clr-namespace:LibreDevOps.Ldo.Desktop.Settings"
              xmlns:incidents="clr-namespace:LibreDevOps.Ldo.App.Incidents;assembly=LibreDevOps.Ldo.App"
              xmlns:incidentsView="clr-namespace:LibreDevOps.Ldo.Desktop.Incidents"
+             xmlns:devices="clr-namespace:LibreDevOps.Ldo.App.Devices;assembly=LibreDevOps.Ldo.App"
+             xmlns:devicesView="clr-namespace:LibreDevOps.Ldo.Desktop.Devices"
              Background="{StaticResource Bg.Base}"
              TextOptions.TextFormattingMode="Display"
              UseLayoutRounding="True">
@@ -33,6 +35,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type incidents:IncidentsPageViewModel}">
       <incidentsView:IncidentsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type devices:DevicesPageViewModel}">
+      <devicesView:DevicesView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type approvals:ApprovalsPageViewModel}">
       <approvalsView:ApprovalsView />
@@ -237,6 +242,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="incidents">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Incidents}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="devices">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Devices}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="approvals">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Approvals}" />

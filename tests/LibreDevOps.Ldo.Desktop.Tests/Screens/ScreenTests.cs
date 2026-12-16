@@ -1,5 +1,6 @@
 using System.IO;
 using LibreDevOps.Ldo.App.Approvals;
+using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Incidents;
@@ -211,6 +212,27 @@ public sealed class ScreenTests
 
         Assert.AreEqual((PageMark.Attention, "2 open high incidents"), (incidents.Mark, incidents.MarkText));
         AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_devices_page_draws_names_looked_up_with_the_one_chosen_and_those_not_seen_lately() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        DevicesPageViewModel devices = app.Shell.Pages.OfType<DevicesPageViewModel>().Single();
+        app.Shell.CurrentPage = devices;
+        devices.NamesText = "lt-con-0142.contoso.example\nweb01\nmac-con-0005.contoso.example\nkiosk-07\nlt-con-0200";
+        devices.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => devices.HasRows && !devices.IsLoading);
+        devices.ChooseCommand.Execute(devices.Rows[1]);
+        Picture looked = Draw(app.Shell, "devices");
+
+        devices.ChooseStaleCommand.Execute(devices.StaleChoices[0]);
+        UiThreadHost.Until(() => devices.Rows.Count == 3 && !devices.IsLoading);
+        Picture stale = Draw(app.Shell, "devices-stale");
+
+        Assert.AreEqual("3 devices not seen for 7 days.", devices.CountText);
+        AssertDrawn(looked);
+        AssertDrawn(stale);
     });
 
     [TestMethod]

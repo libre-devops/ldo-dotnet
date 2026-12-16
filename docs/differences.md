@@ -62,6 +62,17 @@ person who knows the other tools is not surprised.
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
 
+## Devices
+
+- **The operating system's version is called that.** Defender's `version` field is the
+  operating system's version (24H2, 22.04); `ldo xdr machines` shows it as the agent version. The
+  app shows it beside the platform, as Windows 11 24H2.
+- **One page for `machines` and `stale`.** Names are looked up as the CLI does; the stale list's
+  days are chips (7, 30 or 90) where the CLI takes any number.
+- **Defender's long-standing address.** The app reads `api.securitycenter.microsoft.com`, as the
+  CLI does, in the public cloud, and `api-gov.securitycenter.microsoft.us` in US Government; it
+  does not pick a regional address.
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open

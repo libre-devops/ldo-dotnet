@@ -45,6 +45,7 @@ edges in a real one.
 |---|---|
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
 | Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. Take, resolve, classify, tag or comment on one or several, each read first and the plan reviewed before anything is sent. |
+| Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has and the details of each. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
@@ -64,6 +65,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![The incidents page: the queue most severe first, and one incident with its alerts](docs/images/incidents.png)
 
 ![Changing two incidents: each read first, and only what differs planned before it is sent](docs/images/triage-plan.png)
+
+![The devices page: names looked up in Defender, one with two records, and one not found](docs/images/devices.png)
 
 ![The PIM page, with roles grouped by area](docs/images/pim.png)
 
@@ -139,6 +142,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   check.
 - [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, changing incidents, and
   the permissions they need.
+- [Devices](docs/devices.md): looking devices up in Defender for Endpoint, those not seen
+  lately, and what reading them needs.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
   the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.

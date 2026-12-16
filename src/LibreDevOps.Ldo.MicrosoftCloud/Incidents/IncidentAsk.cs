@@ -40,14 +40,35 @@ public sealed record IncidentAsk
     /// <returns>The problem, or null.</returns>
     public Phrase? Problem()
     {
-        bool asked = AsksFields() || AsksVerdict() || AsksTagsOrComment();
-        return !asked ? CloudTexts.IncidentAskNothing.With()
-            : Status is not null && !IncidentVerdicts.Statuses.Contains(Status, StringComparer.Ordinal) ? CloudTexts.IncidentAskStatus.With(new TextValue("status", Status))
-            : VerdictProblem()
-            ?? (ResolvingComment is not null && Status != "resolved" ? CloudTexts.IncidentAskResolvingOnly.With() : null)
-            ?? (OneLine(Owner) && AddTags.Concat(RemoveTags).All(tag => tag.Trim().Length > 0 && OneLine(tag)) ? null : CloudTexts.IncidentAskOneLine.With())
-            ?? (AddTags.Intersect(RemoveTags, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } both ? CloudTexts.IncidentAskTagBoth.With(new TextValue("tag", both)) : null);
+        if (!AsksFields() && !AsksVerdict() && !AsksTagsOrComment())
+        {
+            return CloudTexts.IncidentAskNothing.With();
+        }
+
+        if (Status is not null && !IncidentVerdicts.Statuses.Contains(Status, StringComparer.Ordinal))
+        {
+            return CloudTexts.IncidentAskStatus.With(new TextValue("status", Status));
+        }
+
+        if (VerdictProblem() is { } verdict)
+        {
+            return verdict;
+        }
+
+        if (ResolvingComment is not null && Status != "resolved")
+        {
+            return CloudTexts.IncidentAskResolvingOnly.With();
+        }
+
+        if (!AllOneLine())
+        {
+            return CloudTexts.IncidentAskOneLine.With();
+        }
+
+        return AddTags.Intersect(RemoveTags, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } both ? CloudTexts.IncidentAskTagBoth.With(new TextValue("tag", both)) : null;
     }
+
+    private bool AllOneLine() => OneLine(Owner) && AddTags.Concat(RemoveTags).All(tag => tag.Trim().Length > 0 && OneLine(tag));
 
     private bool AsksFields() => OwnerIsMe || Owner is not null || Status is not null;
 

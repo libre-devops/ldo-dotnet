@@ -1,0 +1,141 @@
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Words;
+
+public static partial class AppTexts
+{
+    /// <summary>The Devices page's name on the rail.</summary>
+    public static readonly TextEntry DevicesName = new("devices.name", "Devices");
+
+    /// <summary>The command line it stands for.</summary>
+    public static readonly TextEntry DevicesPrompt = new("devices.prompt", "$ ldo xdr machines", kind: TextKind.Decoration);
+
+    /// <summary>Its title.</summary>
+    public static readonly TextEntry DevicesTitle = new("devices.title", "Devices in Defender");
+
+    /// <summary>What it is for.</summary>
+    public static readonly TextEntry DevicesIntro = new("devices.intro", "Look devices up in Defender for Endpoint by name, or list those not seen lately. Choose one to see its record. Nothing here changes a device.");
+
+    /// <summary>The look-up label.</summary>
+    public static readonly TextEntry DevicesLookUpLabel = new("devices.look.up.label", "Look up", kind: TextKind.Label);
+
+    /// <summary>The names box's hint.</summary>
+    public static readonly TextEntry DevicesNamesHint = new("devices.names.hint", "Host names or FQDNs, one or many: paste a list");
+
+    /// <summary>The look-up button.</summary>
+    public static readonly TextEntry DevicesLookUp = new("devices.look.up", "Look up");
+
+    /// <summary>No names given.</summary>
+    public static readonly TextEntry DevicesNamesMissing = new("devices.names.missing", "Give a device name to look up, or paste a list.");
+
+    /// <summary>The stale label.</summary>
+    public static readonly TextEntry DevicesStaleLabel = new("devices.stale.label", "Not seen for", kind: TextKind.Label);
+
+    /// <summary>A "not seen for" chip.</summary>
+    public static readonly TextEntry DevicesStaleDays = new("devices.stale.days", "{days} days");
+
+    /// <summary>The button to list devices not seen lately.</summary>
+    public static readonly TextEntry DevicesReadStale = new("devices.read.stale", "List them");
+
+    /// <summary>Before anything is read.</summary>
+    public static readonly TextEntry DevicesNotRead = new("devices.not.read", "Look a device up, or list those not seen lately.");
+
+    /// <summary>While reading.</summary>
+    public static readonly TextEntry DevicesLoading = new("devices.loading", "Reading Defender...");
+
+    /// <summary>What a look-up found.</summary>
+    public static readonly TextEntry DevicesFound = new("devices.found", "{found} of {count} found in Defender.");
+
+    /// <summary>Devices not seen lately.</summary>
+    public static readonly TextEntry DevicesStaleCount = new("devices.stale.count", "{count} device not seen for {days} days.", "{count} devices not seen for {days} days.");
+
+    /// <summary>None not seen lately.</summary>
+    public static readonly TextEntry DevicesStaleNone = new("devices.stale.none", "Every device has been seen in the last {days} days.");
+
+    /// <summary>The rail's mark for names not found.</summary>
+    public static readonly TextEntry DevicesMarkMissing = new("devices.mark.missing", "{count} name not in Defender", "{count} names not in Defender");
+
+    /// <summary>The rail's mark for devices not seen lately.</summary>
+    public static readonly TextEntry DevicesMarkStale = new("devices.mark.stale", "{count} device not seen lately", "{count} devices not seen lately");
+
+    /// <summary>Why the devices could not be read.</summary>
+    public static readonly TextEntry DevicesWarning = new("devices.warning", "Defender could not be read: {problem}");
+
+    /// <summary>A name not found.</summary>
+    public static readonly TextEntry DevicesNotFound = new("devices.not.found", "Not in Defender");
+
+    /// <summary>Found by another spelling.</summary>
+    public static readonly TextEntry DevicesAskedAs = new("devices.asked.as", "asked as {name}");
+
+    /// <summary>A name with more than one record.</summary>
+    public static readonly TextEntry DevicesRecords = new("devices.records", "{count} records");
+
+    /// <summary>An older record under the same name.</summary>
+    public static readonly TextEntry DevicesOther = new("devices.other", "{health}, last seen {seen}: {id}");
+
+    /// <summary>The health column and fact.</summary>
+    public static readonly TextEntry DevicesHealth = new("devices.health", "Health", kind: TextKind.Label);
+
+    /// <summary>The device column.</summary>
+    public static readonly TextEntry DevicesDevice = new("devices.device", "Device", kind: TextKind.Label);
+
+    /// <summary>The last seen column and fact.</summary>
+    public static readonly TextEntry DevicesLastSeen = new("devices.last.seen", "Last seen", kind: TextKind.Label);
+
+    /// <summary>The operating system column and fact.</summary>
+    public static readonly TextEntry DevicesOs = new("devices.os", "Operating system", kind: TextKind.Label);
+
+    /// <summary>The device group column and fact.</summary>
+    public static readonly TextEntry DevicesGroup = new("devices.group", "Device group", kind: TextKind.Label);
+
+    /// <summary>A sensor reporting.</summary>
+    public static readonly TextEntry DevicesHealthActive = new("devices.health.active", "Active");
+
+    /// <summary>A sensor gone quiet.</summary>
+    public static readonly TextEntry DevicesHealthInactive = new("devices.health.inactive", "Inactive");
+
+    /// <summary>The details' label for its record.</summary>
+    public static readonly TextEntry DevicesDetailsRecord = new("devices.details.record", "Its record", kind: TextKind.Label);
+
+    /// <summary>The details' label for its older records.</summary>
+    public static readonly TextEntry DevicesDetailsOthers = new("devices.details.others", "Older records, likely stale", kind: TextKind.Label);
+
+    /// <summary>The id fact.</summary>
+    public static readonly TextEntry DevicesDetailsId = new("devices.details.id", "Defender ID");
+
+    /// <summary>The first seen fact.</summary>
+    public static readonly TextEntry DevicesDetailsFirstSeen = new("devices.details.first.seen", "First seen");
+
+    /// <summary>The risk fact.</summary>
+    public static readonly TextEntry DevicesDetailsRisk = new("devices.details.risk", "Risk");
+
+    /// <summary>The exposure fact.</summary>
+    public static readonly TextEntry DevicesDetailsExposure = new("devices.details.exposure", "Exposure");
+
+    /// <summary>The value fact.</summary>
+    public static readonly TextEntry DevicesDetailsValue = new("devices.details.value", "Value");
+
+    /// <summary>The tags fact.</summary>
+    public static readonly TextEntry DevicesDetailsTags = new("devices.details.tags", "Tags");
+
+    /// <summary>The address fact.</summary>
+    public static readonly TextEntry DevicesDetailsAddress = new("devices.details.address", "Address");
+
+    /// <summary>The external address fact.</summary>
+    public static readonly TextEntry DevicesDetailsExternal = new("devices.details.external", "Seen from");
+
+    /// <summary>The Entra device id fact.</summary>
+    public static readonly TextEntry DevicesDetailsEntra = new("devices.details.entra", "Entra device ID");
+
+    /// <summary>The copy id button.</summary>
+    public static readonly TextEntry DevicesCopyId = new("devices.copy.id", "Copy Defender ID");
+
+    /// <summary>The id copied.</summary>
+    public static readonly TextEntry DevicesIdCopied = new("devices.id.copied", "Copied the Defender ID of {name}.");
+
+    /// <summary>The id not copied.</summary>
+    public static readonly TextEntry DevicesIdNotCopied = new("devices.id.not.copied", "The ID could not be copied: another program is using the clipboard. Try again.");
+
+    /// <summary>The palette's action.</summary>
+    public static readonly TextEntry PaletteDevicesStale = new("palette.devices.stale", "List devices not seen lately");
+}

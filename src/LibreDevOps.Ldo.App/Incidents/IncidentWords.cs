@@ -32,7 +32,7 @@ internal static class IncidentWords
     public static string Verdict(string value) => value is "" or "unknown" or "unknownFutureValue" ? AppTexts.IncidentsNotSet.Format() : Words(value);
 
     // truePositive -> True positive.
-    private static string Words(string value)
+    internal static string Words(string value)
     {
         if (value.Length == 0)
         {

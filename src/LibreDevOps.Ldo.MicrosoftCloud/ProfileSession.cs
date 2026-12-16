@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -25,6 +26,10 @@ public sealed class ProfileSession : IDisposable
         SignIn = new ProfileSignIn(profile, tokens, credential);
         Graph = new ApiClient(GraphApi.Options(profile.Cloud.Graph, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.GraphScope), parts.Clock);
         ResourceManager = new ApiClient(ResourceManagerApi.Options(profile.Cloud.ResourceManager, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.ResourceManagerScope), parts.Clock);
+        Defender = profile.Cloud.Defender is { } defender && profile.Cloud.DefenderScope is { } defenderScope
+            ? new ApiClient(DefenderApi.Options(defender, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(defenderScope), parts.Clock)
+            : null;
+        Machines = new MachineReader(Defender, profile.Cloud.Name, parts.Clock);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Incidents = new IncidentReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
@@ -65,6 +70,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Runs hunting queries in its tenant.</summary>
     public IHuntRunner Hunts { get; }
+
+    /// <summary>Defender for Endpoint's API, or null where its cloud has none.</summary>
+    public ApiClient? Defender { get; }
+
+    /// <summary>Reads its tenant's devices from Defender for Endpoint.</summary>
+    public MachineReader Machines { get; }
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }

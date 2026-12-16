@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A Devices page: devices in Defender for Endpoint, looked up by host name or FQDN (one, or up to
+  200 pasted) as the CLI finds them, FQDN first, then the short name, then a short name's FQDNs,
+  or listed when not seen for 7, 30 or 90 days. A name with more than one record shows them all,
+  newest first; one not in Defender is marked. A device chosen shows its record, and its Defender
+  ID can be copied. It needs a Defender role that can see the devices, and only reads.
 - An Incidents page: Defender XDR's incident queue, Sentinel's included, read from Graph over the
   last 30 days, 7 days or 24 hours, open ones or all, most severe first. Severity chips and a
   filter narrow it; an incident chosen shows its alerts, the devices and users they name, its
