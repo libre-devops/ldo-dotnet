@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Conditional Access: a new page listing every Conditional Access policy, as `ldo entra
+  ca-policies` does, by state (on, report-only, off) and words typed, with who and what each
+  applies to, what it requires and its session controls. Policies changed in the last week are
+  marked, on the rail too. Choose one to see all of it, with names read for its users, groups,
+  roles, apps and named locations; a kind of name that cannot be read is said and its ids stay.
+  The demo has nine policies.
 - Users: a new page that looks someone up in Entra ID by user principal name, object id or
   display name (a name two people share is refused), and shows their account, the groups they
   are in, marked direct or through a group, the directory roles they hold and those PIM makes

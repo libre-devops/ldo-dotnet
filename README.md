@@ -56,6 +56,7 @@ edges in a real one.
 | Timeline | One device's events from Advanced Hunting, newest first: processes, network, files, registry, logons, image loads, other events and alerts, over the last hour, day, week or month, narrowed by kind and words typed, and the one chosen with its IDs. Opened from the Devices page too. |
 | Pivot | Where IP addresses, file hashes or users were seen: one hunt over every Defender XDR table with a column for them, each table and column with how many events and when, which indicators were seen nowhere and what the tenant has not got to search, and a hunt of each sighting's events to copy or open. |
 | Users | Someone in Entra ID, looked up by user principal name, object id or display name: their account, the groups they are in (directly or through a group), the directory roles they hold or can activate through PIM, and their sign-ins over the last day, week or month, failures only if you like. |
+| Conditional Access | Every Conditional Access policy: its state, who and what it applies to, what it requires and its session controls, narrowed by state and words typed, with those changed in the last week marked, and the one chosen in full with names for its users, groups, roles, apps and locations. |
 | Detections | The tenant's custom detection rules, with those Defender turned off itself marked: each with its schedule, alert, tactics and query (copied or opened in Hunting), and as the YAML terraform-msgraph-xdr-custom-detection-rules reads, copied, saved, or the rules shown exported into a folder a file each. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
@@ -188,6 +189,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   are searched, and how "not seen" is told from "not searched".
 - [Users](docs/users.md): someone in Entra ID, their groups, roles and sign-ins, and what reading
   each needs.
+- [Conditional Access](docs/conditional-access.md): the tenant's policies, the one chosen in full,
+  and what reading them needs.
 - [Detections](docs/detections.md): the tenant's custom detection rules, those Defender turned
   off, and exporting them as YAML for Terraform.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving

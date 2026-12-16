@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Cases;
+using LibreDevOps.Ldo.App.ConditionalAccess;
 using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
@@ -512,7 +513,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             CasesPageViewModel cases = new(session, clock!, Copy, new LinkOpener());
             DetectionsPageViewModel detections = new(session, clock!, Copy, new FileSaver(), new FilePicker(), ShowHunt);
 
-            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), cases, new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, new UsersPageViewModel(session, clock!), hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), cases, new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, new UsersPageViewModel(session, clock!), new ConditionalAccessPageViewModel(session, clock!, Copy), hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

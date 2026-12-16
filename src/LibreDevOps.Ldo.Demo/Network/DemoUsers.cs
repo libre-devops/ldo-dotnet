@@ -73,6 +73,12 @@ internal static partial class DemoUsers
         ],
     };
 
+    /// <summary>Every person and group, for a read of directory objects by id.</summary>
+    /// <returns>Each one's id, name, kind (user or group) and user principal name.</returns>
+    internal static IEnumerable<(string Id, string Name, string Type, string Principal)> Directory() =>
+        People.Select(person => (person.Id, person.Name, "user", person.PrincipalName))
+            .Concat(Groups.Values.Select(group => (group.Id, group.Name, "group", string.Empty)));
+
     /// <summary>Answers a read of users, their memberships, eligibility or sign-ins; null for anything else.</summary>
     /// <param name="method">The request's method.</param>
     /// <param name="url">Its address.</param>

@@ -1,0 +1,186 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.ConditionalAccess.ConditionalAccessView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Fact">
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="{DynamicResource Column.140}" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+    <!-- A policy's state: green when on, amber in report-only, grey when off -->
+    <Style x:Key="StateBadge" TargetType="Border">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="{StaticResource Corner.Tag}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StateKey}" Value="ON">
+          <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="REPORT">
+          <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="StateWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StateKey}" Value="ON">
+          <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="REPORT">
+          <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <ItemsPanelTemplate x:Key="Across">
+      <StackPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text ca.prompt}" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text ca.title}" />
+    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text ca.intro}" TextWrapping="Wrap" />
+
+    <!-- Which states, and words to narrow them -->
+    <WrapPanel Grid.Row="3" Margin="0,20,0,0">
+      <StackPanel Margin="0,0,24,10">
+        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text ca.column.state}" />
+        <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding States}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseStateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Margin="0,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
+        <TextBox Width="{DynamicResource Width.300}" AutomationProperties.Name="{m:Text ca.filter.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text ca.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <Button Margin="10,0,0,0" AutomationProperties.AutomationId="CaRead" Command="{Binding ReadCommand}" Content="{m:Text ca.read}" Style="{StaticResource Button.Primary}" />
+      </StackPanel>
+    </WrapPanel>
+
+    <!-- What was read, and why not -->
+    <StackPanel Grid.Row="4" Margin="0,6,0,0">
+      <Grid>
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+      </Grid>
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+        <StackPanel Orientation="Horizontal">
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid Grid.Row="5">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- The policies, by name -->
+      <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="38" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.120}" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="{DynamicResource Column.128}" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text ca.column.state}" />
+            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text ca.column.policy}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text ca.column.changed}" />
+          </Grid>
+          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Row" MinHeight="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                    <Border.InputBindings>
+                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                    </Border.InputBindings>
+                    <Grid Margin="18,6,14,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{DynamicResource Column.120}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{DynamicResource Column.128}" />
+                      </Grid.ColumnDefinitions>
+                      <Border Style="{StaticResource StateBadge}">
+                        <TextBlock Style="{StaticResource StateWord}" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                          <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding GrantText, Mode=OneWay}" />
+                          <Run Text="  ·  " />
+                          <Run Text="{Binding UsersText, Mode=OneWay}" />
+                          <Run Text="  ·  " />
+                          <Run Text="{Binding AppsText, Mode=OneWay}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <TextBlock x:Name="Changed" Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ChangedText}" />
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsRecent}" Value="True">
+                      <Setter TargetName="Changed" Property="Foreground" Value="{DynamicResource Warning.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Value="True">
+                      <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource Same}">
+                          <Binding />
+                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                        </MultiBinding>
+                      </DataTrigger.Binding>
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                    </DataTrigger>
+                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- The policy chosen, with names for its ids -->
+      <Border Grid.Column="1" Width="{DynamicResource Width.380}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <StackPanel Margin="18,14,18,16">
+            <Border Style="{StaticResource StateBadge}">
+              <TextBlock Style="{StaticResource StateWord}" Text="{Binding StateText}" />
+            </Border>
+            <TextBlock Margin="0,8,0,4" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Text.Muted}" Text="{Binding DataContext.NamesText, RelativeSource={RelativeSource AncestorType=UserControl}}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text ca.copy.id}" Style="{StaticResource Button.Quiet}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

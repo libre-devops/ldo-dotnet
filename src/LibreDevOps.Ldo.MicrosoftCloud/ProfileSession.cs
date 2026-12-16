@@ -44,6 +44,7 @@ public sealed class ProfileSession : IDisposable
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
         EntraUsers = new EntraUserReader(Graph);
+        ConditionalAccess = new ConditionalAccessReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
         Workspaces = new WorkspaceFinder(ResourceManager);
@@ -140,6 +141,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's users in Entra ID: their groups, roles and sign-ins.</summary>
     public EntraUserReader EntraUsers { get; }
+
+    /// <summary>The tenant's Conditional Access policies, and the names behind their ids.</summary>
+    public ConditionalAccessReader ConditionalAccess { get; }
 
     /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
     public AntivirusReader Antivirus { get; }

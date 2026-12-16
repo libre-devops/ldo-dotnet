@@ -137,6 +137,20 @@ or more.
   groups, description and recommended actions when it is chosen. It sorts newest first, where the
   CLI keeps Defender's order unless `--sort` is given.
 
+## Users
+
+- **`entra user-groups`, `user-roles` and `sign-ins` are one page.** A person is looked up once and
+  all three are read side by side. The CLI reads either direct or nested groups; the page reads
+  both and says which each is. A display name two people share is refused, where the CLI lists
+  both.
+
+## Conditional Access
+
+- **`entra ca-policies` is the Conditional Access page.** It reads the same policies and adds a
+  state chip, a filter, the policies changed in the last week marked (on the rail too), and a
+  policy chosen in full with its ids named (users, groups, roles, apps and named locations). The
+  CLI shows only counts of ids.
+
 ## Timeline
 
 - **`xdr timeline` is the Timeline page.** It sends the CLI's query, with the names in capitals,

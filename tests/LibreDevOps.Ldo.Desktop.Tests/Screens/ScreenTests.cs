@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Cases;
+using LibreDevOps.Ldo.App.ConditionalAccess;
 using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
@@ -370,6 +371,26 @@ public sealed class ScreenTests
         Picture drawn = Draw(app.Shell, "users");
 
         Assert.AreEqual(("4 groups, 1 directly", "1 held now, 3 eligible through PIM"), (users.GroupsText, users.RolesText));
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_conditional_access_page_draws_each_policy_and_the_one_chosen_with_names() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        ConditionalAccessPageViewModel policies = app.Shell.Pages.OfType<ConditionalAccessPageViewModel>().Single();
+        app.Shell.CurrentPage = policies;
+        policies.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => policies.HasRows && !policies.IsLoading);
+
+        // Graph takes one Conditional Access request a second: the named locations wait their turn.
+        UiThreadHost.Advance(clock, TimeSpan.FromSeconds(2));
+        policies.ChooseCommand.Execute(policies.Rows[2]);
+        UiThreadHost.Until(() => policies.NamesText.Length == 0 && policies.Rows[2].Facts.Any(fact => fact.Value == "Emergency access"));
+        Picture drawn = Draw(app.Shell, "conditional-access");
+
+        Assert.AreEqual("9 policies: 6 on, 2 report-only, 1 off. 9 shown.", policies.CountText);
         AssertDrawn(drawn);
     });
 
