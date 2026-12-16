@@ -169,6 +169,10 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- A click on a PIM role opens its details beside the table: its dates in your own time, its
+  PIM settings read when first chosen, what Microsoft will check, and the record as sent, with
+  Copy role name and Copy as JSON. A pending request shows the request. The area column went,
+  as each area now has its own heading.
 - The PIM page has Eligible, Active and Pending tabs with their counts (Ctrl+1 to Ctrl+3), rows
   grouped by area, chips to show and hide Azure, Entra and Groups, Permanent only on the Active
   tab, a filter that matches every word typed (Ctrl+F), and Clear filters. Each tab keeps its own

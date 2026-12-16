@@ -80,7 +80,7 @@ internal static class PlanRules
             DurationWasChosen = asked is not null,
             Ticket = AskRules.Clean(ask.Ticket),
             TicketSystem = AskRules.Clean(ask.TicketSystem),
-            Notes = Notes(role.Name, settings),
+            Notes = settings.NotesFor(role.Name),
         };
         return Linked(planned);
     }
@@ -121,30 +121,6 @@ internal static class PlanRules
         return Guids.IsGuid(last)
             ? planned with { LinkedEligibilityId = Guids.Require(last, "an eligibility's id") }
             : Cannot(planned, Problem.Of(CloudTexts.PimPlanNoEligibility.With(new TextValue("name", role.Name)), null, ProblemKind.Other));
-    }
-
-    private static List<string> Notes(string name, PimSettings settings)
-    {
-        TextValue role = new("name", name);
-        List<string> notes = [];
-        if (settings.RequiresApproval)
-        {
-            notes.Add((settings.Approvers.Count > 0
-                ? CloudTexts.PimNoteApprovalBy.With(role, new TextValue("approvers", string.Join(", ", settings.Approvers)))
-                : CloudTexts.PimNoteApproval.With(role)).ToString());
-        }
-
-        if (settings.RequiresMfa)
-        {
-            notes.Add(CloudTexts.PimNoteMfa.With(role).ToString());
-        }
-
-        if (settings.AuthenticationContext.Length > 0)
-        {
-            notes.Add(CloudTexts.PimNoteContext.With(role, new TextValue("claim", settings.AuthenticationContext)).ToString());
-        }
-
-        return notes;
     }
 
     private static PimChange Cannot(PimChange planned, Problem problem) => planned with { State = PlannedState.CannotPlan, Problem = problem };

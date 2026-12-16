@@ -315,7 +315,7 @@ internal sealed class ComposedApp : IDisposable
         if (!opened.TryGetValue(profile.Name, out (ShellViewModel Shell, PimPageViewModel Pim) frame))
         {
             ProfileSession session = sessions!.For(profile);
-            PimPageViewModel pim = new(session, clock!);
+            PimPageViewModel pim = new(session, clock!, Copy);
             HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
             List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim];
             if (Jira is not null)

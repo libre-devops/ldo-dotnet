@@ -37,17 +37,24 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         [PimTab.Pending] = new(),
     };
 
+    private readonly Func<string, bool> copy;
+
+    // A role's settings, read once a session when it is first chosen; a refresh reads them again.
+    private readonly Dictionary<RoleKey, PimSettings> settingsRead = [];
+
     private IReadOnlyList<PimArea> unread = [];
-    private bool read;
+    private bool firstReadDone;
     private bool choosing;
 
     /// <summary>Makes the page over a profile's session. Nothing is read until <see cref="RefreshCommand" /> runs.</summary>
     /// <param name="session">The profile's session.</param>
     /// <param name="clock">Tells the time.</param>
-    public PimPageViewModel(ProfileSession session, TimeProvider clock)
+    /// <param name="copy">Puts text on the clipboard, saying whether it could; none when null.</param>
+    public PimPageViewModel(ProfileSession session, TimeProvider clock, Func<string, bool>? copy = null)
         : base("pim", AppTexts.PimName.Format())
     {
         this.session = session;
+        this.copy = copy ?? (_ => false);
         this.clock = clock;
         FilterText = string.Empty;
         ShowAzure = ShowEntra = ShowGroups = true;
@@ -127,6 +134,34 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     /// <summary>Whether anything is filtered out of the tab.</summary>
     public bool IsFiltered => ShownText.Length > 0;
 
+    /// <summary>The row chosen, whose details show beside the table; or none.</summary>
+    [ObservableProperty]
+    public partial PimRoleRowViewModel? Selected { get; set; }
+
+    /// <summary>The details of the row chosen, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDetails))]
+    public partial PimDetailsViewModel? Details { get; private set; }
+
+    /// <summary>Whether a row's details show.</summary>
+    public bool HasDetails => Details is not null;
+
+    // Each choice of a row shows its details at once, and reads its settings unless known.
+    partial void OnSelectedChanged(PimRoleRowViewModel? value)
+    {
+        Details = value is null ? null : new PimDetailsViewModel(value, Tab == PimTab.Pending, session, clock, copy, settingsRead);
+        if (Details is { ShowsSettings: true } details)
+        {
+            _ = details.LoadSettingsCommand.ExecuteAsync(null);
+        }
+    }
+
+    [RelayCommand]
+    private void Choose(PimRoleRowViewModel? row) => Selected = row;
+
+    [RelayCommand]
+    private void CloseDetails() => Selected = null;
+
     /// <summary>The activation or deactivation being asked for, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRequest))]
@@ -158,6 +193,9 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
         PermanentOnly = wanted.PermanentOnly;
         choosing = false;
         Filter();
+
+        // The panel shows a row of the tab on show: a role on Eligible and Active, a request on Pending.
+        Selected = Selected is { } chosen ? InTab(newValue).FirstOrDefault(row => row.Key == chosen.Key) : null;
     }
 
     [RelayCommand]
@@ -184,8 +222,9 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
             AreaRead[] reads = await Task.WhenAll(Areas.Select(area => session.Pim.ReadAreaAsync(area, cancellationToken)));
             DateTimeOffset now = clock.GetUtcNow();
             all = [.. reads.SelectMany(read => read.Roles).Select(role => new PimRoleRowViewModel(role, now))];
+            settingsRead.Clear();
             unread = [.. Shown.Where(area => reads.Any(read => read.Area == area && read.Warning is not null))];
-            read = true;
+            firstReadDone = true;
             Count();
             Warnings.Clear();
             foreach (AreaRead read in reads.Where(read => read.Warning is not null))
@@ -196,6 +235,9 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
 
             HasWarnings = Warnings.Count > 0;
             Filter();
+
+            // The role chosen stays chosen, as it now stands.
+            Selected = Selected is { } chosen ? all.FirstOrDefault(row => row.Key == chosen.Key) : null;
         }
         catch (OperationCanceledException)
         {
@@ -304,7 +346,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions
     // the count of what could be, saying which areas it leaves out.
     private void Count()
     {
-        string Of(PimTab tab) => !read ? ".." : unread.Count == Shown.Length ? "-" : InTab(tab).Count.ToString(CultureInfo.InvariantCulture);
+        string Of(PimTab tab) => !firstReadDone ? ".." : unread.Count == Shown.Length ? "-" : InTab(tab).Count.ToString(CultureInfo.InvariantCulture);
         EligibleTabText = AppTexts.PimTabEligible.Format(new TextValue("count", Of(PimTab.Eligible)));
         ActiveTabText = AppTexts.PimTabActive.Format(new TextValue("count", Of(PimTab.Active)));
         PendingTabText = AppTexts.PimTabPending.Format(new TextValue("count", Of(PimTab.Pending)));

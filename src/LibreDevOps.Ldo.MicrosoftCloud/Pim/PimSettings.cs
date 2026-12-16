@@ -1,5 +1,7 @@
 using System.Text.Json;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
@@ -21,6 +23,33 @@ public sealed record PimSettings(RoleKey Key, string MaxActivation, bool Require
 {
     /// <summary>The longest an activation may last, or null when the policy does not say.</summary>
     public TimeSpan? Longest => Durations.TryParseIso(MaxActivation, out TimeSpan span) ? span : null;
+
+    /// <summary>What Microsoft will check of an activation that the app cannot: approval, MFA, an authentication context.</summary>
+    /// <param name="name">The role's name, as the notes give it.</param>
+    /// <returns>A note for each, in that order.</returns>
+    public IReadOnlyList<string> NotesFor(string name)
+    {
+        TextValue role = new("name", name);
+        List<string> notes = [];
+        if (RequiresApproval)
+        {
+            notes.Add((Approvers.Count > 0
+                ? CloudTexts.PimNoteApprovalBy.With(role, new TextValue("approvers", string.Join(", ", Approvers)))
+                : CloudTexts.PimNoteApproval.With(role)).ToString());
+        }
+
+        if (RequiresMfa)
+        {
+            notes.Add(CloudTexts.PimNoteMfa.With(role).ToString());
+        }
+
+        if (AuthenticationContext.Length > 0)
+        {
+            notes.Add(CloudTexts.PimNoteContext.With(role, new TextValue("claim", AuthenticationContext)).ToString());
+        }
+
+        return notes;
+    }
 }
 
 /// <summary>A role's settings, or why they could not be read.</summary>

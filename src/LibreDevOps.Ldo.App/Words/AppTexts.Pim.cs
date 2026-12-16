@@ -26,9 +26,6 @@ public static partial class AppTexts
     /// <summary>Column heading: the role's name.</summary>
     public static readonly TextEntry PimColumnRole = new("pim.column.role", "role", kind: TextKind.Label);
 
-    /// <summary>Column heading: where the role is held.</summary>
-    public static readonly TextEntry PimColumnArea = new("pim.column.area", "area", kind: TextKind.Label);
-
     /// <summary>Column heading: what the role covers.</summary>
     public static readonly TextEntry PimColumnScope = new("pim.column.scope", "scope", kind: TextKind.Label);
 
@@ -232,4 +229,139 @@ public static partial class AppTexts
 
     /// <summary>The note in the corner for each role a request was sent for.</summary>
     public static readonly TextEntry PimToast = new("pim.toast", "{role}: {result}");
+
+    /// <summary>The kind of role, under its name in the details panel.</summary>
+    public static readonly TextEntry PimDetailsKindAzure = new("pim.details.kind.azure", "Azure role");
+
+    /// <summary>A label in the details panel: Entra role.</summary>
+    public static readonly TextEntry PimDetailsKindEntra = new("pim.details.kind.entra", "Entra role");
+
+    /// <summary>A label in the details panel: PIM for Groups.</summary>
+    public static readonly TextEntry PimDetailsKindGroups = new("pim.details.kind.groups", "PIM for Groups");
+
+    /// <summary>The details panel's heading over the role's facts.</summary>
+    public static readonly TextEntry PimDetailsRole = new("pim.details.role", "role");
+
+    /// <summary>The details panel's heading over a pending request's facts.</summary>
+    public static readonly TextEntry PimDetailsRequest = new("pim.details.request", "request");
+
+    /// <summary>The details panel's heading over the role's PIM settings.</summary>
+    public static readonly TextEntry PimDetailsSettings = new("pim.details.settings", "settings");
+
+    /// <summary>A label in the details panel.</summary>
+    public static readonly TextEntry PimDetailsScope = new("pim.details.scope", "Scope");
+
+    /// <summary>A label in the details panel: Scope id.</summary>
+    public static readonly TextEntry PimDetailsScopeId = new("pim.details.scope.id", "Scope id");
+
+    /// <summary>A label in the details panel: Membership.</summary>
+    public static readonly TextEntry PimDetailsMembership = new("pim.details.membership", "Membership");
+
+    /// <summary>A label in the details panel: Eligible from.</summary>
+    public static readonly TextEntry PimDetailsEligibleFrom = new("pim.details.eligible.from", "Eligible from");
+
+    /// <summary>A label in the details panel: Eligible until.</summary>
+    public static readonly TextEntry PimDetailsEligibleUntil = new("pim.details.eligible.until", "Eligible until");
+
+    /// <summary>A label in the details panel: Active since.</summary>
+    public static readonly TextEntry PimDetailsActiveSince = new("pim.details.active.since", "Active since");
+
+    /// <summary>A label in the details panel: Active until.</summary>
+    public static readonly TextEntry PimDetailsActiveUntil = new("pim.details.active.until", "Active until");
+
+    /// <summary>A time that nothing ends.</summary>
+    public static readonly TextEntry PimDetailsNoEnd = new("pim.details.no.end", "No end date");
+
+    /// <summary>A label in the details panel: Longest activation.</summary>
+    public static readonly TextEntry PimDetailsLongest = new("pim.details.longest", "Longest activation");
+
+    /// <summary>A label in the details panel: Needs MFA.</summary>
+    public static readonly TextEntry PimDetailsMfa = new("pim.details.mfa", "Needs MFA");
+
+    /// <summary>A label in the details panel: Needs a reason.</summary>
+    public static readonly TextEntry PimDetailsReason = new("pim.details.reason", "Needs a reason");
+
+    /// <summary>A label in the details panel: Needs a ticket.</summary>
+    public static readonly TextEntry PimDetailsTicket = new("pim.details.ticket", "Needs a ticket");
+
+    /// <summary>A label in the details panel: Needs approval.</summary>
+    public static readonly TextEntry PimDetailsApproval = new("pim.details.approval", "Needs approval");
+
+    /// <summary>A label in the details panel: Approvers.</summary>
+    public static readonly TextEntry PimDetailsApprovers = new("pim.details.approvers", "Approvers");
+
+    /// <summary>A label in the details panel: Authentication context.</summary>
+    public static readonly TextEntry PimDetailsContext = new("pim.details.context", "Authentication context");
+
+    /// <summary>A label in the details panel: Eligible assignments.</summary>
+    public static readonly TextEntry PimDetailsEligibleExpiry = new("pim.details.eligible.expiry", "Eligible assignments");
+
+    /// <summary>A label in the details panel: Active assignments.</summary>
+    public static readonly TextEntry PimDetailsActiveExpiry = new("pim.details.active.expiry", "Active assignments");
+
+    /// <summary>A setting that is on.</summary>
+    public static readonly TextEntry PimDetailsYes = new("pim.details.yes", "yes");
+
+    /// <summary>A setting that is off.</summary>
+    public static readonly TextEntry PimDetailsNo = new("pim.details.no", "no");
+
+    /// <summary>A label in the details panel: Role.</summary>
+    public static readonly TextEntry PimDetailsRoleName = new("pim.details.role.name", "Role");
+
+    /// <summary>A label in the details panel: Action.</summary>
+    public static readonly TextEntry PimDetailsAction = new("pim.details.action", "Action");
+
+    /// <summary>A label in the details panel: Status.</summary>
+    public static readonly TextEntry PimDetailsStatus = new("pim.details.status", "Status");
+
+    /// <summary>A label in the details panel: Asked.</summary>
+    public static readonly TextEntry PimDetailsAsked = new("pim.details.asked", "Asked");
+
+    /// <summary>A label in the details panel: For.</summary>
+    public static readonly TextEntry PimDetailsFor = new("pim.details.for", "For");
+
+    /// <summary>A label in the details panel: Starts.</summary>
+    public static readonly TextEntry PimDetailsStarts = new("pim.details.starts", "Starts");
+
+    /// <summary>A label in the details panel: Ends.</summary>
+    public static readonly TextEntry PimDetailsEnds = new("pim.details.ends", "Ends");
+
+    /// <summary>A label in the details panel: Reason.</summary>
+    public static readonly TextEntry PimDetailsReasonGiven = new("pim.details.reason.given", "Reason");
+
+    /// <summary>A label in the details panel: Ticket.</summary>
+    public static readonly TextEntry PimDetailsTicketGiven = new("pim.details.ticket.given", "Ticket");
+
+    /// <summary>A label in the details panel: Request id.</summary>
+    public static readonly TextEntry PimDetailsRequestId = new("pim.details.request.id", "Request id");
+
+    /// <summary>Under an Entra role at an administrative unit: PIM keeps one policy for the directory.</summary>
+    public static readonly TextEntry PimDetailsDirectory = new("pim.details.directory", "Settings are those of the whole directory.");
+
+    /// <summary>While a role's settings are read.</summary>
+    public static readonly TextEntry PimDetailsReading = new("pim.details.reading", "Reading settings...");
+
+    /// <summary>When a role's settings could not be read.</summary>
+    public static readonly TextEntry PimDetailsUnread = new("pim.details.unread", "Settings could not be read: {problem}");
+
+    /// <summary>A label in the details panel: Try again.</summary>
+    public static readonly TextEntry PimDetailsTryAgain = new("pim.details.try.again", "Try again");
+
+    /// <summary>A label in the details panel: Copy role name.</summary>
+    public static readonly TextEntry PimDetailsCopyName = new("pim.details.copy.name", "Copy role name");
+
+    /// <summary>A label in the details panel: Copy as JSON.</summary>
+    public static readonly TextEntry PimDetailsCopyJson = new("pim.details.copy.json", "Copy as JSON");
+
+    /// <summary>Shows the record as the service sent it.</summary>
+    public static readonly TextEntry PimDetailsShowRaw = new("pim.details.show.raw", "Show raw");
+
+    /// <summary>A label in the details panel: Copied..</summary>
+    public static readonly TextEntry PimDetailsCopied = new("pim.details.copied", "Copied.");
+
+    /// <summary>A label in the details panel: Not copied: another program has the clipboard..</summary>
+    public static readonly TextEntry PimDetailsCopyFailed = new("pim.details.copy.failed", "The clipboard was busy. Try again.");
+
+    /// <summary>The name a screen reader gives the panel's close button.</summary>
+    public static readonly TextEntry PimDetailsClose = new("pim.details.close", "Close the details");
 }

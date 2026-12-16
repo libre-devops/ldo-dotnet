@@ -100,6 +100,24 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_pim_page_draws_a_chosen_roles_details_beside_the_table() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        PimPageViewModel pim = Loaded(app);
+        pim.ChooseCommand.Execute(pim.Rows.First(row => row.Role == "Security Administrator"));
+        PimDetailsViewModel details = pim.Details!;
+        UiThreadHost.Until(() => details.Settings.Count > 0);
+
+        Picture picture = Draw(app.Shell, "pim-details");
+
+        Assert.HasCount(2, details.Notes);
+        AssertDrawn(picture);
+
+        details.ShowRaw = true;
+        AssertDrawn(Draw(app.Shell, "pim-details-raw"));
+    });
+
+    [TestMethod]
     public void The_pim_page_draws_what_a_send_did_and_reads_the_roles_again() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

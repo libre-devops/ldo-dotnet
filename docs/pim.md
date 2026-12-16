@@ -32,6 +32,22 @@ group's by the group's name, member before owner.
 
 Each tab keeps its own filter, chips and Permanent only while the app runs.
 
+## A role's details
+
+A click on a row opens its details beside the table: the role's scope and its id, how it is
+yours (membership), when it was made eligible and when that ends, and when it became active
+and when that ends, in your own time. Its PIM settings are read the first time it is chosen
+(and again after a refresh): the longest activation, whether it needs MFA, a reason, a ticket
+or approval, who approves, any authentication context, and how long an administrator may
+assign it for. Beneath them are the notes the app gives before a request, on what Microsoft
+will check that the app cannot. An Entra role at an administrative unit says its settings are
+the whole directory's, as PIM keeps one policy there.
+
+On the Pending tab the panel shows the request instead: its action, status, when it was
+asked, for how long, its reason, ticket and id. Copy role name and Copy as JSON put those on
+the clipboard; Show raw shows the record as the service sent it, which holds ids and names
+from the tenant and never a token. The role stays chosen through a refresh.
+
 ## Activating and deactivating
 
 Activate or Deactivate on a row opens a request beside the table: it is checked and planned
