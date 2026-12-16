@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Testing.Http;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Core.Tests.Http;
@@ -426,6 +427,36 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual(new CodeSite("LibreDevOps.Ldo.Core.Http.ApiClient.AttemptAsync", "src/LibreDevOps.Ldo.Core/Http/ApiClient.cs", SpanTags.ReadCode(spans[0]).Line), SpanTags.ReadCode(spans[0]));
         Assert.IsGreaterThan(0, SpanTags.ReadCode(spans[0]).Line);
         Assert.IsFalse(spans.SelectMany(span => span.TagObjects).Any(tag => $"{tag.Value}".Contains("abc", StringComparison.Ordinal) || $"{tag.Value}".Contains("secret", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Each_attempt_is_measured_by_how_long_it_took_and_how_it_ended()
+    {
+        using MetricCollector<double> measured = new(CoreMetrics.RequestDuration);
+        network.Answer(HttpStatusCode.ServiceUnavailable).Answer(HttpStatusCode.OK, "{}");
+
+        Task<ApiResponse> answer = client.GetAsync(Read(), CancellationToken.None);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await answer;
+
+        IReadOnlyList<CollectedMeasurement<double>> attempts = measured.GetMeasurementSnapshot();
+        Assert.AreEqual("503:503 200:", string.Join(' ', attempts.Select(one => $"{one.Tags[SpanTags.StatusCode]}:{(one.Tags.TryGetValue(SpanTags.ErrorType, out object? failure) ? failure : string.Empty)}")));
+        Assert.IsTrue(attempts.All(one => (string?)one.Tags[SpanTags.ServerAddress] == "graph.example" && (string?)one.Tags[SpanTags.HttpMethod] == "GET"));
+    }
+
+    [TestMethod]
+    public async Task An_attempt_with_no_answer_is_measured_by_why()
+    {
+        using MetricCollector<double> measured = new(CoreMetrics.RequestDuration);
+        network.Fail(HttpRequestError.ConnectionError).Answer(HttpStatusCode.OK, "{}");
+
+        Task<ApiResponse> answer = client.GetAsync(Read(), CancellationToken.None);
+        _ = Run(answer);
+        await answer;
+
+        CollectedMeasurement<double> first = measured.GetMeasurementSnapshot()[0];
+        Assert.AreEqual("ConnectionError", first.Tags[SpanTags.ErrorType]);
+        Assert.IsFalse(first.Tags.ContainsKey(SpanTags.StatusCode));
     }
 
     [TestMethod]

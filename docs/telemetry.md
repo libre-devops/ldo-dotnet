@@ -1,8 +1,8 @@
 # Telemetry
 
 The app sends nothing anywhere unless the settings file names an OpenTelemetry collector. With
-one named, it sends its spans there over OTLP (HTTP and protobuf), from once the window is drawn
-until it closes. The demo never sends anything.
+one named, it sends its spans and measurements there over OTLP (HTTP and protobuf), from once
+the window is drawn until it closes. The demo never sends anything.
 
 ```json
 {
@@ -12,8 +12,8 @@ until it closes. The demo never sends anything.
 }
 ```
 
-The address is the collector's: the app adds `/v1/traces` when it has no path, and uses a path
-given as it is. It must be `https`, or `http` to this computer only (`localhost`, `127.0.0.1` or
+The address is the collector's, as `OTEL_EXPORTER_OTLP_ENDPOINT` gives one: the app adds
+`/v1/traces` and `/v1/metrics` to it. It must be `https`, or `http` to this computer only (`localhost`, `127.0.0.1` or
 `[::1]`), since spans over `http` go in the clear. It may not hold a name, a password or a query:
 the settings file never holds a secret. An address the app cannot use stops it opening, and the
 welcome page says why, so that sending nothing never looks like sending.
@@ -41,7 +41,19 @@ A failure says the error's class (`error.type`) and, for one of the app's own er
 (such as `step.jira.refused`) as the status, never the error's text. The service is described
 as `ldo-dotnet` and its version, never the computer's name or yours.
 
-What never goes on a span: a token or a key, a request's whole address (its path with ids, or
+## What is measured
+
+| Measurement | Unit | By |
+| --- | --- | --- |
+| `http.client.request.duration`: each attempt at a request | seconds | the service, the method, the host, the status, and the failure (`error.type`: the status from 400, `timeout`, or why there was no answer) |
+| `ldo.runbook.step.duration`: each runbook step | seconds | how it ended (`ldo.outcome`) |
+| `ldo.changes.sent`: each change sent | changes | how it ended (`ldo.outcome`) |
+
+Measurements carry only the tags spans may, and are recorded in one place, `CoreMetrics`.
+
+## What is never sent
+
+What never goes on a span or a measurement: a token or a key, a request's whole address (its path with ids, or
 its query), a request's or an answer's body, a profile's or a role's name, a reason typed for a
 change, and what a service said. Only the tags in `SpanTags.Allowed` can be written, by one file,
 and a test checks that each span holds no others.

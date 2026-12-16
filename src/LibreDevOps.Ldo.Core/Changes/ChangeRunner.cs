@@ -54,6 +54,7 @@ public static class ChangeRunner
             {
                 progress.Report(new ChangeProgress(position, count, change.Key, ChangeStep.Sending, null));
                 outcome = await SendAsync(sender, change, new WritePermit(change.Key, position)).ConfigureAwait(false);
+                CoreMetrics.Change(Word(outcome.Result));
                 failed = outcome.Result == ChangeResult.Failed;
             }
 

@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Testing.Tracing;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Core.Tests.Changes;
@@ -118,6 +119,7 @@ public sealed class ChangeRunnerTests
     public async Task A_run_is_a_trace_of_its_own_linked_to_where_it_was_planned_with_a_span_for_each_change_sent()
     {
         using SpanRecorder spans = new(ChangeRunner.SourceName);
+        using MetricCollector<long> counted = new(CoreMetrics.ChangesSent);
         ActivityContext planned = new(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
         ConfirmedPlan<Row> plan = new Plan<Row>([Row.Will("a"), Row.Will("b"), Row.Will("c")], clock.GetUtcNow(), planned).Confirm(clock);
 
@@ -131,6 +133,7 @@ public sealed class ChangeRunnerTests
         Assert.IsTrue(sent.All(span => span.ParentSpanId == run.SpanId));
         Assert.AreEqual("LibreDevOps.Ldo.Core.Changes.ChangeRunner.SendAsync", SpanTags.ReadCode(sent[0]).Function);
         Assert.IsTrue(spans.Stopped.SelectMany(span => span.TagObjects).All(tag => SpanTags.Allowed.Contains(tag.Key)));
+        Assert.AreEqual("changed failed", string.Join(' ', counted.GetMeasurementSnapshot().Select(one => one.Tags[SpanTags.Outcome])));
     }
 
     [TestMethod]

@@ -95,6 +95,7 @@ public sealed class RunbookRunner(TimeProvider clock)
         catch (OperationCanceledException)
         {
             SpanTags.Cancelled(span);
+            CoreMetrics.Step("cancelled", clock.GetElapsedTime(started));
             throw;
         }
 #pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for; only running out of memory is not a step's.
@@ -104,6 +105,8 @@ public sealed class RunbookRunner(TimeProvider clock)
             SpanTags.Failed(span, error);
             report = new StepReport(step.Id, StepState.Failed, null, error, clock.GetElapsedTime(started));
         }
+
+        CoreMetrics.Step(report.State == StepState.Succeeded ? "succeeded" : "failed", report.Took);
 
         onChange(report);
         return report;

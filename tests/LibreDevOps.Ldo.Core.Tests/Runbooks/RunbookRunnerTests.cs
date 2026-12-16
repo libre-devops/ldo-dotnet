@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Testing.Runbooks;
 using LibreDevOps.Ldo.Testing.Tracing;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Core.Tests.Runbooks;
@@ -145,6 +146,7 @@ public sealed class RunbookRunnerTests
     public async Task A_run_is_a_trace_of_its_own_and_each_step_a_span_under_it_saying_how_it_ended()
     {
         using SpanRecorder spans = new(RunbookRunner.SourceName);
+        using MetricCollector<double> measured = new(CoreMetrics.StepDuration);
         using Activity outer = new("outer");
         _ = outer.Start();
 
@@ -162,6 +164,7 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual(("System.FormatException", ActivityStatusCode.Error), (spans.Named("broken").GetTagItem(SpanTags.ErrorType), spans.Named("broken").Status));
         Assert.AreEqual(ActivityStatusCode.Unset, spans.Named("stopped").Status);
         Assert.AreSame(outer, Activity.Current);
+        Assert.AreEqual("succeeded failed cancelled", string.Join(' ', measured.GetMeasurementSnapshot().Select(one => one.Tags[SpanTags.Outcome])));
     }
 
     private static RunbookRunner Runner() => new(new FakeTimeProvider());

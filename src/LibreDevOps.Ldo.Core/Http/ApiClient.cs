@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -146,12 +147,18 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         using HttpRequestMessage message = Build(sending, address, token);
         using CancellationTokenSource limit = new(options.Limits.AttemptTime, clock);
         using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        long started = clock.GetTimestamp();
+
+        // What the attempt is measured as, unless it ends another way: stopped by the caller.
+        int? answered = null;
+        string? failure = "cancelled";
         try
         {
             using HttpResponseMessage response = await transport.GetInvoker().SendAsync(message, both.Token).ConfigureAwait(false);
             byte[] body = await response.Content.ReadAsByteArrayAsync(both.Token).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             SpanTags.Answered(span, status);
+            (answered, failure) = (status, status >= 400 ? status.ToString(CultureInfo.InvariantCulture) : null);
             ClaimsChallenge? challenge = ChallengeOf(response, status);
             return new Answer(
                 AttemptResult.Answered(status, challenge is not null, RetryAfterOf(response)),
@@ -165,23 +172,31 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             // Only the attempt's own time limit was reached: the caller did not stop it.
-            SpanTags.Failed(span, "timeout");
+            failure = "timeout";
+            SpanTags.Failed(span, failure);
             return Answer.None(AttemptResult.NoAnswer, CoreTexts.HttpWhyTimedOut.With());
         }
         catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.SecureConnectionError)
         {
-            SpanTags.Failed(span, nameof(HttpRequestError.SecureConnectionError));
+            failure = nameof(HttpRequestError.SecureConnectionError);
+            SpanTags.Failed(span, failure);
             return Answer.None(AttemptResult.CertificateFailure, CoreTexts.HttpWhyOther.With(new TextValue("error", error.HttpRequestError)));
         }
         catch (HttpRequestException error)
         {
-            SpanTags.Failed(span, error.HttpRequestError.ToString());
+            failure = error.HttpRequestError.ToString();
+            SpanTags.Failed(span, failure);
             return Answer.None(AttemptResult.NoAnswer, Why(error.HttpRequestError));
         }
         catch (HttpIOException error)
         {
-            SpanTags.Failed(span, error.HttpRequestError.ToString());
+            failure = error.HttpRequestError.ToString();
+            SpanTags.Failed(span, failure);
             return Answer.None(AttemptResult.NoAnswer, Why(error.HttpRequestError));
+        }
+        finally
+        {
+            CoreMetrics.Request(options.Name, sending.Method.Method, address.Host, answered, failure, clock.GetElapsedTime(started));
         }
     }
 

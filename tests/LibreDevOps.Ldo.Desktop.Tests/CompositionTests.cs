@@ -156,7 +156,7 @@ public sealed class CompositionTests
     [TestMethod]
     public void A_collector_in_the_settings_file_is_sent_spans_only_once_export_starts_and_the_demo_never_is()
     {
-        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"telemetry":{"otlp":"http://localhost:4318"}}""");
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"telemetry":{"otlp":"http://127.0.0.1:9"}}""");
         using ActivitySource requests = new(ApiClient.SourceName);
         using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
         demo.StartExport();

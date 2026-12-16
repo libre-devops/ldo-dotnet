@@ -151,3 +151,8 @@
 - Spans can be sent to an OpenTelemetry collector: name it in the settings file
   (`"telemetry": {"otlp": "http://localhost:4318"}`), `https`, or `http` to this computer only.
   Nothing is sent without it, and the demo never sends. See [docs/telemetry.md](docs/telemetry.md).
+- Measurements go with the spans: how long each attempt at a request took
+  (`http.client.request.duration`, by service, method, host, status and failure), how long each
+  runbook step took (`ldo.runbook.step.duration`) and each change sent (`ldo.changes.sent`), by
+  how it ended. The collector's address is now its base, as `OTEL_EXPORTER_OTLP_ENDPOINT` is:
+  `/v1/traces` and `/v1/metrics` are added to it.

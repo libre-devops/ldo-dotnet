@@ -155,7 +155,7 @@ internal sealed class ComposedApp : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, CoreTelemetry.Sources);
+    private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, CoreTelemetry.Sources, CoreTelemetry.Meters);
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
     // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.

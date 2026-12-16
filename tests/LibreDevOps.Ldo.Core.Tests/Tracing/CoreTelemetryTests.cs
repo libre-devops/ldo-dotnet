@@ -13,4 +13,8 @@ public sealed class CoreTelemetryTests
         Assert.AreEqual(
             string.Join(' ', ApiClient.SourceName, RunbookRunner.SourceName, ChangeRunner.SourceName),
             string.Join(' ', CoreTelemetry.Sources.Distinct()));
+
+    [TestMethod]
+    public void Every_meter_is_named() =>
+        Assert.AreEqual(CoreMetrics.MeterName, string.Join(' ', CoreTelemetry.Meters));
 }
