@@ -139,3 +139,41 @@ jobs:
           path: artifacts/publish/LibreDevOps.Ldo.Desktop/release_win-x64/
           retention-days: 14
           if-no-files-found: error
+
+  msix:
+    name: Package (MSIX)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The Store has no .NET 10 Desktop Runtime to lean on, so the package carries its own.
+      - name: Publish the app with its runtime
+        run: dotnet publish src/LibreDevOps.Ldo.Desktop -c Release --self-contained true -o "${{ runner.temp }}/app"
+
+      # MakeAppx comes with the runner's Windows SDK, and checks the manifest as it packs.
+      - name: Pack the MSIX
+        shell: pwsh
+        run: eng/msix.ps1 -App "$env:RUNNER_TEMP/app" -Out "$env:RUNNER_TEMP/ldo-dotnet.msix"
+
+      # Signed with a certificate made for this run and trusted on this runner alone, installed,
+      # started, then all of it removed. The package kept is the unsigned one the Store signs.
+      - name: Install it and start the app from it
+        shell: pwsh
+        run: eng/msix-try.ps1 -Package "$env:RUNNER_TEMP/ldo-dotnet.msix"
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ldo-dotnet-msix
+          path: ${{ runner.temp }}/ldo-dotnet.msix
+          retention-days: 14
+          if-no-files-found: error

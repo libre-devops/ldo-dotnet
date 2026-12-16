@@ -17,6 +17,31 @@ A build made from the tag is marked a release, so its status bar shows the versi
 build shows `dev` and the commit it was made from. The release workflow refuses a build that is
 not marked.
 
+## The MSIX package
+
+CI packs the app as an MSIX for the Microsoft Store on every push (the **Package (MSIX)** job),
+and keeps the package for 14 days as `ldo-dotnet-msix`.
+
+- `packaging/msix/AppxManifest.xml` is the manifest. Its publisher is the Store developer
+  account's publisher ID; its identity name and publisher display name must match what Partner
+  Center reserved for the app before a package is submitted.
+- The app is published with its own .NET runtime, since the Store has no .NET 10 Desktop Runtime
+  to lean on, and `eng/msix.ps1` lays it out with the logos, fills in the version from
+  `Directory.Build.props` (`0.1.0` packs as `0.1.0.0`), and packs it with the Windows SDK's
+  MakeAppx, which checks the manifest.
+- `eng/msix-try.ps1` then proves the package installs and the app starts from it, on the runner
+  only: it signs a copy with a certificate made for the run, trusts that on the runner, installs
+  it, starts the app as the Start menu would, and removes the app and the certificate again. It
+  refuses to run anywhere but CI.
+- The package kept is unsigned: the Store signs what it is given, so no certificate is needed for
+  the Store. A package handed out anywhere else needs signing first.
+- The logos in `packaging/msix/Assets` are the header's prompt and cursor, drawn off screen by
+  the Windows tests: `just logos` draws them again and copies them in.
+
+A packaged app's new files under `%APPDATA%` go to a private copy of the folder that only the app
+sees, while files that were already there are changed in place. The settings file a packaged app
+makes is therefore not where the docs say until that is handled.
+
 ## What a release holds
 
 - `ldo-dotnet-0.1.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop

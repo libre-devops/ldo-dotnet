@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MSIX package's manifest. eng/msix.ps1 puts the version from Directory.Build.props in
+     place of 0.0.0.0 (the Store wants the fourth part 0). The publisher is the Microsoft Store
+     developer account's publisher ID, and the Store signs the package with it. The identity name
+     and the publisher's display name must match what Partner Center reserved for the app. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="LibreDevOps.ldo-dotnet"
+    Publisher="CN=8B2E89E1-DDD2-4801-99E6-8E38BED46B19"
+    Version="0.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>ldo-dotnet</DisplayName>
+    <PublisherDisplayName>Libre DevOps</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-GB" />
+  </Resources>
+
+  <Applications>
+    <!-- A desktop app that runs with the person's own rights, outside an app container, as the
+         unpackaged app does. -->
+    <Application Id="App" Executable="LibreDevOps.Ldo.Desktop.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="ldo-dotnet"
+        Description="Daily security checks for Microsoft Defender XDR, Entra PIM and Jira, run as runbooks."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
