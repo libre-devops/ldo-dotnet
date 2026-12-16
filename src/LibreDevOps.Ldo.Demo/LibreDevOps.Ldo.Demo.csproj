@@ -7,4 +7,8 @@
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The made-up tenant's data travels inside the assembly. -->
+    <EmbeddedResource Include="Fixture/*.json" />
+  </ItemGroup>
 </Project>

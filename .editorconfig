@@ -77,3 +77,8 @@ dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA2007.severity = none
 # A test with a fake clock starts a call, moves the clock, then awaits: the task outlives the statement by design.
 dotnet_diagnostic.CA2025.severity = none
+
+[{src/LibreDevOps.Ldo.Desktop,tests}/**.cs]
+# The dispatcher is the only door to the UI thread in WPF. The analyser's own remedy is a
+# JoinableTaskFactory, which comes from a package this project does not take.
+dotnet_diagnostic.VSTHRD001.severity = none

@@ -18,9 +18,12 @@
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.93.0" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Optional export, in its own assembly, and the benchmarks. Neither is Microsoft's. -->
-    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <!-- Optional export, in its own assembly, and the benchmarks. Neither is Microsoft's.
+         OpenTelemetry stays below 1.21 while the app targets .NET 10: from 1.21 it needs
+         System.Diagnostics.DiagnosticSource 11, which would be copied beside the app and loaded
+         in place of the runtime's own, precompiled one, at every start. -->
+    <PackageVersion Include="OpenTelemetry" Version="1.20.1" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
   </ItemGroup>
   <ItemGroup>
