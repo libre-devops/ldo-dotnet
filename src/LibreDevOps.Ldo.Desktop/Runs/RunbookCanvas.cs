@@ -16,10 +16,48 @@ public sealed class RunbookCanvas : Panel
     public static readonly DependencyProperty PulseProperty = DependencyProperty.Register(
         nameof(Pulse), typeof(int), typeof(RunbookCanvas), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>The property behind <see cref="DoneColour" />.</summary>
+    public static readonly DependencyProperty DoneColourProperty = Colour(nameof(DoneColour), Brushes.Green);
+
+    /// <summary>The property behind <see cref="EndedColour" />.</summary>
+    public static readonly DependencyProperty EndedColourProperty = Colour(nameof(EndedColour), Brushes.DimGray);
+
+    /// <summary>The property behind <see cref="WaitingColour" />.</summary>
+    public static readonly DependencyProperty WaitingColourProperty = Colour(nameof(WaitingColour), Brushes.Gray);
+
     private const double NodeWidth = 206;
     private const double NodeHeight = 64;
     private const double StageGap = 44;
     private const double LaneGap = 12;
+
+    /// <summary>Takes the theme's colours, and is drawn again whenever they change.</summary>
+    public RunbookCanvas()
+    {
+        SetResourceReference(DoneColourProperty, "Success.Text");
+        SetResourceReference(EndedColourProperty, "Border.Default");
+        SetResourceReference(WaitingColourProperty, "Border.Strong");
+    }
+
+    /// <summary>A line's colour from a step that has done its part.</summary>
+    public Brush DoneColour
+    {
+        get => (Brush)GetValue(DoneColourProperty);
+        set => SetValue(DoneColourProperty, value);
+    }
+
+    /// <summary>A line's colour from a step that failed, was skipped or was stopped.</summary>
+    public Brush EndedColour
+    {
+        get => (Brush)GetValue(EndedColourProperty);
+        set => SetValue(EndedColourProperty, value);
+    }
+
+    /// <summary>A line's colour from a step still to come, under way, or turned off.</summary>
+    public Brush WaitingColour
+    {
+        get => (Brush)GetValue(WaitingColourProperty);
+        set => SetValue(WaitingColourProperty, value);
+    }
 
     /// <summary>A number that changes whenever a step does: the lines are drawn again, in the colours of the new states.</summary>
     public int Pulse
@@ -121,15 +159,14 @@ public sealed class RunbookCanvas : Panel
     }
 
     // A line takes the colour of the step it leaves: green once that step has done its part.
-    private Brush ColourOf(StepState state)
+    private Brush ColourOf(StepState state) => state switch
     {
-        string key = state switch
-        {
-            StepState.Succeeded => "Success.Text",
-            StepState.Failed or StepState.Skipped or StepState.Stopped => "Border.Default",
-            StepState.Waiting or StepState.Running or StepState.TurnedOff => "Border.Strong",
-            _ => "Border.Strong",
-        };
-        return TryFindResource(key) as Brush ?? Brushes.Gray;
-    }
+        StepState.Succeeded => DoneColour,
+        StepState.Failed or StepState.Skipped or StepState.Stopped => EndedColour,
+        StepState.Waiting or StepState.Running or StepState.TurnedOff => WaitingColour,
+        _ => WaitingColour,
+    };
+
+    private static DependencyProperty Colour(string name, Brush fallback) => DependencyProperty.Register(
+        name, typeof(Brush), typeof(RunbookCanvas), new FrameworkPropertyMetadata(fallback, FrameworkPropertyMetadataOptions.AffectsRender));
 }

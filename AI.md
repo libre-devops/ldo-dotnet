@@ -163,6 +163,12 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
   pooled connection closes: every request that is not a GET must carry a content object.
 - A `StaticResource` in a view is looked up when the view is made, so the theme has to be in
   the application's resources before any view exists, in tests too.
+- Colours come from the palettes (`App/Settings/Palettes.cs`, checked for WCAG AA contrast) and
+  are taken by `DynamicResource`, or `SetResourceReference` in code, never `StaticResource`,
+  `FindResource` or a `#colour` in XAML: those keep the old theme's when it changes. A test
+  checks. A new colour goes in both palettes.
+- A `TextBlock` made of `Run`s has an empty `Text`: a trigger or converter on `Text` would hide
+  it. `Show.WhenSaid` is for a text set by its `Text` alone.
 - A resource dictionary takes one entry for a key: a brush and a style cannot share a name
   (`Text.Secondary` the brush, `Text.Soft` the style). It fails when the app starts, not
   when it builds.

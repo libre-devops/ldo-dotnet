@@ -6,7 +6,7 @@
   <UserControl.Resources>
     <!-- A step's mark: the same as its page's on the rail -->
     <Style x:Key="KindMark" TargetType="Path" BasedOn="{StaticResource Icon}">
-      <Setter Property="Stroke" Value="{StaticResource Text.Accent}" />
+      <Setter Property="Stroke" Value="{DynamicResource Text.Accent}" />
       <Setter Property="Data" Value="{StaticResource Icon.Runs}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Kind}" Value="sign-in">
@@ -268,10 +268,10 @@
       <Setter Property="Cursor" Value="Hand" />
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="{StaticResource Bg.Subtle}" />
+          <Setter Property="Background" Value="{DynamicResource Bg.Subtle}" />
         </Trigger>
         <DataTrigger Binding="{Binding IsOpen}" Value="True">
-          <Setter Property="Background" Value="{StaticResource Accent.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Accent.Tint}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -332,13 +332,13 @@
                   </Border.InputBindings>
                   <StackPanel>
                     <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
+                    <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
                   </StackPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Margin="10,0,0,8" Foreground="{StaticResource Text.Muted}" Text="{m:Text builder.mine.none}">
+          <TextBlock Margin="10,0,0,8" Foreground="{DynamicResource Text.Muted}" Text="{m:Text builder.mine.none}">
             <TextBlock.Style>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
                 <Style.Triggers>
@@ -361,7 +361,7 @@
                     </Border.InputBindings>
                     <StackPanel>
                       <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
+                      <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>
@@ -389,7 +389,7 @@
                   </Style.Triggers>
                 </Style>
               </StackPanel.Style>
-              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
               <ToggleButton Margin="0,0,8,0" Content="{m:Text builder.show.code}" IsChecked="{Binding ShowsCode}" Style="{StaticResource Chip}" ToolTip="{m:Text builder.show.code.tip}" />
               <Button Margin="0,0,8,0" Command="{Binding DeleteCommand}" Content="{m:Text builder.delete}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsSaved, Converter={StaticResource Show.WhenTrue}}" />
               <Button Command="{Binding SaveCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
@@ -403,41 +403,41 @@
           <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
 
           <!-- What it asks before letting changes go, or deleting -->
-          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Margin="8,0,0,0" Command="{Binding KeepEditingCommand}" Content="{m:Text builder.keep.editing}" Style="{StaticResource Button.Row}" />
                 <Button Margin="8,0,0,0" Command="{Binding DiscardCommand}" Content="{m:Text builder.discard}" Style="{StaticResource Button.Row}" />
               </StackPanel>
-              <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding UnsavedText}" TextWrapping="Wrap" />
+              <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding UnsavedText}" TextWrapping="Wrap" />
             </DockPanel>
           </Border>
-          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Danger.Tint}" CornerRadius="8" Visibility="{Binding IsAskingDelete, Converter={StaticResource Show.WhenTrue}}">
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Danger.Tint}" CornerRadius="8" Visibility="{Binding IsAskingDelete, Converter={StaticResource Show.WhenTrue}}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Margin="8,0,0,0" Command="{Binding KeepItCommand}" Content="{m:Text builder.delete.no}" Style="{StaticResource Button.Row}" />
                 <Button Margin="8,0,0,0" Command="{Binding DeleteForGoodCommand}" Content="{m:Text builder.delete.yes}" Style="{StaticResource Button.Row}" />
               </StackPanel>
-              <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding DeleteAskText}" TextWrapping="Wrap" />
+              <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding DeleteAskText}" TextWrapping="Wrap" />
             </DockPanel>
           </Border>
-          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Danger.Tint}" CornerRadius="8" Visibility="{Binding HasFileProblem, Converter={StaticResource Show.WhenTrue}}">
-            <TextBlock Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding FileProblem}" TextWrapping="Wrap" />
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Danger.Tint}" CornerRadius="8" Visibility="{Binding HasFileProblem, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding FileProblem}" TextWrapping="Wrap" />
           </Border>
 
           <!-- The steps, in order, and where a step dragged in would go -->
           <DockPanel Margin="0,20,0,8">
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
           </DockPanel>
           <StackPanel x:Name="Flow" AllowDrop="True" Background="Transparent" DragLeave="OnFlowDragLeave" DragOver="OnFlowDragOver" Drop="OnFlowDrop">
             <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}" Style="{StaticResource Items.HideEmpty}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <StackPanel>
-                    <Rectangle x:Name="DropLine" Height="3" Margin="0,2,0,4" Fill="{StaticResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropBefore, Converter={StaticResource Show.WhenTrue}}" />
-                    <Rectangle x:Name="Joint" Width="2" Height="12" Margin="31,0,0,0" HorizontalAlignment="Left" Fill="{StaticResource Border.Strong}" />
-                    <Border x:Name="Card" Padding="0,0,10,0" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="10">
+                    <Rectangle x:Name="DropLine" Height="3" Margin="0,2,0,4" Fill="{DynamicResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropBefore, Converter={StaticResource Show.WhenTrue}}" />
+                    <Rectangle x:Name="Joint" Width="2" Height="12" Margin="31,0,0,0" HorizontalAlignment="Left" Fill="{DynamicResource Border.Strong}" />
+                    <Border x:Name="Card" Padding="0,0,10,0" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="10">
                       <StackPanel>
                         <Grid MinHeight="52">
                           <Grid.ColumnDefinitions>
@@ -447,9 +447,9 @@
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
                           <Border x:Name="Grip" Background="Transparent" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnGripDown" PreviewMouseMove="OnGripMove" ToolTip="{m:Text builder.blocks.hint}">
-                            <Path HorizontalAlignment="Center" Data="{StaticResource Icon.Grip}" Stroke="{StaticResource Text.Muted}" StrokeThickness="2.5" Style="{StaticResource Icon}" Width="8" Height="14" />
+                            <Path HorizontalAlignment="Center" Data="{StaticResource Icon.Grip}" Stroke="{DynamicResource Text.Muted}" StrokeThickness="2.5" Style="{StaticResource Icon}" Width="8" Height="14" />
                           </Border>
-                          <Border Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left" Background="{StaticResource Accent.Tint}" CornerRadius="7">
+                          <Border Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left" Background="{DynamicResource Accent.Tint}" CornerRadius="7">
                             <Path Width="14" Height="14" Style="{StaticResource KindMark}" />
                           </Border>
                           <StackPanel Grid.Column="2" Margin="6,8,8,8" VerticalAlignment="Center" Background="Transparent" Cursor="Hand">
@@ -457,19 +457,19 @@
                               <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                             </StackPanel.InputBindings>
                             <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis">
-                              <Run Foreground="{StaticResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
+                              <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
                             </TextBlock>
-                            <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+                            <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
                           </StackPanel>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
                             <Button AutomationProperties.Name="{m:Text builder.up}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
-                              <Path Data="{StaticResource Icon.Up}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                              <Path Data="{StaticResource Icon.Up}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                             <Button AutomationProperties.Name="{m:Text builder.down}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
-                              <Path Data="{StaticResource Icon.Chevron}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                              <Path Data="{StaticResource Icon.Chevron}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                             <Button AutomationProperties.AutomationId="BuilderStepRemove" AutomationProperties.Name="{m:Text builder.remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
-                              <Path Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                              <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                           </StackPanel>
                         </Grid>
@@ -482,20 +482,20 @@
                       <Setter TargetName="Joint" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Accent}" />
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
                     </DataTrigger>
                     <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource Bg.Subtle}" />
                     </Trigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Rectangle Height="3" Margin="0,6,0,0" Fill="{StaticResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropAtEnd, Converter={StaticResource Show.WhenTrue}}" />
-            <Border Margin="0,12,0,0" Padding="16,14" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="10">
-              <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" />
+            <Rectangle Height="3" Margin="0,6,0,0" Fill="{DynamicResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropAtEnd, Converter={StaticResource Show.WhenTrue}}" />
+            <Border Margin="0,12,0,0" Padding="16,14" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="10">
+              <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" />
             </Border>
-            <TextBlock Margin="0,10,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.order.note}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.order.note}" TextWrapping="Wrap" />
           </StackPanel>
 
         </StackPanel>
@@ -520,7 +520,7 @@
         </Border.Style>
         <DockPanel>
           <TextBlock Margin="0,0,8,0" DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text builder.blocks.label}" />
-          <TextBlock Margin="0,4,8,10" DockPanel.Dock="Top" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.blocks.hint}" TextWrapping="Wrap" />
+          <TextBlock Margin="0,4,8,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.blocks.hint}" TextWrapping="Wrap" />
           <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Blocks}">
             <ItemsControl.ItemTemplate>
@@ -528,15 +528,15 @@
                 <Button Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="BuilderBlock" AutomationProperties.Name="{Binding Name}" Click="OnBlockClick" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnBlockDown" PreviewMouseMove="OnBlockMove" ToolTip="{Binding Purpose}">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
-                      <Border x:Name="Box" Padding="10,8" Background="{StaticResource Bg.Base}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="8">
+                      <Border x:Name="Box" Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="8">
                         <ContentPresenter />
                       </Border>
                       <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                          <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                          <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                          <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                          <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
                         </Trigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -549,7 +549,7 @@
                     <Path Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,2,0,0" Style="{StaticResource KindMark}" />
                     <StackPanel Grid.Column="1">
                       <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
-                      <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+                      <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Purpose}" TextWrapping="Wrap" />
                     </StackPanel>
                   </Grid>
                 </Button>
@@ -567,8 +567,8 @@
             <Button Command="{Binding CopyCodeCommand}" Content="{m:Text builder.copy.code}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.code.label}" />
           </DockPanel>
-          <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
-          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{StaticResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+          <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
+          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
         </DockPanel>
       </Border>
     </Grid>

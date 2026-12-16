@@ -4,7 +4,7 @@
              x:Name="Root"
              Focusable="False">
   <StackPanel>
-    <Border Height="30" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+    <Border Height="30" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
       <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding Columns, ElementName=Root}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -13,7 +13,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding}" />
+            <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -21,7 +21,7 @@
     <ItemsControl Focusable="False" ItemsSource="{Binding Rows, ElementName=Root}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Border Height="{Binding RowHeight, ElementName=Root}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+          <Border Height="{Binding RowHeight, ElementName=Root}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
             <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

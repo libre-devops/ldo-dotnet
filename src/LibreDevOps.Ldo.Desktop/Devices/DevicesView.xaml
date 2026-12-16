@@ -10,7 +10,7 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- A device's health: green reporting, amber a sensor in trouble, grey gone quiet, red not in Defender -->
@@ -19,31 +19,31 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="CornerRadius" Value="11" />
-      <Setter Property="Background" Value="{StaticResource Neutral.Tint}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Tone}" Value="Good">
-          <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Tone}" Value="Warning">
-          <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Tone}" Value="Problem">
-          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="HealthWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Tone}" Value="Good">
-          <Setter Property="Foreground" Value="{StaticResource Success.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Tone}" Value="Warning">
-          <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Tone}" Value="Problem">
-          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -53,37 +53,37 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Background" Value="{StaticResource Neutral.Tint}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Severity}" Value="CRITICAL">
-          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="HIGH">
-          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="MEDIUM">
-          <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="LOW">
-          <Setter Property="Background" Value="{StaticResource Info.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Info.Tint}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="SeverityWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Severity}" Value="CRITICAL">
-          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="HIGH">
-          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="MEDIUM">
-          <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="LOW">
-          <Setter Property="Foreground" Value="{StaticResource Info.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Info.Text}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -97,8 +97,8 @@
           <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
         </Border>
         <StackPanel Grid.Column="1">
-          <TextBlock FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
-          <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+          <TextBlock FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+          <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
     </DataTemplate>
@@ -112,13 +112,13 @@
           <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
         </Border>
         <StackPanel Grid.Column="1">
-          <TextBlock FontSize="13" Foreground="{StaticResource Text.Primary}">
+          <TextBlock FontSize="13" Foreground="{DynamicResource Text.Primary}">
             <Run FontFamily="{StaticResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
             <Run Text="  " />
-            <Run Foreground="{StaticResource Text.Secondary}" Text="{Binding Score, Mode=OneWay}" />
+            <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Score, Mode=OneWay}" />
           </TextBlock>
-          <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" />
-          <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ExploitText}" Visibility="{Binding HasExploit, Converter={StaticResource Show.WhenTrue}}" />
+          <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" />
+          <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ExploitText}" Visibility="{Binding HasExploit, Converter={StaticResource Show.WhenTrue}}" />
         </StackPanel>
       </Grid>
     </DataTemplate>
@@ -129,39 +129,39 @@
           <ColumnDefinition Width="16" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,6,0,0" VerticalAlignment="Top" Fill="{StaticResource Text.Muted}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Text}" TextWrapping="Wrap" />
+        <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,6,0,0" VerticalAlignment="Top" Fill="{DynamicResource Text.Muted}" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Text}" TextWrapping="Wrap" />
       </Grid>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding Level}" Value="Warning">
-          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Level}" Value="Fine">
-          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+          <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Success.Text}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
     <DataTemplate x:Key="EntraLine">
       <StackPanel Margin="0,4">
-        <TextBlock x:Name="Title" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" />
-        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
-        <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding GroupsText}" TextWrapping="Wrap" Visibility="{Binding HasGroupsText, Converter={StaticResource Show.WhenTrue}}" />
+        <TextBlock x:Name="Title" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" />
+        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding GroupsText}" TextWrapping="Wrap" Visibility="{Binding HasGroupsText, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsDisabled}" Value="True">
-          <Setter TargetName="Title" Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
     <DataTemplate x:Key="IntuneLine">
       <StackPanel Margin="0,4">
-        <TextBlock x:Name="Compliance" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Warning.Text}" Text="{Binding ComplianceText}" />
-        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
-        <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding UserText}" TextWrapping="Wrap" />
+        <TextBlock x:Name="Compliance" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Warning.Text}" Text="{Binding ComplianceText}" />
+        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding UserText}" TextWrapping="Wrap" />
       </StackPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsCompliant}" Value="True">
-          <Setter TargetName="Compliance" Property="Foreground" Value="{StaticResource Success.Text}" />
+          <Setter TargetName="Compliance" Property="Foreground" Value="{DynamicResource Success.Text}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
@@ -192,7 +192,7 @@
           <Button Margin="10,0,0,0" VerticalAlignment="Top" Command="{Binding LookUpCommand}" Content="{m:Text devices.look.up}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
           <TextBox MinHeight="32" MaxHeight="96" Style="{StaticResource Input.Lines}" Tag="{m:Text devices.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
         </DockPanel>
-        <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding NamesProblem}" TextWrapping="Wrap" Visibility="{Binding HasNamesProblem, Converter={StaticResource Show.WhenTrue}}" />
+        <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding NamesProblem}" TextWrapping="Wrap" Visibility="{Binding HasNamesProblem, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
       <StackPanel Grid.Column="2">
         <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.stale.label}" />
@@ -220,10 +220,10 @@
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
         <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
       </Grid>
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>
@@ -257,7 +257,7 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="54" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" Height="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
@@ -273,16 +273,16 @@
                       </Border>
                       <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
                           <Run Text="{Binding GroupText, Mode=OneWay}" />
                           <Run Text="  " />
-                          <Run Foreground="{StaticResource Warning.Text}" Text="{Binding RecordsText, Mode=OneWay}" />
+                          <Run Foreground="{DynamicResource Warning.Text}" Text="{Binding RecordsText, Mode=OneWay}" />
                           <Run Text="  " />
                           <Run Text="{Binding AskedText, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding OsText}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastSeenText}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding OsText}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastSeenText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -293,10 +293,10 @@
                           <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                         </MultiBinding>
                       </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
                     </DataTrigger>
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
                     </Trigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
@@ -313,11 +313,11 @@
             <Border Style="{StaticResource HealthBadge}">
               <TextBlock Style="{StaticResource HealthWord}" Text="{Binding HealthText}" />
             </Border>
-            <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
-            <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
+            <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
             <!-- What looks wrong across Entra, Defender and Intune -->
             <StackPanel DataContext="{Binding Records}">
-              <TextBlock Margin="0,14,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+              <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
               <TextBlock Margin="0,16,0,4" Style="{StaticResource Text.Label}" Text="{m:Text devices.notes}" />
               <ItemsControl Focusable="False" ItemTemplate="{StaticResource NoteLine}" ItemsSource="{Binding Notes}" />
             </StackPanel>
@@ -325,25 +325,25 @@
             <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
               <StackPanel DataContext="{Binding Findings}">
                 <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.alerts}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding AlertsText}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding AlertsText}" />
+                <TextBlock FontSize="13" Foreground="{DynamicResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
                 <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource AlertLine}" ItemsSource="{Binding Alerts}" />
                 <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.vulnerabilities}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding VulnerabilitiesText}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding VulnerabilitiesProblem}" TextWrapping="Wrap" Visibility="{Binding HasVulnerabilitiesProblem, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding VulnerabilitiesText}" />
+                <TextBlock FontSize="13" Foreground="{DynamicResource Warning.Text}" Text="{Binding VulnerabilitiesProblem}" TextWrapping="Wrap" Visibility="{Binding HasVulnerabilitiesProblem, Converter={StaticResource Show.WhenTrue}}" />
                 <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource VulnerabilityLine}" ItemsSource="{Binding Vulnerabilities}" />
-                <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
               </StackPanel>
             </StackPanel>
             <!-- The device in Entra and Intune -->
             <StackPanel DataContext="{Binding Records}">
               <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.entra}" />
-              <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding EntraText}" />
-              <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding EntraProblem}" TextWrapping="Wrap" Visibility="{Binding HasEntraProblem, Converter={StaticResource Show.WhenTrue}}" />
+              <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding EntraText}" />
+              <TextBlock FontSize="13" Foreground="{DynamicResource Warning.Text}" Text="{Binding EntraProblem}" TextWrapping="Wrap" Visibility="{Binding HasEntraProblem, Converter={StaticResource Show.WhenTrue}}" />
               <ItemsControl Focusable="False" ItemTemplate="{StaticResource EntraLine}" ItemsSource="{Binding EntraLines}" />
               <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.intune}" />
-              <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding IntuneText}" />
-              <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding IntuneProblem}" TextWrapping="Wrap" Visibility="{Binding HasIntuneProblem, Converter={StaticResource Show.WhenTrue}}" />
+              <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding IntuneText}" />
+              <TextBlock FontSize="13" Foreground="{DynamicResource Warning.Text}" Text="{Binding IntuneProblem}" TextWrapping="Wrap" Visibility="{Binding HasIntuneProblem, Converter={StaticResource Show.WhenTrue}}" />
               <ItemsControl Focusable="False" ItemTemplate="{StaticResource IntuneLine}" ItemsSource="{Binding IntuneLines}" />
             </StackPanel>
             <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
@@ -355,7 +355,7 @@
               <ItemsControl Focusable="False" ItemsSource="{Binding Others}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Margin="0,3" FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,3" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Text="{Binding}" TextWrapping="Wrap" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

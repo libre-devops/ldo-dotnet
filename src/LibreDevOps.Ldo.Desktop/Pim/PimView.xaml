@@ -42,14 +42,14 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
 
     <!-- A tab: its words, underlined in the accent when it is the one chosen -->
     <Style x:Key="Tab" TargetType="Button">
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Template">
         <Setter.Value>
@@ -59,7 +59,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -73,8 +73,8 @@
               <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
             </MultiBinding>
           </DataTrigger.Binding>
-          <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-          <Setter Property="BorderBrush" Value="{StaticResource Accent.Fill}" />
+          <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Accent.Fill}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -111,7 +111,7 @@
           <TextBlock Grid.Column="1" Margin="16,0" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text pim.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
           <Button AutomationProperties.Name="{m:Text pim.refresh}" Grid.Column="2" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
             <StackPanel Orientation="Horizontal">
-              <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{StaticResource Text.Primary}" Style="{StaticResource Icon}" />
+              <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
               <TextBlock Margin="8,0,0,0" Text="{m:Text pim.refresh}" />
             </StackPanel>
           </Button>
@@ -125,7 +125,7 @@
           <ToggleButton Margin="8,0,0,0" Content="{m:Text pim.area.groups}" IsChecked="{Binding ShowGroups}" Style="{StaticResource Chip}" />
           <ToggleButton Margin="16,0,0,0" Content="{m:Text pim.permanent}" IsChecked="{Binding PermanentOnly}" Style="{StaticResource Chip}" ToolTip="{m:Text pim.permanent.hint}" Visibility="{Binding IsActiveTab, Converter={StaticResource Show.WhenTrue}}" />
           <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding ShownText}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text pim.clear.filters}" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
+          <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text pim.clear.filters}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
         </StackPanel>
       </StackPanel>
 
@@ -133,10 +133,10 @@
       <ItemsControl Grid.Row="4" Margin="0,16,0,0" Focusable="False" ItemsSource="{Binding Warnings}" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Margin="0,0,0,6" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8">
+            <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
               <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-                <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
+                <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+                <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
           </DataTemplate>
@@ -190,9 +190,9 @@
                         <!-- An area's heading folds its rows away, or opens them again: every row of a group shares its fold -->
                         <DataTemplate>
                           <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.FoldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Items[0]}" Style="{StaticResource Fold}" ToolTip="{m:Text pim.fold.tip}">
-                            <Border Height="32" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                            <Border Height="32" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                               <StackPanel Margin="14,0" VerticalAlignment="Center" Orientation="Horizontal">
-                                <Path Width="10" Height="10" Margin="0,1,8,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{StaticResource Text.Secondary}">
+                                <Path Width="10" Height="10" Margin="0,1,8,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Secondary}">
                                   <Path.Style>
                                     <Style BasedOn="{StaticResource Icon}" TargetType="Path">
                                       <Setter Property="RenderTransform">
@@ -213,7 +213,7 @@
                                   </Path.Style>
                                 </Path>
                                 <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Name}" />
-                                <TextBlock Margin="8,0,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
+                                <TextBlock Margin="8,0,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
                               </StackPanel>
                             </Border>
                           </Button>
@@ -223,7 +223,7 @@
                   </ItemsControl.GroupStyle>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border x:Name="Row" Height="46" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                      <Border x:Name="Row" Height="46" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                         <Border.InputBindings>
                           <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                         </Border.InputBindings>
@@ -238,12 +238,12 @@
                               <ColumnDefinition Width="100" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Margin="0,0,12,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" />
-                            <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="11">
+                            <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="11">
                               <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
                             </Border>
-                            <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding EndsText}" />
-                            <TextBlock Grid.Column="1" Margin="0,0,12,0" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Place}" />
-                            <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
+                            <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="13" Text="{Binding EndsText}" />
+                            <TextBlock Grid.Column="1" Margin="0,0,12,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Place}" />
+                            <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
                           </Grid>
                         </DockPanel>
                       </Border>
@@ -252,7 +252,7 @@
                           <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsTicked}" Value="True">
-                          <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
                         </DataTrigger>
                         <DataTrigger Value="True">
                           <DataTrigger.Binding>
@@ -261,22 +261,22 @@
                               <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                             </MultiBinding>
                           </DataTrigger.Binding>
-                          <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding State}" Value="Waiting">
-                          <Setter TargetName="State" Property="Background" Value="{StaticResource Warning.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Warning.Text}" />
+                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Warning.Tint}" />
+                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Warning.Text}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding State}" Value="Assigned">
-                          <Setter TargetName="State" Property="Background" Value="{StaticResource Info.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Info.Text}" />
-                          <Setter TargetName="Ends" Property="Foreground" Value="{StaticResource Text.Primary}" />
+                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Info.Tint}" />
+                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Info.Text}" />
+                          <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding State}" Value="Active">
-                          <Setter TargetName="State" Property="Background" Value="{StaticResource Success.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Success.Text}" />
-                          <Setter TargetName="Ends" Property="Foreground" Value="{StaticResource Text.Primary}" />
-                          <Setter TargetName="Act" Property="Foreground" Value="{StaticResource Text.Primary}" />
+                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Success.Tint}" />
+                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Success.Text}" />
+                          <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                          <Setter TargetName="Act" Property="Foreground" Value="{DynamicResource Text.Primary}" />
                         </DataTrigger>
                       </DataTemplate.Triggers>
                     </DataTemplate>
@@ -296,9 +296,9 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
                 <Button Grid.Column="1" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text pim.details.close}" Command="{Binding DataContext.CloseDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Button.Quiet}">
-                  <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon}" />
+                  <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
                 </Button>
               </Grid>
               <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding KindText}" />
@@ -312,7 +312,7 @@
                 <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.directory}" TextWrapping="Wrap" Visibility="{Binding IsDirectoryWide, Converter={StaticResource Show.WhenTrue}}" />
                 <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.reading}" Visibility="{Binding IsReading, Converter={StaticResource Show.WhenTrue}}" />
                 <StackPanel Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
-                  <TextBlock Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+                  <TextBlock Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
                   <Button Margin="0,8,0,0" HorizontalAlignment="Left" Command="{Binding LoadSettingsCommand}" Content="{m:Text pim.details.try.again}" Style="{StaticResource Button.Quiet}" />
                 </StackPanel>
                 <ItemsControl Focusable="False" ItemsSource="{Binding Settings}" ItemTemplate="{StaticResource Fact}" />
@@ -324,7 +324,7 @@
                           <ColumnDefinition Width="Auto" />
                           <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Path Width="14" Height="14" Margin="0,2,8,0" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Info.Text}" Style="{StaticResource Icon}" />
+                        <Path Width="14" Height="14" Margin="0,2,8,0" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Info.Text}" Style="{StaticResource Icon}" />
                         <TextBlock Grid.Column="1" FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding}" TextWrapping="Wrap" />
                       </Grid>
                     </DataTemplate>
@@ -338,8 +338,8 @@
                 <ToggleButton Margin="0,0,8,8" Content="{m:Text pim.details.show.raw}" IsChecked="{Binding ShowRaw}" Style="{StaticResource Chip}" />
               </WrapPanel>
               <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
-              <Border Margin="0,8,0,0" Padding="10,8" Background="{StaticResource Bg.Base}" CornerRadius="6" Visibility="{Binding ShowRaw, Converter={StaticResource Show.WhenTrue}}">
-                <TextBox MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+              <Border Margin="0,8,0,0" Padding="10,8" Background="{DynamicResource Bg.Base}" CornerRadius="6" Visibility="{Binding ShowRaw, Converter={StaticResource Show.WhenTrue}}">
+                <TextBox MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
               </Border>
             </StackPanel>
           </ScrollViewer>
@@ -353,7 +353,7 @@
       <Grid.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CloseRequestCommand}" />
       </Grid.InputBindings>
-      <Border Background="#A0000000" />
+      <Border Background="{DynamicResource Scrim}" />
       <Border MaxWidth="720" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Request}" Style="{StaticResource Card}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14">
@@ -364,7 +364,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Orientation="Horizontal">
                 <TextBlock FontSize="16" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" />
-                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Where}" TextTrimming="CharacterEllipsis" ToolTip="{Binding WhereDetail}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Where}" TextTrimming="CharacterEllipsis" ToolTip="{Binding WhereDetail}" />
               </StackPanel>
               <Button Grid.Column="1" Command="{Binding DataContext.CloseRequestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pim.close}" IsEnabled="{Binding CanClose}" Style="{StaticResource Button.Row}" />
             </Grid>
@@ -392,10 +392,10 @@
               <TextBox Grid.Row="1" Grid.Column="2" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
               <TextBox Grid.Row="1" Grid.Column="4" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
               <TextBox Grid.Row="1" Grid.Column="6" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBlock Grid.Row="2" Margin="0,4,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="2" Margin="0,4,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="4" Margin="0,4,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="6" Margin="0,4,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding SystemError}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonError}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Grid.Column="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Grid.Column="4" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Grid.Column="6" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding SystemError}" TextWrapping="Wrap" />
             </Grid>
 
             <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
@@ -405,12 +405,12 @@
               <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" />
             </StackPanel>
 
-            <TextBlock Margin="0,10,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding Blocked}" TextWrapping="Wrap" Visibility="{Binding IsBlocked, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding Blocked}" TextWrapping="Wrap" Visibility="{Binding IsBlocked, Converter={StaticResource Show.WhenTrue}}" />
 
             <ItemsControl Margin="0,12,0,0" Focusable="False" ItemsSource="{Binding Lines}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Padding="0,10" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                  <Border Padding="0,10" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*" />
@@ -423,7 +423,7 @@
                         <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
                       </StackPanel>
                       <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
                         <ItemsControl Focusable="False" ItemsSource="{Binding Notes}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -440,16 +440,16 @@
                       <Setter TargetName="PutBack" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Quiet">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Text.Secondary}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Problem">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Danger.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Done">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Success.Text}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Success.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Waiting">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Warning.Text}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Warning.Text}" />
                     </DataTrigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>

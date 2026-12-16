@@ -13,6 +13,32 @@ internal static class ScreenShot
     /// <summary>The folder pictures go in, under the one LDO_UI_SHOTS names, or the temporary folder.</summary>
     public static string Folder { get; } = Path.Join(Environment.GetEnvironmentVariable("LDO_UI_SHOTS") ?? Path.GetTempPath(), "ui-shots");
 
+    /// <summary>How light a part of the screen looks, on average: 0 for black, 1 for white.</summary>
+    /// <param name="area">The part, in the screen's pixels.</param>
+    /// <returns>The mean of each pixel's weighted brightness, as stored (not WCAG's linear luminance).</returns>
+    public static double Lightness(Rect area)
+    {
+        using System.Drawing.Bitmap picture = new(Math.Max(1, (int)Math.Round(area.Width)), Math.Max(1, (int)Math.Round(area.Height)));
+        using (System.Drawing.Graphics graphics = System.Drawing.Graphics.FromImage(picture))
+        {
+            graphics.CopyFromScreen((int)Math.Round(area.Left), (int)Math.Round(area.Top), 0, 0, picture.Size);
+        }
+
+        double sum = 0;
+        int count = 0;
+        for (int y = 0; y < picture.Height; y += 4)
+        {
+            for (int x = 0; x < picture.Width; x += 4)
+            {
+                System.Drawing.Color colour = picture.GetPixel(x, y);
+                sum += ((0.2126 * colour.R) + (0.7152 * colour.G) + (0.0722 * colour.B)) / 255;
+                count++;
+            }
+        }
+
+        return sum / count;
+    }
+
     /// <summary>Saves the part of the screen the window covers as a PNG, and says where.</summary>
     /// <param name="window">The window's place on the screen, in its pixels.</param>
     /// <param name="name">What the picture shows, as its file name.</param>

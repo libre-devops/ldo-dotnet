@@ -40,7 +40,7 @@
              xmlns:detectionsView="clr-namespace:LibreDevOps.Ldo.Desktop.Detections"
              xmlns:builder="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
              xmlns:builderView="clr-namespace:LibreDevOps.Ldo.Desktop.Builder"
-             Background="{StaticResource Bg.Base}"
+             Background="{DynamicResource Bg.Base}"
              TextOptions.TextFormattingMode="Display"
              UseLayoutRounding="True">
   <UserControl.Resources>
@@ -117,7 +117,7 @@
     </Grid.RowDefinitions>
 
     <!-- The header band -->
-    <Border Background="{StaticResource Bg.Band}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1">
+    <Border Background="{DynamicResource Bg.Band}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
       <!-- The search box takes the room between the name and the chips, so a narrow or zoomed
            window shrinks it rather than drawing the chips over it -->
       <Grid Margin="20,0,16,0">
@@ -129,7 +129,7 @@
         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
           <TextBlock FontSize="15" FontWeight="Bold" Style="{StaticResource Text.Mono}" Text="{m:Text shell.name}" />
           <TextBlock Margin="8,0" FontSize="15" FontWeight="Bold" Style="{StaticResource Text.Prompt}" Text="&gt;" />
-          <Border Width="8" Height="16" Background="{StaticResource Accent}" />
+          <Border Width="8" Height="16" Background="{DynamicResource Accent}" />
           <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text shell.brand}" />
         </StackPanel>
         <Button Grid.Column="1" Margin="24,0" HorizontalAlignment="Stretch" AutomationProperties.Name="{m:Text shell.palette}" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
@@ -138,24 +138,24 @@
               <ContentPresenter />
             </ControlTemplate>
           </Button.Template>
-        <Border MaxWidth="380" Height="30" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="15">
+        <Border MaxWidth="380" Height="30" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="15">
           <Grid Margin="12,0,5,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Path Width="14" Height="14" Data="{StaticResource Icon.Search}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" />
+            <Path Width="14" Height="14" Data="{StaticResource Icon.Search}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" />
             <TextBlock Grid.Column="1" Margin="8,0" FontSize="13" Style="{StaticResource Text.Soft}" Text="{m:Text shell.palette}" />
-            <Border Grid.Column="2" Padding="7,1" VerticalAlignment="Center" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="9">
-              <TextBlock FontSize="11" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.palette.keys}" />
+            <Border Grid.Column="2" Padding="7,1" VerticalAlignment="Center" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="9">
+              <TextBlock FontSize="11" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.palette.keys}" />
             </Border>
           </Grid>
         </Border>
         </Button>
         <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-          <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
-            <TextBlock FontSize="11" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
+          <Border Margin="0,0,8,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Warning.Tint}" CornerRadius="10" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock FontSize="11" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Mono}" Text="{m:Text shell.demo.badge}" />
           </Border>
           <Button Margin="0,0,8,0" AutomationProperties.Name="{m:Text shell.jira}" Command="{Binding ShowJiraCommand}" Cursor="Hand" ToolTip="{Binding Jira.Detail}" Visibility="{Binding HasJira, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
@@ -163,31 +163,31 @@
                 <ContentPresenter />
               </ControlTemplate>
             </Button.Template>
-            <Border Height="28" Padding="10,0,12,0" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="14">
+            <Border Height="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="14">
               <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <Ellipse Width="8" Height="8" Margin="0,0,8,0">
                   <Ellipse.Style>
                     <Style TargetType="Ellipse">
-                      <Setter Property="Fill" Value="{StaticResource Text.Muted}" />
+                      <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                       <Style.Triggers>
                         <DataTrigger Binding="{Binding Jira.Tone}" Value="Busy">
-                          <Setter Property="Fill" Value="{StaticResource Accent}" />
+                          <Setter Property="Fill" Value="{DynamicResource Accent}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Jira.Tone}" Value="Good">
-                          <Setter Property="Fill" Value="{StaticResource Success.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Success.Text}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Jira.Tone}" Value="Attention">
-                          <Setter Property="Fill" Value="{StaticResource Warning.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Warning.Text}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Jira.Tone}" Value="Bad">
-                          <Setter Property="Fill" Value="{StaticResource Danger.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                         </DataTrigger>
                       </Style.Triggers>
                     </Style>
                   </Ellipse.Style>
                 </Ellipse>
                 <TextBlock VerticalAlignment="Center" FontSize="12" Style="{StaticResource Text.Mono}" Text="{m:Text jira.name}" />
-                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Jira.Text}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Jira.Text}" />
               </StackPanel>
             </Border>
           </Button>
@@ -198,32 +198,32 @@
                 <ContentPresenter />
               </ControlTemplate>
             </Button.Template>
-            <Border Height="28" Padding="10,0,12,0" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="14">
+            <Border Height="28" Padding="10,0,12,0" Background="{DynamicResource Glass.Fill}" BorderBrush="{DynamicResource Glass.Border}" BorderThickness="1" CornerRadius="14">
               <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <Ellipse Width="8" Height="8" Margin="0,0,8,0">
                   <Ellipse.Style>
                     <Style TargetType="Ellipse">
-                      <Setter Property="Fill" Value="{StaticResource Text.Muted}" />
+                      <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                       <Style.Triggers>
                         <DataTrigger Binding="{Binding SignIn.Tone}" Value="Busy">
-                          <Setter Property="Fill" Value="{StaticResource Accent}" />
+                          <Setter Property="Fill" Value="{DynamicResource Accent}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SignIn.Tone}" Value="Good">
-                          <Setter Property="Fill" Value="{StaticResource Success.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Success.Text}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SignIn.Tone}" Value="Attention">
-                          <Setter Property="Fill" Value="{StaticResource Warning.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Warning.Text}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SignIn.Tone}" Value="Bad">
-                          <Setter Property="Fill" Value="{StaticResource Danger.Text}" />
+                          <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                         </DataTrigger>
                       </Style.Triggers>
                     </Style>
                   </Ellipse.Style>
                 </Ellipse>
                 <TextBlock VerticalAlignment="Center" FontSize="12" Style="{StaticResource Text.Mono}" Text="{Binding SignIn.ProfileName}" />
-                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding SignIn.Text}" />
-                <Path Width="10" Height="10" Margin="8,1,0,0" Data="{StaticResource Icon.Chevron}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding SignIn.Text}" />
+                <Path Width="10" Height="10" Margin="8,1,0,0" Data="{StaticResource Icon.Chevron}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" />
               </StackPanel>
             </Border>
           </Button>
@@ -240,7 +240,7 @@
       <!-- The rail: the day's work, the runbooks (pinned, the team's, the person's own in their
            folders under My runbooks), then the app's own pages. It scrolls when it is longer
            than the window. A runbook's or a folder's menu is on a right click. -->
-      <Border Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,1,0">
+      <Border Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,1,0">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <ItemsControl Margin="10,8,10,12" AutomationProperties.AutomationId="Rail" Focusable="False" ItemsSource="{Binding Rail.Entries}">
             <ItemsControl.Resources>
@@ -271,29 +271,29 @@
                     <Border Width="{Binding Indent}" />
                     <Path x:Name="Mark" Grid.Column="1" Data="{StaticResource Icon.Hunt}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Style="{StaticResource Icon}" />
                     <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
-                    <Path Grid.Column="3" Margin="6,0,0,0" Data="{StaticResource Icon.Pin}" Stroke="{StaticResource Text.Accent}" Style="{StaticResource Icon.Small}" ToolTip="{m:Text rail.pinned}" Visibility="{Binding IsPinned, Converter={StaticResource Show.WhenTrue}}" />
+                    <Path Grid.Column="3" Margin="6,0,0,0" Data="{StaticResource Icon.Pin}" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon.Small}" ToolTip="{m:Text rail.pinned}" Visibility="{Binding IsPinned, Converter={StaticResource Show.WhenTrue}}" />
                     <Ellipse x:Name="Dot" Grid.Column="4" Width="7" Height="7" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding Page.MarkText}" Visibility="Collapsed" />
                     <Button Grid.Column="5" Margin="4,0,-6,0" AutomationProperties.AutomationId="RailChevron" AutomationProperties.Name="{m:Text rail.toggle}" Command="{Binding ToggleCommand}" Style="{StaticResource Rail.Chevron}" ToolTip="{m:Text rail.toggle}" Visibility="{Binding HasChevron, Converter={StaticResource Show.WhenTrue}}">
-                      <Path x:Name="Chevron" Data="{StaticResource Icon.Disclosure}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon.Small}" RenderTransformOrigin="0.5,0.5" />
+                      <Path x:Name="Chevron" Data="{StaticResource Icon.Disclosure}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon.Small}" RenderTransformOrigin="0.5,0.5" />
                     </Button>
                   </Grid>
                 </Button>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Busy}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Accent}" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Accent}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Good}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Success.Text}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Attention}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Warning.Text}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Problem}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Danger.Text}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Kind}" Value="pim">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pim}" />
@@ -381,7 +381,7 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <Border Width="{Binding Indent}" />
-                      <Path x:Name="Chevron" Grid.Column="1" Data="{StaticResource Icon.Disclosure}" RenderTransformOrigin="0.5,0.5" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon.Small}" />
+                      <Path x:Name="Chevron" Grid.Column="1" Data="{StaticResource Icon.Disclosure}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon.Small}" />
                       <Path x:Name="Mark" Grid.Column="2" Margin="8,0,0,0" Data="{StaticResource Icon.Runs}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Style="{StaticResource Icon}" />
                       <TextBlock Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                       <TextBlock x:Name="Count" Grid.Column="4" Margin="8,0,2,0" VerticalAlignment="Center" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding CountText}" />
@@ -425,15 +425,15 @@
     </Grid>
 
     <!-- The status bar -->
-    <Border Grid.Row="2" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+    <Border Grid.Row="2" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
       <Grid Margin="16,0">
         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-          <Ellipse Width="6" Height="6" Margin="0,0,8,0" Fill="{StaticResource Warning.Text}" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}" />
+          <Ellipse Width="6" Height="6" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}" />
           <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
-          <TextBlock Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource Warning.Text}" Text="{Binding NoticeText}" Visibility="{Binding HasNotice, Converter={StaticResource Show.WhenTrue}}" />
+          <TextBlock Margin="12,0,0,0" FontSize="12" Foreground="{DynamicResource Warning.Text}" Text="{Binding NoticeText}" Visibility="{Binding HasNotice, Converter={StaticResource Show.WhenTrue}}" />
           <StackPanel Margin="12,0,0,0" Orientation="Horizontal" Visibility="{Binding OffersReload, Converter={StaticResource Show.WhenTrue}}">
-            <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Text.Secondary}" Text="{m:Text settings.changed}" />
-            <Button Margin="8,0,0,0" Padding="0" VerticalAlignment="Center" Command="{Binding ReloadCommand}" Cursor="Hand" FontSize="12" Foreground="{StaticResource Text.Accent}">
+            <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Text="{m:Text settings.changed}" />
+            <Button Margin="8,0,0,0" Padding="0" VerticalAlignment="Center" Command="{Binding ReloadCommand}" Cursor="Hand" FontSize="12" Foreground="{DynamicResource Text.Accent}">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
                   <TextBlock Foreground="{TemplateBinding Foreground}" Text="{m:Text settings.read.again}" TextDecorations="Underline" />
@@ -454,10 +454,10 @@
               <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
                 <Ellipse.Style>
                   <Style TargetType="Ellipse">
-                    <Setter Property="Fill" Value="{StaticResource Text.Muted}" />
+                    <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                     <Style.Triggers>
                       <DataTrigger Binding="{Binding Diagnostics.Mark}" Value="{x:Static shell:PageMark.Problem}">
-                        <Setter Property="Fill" Value="{StaticResource Danger.Text}" />
+                        <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                       </DataTrigger>
                     </Style.Triggers>
                   </Style>
@@ -485,24 +485,24 @@
       </ItemsControl.Style>
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type shell:ToastViewModel}">
-          <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{StaticResource Bg.Subtle}" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
+          <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <Path x:Name="Mark" Margin="0,1,10,0" VerticalAlignment="Top" Data="{StaticResource Icon.Fine}" Stroke="{StaticResource Success.Text}" Style="{StaticResource Icon}" />
+              <Path x:Name="Mark" Margin="0,1,10,0" VerticalAlignment="Top" Data="{StaticResource Icon.Fine}" Stroke="{DynamicResource Success.Text}" Style="{StaticResource Icon}" />
               <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
               <Button Grid.Column="2" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text toast.close}" Command="{Binding CloseCommand}" Style="{StaticResource Button.Quiet}">
-                <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Muted}" Style="{StaticResource Icon}" />
+                <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
               </Button>
             </Grid>
           </shellView:NoteBorder>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsFailure}" Value="True">
               <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
-              <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Danger.Text}" />
+              <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Danger.Text}" />
             </DataTrigger>
           </DataTemplate.Triggers>
         </DataTemplate>
@@ -511,7 +511,7 @@
 
     <!-- The command palette, over everything: Ctrl+K or the search pill opens it -->
     <Grid x:Name="Palette" Grid.RowSpan="3" IsVisibleChanged="OnPaletteShown" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Show.WhenTrue}}">
-      <Border Background="#A0000000" MouseLeftButtonDown="OnPaletteBackdrop" />
+      <Border Background="{DynamicResource Scrim}" MouseLeftButtonDown="OnPaletteBackdrop" />
       <Border Width="560" Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Style="{StaticResource Card}">
         <StackPanel Margin="12">
           <TextBox x:Name="PaletteQuery" Style="{StaticResource Input.Line}" Tag="{m:Text palette.hint}" Text="{Binding Palette.Query, UpdateSourceTrigger=PropertyChanged}">
@@ -546,7 +546,7 @@
 
     <!-- The profile picker, under the profile button: Ctrl+P or the button opens it -->
     <Grid x:Name="ProfilePicker" Grid.RowSpan="3" IsVisibleChanged="OnProfilesShown" Visibility="{Binding Profiles.IsOpen, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-      <Border Background="#60000000" MouseLeftButtonDown="OnProfilesBackdrop" />
+      <Border Background="{DynamicResource Scrim.Soft}" MouseLeftButtonDown="OnProfilesBackdrop" />
       <Border Width="460" Margin="0,52,12,0" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Card}">
         <StackPanel Margin="12">
           <TextBlock Margin="4,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text profiles.title}" />
@@ -566,9 +566,9 @@
                     <DockPanel>
                       <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding MethodText}" />
                       <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="Here" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource Accent}" Visibility="Hidden" />
+                        <Ellipse x:Name="Here" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}" Visibility="Hidden" />
                         <TextBlock VerticalAlignment="Center" FontSize="14" Style="{StaticResource Text.Mono}" Text="{Binding Name}" />
-                        <TextBlock x:Name="Now" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Label}" Text="{m:Text profiles.current}" Visibility="Collapsed" />
+                        <TextBlock x:Name="Now" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Label}" Text="{m:Text profiles.current}" Visibility="Collapsed" />
                       </StackPanel>
                     </DockPanel>
                     <TextBlock Margin="15,2,0,0" FontSize="12" Style="{StaticResource Text.Soft}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Visibility="{Binding HasDescription, Converter={StaticResource Show.WhenTrue}}" />
@@ -585,7 +585,7 @@
             </ListBox>
           </ScrollViewer>
           <TextBlock Margin="14,8,0,4" Style="{StaticResource Text.Soft}" Text="{m:Text profiles.none}" Visibility="{Binding Profiles.HasNoMatches, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
-          <TextBlock Margin="14,8,0,4" FontSize="12" Foreground="{StaticResource Warning.Text}" Text="{Binding Profiles.RefusedText}" TextWrapping="Wrap" Visibility="{Binding Profiles.IsRefused, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          <TextBlock Margin="14,8,0,4" FontSize="12" Foreground="{DynamicResource Warning.Text}" Text="{Binding Profiles.RefusedText}" TextWrapping="Wrap" Visibility="{Binding Profiles.IsRefused, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
           <TextBlock Margin="14,8,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text profiles.keys}" />
         </StackPanel>
       </Border>

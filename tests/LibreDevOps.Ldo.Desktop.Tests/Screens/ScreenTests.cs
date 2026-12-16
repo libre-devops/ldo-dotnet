@@ -31,6 +31,7 @@ using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
+using LibreDevOps.Ldo.Desktop.Themes;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
@@ -47,6 +48,9 @@ public sealed class ScreenTests
 {
     private const int Width = 1280;
     private const int Height = 800;
+
+    // Inside the page's right edge, clear of a scroll bar when the page is long.
+    private const int PageEdge = Width - 24;
     private const string RailColour = "#161b22";
     private const string PageColour = "#0d1117";
 
@@ -1048,6 +1052,63 @@ public sealed class ScreenTests
 
     private static string States(RunbookPageViewModel runs) => string.Join(' ', runs.Steps.Select(step => step.State));
 
+    [TestMethod]
+    public void The_light_theme_draws_the_pages_light_and_the_code_in_the_colours_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            // As Windows, and this Windows is light.
+            appearance.Follow(app.Settings.Appearance);
+            Assert.AreEqual(Theme.Light, app.Settings.Appearance.Drawn);
+
+            shell.CurrentPage = app.Settings;
+            AssertLight(Draw(shell, "light-settings"));
+
+            HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+            shell.CurrentPage = hunt;
+            hunt.RunCommand.Execute(null);
+            UiThreadHost.Until(() => hunt.Result is not null && !hunt.IsRunning);
+            AssertLight(Draw(shell, "light-hunt"));
+
+            AlertsPageViewModel alerts = shell.Pages.OfType<AlertsPageViewModel>().Single();
+            shell.CurrentPage = alerts;
+            alerts.ReadCommand.Execute(null);
+            UiThreadHost.Until(() => alerts.HasRows && !alerts.IsLoading);
+            alerts.ChooseCommand.Execute(alerts.Rows[1]);
+            AssertLight(Draw(shell, "light-alerts"));
+
+            shell.CurrentPage = Loaded(app);
+            AssertLight(Draw(shell, "light-pim"));
+
+            shell.CurrentPage = shell.Pages.OfType<RunbookPageViewModel>().First();
+            AssertLight(Draw(shell, "light-runs"));
+
+            app.Settings.Appearance.Code = CodeColours.ColourSafe;
+            shell.CurrentPage = hunt;
+            AssertLight(Draw(shell, "light-hunt-colour-safe"));
+
+            app.Settings.Appearance.Theme = ThemeChoice.Dark;
+            AssertDrawn(Draw(shell, "dark-hunt-colour-safe"));
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+    });
+
+    private static void AssertLight(Picture picture)
+    {
+        IReadOnlyDictionary<string, string> light = Palettes.For(Theme.Light, CodeColours.App);
+        Assert.IsTrue(File.Exists(picture.Path));
+        Assert.AreEqual(light["Bg.Raised"], picture.ColourAt(4, 400), "The rail.");
+        Assert.AreEqual(light["Bg.Base"], picture.ColourAt(PageEdge, 60), "The page.");
+        Assert.IsGreaterThan(200, picture.Colours);
+    }
+
     private static Picture Draw(ShellViewModel shell, string name) =>
         Picture.Of(new ShellView { DataContext = shell }, Width, Height, name);
 
@@ -1063,11 +1124,24 @@ public sealed class ScreenTests
         Assert.IsGreaterThan(200, picture.Colours);
     }
 
+    private sealed class LightWindows : IWindowsLook
+    {
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public bool AppsUseLight => true;
+
+        public bool HighContrast => false;
+    }
+
     private static void AssertDrawn(Picture picture)
     {
         Assert.IsTrue(File.Exists(picture.Path));
         Assert.AreEqual(RailColour, picture.ColourAt(4, 400));
-        Assert.AreEqual(PageColour, picture.ColourAt(Width - 4, 60));
+        Assert.AreEqual(PageColour, picture.ColourAt(PageEdge, 60));
 
         // Text, icons and tints: a page that lost its words or its theme would hold a handful.
         Assert.IsGreaterThan(200, picture.Colours);

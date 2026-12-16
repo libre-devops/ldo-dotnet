@@ -10,7 +10,7 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <ItemsPanelTemplate x:Key="Across">
@@ -70,10 +70,10 @@
         <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
       </Grid>
       <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding NoteText}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>
@@ -107,7 +107,7 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="52" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" Height="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
@@ -118,13 +118,13 @@
                         <ColumnDefinition Width="90" />
                         <ColumnDefinition Width="90" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Primary}" Text="{Binding Indicator}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Indicator}" />
+                      <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Primary}" Text="{Binding Indicator}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Indicator}" />
                       <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Table}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Column}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Column}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding EventsText}" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastText}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding EventsText}" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -135,10 +135,10 @@
                           <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                         </MultiBinding>
                       </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
                     </DataTrigger>
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
                     </Trigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
@@ -154,8 +154,8 @@
           <StackPanel Margin="18,14,18,16">
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
             <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.hunt.label}" />
-            <Border Padding="10,8" Background="{StaticResource Bg.Subtle}" CornerRadius="6">
-              <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
+            <Border Padding="10,8" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
+              <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
             </Border>
             <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
               <Button Command="{Binding DataContext.CopyQueryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pivot.copy.query}" Style="{StaticResource Button.Quiet}" />

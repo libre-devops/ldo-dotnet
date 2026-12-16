@@ -7,29 +7,29 @@
     <DataTemplate x:Key="Cell">
       <StackPanel Width="122" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Detail}">
         <StackPanel Orientation="Horizontal">
-          <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource Success.Text}" />
-          <TextBlock x:Name="Word" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="108" />
+          <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Success.Text}" />
+          <TextBlock x:Name="Word" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="108" />
         </StackPanel>
       </StackPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding StatusKey}" Value="UNMET">
-          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
-          <Setter TargetName="Word" Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Warning.Text}" />
+          <Setter TargetName="Word" Property="Foreground" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="ERROR">
-          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />
-          <Setter TargetName="Word" Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Danger.Text}" />
+          <Setter TargetName="Word" Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
     <DataTemplate x:Key="Column">
       <StackPanel Width="122" Margin="0,0,8,0" VerticalAlignment="Center">
         <TextBlock Style="{StaticResource Text.Label}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
-        <TextBlock x:Name="Count" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CountText}" />
+        <TextBlock x:Name="Count" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CountText}" />
       </StackPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding AllMet}" Value="True">
-          <Setter TargetName="Count" Property="Foreground" Value="{StaticResource Success.Text}" />
+          <Setter TargetName="Count" Property="Foreground" Value="{DynamicResource Success.Text}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
@@ -98,7 +98,7 @@
             <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
         </Grid>
-        <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />
+        <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />
         <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
           <Button Command="{Binding CheckCommand}" Content="{m:Text device.checks.check}" Style="{StaticResource Button.Primary}" />
           <Button Margin="10,0,0,0" Command="{Binding WatchCommand}" Content="{m:Text device.checks.watch}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsIdle, Converter={StaticResource Show.WhenTrue}}" />
@@ -112,7 +112,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <TextBlock Margin="0,8,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
     </Grid>
 
@@ -125,11 +125,11 @@
           <Button Margin="12,0,0,0" Command="{Binding CopyResultsCommand}" Content="{m:Text device.checks.copy}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
         </StackPanel>
       </Grid>
-      <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding WatchText}" />
-      <Border Margin="0,10,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+      <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding WatchText}" />
+      <Border Margin="0,10,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>
@@ -145,10 +145,10 @@
           <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Height="40" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                <Border Height="40" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                   <StackPanel Margin="18,0,14,0" Orientation="Horizontal">
                     <StackPanel Width="190" VerticalAlignment="Center" Orientation="Horizontal">
-                      <Ellipse x:Name="Done" Width="8" Height="8" Margin="0,0,8,0" Fill="{StaticResource Warning.Text}" />
+                      <Ellipse x:Name="Done" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" />
                       <TextBlock FontWeight="SemiBold" MaxWidth="166" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                     </StackPanel>
                     <ItemsControl Focusable="False" ItemTemplate="{StaticResource Cell}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Cells}" />
@@ -156,7 +156,7 @@
                 </Border>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding Complete}" Value="True">
-                    <Setter TargetName="Done" Property="Fill" Value="{StaticResource Success.Text}" />
+                    <Setter TargetName="Done" Property="Fill" Value="{DynamicResource Success.Text}" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>

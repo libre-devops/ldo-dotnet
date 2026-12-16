@@ -6,31 +6,6 @@
              xmlns:welcome="clr-namespace:LibreDevOps.Ldo.App.Welcome;assembly=LibreDevOps.Ldo.App">
   <UserControl.Resources>
     <!-- One of two ways to sign in: filled in the accent's tint while chosen -->
-    <Style x:Key="Choice" TargetType="RadioButton">
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Chip" Padding="12,5" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="14">
-              <ContentPresenter TextElement.FontSize="12.5" TextElement.Foreground="{TemplateBinding Foreground}" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Chip" Property="Background" Value="{StaticResource Accent.Tint}" />
-                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent.Fill}" />
-                <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <Style x:Key="Field" BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
       <Setter Property="Margin" Value="0,12,0,4" />
     </Style>
@@ -42,15 +17,15 @@
       <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text welcome.intro}" TextWrapping="Wrap" />
 
       <!-- What was wrong with the file, when it could not be used -->
-      <Border Margin="0,20,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+      <Border Margin="0,20,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+          <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
           <StackPanel Grid.Column="1" Margin="10,0,0,0">
-            <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+            <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ProblemHint}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
@@ -107,17 +82,17 @@
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text welcome.starter.preview}" />
             <TextBlock Margin="0,6,0,0" DockPanel.Dock="Top" Style="{StaticResource Text.Caption}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
             <TextBlock Margin="0,8,0,0" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Text="{m:Text welcome.starter.note}" TextWrapping="Wrap" />
-            <Border Margin="0,8,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="6">
+            <Border Margin="0,8,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="6">
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <TextBlock FontSize="12" Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding Preview}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding Preview}" />
               </ScrollViewer>
             </Border>
           </DockPanel>
 
           <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,18,0,0">
-            <Border Margin="0,0,0,12" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+            <Border Margin="0,0,0,12" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
               <StackPanel>
-                <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+                <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
                 <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ProblemHint}" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
@@ -130,10 +105,10 @@
       <Border Margin="0,20,0,0" Style="{StaticResource Card}" Visibility="{Binding ShowsExample, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Margin="18,14">
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text welcome.file}" />
-          <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
+          <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
           <TextBlock Margin="0,16,0,0" Style="{StaticResource Text.Label}" Text="{m:Text welcome.example}" />
-          <Border Margin="0,6,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="6">
-            <TextBlock Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{x:Static welcome:WelcomePageViewModel.Example}" />
+          <Border Margin="0,6,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="6">
+            <TextBlock Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{x:Static welcome:WelcomePageViewModel.Example}" />
           </Border>
           <TextBlock Margin="0,12,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text welcome.steps}" TextWrapping="Wrap" />
         </StackPanel>

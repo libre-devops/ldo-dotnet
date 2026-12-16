@@ -35,6 +35,48 @@ public static partial class AppTexts
     /// <summary>The button that puts the zoom back to its actual size.</summary>
     public static readonly TextEntry SettingsZoomReset = new("settings.zoom.reset", "Actual size");
 
+    /// <summary>The theme's label.</summary>
+    public static readonly TextEntry SettingsTheme = new("settings.theme", "Theme");
+
+    /// <summary>The theme that follows Windows' own setting for apps.</summary>
+    public static readonly TextEntry SettingsThemeSystem = new("settings.theme.system", "As Windows");
+
+    /// <summary>The light theme.</summary>
+    public static readonly TextEntry SettingsThemeLight = new("settings.theme.light", "Light");
+
+    /// <summary>The dark theme.</summary>
+    public static readonly TextEntry SettingsThemeDark = new("settings.theme.dark", "Dark");
+
+    /// <summary>Said while Windows' contrast theme is on, when neither choice makes a difference.</summary>
+    public static readonly TextEntry SettingsThemeContrast = new("settings.theme.contrast", "Windows' contrast theme is on, so the app is drawn in its colours. These choices come back when it is off.");
+
+    /// <summary>The code colours' label.</summary>
+    public static readonly TextEntry SettingsCode = new("settings.code", "Code colours");
+
+    /// <summary>The app's own code colours.</summary>
+    public static readonly TextEntry SettingsCodeApp = new("settings.code.app", "The app's");
+
+    /// <summary>A line on the app's own code colours.</summary>
+    public static readonly TextEntry SettingsCodeAppAbout = new("settings.code.app.about", "Bright, as the app first came.");
+
+    /// <summary>Quieter code colours.</summary>
+    public static readonly TextEntry SettingsCodeSoft = new("settings.code.soft", "Soft");
+
+    /// <summary>A line on the quieter code colours.</summary>
+    public static readonly TextEntry SettingsCodeSoftAbout = new("settings.code.soft.about", "Quieter colours, easier on the eyes over a long day.");
+
+    /// <summary>Code colours told apart with colour blindness.</summary>
+    public static readonly TextEntry SettingsCodeColourSafe = new("settings.code.colour.safe", "Colour-blind safe");
+
+    /// <summary>A line on the colour-blind safe code colours.</summary>
+    public static readonly TextEntry SettingsCodeColourSafeAbout = new("settings.code.colour.safe.about", "Colours told apart with any common colour blindness.");
+
+    /// <summary>Code in one colour.</summary>
+    public static readonly TextEntry SettingsCodePlain = new("settings.code.plain", "Plain");
+
+    /// <summary>A line on code in one colour.</summary>
+    public static readonly TextEntry SettingsCodePlainAbout = new("settings.code.plain.about", "One colour, with comments quieter.");
+
     /// <summary>The heading over the keyboard shortcuts.</summary>
     public static readonly TextEntry SettingsKeys = new("settings.keys", "keys", kind: TextKind.Label);
 

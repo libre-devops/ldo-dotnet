@@ -10,7 +10,7 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- A severity's badge: red for high, amber for medium, blue for low, grey otherwise -->
@@ -19,31 +19,31 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="CornerRadius" Value="11" />
-      <Setter Property="Background" Value="{StaticResource Neutral.Tint}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Severity}" Value="high">
-          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="medium">
-          <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="low">
-          <Setter Property="Background" Value="{StaticResource Info.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Info.Tint}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="SeverityWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Severity}" Value="high">
-          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="medium">
-          <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Severity}" Value="low">
-          <Setter Property="Foreground" Value="{StaticResource Info.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Info.Text}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -100,7 +100,7 @@
         </StackPanel>
         <Button Grid.Column="3" AutomationProperties.Name="{m:Text incidents.refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
           <StackPanel Orientation="Horizontal">
-            <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{StaticResource Text.Primary}" Style="{StaticResource Icon}" />
+            <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
             <TextBlock Margin="8,0,0,0" Text="{m:Text incidents.refresh}" />
           </StackPanel>
         </Button>
@@ -122,16 +122,16 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding ShownText}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
-        <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text incidents.clear.filters}" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
+        <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text incidents.clear.filters}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
-      <TextBlock Margin="0,10,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding SourcesText}" />
+      <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding SourcesText}" />
     </StackPanel>
 
     <!-- Why the queue could not be read -->
-    <Border Grid.Row="4" Margin="0,16,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+    <Border Grid.Row="4" Margin="0,16,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
       <StackPanel Orientation="Horizontal">
-        <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-        <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+        <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+        <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
 
@@ -173,7 +173,7 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="54" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" Height="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
@@ -190,7 +190,7 @@
                       </Border>
                       <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
                           <Run FontFamily="{StaticResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
                           <Run Text="  " />
                           <Run Text="{Binding SourcesText, Mode=OneWay}" />
@@ -199,8 +199,8 @@
                         </TextBlock>
                       </StackPanel>
                       <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                        <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Owner}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Owner}" />
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RaisedText}" />
+                        <TextBlock FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Owner}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Owner}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RaisedText}" />
                       </StackPanel>
                     </Grid>
                   </Border>
@@ -212,7 +212,7 @@
                           <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                         </MultiBinding>
                       </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
                     </DataTrigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
@@ -231,18 +231,18 @@
             <Border Style="{StaticResource SeverityBadge}">
               <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
             </Border>
-            <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
             <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text incidents.details.incident}" />
             <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
             <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text incidents.details.alerts}" />
             <ItemsControl Focusable="False" ItemsSource="{Binding Alerts}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Padding="0,7" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                  <Border Padding="0,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                     <StackPanel>
-                      <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
-                      <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Line}" />
-                      <TextBlock Foreground="{StaticResource Text.Secondary}" FontFamily="{StaticResource Font.Mono}" FontSize="12" Text="{Binding Named}" TextWrapping="Wrap" Visibility="{Binding HasNamed, Converter={StaticResource Show.WhenTrue}}" />
+                      <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+                      <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Line}" />
+                      <TextBlock Foreground="{DynamicResource Text.Secondary}" FontFamily="{StaticResource Font.Mono}" FontSize="12" Text="{Binding Named}" TextWrapping="Wrap" Visibility="{Binding HasNamed, Converter={StaticResource Show.WhenTrue}}" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>
@@ -253,7 +253,7 @@
               <ItemsControl Focusable="False" ItemsSource="{Binding Comments}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Margin="0,3" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,3" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding}" TextWrapping="Wrap" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -273,7 +273,7 @@
       <Grid.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CloseTriageCommand}" />
       </Grid.InputBindings>
-      <Border Background="#A0000000" />
+      <Border Background="{DynamicResource Scrim}" />
       <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Triage}" Style="{StaticResource Card}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
@@ -283,7 +283,7 @@
             <ItemsControl Margin="0,10,0,0" Focusable="False" ItemsSource="{Binding Lines}" Visibility="{Binding ShowsLines, Converter={StaticResource Show.WhenTrue}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Padding="0,8" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                  <Border Padding="0,8" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*" />
@@ -291,11 +291,11 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <StackPanel Margin="0,0,12,0">
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Mono}" Text="{Binding Row.Id}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Mono}" Text="{Binding Row.Id}" />
                         <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Row.Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.Title}" />
                       </StackPanel>
                       <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
@@ -310,13 +310,13 @@
                       <Setter TargetName="PutBack" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Quiet">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Text.Secondary}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Problem">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Danger.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Done">
-                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Success.Text}" />
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Success.Text}" />
                     </DataTrigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
@@ -369,10 +369,10 @@
               <TextBlock Grid.Row="5" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.comment}" />
               <TextBox Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource Input.Lines}" Tag="{m:Text triage.comment.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
-            <TextBlock Margin="0,8,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding AskProblem}" TextWrapping="Wrap" Visibility="{Binding HasAskProblem, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding AskProblem}" TextWrapping="Wrap" Visibility="{Binding HasAskProblem, Converter={StaticResource Show.WhenTrue}}" />
 
             <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Soft}" Text="{Binding BusyText}" Visibility="{Binding IsBusy, Converter={StaticResource Show.WhenTrue}}" />
-            <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="8">
+            <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="8">
               <Border.Style>
                 <Style TargetType="Border">
                   <Setter Property="Visibility" Value="Visible" />
@@ -381,13 +381,13 @@
                       <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Good">
-                      <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+                      <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Attention">
-                      <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+                      <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Problem">
-                      <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+                      <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>

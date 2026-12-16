@@ -18,36 +18,51 @@ public sealed class LookFileTests : IDisposable
     }
 
     [TestMethod]
-    public void A_zoom_kept_is_read_back_and_the_folder_is_made_for_it()
+    public void A_look_kept_is_read_back_and_the_folder_is_made_for_it()
     {
-        Assert.AreEqual(1.0, LookFile.ReadZoom(File));
+        Assert.AreEqual(new Look(), LookFile.Read(File));
 
-        Assert.IsTrue(LookFile.KeepZoom(File, 1.3));
+        Look look = new(1.3, ThemeChoice.Light, CodeColours.ColourSafe);
+        Assert.IsTrue(LookFile.Keep(File, look));
 
-        Assert.AreEqual(1.3, LookFile.ReadZoom(File));
+        Assert.AreEqual(look, LookFile.Read(File));
         Assert.IsFalse(System.IO.File.Exists(File + ".new"));
+        StringAssert.Contains(System.IO.File.ReadAllText(File), "\"code\": \"colour-safe\"", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void A_file_from_before_the_theme_keeps_its_zoom_and_has_the_apps_own_colours()
+    {
+        Write("""{"version":1,"zoom":1.2}""");
+
+        Assert.AreEqual(new Look(1.2, ThemeChoice.System, CodeColours.App), LookFile.Read(File));
     }
 
     [TestMethod]
     [DataRow("not json")]
     [DataRow("[1, 2]")]
-    [DataRow("""{"zoom":"large"}""")]
-    [DataRow("""{"version":1}""")]
-    public void A_file_that_says_nothing_usable_is_the_actual_size(string text)
+    [DataRow("""{"zoom":"large","theme":"purple","code":7}""")]
+    [DataRow("""{"version":2}""")]
+    public void A_file_that_says_nothing_usable_is_the_apps_own_look(string text)
     {
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-        System.IO.File.WriteAllText(File, text);
+        Write(text);
 
-        Assert.AreEqual(1.0, LookFile.ReadZoom(File));
+        Assert.AreEqual(new Look(), LookFile.Read(File));
     }
 
     [TestMethod]
-    public void A_zoom_that_cannot_be_written_is_not_kept_and_nothing_is_thrown()
+    public void A_look_that_cannot_be_written_is_not_kept_and_nothing_is_thrown()
     {
         // A file stands where the folder should be.
         _ = Directory.CreateDirectory(folder);
         System.IO.File.WriteAllText(Path.Join(folder, "local"), "in the way");
 
-        Assert.IsFalse(LookFile.KeepZoom(File, 1.5));
+        Assert.IsFalse(LookFile.Keep(File, new Look(1.5)));
+    }
+
+    private void Write(string text)
+    {
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, text);
     }
 }

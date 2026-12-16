@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A light theme. Settings has Theme: As Windows (the default, which follows Windows' own light
+  or dark setting for apps as it changes), Light or Dark, and the whole window, title bar
+  included, is drawn again at once. While one of Windows' contrast themes is on, the app is
+  drawn in its colours instead, as Windows asks.
+- Code colours: the app's own, Soft, Colour-blind safe (Okabe and Ito's colours, told apart with
+  any common colour blindness) or Plain, each shown on a line of KQL as it is chosen. Comments
+  are in italics in all of them, so they are set apart by more than colour.
+- Every colour, in both themes and with every set of code colours, meets WCAG 2.2's AA contrast:
+  tests check each pair of words and ground. The dark theme's quietest text and red on its tint
+  are a little lighter for it.
+- The theme and the code colours are kept with the zoom in `look.json`; one written by an
+  earlier version keeps its zoom.
+
 - On the rail, drag one of your own runbooks onto a folder, or onto a runbook in one, to move it
   there, and onto My runbooks to take it out of its folder; where it would go is lit as it is
   dragged. Right-click My runbooks or a folder for a new, empty folder, named as it is made.

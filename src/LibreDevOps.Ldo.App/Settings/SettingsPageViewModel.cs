@@ -7,7 +7,7 @@ using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Settings;
 
-/// <summary>The Settings page: the zoom, the keys the app answers to, and what the app is.</summary>
+/// <summary>The Settings page: the zoom, the theme, the keys the app answers to, and what the app is.</summary>
 public sealed partial class SettingsPageViewModel : PageViewModel
 {
     /// <inheritdoc />
@@ -20,10 +20,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <param name="version">The app's version.</param>
     /// <param name="settingsFile">Where the settings file is, or null in the demo.</param>
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
-    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy)
+    /// <param name="appearance">The theme and the code's colours; Windows' own and the app's when null.</param>
+    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null)
         : base("settings", AppTexts.SettingsName.Format())
     {
         Zoom = zoom ?? throw new ArgumentNullException(nameof(zoom));
+        Appearance = appearance ?? new AppearanceViewModel();
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         VersionText = AppTexts.SettingsVersion.Format(new TextValue("version", version));
         RuntimeText = AppTexts.SettingsRuntime.Format(new TextValue("runtime", RuntimeInformation.FrameworkDescription), new TextValue("os", RuntimeInformation.OSDescription));
@@ -32,6 +34,9 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }
+
+    /// <summary>The theme and the code's colours.</summary>
+    public AppearanceViewModel Appearance { get; }
 
     /// <summary>The keys that work on any page.</summary>
     public IReadOnlyList<Shortcut> Everywhere { get; } =

@@ -61,7 +61,7 @@ edges in a real one.
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
 | Jira | The Jira site the runbooks record in, and whether its token still works. |
 | Diagnostics | Every request the app sent, how long it took and what came back, and any one copied as a curl command. |
-| Settings | Zoom, the version, and every key the settings file takes. |
+| Settings | Zoom, the theme (as Windows, light or dark), the code colours, the version, and every key the settings file takes. |
 
 Open it with `--demo` to look round a made-up tenant (Contoso) without signing in to anything.
 
@@ -192,7 +192,7 @@ just screens       # draw every page off screen, with no window, and list the pi
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.
 - [Telemetry](docs/telemetry.md): sending spans and metrics to an OpenTelemetry collector, and
   what they hold.
-- [The Settings page](docs/settings.md): the zoom, every key the app answers to, and its version.
+- [The Settings page](docs/settings.md): the zoom, the theme and code colours, every key the app answers to, and its version.
 - [Releasing](docs/releasing.md): tagging a version, and what a release holds.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
 

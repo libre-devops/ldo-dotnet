@@ -40,6 +40,17 @@ public sealed class AccessibilityTests : DemoTest
     {
         IScanner scanner = ScannerFactory.CreateScanner(Config.Builder.ForProcessId(App.ProcessId).Build());
         List<string> failed = [];
+        Scan(scanner, "maximised", failed);
+
+        // A smaller screen, as CI's runners have, squeezes some parts to nothing.
+        App.Size(1024, 720);
+        Scan(scanner, "1024 by 720", failed);
+
+        Assert.IsEmpty(failed, $"Accessibility rules broken:{Environment.NewLine}{string.Join(Environment.NewLine, failed.Distinct())}");
+    }
+
+    private void Scan(IScanner scanner, string size, List<string> failed)
+    {
         foreach (string page in App.Names("RailPage"))
         {
             App.Invoke(App.Line("RailPage", page), $"showing {page}");
@@ -48,12 +59,10 @@ public sealed class AccessibilityTests : DemoTest
             {
                 foreach (ScanResult error in window.Errors)
                 {
-                    failed.Add($"{page}: {error.Rule.ID} on {Describe(error.Element)}: {error.Rule.Description}");
+                    failed.Add($"{page}, {size}: {error.Rule.ID} on {Describe(error.Element)}: {error.Rule.Description}");
                 }
             }
         }
-
-        Assert.IsEmpty(failed, $"Accessibility rules broken:{Environment.NewLine}{string.Join(Environment.NewLine, failed.Distinct())}");
     }
 
     private static string Describe(ElementInfo element)

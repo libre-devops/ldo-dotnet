@@ -21,6 +21,30 @@ local folder (beside the sign-in records and the runs). A `look.json` that canno
 the actual size, and one that cannot be written is not kept; neither stops the app. The demo
 reads and writes nothing, so its zoom lasts as long as it does.
 
+## Theme
+
+| Theme | What it is |
+| --- | --- |
+| As Windows | Light or dark as Windows is set for apps (Personalisation, Colours), followed as it changes. The first choice. |
+| Light | Dark words on a light ground. |
+| Dark | Light words on a dark ground: the app's first look. |
+
+A change shows at once, the title bar included. While one of Windows' contrast themes is on
+(Accessibility, Contrast themes), the app is drawn in that theme's colours whatever is chosen,
+and the choices wait until it is off.
+
+## Code colours
+
+How KQL and the builder's code are coloured, in either theme: the app's own, Soft (quieter),
+Colour-blind safe (Okabe and Ito's colours, told apart with any common colour blindness), or
+Plain (one colour). Each is shown on a line of KQL as it is chosen, and comments are in italics
+in all of them.
+
+Every colour the app draws with, in both themes and with every set of code colours, meets WCAG
+2.2's AA contrast (4.5 to 1 for words, 3 to 1 for a control's edge), and tests keep it so.
+
+The theme and the code colours are kept with the zoom, in `look.json`.
+
 ## Keys
 
 Every key the app answers to: those that work everywhere, and beside them the hunting page's

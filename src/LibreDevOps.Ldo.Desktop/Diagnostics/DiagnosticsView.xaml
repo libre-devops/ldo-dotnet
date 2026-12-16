@@ -46,7 +46,7 @@
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding Failed}" Value="True">
-                    <Setter TargetName="Status" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Danger.Text}" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
@@ -70,13 +70,13 @@
             </WrapPanel>
             <StackPanel Visibility="{Binding HasRequestId, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.request.id}" />
-              <TextBox Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{StaticResource Font.Mono}" Foreground="{StaticResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
+              <TextBox Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
             </StackPanel>
             <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.reached.by}" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ReachedByText}" TextWrapping="Wrap" />
             <StackPanel Visibility="{Binding HasBody, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.body}" />
-              <Border Margin="0,4,0,0" Padding="12,8" Background="{StaticResource Bg.Base}" CornerRadius="6">
+              <Border Margin="0,4,0,0" Padding="12,8" Background="{DynamicResource Bg.Base}" CornerRadius="6">
                 <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding BodyText}" TextWrapping="Wrap" />
               </Border>
               <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text diagnostics.cut}" Visibility="{Binding BodyCut, Converter={StaticResource Show.WhenTrue}}" />

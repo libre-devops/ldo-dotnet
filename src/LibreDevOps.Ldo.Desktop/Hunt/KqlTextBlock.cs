@@ -19,6 +19,20 @@ public sealed class KqlTextBlock : TextBlock
     public static readonly DependencyProperty FindingsProperty = DependencyProperty.Register(
         nameof(Findings), typeof(IReadOnlyList<HuntFindingViewModel>), typeof(KqlTextBlock), new PropertyMetadata(null, Changed));
 
+    /// <summary>The property behind <see cref="MarkColour" />.</summary>
+    public static readonly DependencyProperty MarkColourProperty = DependencyProperty.Register(
+        nameof(MarkColour), typeof(Brush), typeof(KqlTextBlock), new PropertyMetadata(Brushes.Red, Changed));
+
+    /// <summary>Takes the theme's colour for the lines under findings; the parts take theirs as they are made.</summary>
+    public KqlTextBlock() => SetResourceReference(MarkColourProperty, "Danger.Text");
+
+    /// <summary>The colour of the line under what the checks found.</summary>
+    public Brush MarkColour
+    {
+        get => (Brush)GetValue(MarkColourProperty);
+        set => SetValue(MarkColourProperty, value);
+    }
+
     /// <summary>The query to show.</summary>
     public string Query
     {
@@ -49,9 +63,16 @@ public sealed class KqlTextBlock : TextBlock
             }
 
             Run run = new(query.Substring(token.Start, token.Length));
-            if (BrushFor(token.Kind) is Brush brush)
+            if (ColourFor(token.Kind) is string colour)
             {
-                run.Foreground = brush;
+                // By name, so that a change of theme or of the code's colours shows at once.
+                run.SetResourceReference(TextElement.ForegroundProperty, colour);
+            }
+
+            // Comments are set apart by their shape too, not by colour alone.
+            if (token.Kind == KqlTokenKind.Comment)
+            {
+                run.FontStyle = FontStyles.Italic;
             }
 
             if (IsMarked(token))
@@ -84,23 +105,18 @@ public sealed class KqlTextBlock : TextBlock
 
     private TextDecorationCollection Marks()
     {
-        Brush colour = TryFindResource("Danger.Text") as Brush ?? Brushes.Red;
-        TextDecoration line = new() { Location = TextDecorationLocation.Underline, Pen = new Pen(colour, 1.5), PenOffset = 2 };
+        TextDecoration line = new() { Location = TextDecorationLocation.Underline, Pen = new Pen(MarkColour, 1.5), PenOffset = 2 };
         return [line];
     }
 
-    private Brush? BrushFor(KqlTokenKind kind)
+    private static string? ColourFor(KqlTokenKind kind) => kind switch
     {
-        string? key = kind switch
-        {
-            KqlTokenKind.Keyword or KqlTokenKind.Pipe => "Syntax.Keyword",
-            KqlTokenKind.FunctionName => "Syntax.Function",
-            KqlTokenKind.Literal or KqlTokenKind.BrokenLiteral => "Syntax.Literal",
-            KqlTokenKind.Number => "Syntax.Number",
-            KqlTokenKind.Comment => "Syntax.Comment",
-            KqlTokenKind.Identifier or KqlTokenKind.Punctuation => null,
-            _ => null,
-        };
-        return key is null ? null : TryFindResource(key) as Brush;
-    }
+        KqlTokenKind.Keyword or KqlTokenKind.Pipe => "Syntax.Keyword",
+        KqlTokenKind.FunctionName => "Syntax.Function",
+        KqlTokenKind.Literal or KqlTokenKind.BrokenLiteral => "Syntax.Literal",
+        KqlTokenKind.Number => "Syntax.Number",
+        KqlTokenKind.Comment => "Syntax.Comment",
+        KqlTokenKind.Identifier or KqlTokenKind.Punctuation => null,
+        _ => null,
+    };
 }

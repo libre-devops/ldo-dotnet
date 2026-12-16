@@ -10,7 +10,7 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock FontSize="13" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
-        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
       </Grid>
     </DataTemplate>
     <!-- What an indicator does: red blocks, green allows, amber watches (warn, audit, alert) -->
@@ -19,25 +19,25 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+      <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding ActionKey}" Value="BLOCK">
-          <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding ActionKey}" Value="ALLOW">
-          <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+          <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="ActionWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource Warning.Text}" />
+      <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding ActionKey}" Value="BLOCK">
-          <Setter Property="Foreground" Value="{StaticResource Danger.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding ActionKey}" Value="ALLOW">
-          <Setter Property="Foreground" Value="{StaticResource Success.Text}" />
+          <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -82,10 +82,10 @@
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
         <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
       </Grid>
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>
@@ -119,7 +119,7 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" Height="58" Background="Transparent" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                  <Border x:Name="Row" Height="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
                     <Border.InputBindings>
                       <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                     </Border.InputBindings>
@@ -134,23 +134,23 @@
                         <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" TextTrimming="CharacterEllipsis" />
                       </Border>
                       <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
-                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
-                          <Run Foreground="{StaticResource Text.Secondary}" Text="{Binding Title, Mode=OneWay}" />
+                        <TextBlock FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                          <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Title, Mode=OneWay}" />
                           <Run Text="  " />
                           <Run Text="{Binding Caption, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding TypeText}" />
-                      <TextBlock x:Name="Expiry" Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ExpiresText}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding TypeText}" />
+                      <TextBlock x:Name="Expiry" Grid.Column="3" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding ExpiresText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding ExpiryKey}" Value="SOON">
-                      <Setter TargetName="Expiry" Property="Foreground" Value="{StaticResource Warning.Text}" />
+                      <Setter TargetName="Expiry" Property="Foreground" Value="{DynamicResource Warning.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding ExpiryKey}" Value="EXPIRED">
-                      <Setter TargetName="Expiry" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                      <Setter TargetName="Expiry" Property="Foreground" Value="{DynamicResource Danger.Text}" />
                     </DataTrigger>
                     <DataTrigger Value="True">
                       <DataTrigger.Binding>
@@ -159,10 +159,10 @@
                           <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                         </MultiBinding>
                       </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Accent.Tint}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
                     </DataTrigger>
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
                     </Trigger>
                   </DataTemplate.Triggers>
                 </DataTemplate>
@@ -179,8 +179,8 @@
             <Border Style="{StaticResource ActionBadge}">
               <TextBlock Style="{StaticResource ActionWord}" Text="{Binding ActionText}" />
             </Border>
-            <TextBlock Margin="0,8,0,2" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,0,0,10" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Text.Secondary}" Text="{Binding Value}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,2" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,0,0,10" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Value}" TextWrapping="Wrap" />
             <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
             <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyValueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text indicators.copy.value}" Style="{StaticResource Button.Quiet}" />
           </StackPanel>

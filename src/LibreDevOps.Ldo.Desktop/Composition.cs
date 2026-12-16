@@ -464,9 +464,15 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         }
     }
 
-    // The zoom read from the person's own file, and kept there whenever it changes.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders) =>
-        new(new ZoomViewModel(LookFile.ReadZoom(folders.LookFile), level => _ = LookFile.KeepZoom(folders.LookFile, level)), Stamp.Full, folders.SettingsFile, Copy);
+    // The look read from the person's own file, and kept there whenever a part of it changes.
+    private static SettingsPageViewModel SettingsPage(AppFolders folders)
+    {
+        LookKeeper keeper = new(folders.LookFile);
+        Look look = keeper.Current;
+        ZoomViewModel zoom = new(look.Zoom, level => _ = keeper.Change(kept => kept with { Zoom = level }));
+        AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }));
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance);
+    }
 
     // The runbooks' pages come first: the day starts there. Diagnostics and Settings come last.
     // Jira, Diagnostics and Settings are the app's, not a profile's, so every profile's frame

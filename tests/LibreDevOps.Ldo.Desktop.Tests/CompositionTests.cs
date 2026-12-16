@@ -444,7 +444,7 @@ public sealed class CompositionTests
 
         using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
         demo.Shell.Zoom.ZoomInCommand.Execute(null);
-        Assert.AreEqual(1.2, LookFile.ReadZoom(folders.LookFile));
+        Assert.AreEqual(1.2, LookFile.Read(folders.LookFile).Zoom);
         Assert.AreEqual("None: the demo reads no settings.", demo.Settings.SettingsFileText);
     }
 

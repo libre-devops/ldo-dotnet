@@ -10,9 +10,9 @@
       <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text jira.intro}" TextWrapping="Wrap" />
 
       <!-- What was wrong with the settings file's Atlassian table -->
-      <Border Margin="0,20,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasSettingsProblem, Converter={StaticResource Show.WhenTrue}}">
+      <Border Margin="0,20,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasSettingsProblem, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel>
-          <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding SettingsProblemText}" TextWrapping="Wrap" />
+          <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding SettingsProblemText}" TextWrapping="Wrap" />
           <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SettingsProblemHint}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
@@ -21,7 +21,7 @@
       <Border Margin="0,20,0,0" Style="{StaticResource Card}" Visibility="{Binding HasNoProfile, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Margin="18,14">
           <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text jira.no.profile}" TextWrapping="Wrap" />
-          <Border Margin="0,10,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="6">
+          <Border Margin="0,10,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="6">
             <TextBlock Style="{StaticResource Text.Mono}" Text="{x:Static jira:JiraPageViewModel.Example}" />
           </Border>
         </StackPanel>
@@ -48,19 +48,19 @@
             <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
               <Ellipse.Style>
                 <Style TargetType="Ellipse">
-                  <Setter Property="Fill" Value="{StaticResource Text.Muted}" />
+                  <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding Tone}" Value="Busy">
-                      <Setter Property="Fill" Value="{StaticResource Accent}" />
+                      <Setter Property="Fill" Value="{DynamicResource Accent}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Good">
-                      <Setter Property="Fill" Value="{StaticResource Success.Text}" />
+                      <Setter Property="Fill" Value="{DynamicResource Success.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Attention">
-                      <Setter Property="Fill" Value="{StaticResource Warning.Text}" />
+                      <Setter Property="Fill" Value="{DynamicResource Warning.Text}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Tone}" Value="Bad">
-                      <Setter Property="Fill" Value="{StaticResource Danger.Text}" />
+                      <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -97,7 +97,7 @@
             <Button Margin="10,0,0,0" Command="{Binding LookUpCommand}" Content="{m:Text jira.look.up}" Style="{StaticResource Button.Primary}" />
           </StackPanel>
           <StackPanel Margin="0,10,0,0" Visibility="{Binding HasLookUpProblem, Converter={StaticResource Show.WhenTrue}}">
-            <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding LookUpText}" TextWrapping="Wrap" />
+            <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding LookUpText}" TextWrapping="Wrap" />
             <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding LookUpHint}" TextWrapping="Wrap" />
           </StackPanel>
           <Grid Margin="0,14,0,0" Visibility="{Binding HasIssue, Converter={StaticResource Show.WhenTrue}}">
@@ -111,7 +111,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Style="{StaticResource Text.Mono}" Foreground="{StaticResource Text.Accent}" Text="{Binding Issue.Key}" />
+            <TextBlock Style="{StaticResource Text.Mono}" Foreground="{DynamicResource Text.Accent}" Text="{Binding Issue.Key}" />
             <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding Issue.Summary}" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.status}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Style="{StaticResource Text.Body}" Text="{Binding Issue.Status}" />

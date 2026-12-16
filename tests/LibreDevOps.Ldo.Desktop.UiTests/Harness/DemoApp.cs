@@ -81,6 +81,23 @@ internal sealed class DemoApp : IDisposable
         return app;
     }
 
+    /// <summary>Takes the window out of maximised and sizes it, as a smaller screen would have it.</summary>
+    public void Size(double width, double height)
+    {
+        if (Window.TryGetCurrentPattern(WindowPattern.Pattern, out object window))
+        {
+            ((WindowPattern)window).SetWindowVisualState(WindowVisualState.Normal);
+        }
+
+        if (Window.TryGetCurrentPattern(TransformPattern.Pattern, out object transform))
+        {
+            ((TransformPattern)transform).Resize(width, height);
+        }
+
+        Thread.Sleep(400);
+        AssertRunning($"sizing the window to {width} by {height}");
+    }
+
     public static Condition Id(string id) => new PropertyCondition(AutomationElement.AutomationIdProperty, id);
 
     public static Condition Named(string name) => new PropertyCondition(AutomationElement.NameProperty, name);
@@ -195,6 +212,13 @@ internal sealed class DemoApp : IDisposable
 
     /// <summary>Saves a picture of the app's window, named for the moment.</summary>
     public string Picture(string name) => ScreenShot.Save(Window.Current.BoundingRectangle, name);
+
+    /// <summary>How light an element is drawn on the screen, on average: 0 for black, 1 for white.</summary>
+    public double Lightness(AutomationElement element)
+    {
+        AssertRunning("measuring how light the window is");
+        return ScreenShot.Lightness(element.Current.BoundingRectangle);
+    }
 
     /// <summary>Waits for the element with an automation id to have the keyboard, as a person would type into it.</summary>
     public AutomationElement WaitForKeyboard(string id) =>

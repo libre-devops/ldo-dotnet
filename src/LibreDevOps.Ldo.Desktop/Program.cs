@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.Desktop.Themes;
 
 namespace LibreDevOps.Ldo.Desktop;
 
@@ -25,10 +26,21 @@ internal static class Program
             ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
             : Composition.FromSettings(folders, TimeProvider.System, OpenDemo, reload));
         host.Current.Start();
+
+        // The look chosen, drawn before the window is made, and the title bar to match it.
+        using WindowsLook windows = new(app.Dispatcher);
+        using Appearance appearance = new(app.Resources, windows);
+        appearance.Follow(host.Current.Settings.Appearance);
         MainWindow window = new(host.Shell);
+        window.SourceInitialized += (_, _) => TitleBar.Paint(window, appearance.TitleBar);
+        appearance.Painted += (_, _) => TitleBar.Paint(window, appearance.TitleBar);
 
         // A switch of profile, or the settings file read again, brings another frame.
-        host.ShellChanged += (_, _) => window.DataContext = host.Shell;
+        host.ShellChanged += (_, _) =>
+        {
+            window.DataContext = host.Shell;
+            appearance.Follow(host.Current.Settings.Appearance);
+        };
 
         // A change to the settings file is told in the status bar, and read when the person says.
         using SettingsWatcher? watcher = demo ? null : new SettingsWatcher(folders.SettingsFile, TimeProvider.System);
