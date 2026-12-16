@@ -179,6 +179,9 @@ public sealed class ShellViewModelTests
         ShellViewModel demo = Shell(isDemo: true);
         Assert.IsFalse(demo.CanReload);
         Assert.IsFalse(demo.ReloadCommand.CanExecute(null));
+        Assert.IsFalse(demo.HasDiagnostics);
+        demo.ShowDiagnosticsCommand.Execute(null);
+        Assert.AreEqual("one", demo.CurrentPage.Id);
     }
 
     private static ShellViewModel Shell(bool isDemo)

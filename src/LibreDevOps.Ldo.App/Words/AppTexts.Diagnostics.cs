@@ -64,4 +64,13 @@ public static partial class AppTexts
 
     /// <summary>The body's label.</summary>
     public static readonly TextEntry DiagnosticsBodyLabel = new("diagnostics.label.body", "what was sent", kind: TextKind.Label);
+
+    /// <summary>The status bar's count of requests since the app opened.</summary>
+    public static readonly TextEntry DiagnosticsCount = new("diagnostics.count", "{count} request", "{count} requests");
+
+    /// <summary>The status bar's count of requests, with how many failed.</summary>
+    public static readonly TextEntry DiagnosticsCountFailed = new("diagnostics.count.failed", "{count} request, {failed} failed", "{count} requests, {failed} failed");
+
+    /// <summary>The rail's note on failed requests not looked at yet.</summary>
+    public static readonly TextEntry DiagnosticsUnseen = new("diagnostics.unseen", "{count} failed request not looked at yet", "{count} failed requests not looked at yet");
 }

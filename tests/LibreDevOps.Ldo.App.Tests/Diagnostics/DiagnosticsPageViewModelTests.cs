@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Tracing;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
@@ -46,6 +47,35 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
         Assert.DoesNotContain(DemoJiraSite.Token, copied.Single());
         Assert.AreEqual(AppTexts.DiagnosticsCopied.Format(), page.CopiedText);
         Assert.AreEqual(new SpanStep("jira check", new CodeSite("LibreDevOps.Ldo.App.Jira.JiraPageViewModel.CheckAsync", "src/LibreDevOps.Ldo.App/Jira/JiraPageViewModel.cs", newest.Recorded.ReachedBy[0].Code.Line)), newest.Recorded.ReachedBy.Single());
+    }
+
+    [TestMethod]
+    public async Task A_failed_request_marks_the_page_in_the_rail_until_it_is_looked_at()
+    {
+        DiagnosticsPageViewModel page = new(recorder, Copy);
+        JiraPageViewModel jira = Jira();
+        ShellViewModel shell = new([jira, page], null, isDemo: true, "1.2.3");
+        Assert.AreEqual((AppTexts.DiagnosticsCount.FormatCount(0), PageMark.None), (page.CountText, page.Mark));
+
+        await jira.CheckCommand.ExecuteAsync(null);
+        jira.IssueKey = "SOC-9999";
+        await jira.LookUpCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(AppTexts.DiagnosticsCountFailed.FormatCount(2, new TextValue("failed", 1)), page.CountText);
+        Assert.AreEqual((PageMark.Problem, AppTexts.DiagnosticsUnseen.FormatCount(1)), (page.Mark, page.MarkText));
+
+        Assert.AreEqual((true, page), (shell.HasDiagnostics, shell.Diagnostics));
+        shell.ShowDiagnosticsCommand.Execute(null);
+        Assert.AreEqual((true, PageMark.None, string.Empty), (page.IsShown, page.Mark, page.MarkText));
+
+        // A failure that comes while the page is on show is seen as it comes.
+        await jira.LookUpCommand.ExecuteAsync(null);
+        Assert.AreEqual(PageMark.None, page.Mark);
+
+        shell.CurrentPage = jira;
+        await jira.LookUpCommand.ExecuteAsync(null);
+        Assert.AreEqual((false, PageMark.Problem, AppTexts.DiagnosticsUnseen.FormatCount(1)), (page.IsShown, page.Mark, page.MarkText));
+        Assert.AreEqual(AppTexts.DiagnosticsCountFailed.FormatCount(4, new TextValue("failed", 3)), page.CountText);
     }
 
     [TestMethod]

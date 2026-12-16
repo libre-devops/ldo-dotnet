@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
@@ -79,6 +80,14 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void Show(PageViewModel page) => CurrentPage = page;
 
+    // Each page knows whether it is on show, so it can tell what the person has seen.
+    // The first page is set in the constructor, when there is no page before it.
+    partial void OnCurrentPageChanged(PageViewModel oldValue, PageViewModel newValue)
+    {
+        oldValue?.IsShown = false;
+        newValue.IsShown = true;
+    }
+
     // Every page to go to, then each page's commands, then the Azure sign-in's.
     private List<PaletteItem> PaletteItems()
     {
@@ -135,6 +144,21 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         Profiles?.OpenCommand.Execute(null);
+    }
+
+    /// <summary>The diagnostics page, when the frame has one: the status bar counts its requests.</summary>
+    public DiagnosticsPageViewModel? Diagnostics => Pages.OfType<DiagnosticsPageViewModel>().FirstOrDefault();
+
+    /// <summary>Whether the frame has a diagnostics page.</summary>
+    public bool HasDiagnostics => Diagnostics is not null;
+
+    [RelayCommand]
+    private void ShowDiagnostics()
+    {
+        if (Diagnostics is { } diagnostics)
+        {
+            CurrentPage = diagnostics;
+        }
     }
 
     [RelayCommand]

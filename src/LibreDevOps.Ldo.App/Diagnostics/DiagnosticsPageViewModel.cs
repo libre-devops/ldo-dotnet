@@ -1,8 +1,10 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Tracing;
+using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Diagnostics;
 
@@ -12,6 +14,9 @@ public sealed partial class DiagnosticsPageViewModel : PageViewModel
     private readonly DiagnosticsRecorder recorder;
     private readonly Func<string, bool> copy;
     private readonly UiThread page = new();
+
+    // The requests the person has had on screen: a failure among them is not news.
+    private HashSet<RecordedExchange> looked = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>The list of requests.</summary>
     [ObservableProperty]
@@ -27,6 +32,10 @@ public sealed partial class DiagnosticsPageViewModel : PageViewModel
     /// <summary>What became of the last copy, or nothing.</summary>
     [ObservableProperty]
     private string copiedText = string.Empty;
+
+    /// <summary>How many requests there are and how many failed, for the status bar.</summary>
+    [ObservableProperty]
+    private string countText = string.Empty;
 
     /// <summary>Makes the page.</summary>
     /// <param name="recorder">Keeps the requests; the page shows each as it is recorded.</param>
@@ -55,6 +64,38 @@ public sealed partial class DiagnosticsPageViewModel : PageViewModel
         RecordedExchange? chosen = Selected?.Recorded;
         Requests = [.. recorder.Exchanges.Select(recorded => new RequestRow(recorded))];
         Selected = Requests.FirstOrDefault(row => ReferenceEquals(row.Recorded, chosen)) ?? (Requests.Count > 0 ? Requests[0] : null);
+        Count();
+    }
+
+    // On show, everything listed has been seen; a failure that came while the page was away is marked in the rail until it is.
+    private void Count()
+    {
+        if (IsShown)
+        {
+            looked = new HashSet<RecordedExchange>(Requests.Select(row => row.Recorded), ReferenceEqualityComparer.Instance);
+        }
+        else
+        {
+            looked.IntersectWith(Requests.Select(row => row.Recorded));
+        }
+
+        int failed = Requests.Count(row => row.Failed);
+        int unseen = Requests.Count(row => row.Failed && !looked.Contains(row.Recorded));
+        CountText = failed == 0
+            ? AppTexts.DiagnosticsCount.FormatCount(Requests.Count)
+            : AppTexts.DiagnosticsCountFailed.FormatCount(Requests.Count, new TextValue("failed", failed));
+        Mark = unseen > 0 ? PageMark.Problem : PageMark.None;
+        MarkText = unseen > 0 ? AppTexts.DiagnosticsUnseen.FormatCount(unseen) : string.Empty;
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e?.PropertyName == nameof(IsShown) && IsShown)
+        {
+            Count();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(HasSelected))]

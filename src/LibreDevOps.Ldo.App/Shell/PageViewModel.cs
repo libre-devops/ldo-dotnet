@@ -16,6 +16,10 @@ public abstract partial class PageViewModel(string id, string name) : Observable
     /// <summary>What sort of page it is, which picks its mark in the list of pages: its id, unless several pages are of one sort.</summary>
     public virtual string Kind => Id;
 
+    /// <summary>Whether the page is the one on show: the frame says so as the person moves between pages.</summary>
+    [ObservableProperty]
+    public partial bool IsShown { get; internal set; }
+
     /// <summary>The dot beside the page's name in the rail.</summary>
     [ObservableProperty]
     public partial PageMark Mark { get; protected set; }

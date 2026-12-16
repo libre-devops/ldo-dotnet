@@ -62,6 +62,10 @@ to 16 KB. None of that is on a span's tags: it rides on the span as a property n
 reads. "Copy as curl" gives a command for a POSIX shell that reads the token from `TOKEN`, and a
 Jira account from `EMAIL`; the token itself is never shown or copied.
 
+The status bar counts every request since the app opened and how many failed (a status from
+400, or no answer); a click opens the Diagnostics page. A failure you have not looked at yet puts
+a red dot beside Diagnostics in the list of pages, which goes once the page has been on show.
+
 ## What is never sent
 
 What never goes on a span or a measurement: a token or a key, a request's whole address (its path with ids, or
