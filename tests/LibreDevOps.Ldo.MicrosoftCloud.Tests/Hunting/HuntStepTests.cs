@@ -1,0 +1,61 @@
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.Hunting;
+
+[TestClass]
+public sealed class HuntStepTests
+{
+    private const string Query = "Devices | take 3";
+    private static readonly TextEntry Name = new("test.hunt.name", "A hunt");
+
+    [TestMethod]
+    public void It_is_a_query_step_that_says_it_will_send_its_query_as_code()
+    {
+        HuntStep step = Step(new StubRunner(0), "pim");
+
+        Assert.AreEqual("hunt", step.Id);
+        Assert.AreEqual(StepKind.Query, step.Kind);
+        Assert.AreEqual(Query, step.Query);
+        Assert.AreEqual("pim", string.Join(' ', step.DependsOn));
+        Assert.HasCount(1, step.Plan);
+        Assert.AreEqual("hunting.query", step.Plan[0].Label.Code);
+        Assert.AreEqual(Query, step.Plan[0].Value);
+        Assert.IsTrue(step.Plan[0].IsCode);
+    }
+
+    [TestMethod]
+    [DataRow(0, "hunting.rows.none", "The query gave no rows.")]
+    [DataRow(1, "hunting.rows.one", "The query gave 1 row.")]
+    [DataRow(3, "hunting.rows.many", "The query gave 3 rows.")]
+    public async Task It_runs_its_query_and_says_how_many_rows_came_back(int rows, string code, string sentence)
+    {
+        StubRunner runner = new(rows);
+
+        StepOutcome outcome = await Step(runner).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(Query, runner.Asked);
+        Assert.AreEqual(code, outcome.Summary.Code);
+        Assert.AreEqual(sentence, outcome.Summary.ToString());
+        Assert.IsNotNull(outcome.Table);
+        Assert.AreSame(runner.Answer.Columns, outcome.Table.Columns);
+        Assert.HasCount(rows, outcome.Table.Rows);
+        Assert.IsEmpty(outcome.Facts);
+    }
+
+    private static HuntStep Step(StubRunner runner, params string[] dependsOn) => new("hunt", Name.With(), Name.With(), Query, runner, dependsOn);
+
+    private sealed class StubRunner(int rows) : IHuntRunner
+    {
+        public HuntResult Answer { get; } = new(["Name"], [.. Enumerable.Range(1, rows).Select(number => (IReadOnlyList<string>)[$"web{number}"])], TimeSpan.Zero);
+
+        public string? Asked { get; private set; }
+
+        public Task<HuntResult> RunAsync(string query, CancellationToken cancellationToken)
+        {
+            Asked = query;
+            return Task.FromResult(Answer);
+        }
+    }
+}
