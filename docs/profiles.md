@@ -53,4 +53,5 @@ the reason in the status bar, while a runbook runs or a PIM request is open.
 
 The app watches the file while it runs. When it changes, the status bar says so with "Read it
 again", on whichever profile is open, until it is read. It is never read by itself: a reload
-opens fresh pages, and a hunt you were typing would go with the old ones.
+opens fresh pages. When you read it, the app opens on the page you were on, and a hunt you were
+typing is carried over; anything else part done on a page (a PIM request not yet sent) is not.

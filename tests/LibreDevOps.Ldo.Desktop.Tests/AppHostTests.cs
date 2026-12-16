@@ -1,4 +1,5 @@
 using System.IO;
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
@@ -56,9 +57,15 @@ public sealed class AppHostTests : IDisposable
         host.ShellChanged += (_, _) => changes++;
 
         Assert.IsNull(host.Current.SwitchTo("dev"));
+        HuntPageViewModel typing = host.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        typing.Query = "DeviceInfo | take 5";
+        host.Shell.CurrentPage = typing;
         Assert.IsNull(host.Reload());
 
         Assert.AreEqual(("dev", 2), (host.Shell.SignIn?.ProfileName, changes));
+        HuntPageViewModel fresh = host.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        Assert.AreNotSame(typing, fresh);
+        Assert.AreEqual(("DeviceInfo | take 5", "hunt"), (fresh.Query, host.Shell.CurrentPage.Id));
         Assert.AreEqual(AppTexts.SettingsReloaded.Format(), host.Shell.Toasts.Items.Single().Text);
     }
 

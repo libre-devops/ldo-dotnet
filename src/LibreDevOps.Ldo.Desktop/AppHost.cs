@@ -1,3 +1,4 @@
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 
@@ -57,6 +58,7 @@ internal sealed class AppHost : IDisposable
         if (before.ProfileName is { } name && next.HasProfile(name))
         {
             _ = next.SwitchTo(name);
+            Carry(before.Shell, next.Shell);
         }
 
         before.ShellChanged -= OnShellChanged;
@@ -73,6 +75,20 @@ internal sealed class AppHost : IDisposable
         }
 
         return null;
+    }
+
+    // The same profile opens on the page that was on show, with the hunt that was being typed.
+    private static void Carry(ShellViewModel from, ShellViewModel to)
+    {
+        if (to.Pages.FirstOrDefault(page => page.Id == from.CurrentPage.Id) is { } same)
+        {
+            to.CurrentPage = same;
+        }
+
+        if (from.Pages.OfType<HuntPageViewModel>().FirstOrDefault() is { } typed && to.Pages.OfType<HuntPageViewModel>().FirstOrDefault() is { } fresh)
+        {
+            fresh.Query = typed.Query;
+        }
     }
 
     /// <inheritdoc />
