@@ -43,6 +43,7 @@ public sealed class ProfileSession : IDisposable
         EntraDevices = new EntraDeviceReader(Graph);
         ManagedDevices = new ManagedDeviceReader(Graph);
         EntraGroups = new EntraGroupReader(Graph);
+        EntraUsers = new EntraUserReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
         Workspaces = new WorkspaceFinder(ResourceManager);
@@ -136,6 +137,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's groups in Entra ID, and the devices in them.</summary>
     public EntraGroupReader EntraGroups { get; }
+
+    /// <summary>Reads its tenant's users in Entra ID: their groups, roles and sign-ins.</summary>
+    public EntraUserReader EntraUsers { get; }
 
     /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
     public AntivirusReader Antivirus { get; }

@@ -21,6 +21,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Timeline;
+using LibreDevOps.Ldo.App.Users;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
@@ -354,6 +355,21 @@ public sealed class ScreenTests
         Picture drawn = Draw(app.Shell, "indicators");
 
         Assert.AreEqual("7 indicators: 3 block, 2 allow, 1 expired. 7 shown.", indicators.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_users_page_draws_someone_with_their_groups_roles_and_sign_ins() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        UsersPageViewModel users = app.Shell.Pages.OfType<UsersPageViewModel>().Single();
+        app.Shell.CurrentPage = users;
+        users.Query = "avery.quinn@contoso.example";
+        users.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => users.SignInsText.Length > 0 && !users.IsLoading);
+        Picture drawn = Draw(app.Shell, "users");
+
+        Assert.AreEqual(("4 groups, 1 directly", "1 held now, 3 eligible through PIM"), (users.GroupsText, users.RolesText));
         AssertDrawn(drawn);
     });
 

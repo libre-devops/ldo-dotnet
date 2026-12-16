@@ -397,6 +397,20 @@ public sealed class ApiClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_list_read_up_to_a_number_of_items_stops_there_and_reads_no_further_page()
+    {
+        network
+            .Answer(HttpStatusCode.OK, """{"value": [{"id": 1}, {"id": 2}], "@odata.nextLink": "https://graph.example/v1.0/things?page=2"}""")
+            .Answer(HttpStatusCode.OK, """{"value": [{"id": 3}, {"id": 4}], "@odata.nextLink": "https://graph.example/v1.0/things?page=3"}""");
+
+        PagedItems list = await client.ListAsync(new ReadRequest("/v1.0/things", "/v1.0/things"), "@odata.nextLink", 3, CancellationToken.None);
+
+        Assert.AreEqual("1 2 3", string.Join(' ', list.Items.Select(item => item.GetProperty("id").GetInt32())));
+        Assert.AreEqual((2, 2), (list.Pages, network.Sent.Count));
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => client.ListAsync(new ReadRequest("/v1.0/things", "/v1.0/things"), "@odata.nextLink", 0, CancellationToken.None));
+    }
+
+    [TestMethod]
     [DataRow("https://elsewhere.example/v1.0/things", "Graph: refusing to send a sign-in to https://elsewhere.example.")]
     [DataRow("https://graph.example:8443/v1.0/things", "Graph: refusing to send a sign-in to https://graph.example.")]
     [DataRow("http://graph.example/v1.0/things", "Graph: refusing to send a sign-in to http://graph.example.")]

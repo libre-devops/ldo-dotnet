@@ -20,6 +20,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Timeline;
+using LibreDevOps.Ldo.App.Users;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
@@ -511,7 +512,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             CasesPageViewModel cases = new(session, clock!, Copy, new LinkOpener());
             DetectionsPageViewModel detections = new(session, clock!, Copy, new FileSaver(), new FilePicker(), ShowHunt);
 
-            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), cases, new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [new IncidentsPageViewModel(session, clock!, Copy), cases, new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, new UsersPageViewModel(session, clock!), hunt, detections, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

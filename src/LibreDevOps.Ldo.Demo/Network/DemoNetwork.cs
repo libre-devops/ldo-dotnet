@@ -92,6 +92,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 ?? DemoCases.Answer(request.Method, url, clock.GetUtcNow())
                 ?? defender.Answer(request.Method, url)
                 ?? deviceRecords.Answer(request.Method, url)
+                ?? DemoUsers.Answer(request.Method, url, clock.GetUtcNow())
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

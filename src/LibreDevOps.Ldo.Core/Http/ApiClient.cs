@@ -66,8 +66,19 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The items, in the order the service gave them.</returns>
     /// <exception cref="ApiException">A page was refused, had no list, pointed somewhere else, repeated, or there were too many.</exception>
-    public async Task<PagedItems> ListAsync(ReadRequest first, string nextLinkName, CancellationToken cancellationToken)
+    public Task<PagedItems> ListAsync(ReadRequest first, string nextLinkName, CancellationToken cancellationToken) =>
+        ListAsync(first, nextLinkName, int.MaxValue, cancellationToken);
+
+    /// <summary>Reads the pages of a list until it has enough items, and gives no more than that.</summary>
+    /// <param name="first">The request for the first page.</param>
+    /// <param name="nextLinkName">The name of the next page's address in a page: @odata.nextLink for Graph, nextLink for Resource Manager.</param>
+    /// <param name="most">The most items wanted: no page is read after it is reached.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The items, in the order the service gave them.</returns>
+    /// <exception cref="ApiException">A page was refused, had no list, pointed somewhere else, repeated, or there were too many.</exception>
+    public async Task<PagedItems> ListAsync(ReadRequest first, string nextLinkName, int most, CancellationToken cancellationToken)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(most, 1);
         List<JsonElement> items = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
         Sending sending = new(first, first.Method, first.Target, first.Json, Resend.WhenSafe, false);
@@ -80,6 +91,11 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
             }
 
             items.AddRange(value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object));
+            if (items.Count >= most)
+            {
+                return new PagedItems(items[..most], pages);
+            }
+
             if (!page.Body.TryGetProperty(nextLinkName, out JsonElement link) || link.ValueKind != JsonValueKind.String || link.GetString() is not { Length: > 0 } next)
             {
                 return new PagedItems(items, pages);

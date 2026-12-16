@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Users: a new page that looks someone up in Entra ID by user principal name, object id or
+  display name (a name two people share is refused), and shows their account, the groups they
+  are in, marked direct or through a group, the directory roles they hold and those PIM makes
+  them eligible for, and their sign-ins over the last day, week or month, failures only if you
+  like, as `ldo entra user-groups`, `user-roles` and `sign-ins` do. Each part is read on its own,
+  so a tenant without P1 or P2 still shows the groups. The demo has people to look up.
 - Tables gone quiet: a runbook's `ingestion` step reads a Log Analytics or Sentinel workspace's
   Usage table, as `ldo logs ingestion` does, and needs a look when a table has received nothing
   for longer than its `quiet_after` (24 hours unless given), over a window of 30 days unless

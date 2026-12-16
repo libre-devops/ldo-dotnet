@@ -28,6 +28,8 @@
              xmlns:alertsView="clr-namespace:LibreDevOps.Ldo.Desktop.Alerts"
              xmlns:indicators="clr-namespace:LibreDevOps.Ldo.App.Indicators;assembly=LibreDevOps.Ldo.App"
              xmlns:indicatorsView="clr-namespace:LibreDevOps.Ldo.Desktop.Indicators"
+             xmlns:users="clr-namespace:LibreDevOps.Ldo.App.Users;assembly=LibreDevOps.Ldo.App"
+             xmlns:usersView="clr-namespace:LibreDevOps.Ldo.Desktop.Users"
              xmlns:timeline="clr-namespace:LibreDevOps.Ldo.App.Timeline;assembly=LibreDevOps.Ldo.App"
              xmlns:timelineView="clr-namespace:LibreDevOps.Ldo.Desktop.Timeline"
              xmlns:pivot="clr-namespace:LibreDevOps.Ldo.App.Pivot;assembly=LibreDevOps.Ldo.App"
@@ -64,6 +66,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type indicators:IndicatorsPageViewModel}">
       <indicatorsView:IndicatorsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type users:UsersPageViewModel}">
+      <usersView:UsersView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type timeline:TimelinePageViewModel}">
       <timelineView:TimelineView />
@@ -307,6 +312,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Kind}" Value="indicators">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Indicators}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="users">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Kind}" Value="timeline">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />
