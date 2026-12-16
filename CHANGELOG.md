@@ -11,3 +11,13 @@
   brackets that never close, and pipes with nothing after them.
 - CI on GitHub Actions (a secret scan, the checks on Linux, every test on Windows, a build
   of the app), CodeQL, Dependabot, and a coverage floor of 85%.
+- Runbooks: a named set of steps that runs the same way every time. The steps of a stage run
+  side by side, a step that fails stops only the steps that need it, and a second run does
+  only what did not finish. Each run and each step is a trace span.
+- The first pages, over a made-up tenant. Daily checks: one button runs "Windows 11 daily
+  checks" (sign in, activate a role, three hunts, record in Jira), drawn as a diagram that
+  fills in as it runs, with each step opened by a click to show what it sends and what came
+  back. Hunting: a KQL editor that colours the query and checks its shape as it is typed.
+  PIM: the roles that can be activated and the ones that are active, with a dry run of what
+  an action would do.
+- `just screens` draws every page off screen, with no window, and lists the pictures.

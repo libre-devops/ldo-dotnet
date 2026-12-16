@@ -53,6 +53,10 @@ run *args:
 demo *args:
     just run --demo {{ args }}
 
+# Draw every page over the made-up tenant, off screen on Windows, and list the pictures.
+screens: test-windows
+    @ls -1 "{{ out }}"/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/*.png
+
 # Run the tests that run here with coverage, and fail below the floor.
 coverage:
     dotnet build src/LibreDevOps.Ldo.Desktop {{ props }} -v quiet

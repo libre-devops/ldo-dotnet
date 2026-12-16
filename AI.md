@@ -13,16 +13,28 @@ debugger and diagnostics. It is not a front end over another tool's output, and 
 kept in step with the Python or Go tools. An example of what it is for: a hunting page where
 a person types KQL, has it checked as they type, and sends it through the API.
 
+What it is for: bringing a team's routine checks into one place, on rails. A threat hunter's
+morning (sign in to Azure, activate a PIM role, run hunts in Defender, record the findings in
+Jira) is one runbook: a named set of steps, drawn as a diagram, run with one button, each step
+opened with a click to show what it sent and what came back. It orchestrates; it does not
+copy a vendor's portal. Speed, ease of use and modularity come first: each service is a
+module with its own sign-in, and a step that fails (an expired Jira sign-in) must never lose
+the rest of a run. Each run and each step is a trace span, so a team can send them to its
+own monitoring.
+
 It is an experiment at an early stage. What exists: the build and test set-up, the text
-catalogue, the errors, the rules for sending a request again, a KQL tokenizer and linter,
-and a first window. Never add an action that changes a tenant without being asked.
+catalogue, the errors, the rules for sending a request again, a KQL tokenizer and linter, the
+runbook engine (`Core/Runbooks`), and three pages over a made-up tenant (a runbook, hunting,
+PIM). There is no sign-in and no HTTP client yet, so nothing reaches a real service. Never
+add an action that changes a tenant without being asked.
 
 ## Working here
 
 - Run everything through `just`: `just check` before calling anything done (the format
   check, the build with warnings as errors, the tests with the coverage floor, the WPF
   tests), `just ci` for what CI runs on Linux, `just fmt` to format, `just test Core` for
-  one project's tests.
+  one project's tests. `just screens` draws every page off screen and lists the
+  pictures: look at them after any change to a view.
 - Development is in WSL: every project builds on Linux (`EnableWindowsTargeting`), the WPF
   tests and the app run on Windows through `eng/windows.sh`, which carries the telemetry
   opt-outs across with `WSLENV`. Never call `dotnet.exe` bare.
@@ -37,7 +49,7 @@ and a first window. Never add an action that changes a tenant without being aske
 ## Layout and layering
 
 ```text
-src/LibreDevOps.Ldo.Core             vendor-neutral: words (the text catalogue), errors, HTTP rules
+src/LibreDevOps.Ldo.Core             vendor-neutral: words (the text catalogue), errors, HTTP rules, runbooks
 src/LibreDevOps.Ldo.MicrosoftCloud   the Microsoft layer: sign-in, profiles, and a namespace a feature (Kql, Pim)
 src/LibreDevOps.Ldo.Demo             a made-up tenant, for demo mode and the tests
 src/LibreDevOps.Ldo.App              view models and commands. No WPF, so they are tested on Linux
@@ -119,3 +131,16 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
   pooled connection closes: every request that is not a GET must carry a content object.
 - A `StaticResource` in a view is looked up when the view is made, so the theme has to be in
   the application's resources before any view exists, in tests too.
+- A resource dictionary takes one entry for a key: a brush and a style cannot share a name
+  (`Text.Secondary` the brush, `Text.Soft` the style). It fails when the app starts, not
+  when it builds.
+- A trigger on an enum names its value with `x:Static`, never a bare word.
+- Engine code does not come back to the thread it was called on, and .NET will not run it in
+  line on a thread that has a synchronisation context. A WPF test that moves a fake clock
+  uses `UiThreadHost.Advance`, which puts the context aside for the move; a view model
+  brings the engine's news home by posting to the context it started on.
+- `InvalidateVisual` inside `ArrangeOverride` loops for ever: mark a property
+  `AffectsRender` in its place.
+- A path filter in a CodeQL config does not apply to C#: `codeql.yml` takes the findings in
+  generated code (`artifacts/`) out of the results before it uploads them.
+- `Path.Combine` is banned (`BannedSymbols.txt`): use `Path.Join`.

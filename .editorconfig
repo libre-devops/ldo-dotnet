@@ -71,12 +71,17 @@ dotnet_diagnostic.CA1032.severity = none
 [src/LibreDevOps.Ldo.{App,Desktop}/**.cs]
 # A view model and a view must come back to the UI thread after an await: they never configure one.
 dotnet_diagnostic.CA2007.severity = none
+# A view model's constructor does work (it sets observable properties and works out text),
+# which a primary constructor cannot hold.
+dotnet_diagnostic.IDE0290.severity = none
 
 [tests/**.cs]
 # A test that stands in for the UI thread must keep its context too.
 dotnet_diagnostic.CA2007.severity = none
 # A test with a fake clock starts a call, moves the clock, then awaits: the task outlives the statement by design.
 dotnet_diagnostic.CA2025.severity = none
+# A test's name is a sentence saying what holds, not the name of something to call.
+dotnet_diagnostic.VSTHRD200.severity = none
 
 [{src/LibreDevOps.Ldo.Desktop,tests}/**.cs]
 # The dispatcher is the only door to the UI thread in WPF. The analyser's own remedy is a
