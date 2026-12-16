@@ -6,6 +6,10 @@
   pictures that `just pictures` draws again.
 - Hunt results can be copied as a table or saved as CSV. A saved cell that a spreadsheet would
   read as a formula gets a `'` in front, so opening the file never runs what a hunt found.
+- A hunt library on the Hunting page (Ctrl+O): the team's hunts from a new `hunts` table in the
+  settings file, the hunts in its runbooks, and the queries run earlier in the session. Opening one
+  never loses an edited query, which is kept as "not run". The team's hunts are in the command
+  palette too.
 
 ## 0.1.0
 

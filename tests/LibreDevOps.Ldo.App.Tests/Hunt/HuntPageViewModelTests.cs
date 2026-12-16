@@ -197,6 +197,106 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual((true, false, true, false), (page.HasRows, page.CanSave, page.CopyResultsCommand.CanExecute(null), page.SaveResultsCommand.CanExecute(null)));
     }
 
+    private static readonly HuntLibrary Library = new(
+    [
+        new HuntEntry("alerts", "Alerts in the last day", "Every alert since yesterday.", "AlertInfo\n| take 10"),
+        new HuntEntry("admins", "New local administrators", null, "DeviceEvents\n| take 5", "Windows 11 daily checks"),
+    ]);
+
+    [TestMethod]
+    public async Task Each_query_run_is_kept_newest_first_with_what_it_gave_and_a_repeat_moves_to_the_top()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        StubRunner runner = new();
+        HuntPageViewModel page = new(runner, "// first\nDevices | take 2", clock);
+
+        await page.RunCommand.ExecuteAsync(null);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        page.Query = "Other | take 1";
+        runner.Refusal = new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Microsoft Graph", Status = 400 };
+        await page.RunCommand.ExecuteAsync(null);
+        runner.Refusal = null;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        page.Query = "// first\nDevices | take 2";
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(2, page.Earlier.Count);
+        Assert.AreEqual(("Devices | take 2", "Earlier, 09:32, 2 rows", true), (page.Earlier[0].Name, page.Earlier[0].FromText, page.Earlier[0].IsEarlier));
+        Assert.AreEqual(("Other | take 1", "Earlier, 09:31, failed"), (page.Earlier[1].Name, page.Earlier[1].FromText));
+    }
+
+    [TestMethod]
+    public async Task No_more_than_thirty_earlier_queries_are_kept()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean);
+
+        for (int number = 0; number < 32; number++)
+        {
+            page.Query = $"T{number} | take 1";
+            await page.RunCommand.ExecuteAsync(null);
+        }
+
+        Assert.AreEqual((30, "T31 | take 1", "T2 | take 1"), (page.Earlier.Count, page.Earlier[0].Query, page.Earlier[^1].Query));
+    }
+
+    [TestMethod]
+    public async Task Opening_a_hunt_puts_an_edited_query_aside_clears_the_old_table_and_closes_the_picker()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean, library: Library);
+        await page.RunCommand.ExecuteAsync(null);
+        page.Query = "Edited | take 3";
+
+        page.OpenPickerCommand.Execute(null);
+        HuntPickerViewModel picker = page.Picker!;
+        Assert.AreEqual("Alerts in the last day|Team hunt New local administrators|In Windows 11 daily checks Devices|Earlier", Describe(picker.Choices));
+        picker.OpenCommand.Execute(null);
+
+        Assert.AreEqual(("AlertInfo\n| take 10", false, null, false), (page.Query, page.HasPicker, page.Result, page.HasRows));
+        Assert.AreEqual(AppTexts.HuntResultsNone.Format(), page.ResultText);
+        Assert.AreEqual(("Edited | take 3", "not run"), (page.Earlier[0].Query, page.Earlier[0].FromText.Split(", ")[^1]));
+
+        // A hunt from the library, or the one already open, is never put aside: it is not lost.
+        page.OpenPickerCommand.Execute(null);
+        page.Picker!.OpenCommand.Execute(page.Picker.Choices[1]);
+        page.OpenPickerCommand.Execute(null);
+        page.Picker!.OpenCommand.Execute(page.Picker.Choices[1]);
+        Assert.AreEqual(("DeviceEvents\n| take 5", 2), (page.Query, page.Earlier.Count));
+        page.OpenPickerCommand.Execute(null);
+        page.ClosePickerCommand.Execute(null);
+        Assert.IsFalse(page.HasPicker);
+    }
+
+    [TestMethod]
+    public void The_palette_offers_the_picker_and_each_hunt_in_the_library()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean, library: Library);
+
+        List<PaletteItem> actions = [.. page.PaletteActions];
+        actions[3].Action!.Execute(null);
+
+        Assert.AreEqual("Run the hunting query|Open a hunt from the library or from earlier|Open hunt: Alerts in the last day|Open hunt: New local administrators", string.Join('|', actions.Select(action => action.Name)));
+        Assert.AreEqual(("Team hunt", "In Windows 11 daily checks"), (actions[2].Detail, actions[3].Detail));
+        Assert.AreEqual("DeviceEvents\n| take 5", page.Query);
+        actions[1].Action!.Execute(null);
+        Assert.IsTrue(page.HasPicker);
+    }
+
+    [TestMethod]
+    public void A_broken_hunts_table_is_said_in_the_picker()
+    {
+        Problem problem = Problem.Of(CloudTexts.HuntingEmpty.With(), null, ProblemKind.Input);
+        HuntPageViewModel page = new(new StubRunner(), Clean, library: new HuntLibrary([], problem));
+
+        page.OpenPickerCommand.Execute(null);
+
+        Assert.StartsWith("The settings file's hunts could not be read: ", page.Picker!.Problem);
+        Assert.AreEqual(AppTexts.HuntPickNone.Format(), page.Picker.NoneText);
+    }
+
+    private static string Describe(IEnumerable<HuntChoice> choices) =>
+        string.Join(' ', choices.Select(choice => $"{choice.Name}|{choice.FromText.Split(',')[0]}"));
+
     private sealed class StubSaver(SaveOutcome outcome) : IFileSaver
     {
         public FileOffer? Offered { get; private set; }

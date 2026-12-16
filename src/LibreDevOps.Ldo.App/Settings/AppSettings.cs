@@ -1,3 +1,4 @@
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian.Profiles;
 using LibreDevOps.Ldo.Core.Errors;
@@ -17,7 +18,7 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <param name="Atlassian">The Atlassian sites; none when their table could not be used.</param>
 public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings Atlassian)
 {
-    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section, TelemetrySettings.Section];
+    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section, HuntSettings.Section, TelemetrySettings.Section];
 
     // The CLI's other vendor: the app reads it once it has its pages.
     private static readonly string[] LaterSections = ["servicenow"];
@@ -27,6 +28,15 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
 
     /// <summary>The runbooks in the file, in its order.</summary>
     public IReadOnlyList<RunbookSettings> Runbooks { get; init; } = [];
+
+    /// <summary>The team's own hunts, in the order written.</summary>
+    public IReadOnlyList<HuntEntry> Hunts { get; init; } = [];
+
+    /// <summary>What was wrong with the hunts table, or null: the Hunting page says it, and the app still opens.</summary>
+    public Problem? HuntsProblem { get; init; }
+
+    /// <summary>The hunts to offer on the Hunting page: the team's own, then those in its runbooks.</summary>
+    public HuntLibrary HuntLibrary => HuntLibrary.From(Hunts, Runbooks, HuntsProblem);
 
     /// <summary>What was wrong with the runbooks table, or null: a broken one is kept from the profiles, which still open.</summary>
     public Problem? RunbooksProblem { get; init; }
@@ -65,11 +75,20 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
 
         try
         {
-            return settings with { Runbooks = RunbookSettings.AllFrom(file) };
+            settings = settings with { Runbooks = RunbookSettings.AllFrom(file) };
         }
         catch (ConfigException problem)
         {
-            return settings with { RunbooksProblem = Problem.From(problem) };
+            settings = settings with { RunbooksProblem = Problem.From(problem) };
+        }
+
+        try
+        {
+            return settings with { Hunts = HuntSettings.AllFrom(file) };
+        }
+        catch (ConfigException problem)
+        {
+            return settings with { HuntsProblem = Problem.From(problem) };
         }
     }
 }

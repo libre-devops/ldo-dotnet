@@ -35,6 +35,12 @@ public static partial class AppTexts
     /// <summary>Running the hunting query.</summary>
     public static readonly TextEntry PaletteHunt = new("palette.hunt", "Run the hunting query");
 
+    /// <summary>The palette's entry that opens the hunt picker.</summary>
+    public static readonly TextEntry PaletteHuntPick = new("palette.hunt.pick", "Open a hunt from the library or from earlier");
+
+    /// <summary>The palette's entry for one of the team's hunts.</summary>
+    public static readonly TextEntry PaletteHuntOpen = new("palette.hunt.open", "Open hunt: {name}");
+
     /// <summary>Reading the roles again.</summary>
     public static readonly TextEntry PalettePim = new("palette.pim", "Refresh PIM roles");
 

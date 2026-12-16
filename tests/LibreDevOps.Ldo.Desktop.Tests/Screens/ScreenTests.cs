@@ -220,6 +220,23 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_hunt_picker_lists_the_teams_hunts_the_runbooks_and_what_ran_earlier() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+        app.Shell.CurrentPage = hunt;
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => hunt.HasRows);
+        hunt.OpenPickerCommand.Execute(null);
+
+        Picture picture = Draw(app.Shell, "hunt-library");
+
+        Assert.AreEqual(6, hunt.Picker!.Matches.Count);
+        Assert.IsTrue(hunt.Picker.Matches[^1].IsEarlier);
+        AssertDrawnUnderRequest(picture);
+    });
+
+    [TestMethod]
     public void A_folded_area_draws_only_its_heading() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

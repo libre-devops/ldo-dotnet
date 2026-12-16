@@ -76,4 +76,43 @@ public static partial class AppTexts
 
     /// <summary>The file could not be written.</summary>
     public static readonly TextEntry HuntSaveFailed = new("hunt.save.failed", "The file could not be written there. Choose another place.");
+
+    /// <summary>The button that opens the picker.</summary>
+    public static readonly TextEntry HuntPick = new("hunt.pick", "Open a hunt");
+
+    /// <summary>The picker's filter hint.</summary>
+    public static readonly TextEntry HuntPickHint = new("hunt.pick.hint", "Type to find a hunt by name, purpose or query");
+
+    /// <summary>The picker's keys.</summary>
+    public static readonly TextEntry HuntPickKeys = new("hunt.pick.keys", "Up and Down to choose, Enter to open, Esc to close", kind: TextKind.Label);
+
+    /// <summary>No hunts at all.</summary>
+    public static readonly TextEntry HuntPickNone = new("hunt.pick.none", "No hunts yet. A team's hunts go in the settings file's hunts table, and each query you run is kept here for the session.");
+
+    /// <summary>No hunt holds every word.</summary>
+    public static readonly TextEntry HuntPickNoMatch = new("hunt.pick.no.match", "No hunt holds all of those words.");
+
+    /// <summary>The hunts table could not be read.</summary>
+    public static readonly TextEntry HuntPickProblem = new("hunt.pick.problem", "The settings file's hunts could not be read: {problem}");
+
+    /// <summary>One of the team's hunts.</summary>
+    public static readonly TextEntry HuntFromTeam = new("hunt.from.team", "Team hunt", kind: TextKind.Label);
+
+    /// <summary>A hunt in a runbook.</summary>
+    public static readonly TextEntry HuntFromRunbook = new("hunt.from.runbook", "In {runbook}", kind: TextKind.Label);
+
+    /// <summary>A query from earlier.</summary>
+    public static readonly TextEntry HuntEarlierFrom = new("hunt.earlier.from", "Earlier, {time}, {outcome}", kind: TextKind.Label);
+
+    /// <summary>How many rows an earlier run gave.</summary>
+    public static readonly TextEntry HuntEarlierRows = new("hunt.earlier.rows", "{count} row", "{count} rows", TextKind.Label);
+
+    /// <summary>An earlier run failed.</summary>
+    public static readonly TextEntry HuntEarlierFailed = new("hunt.earlier.failed", "failed", kind: TextKind.Label);
+
+    /// <summary>An earlier run was stopped.</summary>
+    public static readonly TextEntry HuntEarlierStopped = new("hunt.earlier.stopped", "stopped", kind: TextKind.Label);
+
+    /// <summary>A query put aside by opening another.</summary>
+    public static readonly TextEntry HuntEarlierPutAside = new("hunt.earlier.put.aside", "not run", kind: TextKind.Label);
 }

@@ -1,0 +1,46 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.Core.Errors;
+
+namespace LibreDevOps.Ldo.App.Hunt;
+
+/// <summary>A hunt a team keeps: its id, name, what it is for and its query, and the runbook it is a step of, if any.</summary>
+/// <param name="Id">The id it is kept under.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Purpose">What it looks for, or null.</param>
+/// <param name="Query">The KQL.</param>
+/// <param name="Runbook">The name of the runbook it is a step of, or null for one of the team's own hunts.</param>
+public sealed record HuntEntry(string Id, string Name, string? Purpose, string Query, string? Runbook = null);
+
+/// <summary>
+/// The hunts to open on the Hunting page: the team's own, from the settings file's hunts table,
+/// then those inside the team's runbooks. A hunts table that cannot be read is kept as a problem
+/// for the page to show, and the runbooks' hunts are still offered.
+/// </summary>
+/// <param name="Entries">The hunts, the team's own first.</param>
+/// <param name="Problem">What was wrong with the hunts table, or null.</param>
+public sealed record HuntLibrary(IReadOnlyList<HuntEntry> Entries, Problem? Problem = null)
+{
+    /// <summary>No hunts.</summary>
+    public static HuntLibrary Empty { get; } = new([]);
+
+    /// <summary>The library from what the settings file holds.</summary>
+    /// <param name="team">The team's own hunts.</param>
+    /// <param name="runbooks">The team's runbooks, whose hunt steps are offered too.</param>
+    /// <param name="problem">What was wrong with the hunts table, or null.</param>
+    /// <returns>The library.</returns>
+    public static HuntLibrary From(IReadOnlyList<HuntEntry> team, IEnumerable<RunbookSettings> runbooks, Problem? problem = null)
+    {
+        ArgumentNullException.ThrowIfNull(team);
+        ArgumentNullException.ThrowIfNull(runbooks);
+        List<HuntEntry> entries = [.. team];
+        foreach (RunbookSettings runbook in runbooks)
+        {
+            foreach (HuntStepSettings step in runbook.Steps.OfType<HuntStepSettings>())
+            {
+                entries.Add(new HuntEntry(step.Basics.Id, step.Basics.Name ?? step.Basics.Id, step.Basics.Purpose, step.Query, runbook.Name));
+            }
+        }
+
+        return new HuntLibrary(entries, problem);
+    }
+}

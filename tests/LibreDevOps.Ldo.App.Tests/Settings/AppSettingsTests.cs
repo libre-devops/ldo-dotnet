@@ -80,6 +80,19 @@ public sealed class AppSettingsTests
     }
 
     [TestMethod]
+    public void Hunts_are_read_and_a_broken_hunts_table_stays_with_them_and_the_runbooks_hunts_are_still_offered()
+    {
+        string microsoft = /*lang=json,strict*/ """{"profiles":{"contoso":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}}""";
+        AppSettings good = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + ",\"hunts\":{\"alerts\":{\"name\":\"Alerts\",\"query\":\"AlertInfo\"}}}", "settings.json"));
+        AppSettings broken = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + ",\"runbooks\":" + Runs.RunbookSettingsTests.DailyChecks + ",\"hunts\":{\"Bad\":{}}}", "settings.json"));
+
+        Assert.AreEqual(("alerts", null), (good.Hunts.Single().Id, good.HuntsProblem));
+        Assert.AreEqual(("contoso", 0, 1), (broken.Microsoft.Default?.Name, broken.Hunts.Count, broken.Runbooks.Count));
+        Assert.AreEqual("settings.hunt.bad.id", broken.HuntsProblem?.Code);
+        Assert.AreEqual(("updates", "settings.hunt.bad.id"), (broken.HuntLibrary.Entries.Single().Id, broken.HuntLibrary.Problem?.Code));
+    }
+
+    [TestMethod]
     public void The_telemetry_section_is_read_and_one_that_cannot_be_used_stops_the_file_being_used()
     {
         const string Microsoft = "\"microsoft\":{\"profiles\":{\"p\":{\"tenant_id\":\"aaaaaaaa-0000-0000-0000-000000000001\"}}}";

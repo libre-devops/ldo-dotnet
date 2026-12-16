@@ -88,6 +88,7 @@ internal sealed class ComposedApp : IDisposable
     // a switch back shows what was last read at once, and nothing is made, or listened to, twice.
     private readonly IReadOnlyList<TenantProfile> profiles = [];
     private readonly Func<ProfileSession, List<PageViewModel>>? runbooksFor;
+    private readonly HuntLibrary huntLibrary = HuntLibrary.Empty;
     private readonly TimeProvider? clock;
     private readonly bool isDemo;
     private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
@@ -111,6 +112,7 @@ internal sealed class ComposedApp : IDisposable
         RunHistory runs = history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
         runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)];
+        huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
         // The demo's zoom lasts as long as it does.
@@ -149,6 +151,7 @@ internal sealed class ComposedApp : IDisposable
         RunHistory runs = history = new RunHistory(folders.Runs);
         (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
         runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs);
+        huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
         Settings = SettingsPage(folders);
         Open(profile);
@@ -346,7 +349,7 @@ internal sealed class ComposedApp : IDisposable
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver());
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary);
             List<PageViewModel> pages = [.. runbooksFor!(session), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {

@@ -89,6 +89,9 @@ public static partial class AppTexts
     /// <summary>A shortcut: run the hunt.</summary>
     public static readonly TextEntry KeysHuntRun = new("keys.hunt.run", "Run the query");
 
+    /// <summary>What Ctrl+O does on the hunting page.</summary>
+    public static readonly TextEntry KeysHuntPick = new("keys.hunt.pick", "Open a hunt from the library or from earlier");
+
     /// <summary>A shortcut: the PIM tabs.</summary>
     public static readonly TextEntry KeysPimTabs = new("keys.pim.tabs", "The Eligible, Active and Pending tabs");
 

@@ -1,0 +1,61 @@
+using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Tests.Runs;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
+
+namespace LibreDevOps.Ldo.App.Tests.Hunt;
+
+[TestClass]
+public sealed class HuntSettingsTests
+{
+    private const string Hunts = /*lang=json,strict*/ """
+        {
+          "risky-sign-ins": {
+            "name": "Risky sign-ins",
+            "purpose": "Sign-ins Entra rated high risk in the last day.",
+            "query": ["AADSignInEventsBeta", "| where Timestamp > ago(1d)", "| where RiskLevelDuringSignIn >= 100"]
+          },
+          "alerts": { "name": "Alerts", "query": "AlertInfo | take 10" }
+        }
+        """;
+
+    [TestMethod]
+    public void Each_hunt_is_read_in_the_order_written_with_a_query_of_lines_or_one_string()
+    {
+        IReadOnlyList<HuntEntry> hunts = HuntSettings.AllFrom(File(Hunts));
+
+        Assert.AreEqual(new HuntEntry("risky-sign-ins", "Risky sign-ins", "Sign-ins Entra rated high risk in the last day.", "AADSignInEventsBeta\n| where Timestamp > ago(1d)\n| where RiskLevelDuringSignIn >= 100"), hunts[0]);
+        Assert.AreEqual(new HuntEntry("alerts", "Alerts", null, "AlertInfo | take 10"), hunts[1]);
+    }
+
+    [TestMethod]
+    public void A_file_with_no_hunts_has_none() =>
+        Assert.IsEmpty(HuntSettings.AllFrom(SettingsFile.Parse("{}", "settings.json")));
+
+    [TestMethod]
+    [DataRow("""{"Risky":{"name":"R","query":"T"}}""", "A hunt is named Risky, which the app does not take.", DisplayName = "an id")]
+    [DataRow("""{"r":{"query":"T"}}""", "In the settings file, hunts.r has no name.", DisplayName = "no name")]
+    [DataRow("""{"r":{"name":"R"}}""", "hunts.r has no query.", DisplayName = "no query")]
+    [DataRow("""{"r":{"name":"R","query":["  "]}}""", "hunts.r.query should be a KQL query.", DisplayName = "an empty query")]
+    [DataRow("""{"r":{"name":"R","query":"T","owner":"x"}}""", "hunts.r.owner.", DisplayName = "a key it does not know")]
+    public void A_hunt_that_cannot_be_used_is_refused_naming_the_key_in_full(string hunts, string said) =>
+        Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => HuntSettings.AllFrom(File(hunts))).Message);
+
+    [TestMethod]
+    public void The_library_holds_the_teams_hunts_then_each_runbooks_hunts_named_for_their_runbook()
+    {
+        IReadOnlyList<HuntEntry> team = HuntSettings.AllFrom(File(Hunts));
+        IReadOnlyList<RunbookSettings> runbooks = RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks));
+        Problem problem = Problem.Of(new Core.Words.TextEntry("t", "broken").With(), null, ProblemKind.Input);
+
+        HuntLibrary library = HuntLibrary.From(team, runbooks, problem);
+
+        Assert.AreEqual("risky-sign-ins alerts updates", string.Join(' ', library.Entries.Select(entry => entry.Id)));
+        Assert.AreEqual(("Devices behind on updates", "Windows 11 daily checks"), (library.Entries[2].Name, library.Entries[2].Runbook));
+        Assert.AreSame(problem, library.Problem);
+        Assert.IsEmpty(HuntLibrary.Empty.Entries);
+    }
+
+    private static SettingsTable File(string hunts) => SettingsFile.Parse($$"""{"hunts":{{hunts}}}""", "settings.json");
+}

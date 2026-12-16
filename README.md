@@ -44,7 +44,7 @@ edges in a real one.
 | Page | What it is for |
 |---|---|
 | Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing. |
-| Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting. |
+| Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting. The team's hunts are a Ctrl+O away, and results copy as a table or save as CSV. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
 | Jira | The Jira site the runbooks record in, and whether its token still works. |
@@ -131,7 +131,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   switching between them.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file, and the Setup
   check.
-- [Hunting](docs/hunting.md): the KQL editor, its checks, and copying or saving the results.
+- [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving
+  the results.
 - [PIM](docs/pim.md): the tabs, the filter, acting on several roles, and approving requests.
 - [Telemetry](docs/telemetry.md): sending spans and metrics to an OpenTelemetry collector, and
   what they hold.

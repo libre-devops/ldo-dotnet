@@ -21,6 +21,45 @@ with a problem below cannot be run, because the service would only refuse it, mo
 These check the shape only. A table or a column that does not exist is for the service to say,
 and its answer is shown with a hint.
 
+## Opening a hunt
+
+**Open a hunt** (Ctrl+O, or the command palette) lists, in this order:
+
+- the team's own hunts, from the settings file's `hunts` table;
+- every hunt step in the team's runbooks, marked with the runbook it belongs to;
+- the queries from earlier in this session, newest first, with when each ran and what it gave
+  (so many rows, failed or stopped). The last 30 are kept, and only while the app is open.
+
+Typing narrows the list to the hunts holding every word, in the name, where it comes from, what
+it is for or the query itself. Up and Down choose, Enter or a click opens, and Esc closes. Each of
+the team's hunts is in the command palette too, as "Open hunt: name".
+
+Opening a hunt replaces the query in the editor, and the last table goes with the query it
+belonged to. A query you changed and had not run is not lost: it goes into the earlier list as
+"not run" first.
+
+A team's hunts are written like this, each under an id of lower-case letters, digits and
+hyphens. The query is one string, or a list of lines:
+
+```json
+{
+  "hunts": {
+    "risky-sign-ins": {
+      "name": "Risky sign-ins",
+      "purpose": "Sign-ins Entra rated high risk in the last day.",
+      "query": [
+        "AADSignInEventsBeta",
+        "| where Timestamp > ago(1d)",
+        "| where RiskLevelDuringSignIn >= 100"
+      ]
+    }
+  }
+}
+```
+
+A hunts table that cannot be read is said at the top of the list, with the key it is about, and
+the runbooks' hunts are still offered: it never stops the app opening.
+
 ## Running it
 
 Run sends the query; Stop gives up waiting. A run that fails or is stopped leaves the last table

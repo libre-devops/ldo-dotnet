@@ -42,7 +42,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     ];
 
     /// <summary>The hunting page's keys.</summary>
-    public IReadOnlyList<Shortcut> Hunting { get; } = [new("Ctrl+Enter", AppTexts.KeysHuntRun.Format())];
+    public IReadOnlyList<Shortcut> Hunting { get; } = [new("Ctrl+Enter", AppTexts.KeysHuntRun.Format()), new("Ctrl+O", AppTexts.KeysHuntPick.Format())];
 
     /// <summary>The PIM page's keys.</summary>
     public IReadOnlyList<Shortcut> PimKeys { get; } =

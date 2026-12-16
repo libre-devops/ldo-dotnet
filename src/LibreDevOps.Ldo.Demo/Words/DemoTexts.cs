@@ -46,4 +46,16 @@ public static class DemoTexts
 
     /// <summary>What the record step is for.</summary>
     public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds what the three hunts found to the checks issue as a comment, so the day's checks are on record in the same place and the same shape every day. A comment that says the same already is left alone.");
+
+    /// <summary>A made-up team hunt's name.</summary>
+    public static readonly TextEntry LogonsName = new("demo.logons.name", "Who signed in to the most devices");
+
+    /// <summary>What it looks for.</summary>
+    public static readonly TextEntry LogonsPurpose = new("demo.logons.purpose", "Accounts that signed in to many devices in a day, which a stolen password often does.");
+
+    /// <summary>A made-up team hunt's name.</summary>
+    public static readonly TextEntry AlertsName = new("demo.alerts.name", "Alerts in the last day");
+
+    /// <summary>What it looks for.</summary>
+    public static readonly TextEntry AlertsPurpose = new("demo.alerts.purpose", "Every alert raised since yesterday, newest first, to read before the hunts.");
 }

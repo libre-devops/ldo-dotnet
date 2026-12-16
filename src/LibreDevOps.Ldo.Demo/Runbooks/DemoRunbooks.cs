@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -36,6 +37,23 @@ public static class DemoRunbooks
         | where AdditionalFields has "S-1-5-32-544"
         | project Timestamp, DeviceName, AccountName
         """;
+
+    private const string AlertsQuery = """
+        AlertInfo
+        | where Timestamp > ago(1d)
+        | project Timestamp, Title, Severity
+        | order by Timestamp desc
+        """;
+
+    /// <summary>The made-up team's hunts, then the daily checks' own, as the settings file would give them.</summary>
+    public static IReadOnlyList<DemoHunt> Hunts { get; } =
+    [
+        new("logons", DemoTexts.LogonsName.Format(), DemoTexts.LogonsPurpose.Format(), DemoHunts.SampleQuery, null),
+        new("alerts", DemoTexts.AlertsName.Format(), DemoTexts.AlertsPurpose.Format(), AlertsQuery, null),
+        new("updates", DemoTexts.UpdatesName.Format(), DemoTexts.UpdatesPurpose.Format(), UpdatesQuery, DemoTexts.DailyName.Format()),
+        new("protection", DemoTexts.ProtectionName.Format(), DemoTexts.ProtectionPurpose.Format(), ProtectionQuery, DemoTexts.DailyName.Format()),
+        new("admins", DemoTexts.AdminsName.Format(), DemoTexts.AdminsPurpose.Format(), AdminsQuery, DemoTexts.DailyName.Format()),
+    ];
 
     /// <summary>The Windows 11 daily checks: sign in, activate, hunt side by side, then record what the hunts found on the checks issue.</summary>
     /// <param name="session">The made-up tenant's session.</param>

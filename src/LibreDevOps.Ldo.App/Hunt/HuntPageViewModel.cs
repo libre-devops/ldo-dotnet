@@ -20,7 +20,15 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(HuntPageViewModel));
 
     /// <inheritdoc />
-    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteHunt.Format(), Name, this, RunCommand)];
+    public IEnumerable<PaletteItem> PaletteActions =>
+    [
+        new(AppTexts.PaletteHunt.Format(), Name, this, RunCommand),
+        new(AppTexts.PaletteHuntPick.Format(), Name, this, OpenPickerCommand),
+        .. library.Entries.Select(entry => new PaletteItem(AppTexts.PaletteHuntOpen.Format(new TextValue("name", entry.Name)), FromText(entry), this, new RelayCommand(() => OpenQuery(entry.Query)))),
+    ];
+
+    // The most queries kept from earlier in the session: enough for a morning, small enough to scan.
+    private const int MostEarlier = 30;
 
     /// <summary>A query to start the editor with in a real tenant: small, quick, and safe to run.</summary>
     public const string Starter = """
@@ -35,6 +43,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     private readonly TimeProvider clock;
     private readonly Func<string, bool> copy;
     private readonly IFileSaver? saver;
+    private readonly HuntLibrary library;
+    private readonly List<HuntChoice> earlier = [];
 
     /// <summary>Makes the page.</summary>
     /// <param name="runner">What runs a query.</param>
@@ -42,13 +52,15 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <param name="clock">Tells the time, for a saved file's name.</param>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="saver">Saves a file where the person chooses; with none, results cannot be saved.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null)
+    /// <param name="library">The team's hunts to open; none when not given.</param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
         this.runner = runner;
         this.clock = clock ?? TimeProvider.System;
         this.copy = copy ?? (_ => false);
         this.saver = saver;
+        this.library = library ?? HuntLibrary.Empty;
         Findings = [];
         LineNumbers = string.Empty;
         ProblemsText = string.Empty;
@@ -112,6 +124,68 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <summary>Whether results can be saved to a file here.</summary>
     public bool CanSave => saver is not null;
 
+    /// <summary>The queries from earlier in the session, newest first: each one run, and each one put aside by opening another.</summary>
+    public IReadOnlyList<HuntChoice> Earlier => earlier;
+
+    /// <summary>The picker open over the page, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPicker))]
+    public partial HuntPickerViewModel? Picker { get; private set; }
+
+    /// <summary>Whether the picker is open.</summary>
+    public bool HasPicker => Picker is not null;
+
+    // The team's hunts first, then the runbooks', then what was run or put aside earlier.
+    [RelayCommand]
+    private void OpenPicker()
+    {
+        List<HuntChoice> choices = [.. library.Entries.Select(entry => new HuntChoice(entry.Name, FromText(entry), entry.Purpose ?? string.Empty, entry.Query, IsEarlier: false)), .. earlier];
+        Picker = new HuntPickerViewModel(choices, library.Problem is { } problem ? AppTexts.HuntPickProblem.Format(new TextValue("problem", string.Join(' ', new[] { problem.Text, problem.Hint }.OfType<string>()))) : string.Empty, choice => OpenQuery(choice.Query));
+    }
+
+    [RelayCommand]
+    private void ClosePicker() => Picker = null;
+
+    // The query in the editor is never lost: one that was changed and not yet kept is put with the
+    // earlier ones before another takes its place. The last table belonged to it, so it goes too.
+    private void OpenQuery(string query)
+    {
+        Picker = null;
+        if (query == Query)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Query) && !Kept(Query))
+        {
+            Remember(Query, AppTexts.HuntEarlierPutAside.Format());
+        }
+
+        Query = query;
+        Result = null;
+        (ErrorText, ErrorHint) = (string.Empty, string.Empty);
+        ResultText = AppTexts.HuntResultsNone.Format();
+    }
+
+    private bool Kept(string query) => library.Entries.Any(entry => entry.Query == query) || earlier.Any(choice => choice.Query == query);
+
+    private void Remember(string query, string outcome)
+    {
+        _ = earlier.RemoveAll(choice => choice.Query == query);
+        string first = query.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0 && !line.StartsWith("//", StringComparison.Ordinal)) ?? query.Trim();
+        string when = clock.GetLocalNow().ToString("HH:mm", CultureInfo.InvariantCulture);
+        earlier.Insert(0, new HuntChoice(first, AppTexts.HuntEarlierFrom.Format(new TextValue("time", when), new TextValue("outcome", outcome)), string.Empty, query, IsEarlier: true));
+        if (earlier.Count > MostEarlier)
+        {
+            earlier.RemoveAt(earlier.Count - 1);
+        }
+
+        OnPropertyChanged(nameof(Earlier));
+    }
+
+    private static string FromText(HuntEntry entry) =>
+        entry.Runbook is { } runbook ? AppTexts.HuntFromRunbook.Format(new TextValue("runbook", runbook)) : AppTexts.HuntFromTeam.Format();
+
     partial void OnResultChanged(HuntResult? value)
     {
         OnPropertyChanged(nameof(HasRows));
@@ -163,22 +237,26 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     {
         using RootSpan command = Spans.StartRoot("hunt run");
         (ErrorText, ErrorHint, IsRunning) = (string.Empty, string.Empty, true);
+        string query = Query;
         try
         {
-            HuntResult result = await runner.RunAsync(Query, cancellationToken);
+            HuntResult result = await runner.RunAsync(query, cancellationToken);
             Result = result;
             ResultText = result.Took > TimeSpan.Zero
                 ? AppTexts.HuntResultsTimed.FormatCount(result.Rows.Count, new TextValue("seconds", Math.Round(result.Took.TotalSeconds, 1)))
                 : AppTexts.HuntResultsCount.FormatCount(result.Rows.Count);
+            Remember(query, AppTexts.HuntEarlierRows.FormatCount(result.Rows.Count));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             ErrorText = AppTexts.HuntStopped.Format();
+            Remember(query, AppTexts.HuntEarlierStopped.Format());
         }
         catch (LdoException error)
         {
             Problem problem = Problem.From(error);
             (ErrorText, ErrorHint) = (problem.Text, problem.Hint ?? string.Empty);
+            Remember(query, AppTexts.HuntEarlierFailed.Format());
         }
         finally
         {

@@ -4,155 +4,213 @@
              xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text hunt.prompt}" />
-    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text hunt.title}" />
-    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text hunt.intro}" />
+  <UserControl.InputBindings>
+    <KeyBinding Command="{Binding OpenPickerCommand}" Gesture="Ctrl+O" />
+  </UserControl.InputBindings>
+  <Grid>
+    <Grid Margin="32,24,32,24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text hunt.prompt}" />
+      <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text hunt.title}" />
+      <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text hunt.intro}" />
 
-    <!-- The editor, dressed as a terminal -->
-    <Border Grid.Row="3" Margin="0,20,0,0" Background="{StaticResource Bg.Base}" Style="{StaticResource Card}">
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="44" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+      <!-- The editor, dressed as a terminal -->
+      <Border Grid.Row="3" Margin="0,20,0,0" Background="{StaticResource Bg.Base}" Style="{StaticResource Card}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
 
-        <Border Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1" CornerRadius="7,7,0,0">
-          <Grid Margin="14,0,6,0">
-            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-              <Ellipse Width="12" Height="12" Fill="{StaticResource Dot.Red}" />
-              <Ellipse Width="12" Height="12" Margin="8,0" Fill="{StaticResource Dot.Amber}" />
-              <Ellipse Width="12" Height="12" Fill="{StaticResource Dot.Green}" />
-              <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Label}" Text="{m:Text hunt.file}" />
-            </StackPanel>
-            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-              <TextBlock Margin="0,0,12,0" FontSize="11" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.keys}" />
-              <Button Margin="0,0,8,0" Command="{Binding RunCancelCommand}" Content="{m:Text hunt.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
-              <Button Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
-                <StackPanel Orientation="Horizontal">
-                  <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{StaticResource Text.OnAccent}" Stroke="{StaticResource Text.OnAccent}" Style="{StaticResource Icon}" />
-                  <TextBlock Margin="8,0,0,0" Text="{m:Text hunt.run}" />
-                </StackPanel>
-              </Button>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <ScrollViewer Grid.Row="1" MinHeight="156" MaxHeight="236" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-          <Grid Margin="0,14,0,14">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" MinWidth="44" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Margin="14,0,12,0" VerticalAlignment="Top" Foreground="{StaticResource Text.Muted}" LineHeight="20" LineStackingStrategy="BlockLineHeight" Style="{StaticResource Text.Mono}" Text="{Binding LineNumbers}" TextAlignment="Right" />
-            <Grid Grid.Column="1" Margin="0,0,16,0">
-              <!-- The box's own text sits two pixels in: the coloured copy does the same. -->
-              <local:KqlTextBlock Margin="2,0" VerticalAlignment="Top" Findings="{Binding Findings}" FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{StaticResource Syntax.Text}" LineHeight="20" LineStackingStrategy="BlockLineHeight" Query="{Binding Query}" />
-              <TextBox VerticalAlignment="Top" Style="{StaticResource Input.Code}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight">
-                <TextBox.InputBindings>
-                  <KeyBinding Key="Return" Command="{Binding RunCommand}" Modifiers="Control" />
-                </TextBox.InputBindings>
-              </TextBox>
-            </Grid>
-          </Grid>
-        </ScrollViewer>
-
-        <!-- What the checks found -->
-        <Border Grid.Row="2" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" CornerRadius="0,0,7,7">
-          <StackPanel Margin="14,0,14,0">
-            <Grid Height="36">
+          <Border Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1" CornerRadius="7,7,0,0">
+            <Grid Margin="14,0,6,0">
               <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                <Path Width="14" Height="14">
-                  <Path.Style>
-                    <Style BasedOn="{StaticResource Icon}" TargetType="Path">
-                      <Setter Property="Data" Value="{StaticResource Icon.Fine}" />
-                      <Setter Property="Stroke" Value="{StaticResource Success.Text}" />
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasProblems}" Value="True">
-                          <Setter Property="Data" Value="{StaticResource Icon.Problem}" />
-                          <Setter Property="Stroke" Value="{StaticResource Danger.Text}" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Path.Style>
-                </Path>
-                <TextBlock Margin="8,0,0,0" Style="{StaticResource Text.Label}" Text="{m:Text hunt.problems}" />
+                <Ellipse Width="12" Height="12" Fill="{StaticResource Dot.Red}" />
+                <Ellipse Width="12" Height="12" Margin="8,0" Fill="{StaticResource Dot.Amber}" />
+                <Ellipse Width="12" Height="12" Fill="{StaticResource Dot.Green}" />
+                <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Label}" Text="{m:Text hunt.file}" />
               </StackPanel>
-              <TextBlock HorizontalAlignment="Right" Style="{StaticResource Text.Caption}" Text="{Binding ProblemsText}" />
+              <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <Button Margin="0,0,12,0" Command="{Binding OpenPickerCommand}" Content="{m:Text hunt.pick}" Style="{StaticResource Button.Quiet}" ToolTip="Ctrl+O" />
+                <TextBlock Margin="0,0,12,0" FontSize="11" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.keys}" />
+                <Button Margin="0,0,8,0" Command="{Binding RunCancelCommand}" Content="{m:Text hunt.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+                <Button Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{StaticResource Text.OnAccent}" Stroke="{StaticResource Text.OnAccent}" Style="{StaticResource Icon}" />
+                    <TextBlock Margin="8,0,0,0" Text="{m:Text hunt.run}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
             </Grid>
-            <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Findings}" Visibility="{Binding HasProblems, Converter={StaticResource Show.WhenTrue}}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Grid Height="26">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="22" />
-                      <ColumnDefinition Width="52" />
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Path Width="14" Height="14" HorizontalAlignment="Left" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Danger.Text}" Style="{StaticResource Icon}" />
-                    <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{Binding Position}" />
-                    <TextBlock Grid.Column="2" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Message}" />
-                    <TextBlock Grid.Column="3" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding Code}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-      </Grid>
-    </Border>
+          </Border>
 
-    <!-- What the query gave -->
-    <Border Grid.Row="4" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}">
-      <StackPanel>
-        <Grid Height="44" Margin="18,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text hunt.results}" />
-          <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
-          <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-            <Button Command="{Binding CopyResultsCommand}" Content="{m:Text hunt.copy}" Style="{StaticResource Button.Row}" />
-            <Button Margin="8,0,0,0" Command="{Binding SaveResultsCommand}" Content="{m:Text hunt.save}" Style="{StaticResource Button.Row}" Visibility="{Binding CanSave, Converter={StaticResource Show.WhenTrue}}" />
-          </StackPanel>
+          <ScrollViewer Grid.Row="1" MinHeight="156" MaxHeight="236" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="0,14,0,14">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Margin="14,0,12,0" VerticalAlignment="Top" Foreground="{StaticResource Text.Muted}" LineHeight="20" LineStackingStrategy="BlockLineHeight" Style="{StaticResource Text.Mono}" Text="{Binding LineNumbers}" TextAlignment="Right" />
+              <Grid Grid.Column="1" Margin="0,0,16,0">
+                <!-- The box's own text sits two pixels in: the coloured copy does the same. -->
+                <local:KqlTextBlock Margin="2,0" VerticalAlignment="Top" Findings="{Binding Findings}" FontFamily="{StaticResource Font.Mono}" FontSize="13" Foreground="{StaticResource Syntax.Text}" LineHeight="20" LineStackingStrategy="BlockLineHeight" Query="{Binding Query}" />
+                <TextBox VerticalAlignment="Top" Style="{StaticResource Input.Code}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight">
+                  <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding RunCommand}" Modifiers="Control" />
+                  </TextBox.InputBindings>
+                </TextBox>
+              </Grid>
+            </Grid>
+          </ScrollViewer>
+
+          <!-- What the checks found -->
+          <Border Grid.Row="2" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0" CornerRadius="0,0,7,7">
+            <StackPanel Margin="14,0,14,0">
+              <Grid Height="36">
+                <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                  <Path Width="14" Height="14">
+                    <Path.Style>
+                      <Style BasedOn="{StaticResource Icon}" TargetType="Path">
+                        <Setter Property="Data" Value="{StaticResource Icon.Fine}" />
+                        <Setter Property="Stroke" Value="{StaticResource Success.Text}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding HasProblems}" Value="True">
+                            <Setter Property="Data" Value="{StaticResource Icon.Problem}" />
+                            <Setter Property="Stroke" Value="{StaticResource Danger.Text}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Path.Style>
+                  </Path>
+                  <TextBlock Margin="8,0,0,0" Style="{StaticResource Text.Label}" Text="{m:Text hunt.problems}" />
+                </StackPanel>
+                <TextBlock HorizontalAlignment="Right" Style="{StaticResource Text.Caption}" Text="{Binding ProblemsText}" />
+              </Grid>
+              <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Findings}" Visibility="{Binding HasProblems, Converter={StaticResource Show.WhenTrue}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Height="26">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Path Width="14" Height="14" HorizontalAlignment="Left" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Danger.Text}" Style="{StaticResource Icon}" />
+                      <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{Binding Position}" />
+                      <TextBlock Grid.Column="2" FontSize="13" Style="{StaticResource Text.Body}" Text="{Binding Message}" />
+                      <TextBlock Grid.Column="3" FontSize="11" Style="{StaticResource Text.Label}" Text="{Binding Code}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
         </Grid>
-        <Border Margin="18,0,18,14" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasError, Converter={StaticResource Show.WhenTrue}}">
-          <Grid>
+      </Border>
+
+      <!-- What the query gave -->
+      <Border Grid.Row="4" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}">
+        <StackPanel>
+          <Grid Height="44" Margin="18,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
-            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-              <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ErrorText}" TextWrapping="Wrap" />
-              <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ErrorHint}" TextWrapping="Wrap" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text hunt.results}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
+            <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+              <Button Command="{Binding CopyResultsCommand}" Content="{m:Text hunt.copy}" Style="{StaticResource Button.Row}" />
+              <Button Margin="8,0,0,0" Command="{Binding SaveResultsCommand}" Content="{m:Text hunt.save}" Style="{StaticResource Button.Row}" Visibility="{Binding CanSave, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
           </Grid>
-        </Border>
-        <StackPanel>
-          <StackPanel.Style>
-            <Style TargetType="StackPanel">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding Result}" Value="{x:Null}">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </StackPanel.Style>
-          <parts:ResultTable Columns="{Binding Result.Columns}" Rows="{Binding Result.Rows}" />
+          <Border Margin="18,0,18,14" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasError, Converter={StaticResource Show.WhenTrue}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+              <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ErrorText}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ErrorHint}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <StackPanel>
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Result}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <parts:ResultTable Columns="{Binding Result.Columns}" Rows="{Binding Result.Rows}" />
+          </StackPanel>
         </StackPanel>
-      </StackPanel>
-    </Border>
+      </Border>
+    </Grid>
+
+    <!-- Opening a hunt, over the page: the team's hunts, the runbooks' hunts, and the session's earlier queries -->
+    <Grid x:Name="PickerLayer" IsVisibleChanged="OnPickerShown" Visibility="{Binding HasPicker, Converter={StaticResource Show.WhenTrue}}">
+      <Border Background="#A0000000" MouseLeftButtonDown="OnPickerBackdrop" />
+      <Border Width="640" Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" DataContext="{Binding Picker}" Style="{StaticResource Card}">
+        <StackPanel Margin="12">
+          <TextBox x:Name="PickerFilter" Style="{StaticResource Input.Line}" Tag="{m:Text hunt.pick.hint}" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Escape" Command="{Binding DataContext.ClosePickerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+              <KeyBinding Key="Down" Command="{Binding MoveDownCommand}" />
+              <KeyBinding Key="Up" Command="{Binding MoveUpCommand}" />
+              <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBlock Margin="4,8,4,0" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+          <ScrollViewer MaxHeight="420" Margin="0,8,0,0" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <ListBox Focusable="False" ItemContainerStyle="{StaticResource Pick.Item}" ItemsSource="{Binding Matches}" PreviewMouseLeftButtonUp="OnPickerClick" SelectedItem="{Binding Selected}" Style="{StaticResource List.Bare}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,6">
+                    <DockPanel>
+                      <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Right" Style="{StaticResource Text.Label}" Text="{Binding FromText}" />
+                      <TextBlock x:Name="Title" VerticalAlignment="Center" FontSize="14" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <TextBlock x:Name="Purpose" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Purpose}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsEarlier}" Value="True">
+                      <Setter TargetName="Title" Property="FontFamily" Value="{StaticResource Font.Mono}" />
+                      <Setter TargetName="Title" Property="FontSize" Value="13" />
+                      <Setter TargetName="Purpose" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </ScrollViewer>
+          <TextBlock Margin="14,8,14,4" Text="{Binding NoneText}" TextWrapping="Wrap">
+            <TextBlock.Style>
+              <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding NoneText}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <TextBlock Margin="14,8,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text hunt.pick.keys}" />
+        </StackPanel>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

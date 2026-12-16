@@ -11,6 +11,9 @@ public static partial class AppTexts
     /// <summary>What a runbook's id looks like.</summary>
     public static readonly TextEntry SettingsRunbookBadIdHint = new("settings.runbook.bad.id.hint", "Use lower-case letters, digits and hyphens, starting with a letter or digit, such as windows-11-daily-checks.");
 
+    /// <summary>A hunt's id is not one the app takes.</summary>
+    public static readonly TextEntry SettingsHuntBadId = new("settings.hunt.bad.id", "A hunt is named {name}, which the app does not take.");
+
     /// <summary>Two steps with one id.</summary>
     public static readonly TextEntry SettingsStepTwice = new("settings.step.twice", "{key} is {id}, which an earlier step is already.");
 
