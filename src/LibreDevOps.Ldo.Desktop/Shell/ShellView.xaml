@@ -264,7 +264,7 @@
                       <ContextMenu.ItemContainerStyle>
                         <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
                           <Setter Property="Header" Value="{Binding Header}" />
-                          <Setter Property="Command" Value="{Binding Command}" />
+                          <EventSetter Event="Click" Handler="OnRailMenuClick" />
                         </Style>
                       </ContextMenu.ItemContainerStyle>
                     </ContextMenu>
@@ -376,7 +376,7 @@
                         <ContextMenu.ItemContainerStyle>
                           <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
                             <Setter Property="Header" Value="{Binding Header}" />
-                            <Setter Property="Command" Value="{Binding Command}" />
+                            <EventSetter Event="Click" Handler="OnRailMenuClick" />
                           </Style>
                         </ContextMenu.ItemContainerStyle>
                       </ContextMenu>

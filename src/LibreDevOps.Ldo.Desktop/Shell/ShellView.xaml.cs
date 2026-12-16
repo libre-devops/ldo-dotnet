@@ -44,6 +44,18 @@ public sealed partial class ShellView : UserControl
         }
     }
 
+    // A rail menu's choice is carried out once its menu has closed and given the keyboard back. A
+    // choice can remake the rail's lines, the one the menu belongs to among them: carried out with
+    // the menu still open, the menu would give the keyboard back to a line no longer there, and a
+    // new folder's name box, shown meanwhile, would never have it.
+    private void OnRailMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: RailMenuAction action })
+        {
+            _ = Dispatcher.InvokeAsync(() => action.Command.Execute(null), DispatcherPriority.ContextIdle);
+        }
+    }
+
     // Leaving the box keeps the name typed, as Enter would; Escape has already put it back.
     private void OnRenameLeft(object sender, KeyboardFocusChangedEventArgs e)
     {
