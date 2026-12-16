@@ -67,25 +67,17 @@ internal static class SettingsRules
     private static bool IsTrue(JsonElement item, string name) =>
         item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.True;
 
-    private static List<string> Approvers(JsonElement approval)
-    {
-        List<string> approvers = [];
-        foreach (JsonElement stage in JsonFields.Items(approval, "approvalStages"))
-        {
-            foreach (JsonElement approver in JsonFields.Items(stage, "primaryApprovers"))
-            {
-                string? named = ApproverNames
-                    .Select(field => JsonFields.Text(approver, field))
-                    .FirstOrDefault(text => text.Length > 0);
-                if (named is not null)
-                {
-                    approvers.Add(named);
-                }
-            }
-        }
+    // Each approver by the best field it has; one with none is left out.
+    private static List<string> Approvers(JsonElement approval) =>
+    [
+        .. JsonFields.Items(approval, "approvalStages")
+            .SelectMany(stage => JsonFields.Items(stage, "primaryApprovers"))
+            .Select(NameOf)
+            .OfType<string>(),
+    ];
 
-        return approvers;
-    }
+    private static string? NameOf(JsonElement approver) =>
+        ApproverNames.Select(field => JsonFields.Text(approver, field)).FirstOrDefault(text => text.Length > 0);
 
     private static string Expiry(Dictionary<string, JsonElement> byId, string id)
     {

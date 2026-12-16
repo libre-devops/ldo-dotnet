@@ -1,0 +1,27 @@
+# Where the app differs from ldo and ldo-go
+
+The app does what the `ldo` command line tool and its Go port do, read from the same specs. In
+a few places it deliberately does something else. Each one is listed here with its reason, so a
+person who knows the other tools is not surprised.
+
+## PIM
+
+- **A deactivation answered `Revoked` or `PendingRevocation` worked.** The other tools call it a
+  failure. Microsoft's only worked example of a removal is answered `Revoked`, so the app counts
+  it as changed for a deactivation. For an activation it is still a failure.
+- **A request's start time is stamped when it is sent**, not when it is planned. A plan holds
+  what was decided, and the body is built from it at the moment it goes, so a plan confirmed a
+  minute after it was made does not ask PIM for a start in the past.
+- **A role is found by its ids**, never by its name: Entra by role definition and directory
+  scope, a group by its id and access, Azure by role definition and scope. Nothing is typed, so
+  the other tools' rules for names that match two roles are not needed.
+- **An Azure role's settings are found by matching the role definition** on the policy
+  assignments Microsoft returns, rather than trusting a filter Microsoft does not document and
+  taking the first answer.
+- **A request listed as `PendingAdminDecision` counts as waiting**, like `PendingApproval`, so a
+  second activation does not ask twice.
+- **When a refusal names a rule that failed** (MFA, an authentication context, a ticket and so
+  on), the hint for that rule is shown even on a Graph 403, where the other tools show the
+  general hint about Graph's PIM permissions.
+- **Any error while sending fails that row and keeps the results so far.** The other tools lose
+  the table when the error is not one from the service.

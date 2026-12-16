@@ -66,9 +66,11 @@ public sealed class PimReader
     }
 
     // PIM's own hint comes first where it says more than the service's error does.
-    private static Problem Warning(PimArea area, LdoException error)
+    private static Problem Warning(PimArea area, LdoException error) => AreaHint(area, Problem.From(error));
+
+    /// <summary>Puts PIM's hint for an area on a problem, where it says more than the service's own: a licence, or Graph's PIM permissions.</summary>
+    internal static Problem AreaHint(PimArea area, Problem problem)
     {
-        Problem problem = Problem.From(error);
         string said = problem.Text + " " + problem.ServiceCode;
         if (said.Contains("AadPremiumLicenseRequired", StringComparison.Ordinal) || said.Contains("TenantNotOnboarded", StringComparison.Ordinal))
         {

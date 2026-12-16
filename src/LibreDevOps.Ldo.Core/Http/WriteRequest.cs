@@ -9,9 +9,10 @@ public sealed class WriteRequest : ApiRequest
     /// <param name="path">The path to send.</param>
     /// <param name="json">The body, as JSON.</param>
     /// <param name="emptyAnswerAllowed">Whether the service may answer with nothing, as some do after a change.</param>
+    /// <param name="query">The query's names and values, not yet encoded, or null.</param>
     /// <exception cref="ArgumentException">The method is a GET.</exception>
-    public WriteRequest(HttpMethod method, string template, string path, ReadOnlyMemory<byte> json, bool emptyAnswerAllowed = false)
-        : base(method, template, path, null, json)
+    public WriteRequest(HttpMethod method, string template, string path, ReadOnlyMemory<byte> json, bool emptyAnswerAllowed = false, IReadOnlyList<KeyValuePair<string, string>>? query = null)
+        : base(method, template, path, query, json)
     {
         if (method == HttpMethod.Get)
         {

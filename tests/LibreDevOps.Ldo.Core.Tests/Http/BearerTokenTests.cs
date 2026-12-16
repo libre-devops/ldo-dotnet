@@ -22,6 +22,10 @@ public sealed class BearerTokenTests
         Assert.AreEqual("Alex", token.Claim("name"));
         Assert.IsNull(token.Claim("exp"));
         Assert.IsNull(token.Claim("upn"));
+        Assert.IsTrue(token.HasClaim("exp"));
+        Assert.IsFalse(token.HasClaim("upn"));
+        Assert.IsFalse(new BearerToken(Jwt("{\"roles\":null}"), Expiry).HasClaim("roles"));
+        Assert.IsFalse(new BearerToken("plain", Expiry).HasClaim("oid"));
     }
 
     [TestMethod]

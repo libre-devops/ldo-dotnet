@@ -35,6 +35,9 @@ internal sealed class FakeCredential(TimeProvider clock) : IProfileCredential
     /// <summary>What a sign-in throws.</summary>
     public Exception? SignInFailsWith { get; set; }
 
+    /// <summary>The token's payload in place of the person's, such as an app's.</summary>
+    public string? Payload { get; set; }
+
     public void Hold() => held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public void Release() => held?.SetResult();
@@ -60,7 +63,7 @@ internal sealed class FakeCredential(TimeProvider clock) : IProfileCredential
             }
 
             Exception? failure = FailWith ?? FailFor?.Invoke(scope);
-            return failure is null ? new BearerToken(Jwt(call), clock.GetUtcNow().AddHours(1)) : throw failure;
+            return failure is null ? new BearerToken(Payload is null ? Jwt(call) : "eyJhbGciOiJub25lIn0." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(Payload)) + ".sig", clock.GetUtcNow().AddHours(1)) : throw failure;
         }
         finally
         {

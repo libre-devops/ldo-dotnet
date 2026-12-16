@@ -12,12 +12,11 @@ internal static class Standings
         List<RoleKey> order = [];
         Dictionary<RoleKey, PimAssignment> eligible = [];
         Dictionary<RoleKey, List<PimAssignment>> active = [];
-        foreach (PimAssignment role in lists.Eligible)
+        // The first record of a role is the one kept.
+        foreach (PimAssignment role in lists.Eligible.DistinctBy(role => role.Key))
         {
-            if (eligible.TryAdd(role.Key, role))
-            {
-                order.Add(role.Key);
-            }
+            eligible[role.Key] = role;
+            order.Add(role.Key);
         }
 
         foreach (PimAssignment role in lists.Active)

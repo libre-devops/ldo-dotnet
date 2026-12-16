@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud;
@@ -23,4 +24,7 @@ public sealed record EngineParts
 
     /// <summary>The limits of each request.</summary>
     public HttpLimits Http { get; init; } = HttpLimits.Default;
+
+    /// <summary>PIM's timings and limits.</summary>
+    public PimOptions Pim { get; init; } = PimOptions.Default;
 }

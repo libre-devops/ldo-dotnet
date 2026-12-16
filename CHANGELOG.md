@@ -68,3 +68,12 @@
   name is looked up. For Azure the answer is searched for the role's own policy, as Microsoft
   documents no filter on that list, and a scope from a reply is checked before it goes into a
   request.
+- Planning and sending PIM activations and deactivations of your own roles, on the change rules:
+  everything is read before anything is decided, a role already as asked is left alone, and so
+  is one waiting for approval, held outright, or activated less than five minutes ago. A role
+  that cannot be planned (its settings unread, a time longer than it allows, a ticket it wants)
+  says why and blocks the plan. Each request names the person its own area's token is for, an
+  app's sign-in is refused, and the body is built when it is sent, so its start is the moment it
+  goes. A request is sent once; PIM's answer is kept beside the result, and a refusal that names
+  the rule it broke says what to do about it. Nothing is joined to the window yet.
+- `docs/differences.md`: where the app deliberately differs from `ldo` and `ldo-go`.

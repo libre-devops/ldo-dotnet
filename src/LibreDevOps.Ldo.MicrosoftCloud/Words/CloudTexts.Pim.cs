@@ -64,4 +64,85 @@ public static partial class CloudTexts
 
     /// <summary>What an Azure scope looks like.</summary>
     public static readonly TextEntry PimScopeBadHint = new("pim.scope.bad.hint", "Use /subscriptions/ID, a resource group or resource under it, or /providers/Microsoft.Management/managementGroups/NAME.");
+
+    /// <summary>An app's sign-in.</summary>
+    public static readonly TextEntry PimPrincipalApp = new("pim.principal.app", "This profile signs in as an app, which has no roles of its own to activate.");
+
+    /// <summary>A token that names nobody.</summary>
+    public static readonly TextEntry PimPrincipalNone = new("pim.principal.none", "The sign-in's token does not say who it is for.");
+
+    /// <summary>What to do about a sign-in that is not a person's.</summary>
+    public static readonly TextEntry PimPrincipalHint = new("pim.principal.hint", "Use a profile that signs in as you.");
+
+    /// <summary>A role that is no longer the person's.</summary>
+    public static readonly TextEntry PimPlanNotYours = new("pim.plan.not.yours", "{name} is neither held nor eligible for you now.");
+
+    /// <summary>What to do about a role that is no longer the person's.</summary>
+    public static readonly TextEntry PimPlanNotYoursHint = new("pim.plan.not.yours.hint", "Read the roles again.");
+
+    /// <summary>Settings without a longest activation.</summary>
+    public static readonly TextEntry PimPlanNoLongest = new("pim.plan.no.longest", "The settings of {name} do not say how long it may be active.");
+
+    /// <summary>What to do when the settings do not say how long.</summary>
+    public static readonly TextEntry PimPlanNoLongestHint = new("pim.plan.no.longest.hint", "Say how long.");
+
+    /// <summary>Settings that allow no time at all.</summary>
+    public static readonly TextEntry PimPlanZeroLongest = new("pim.plan.zero.longest", "The settings of {name} give it no time to be active.");
+
+    /// <summary>A duration over the longest allowed.</summary>
+    public static readonly TextEntry PimPlanTooLong = new("pim.plan.too.long", "{name} can be active for {longest} at most.");
+
+    /// <summary>What to do about a duration over the longest.</summary>
+    public static readonly TextEntry PimPlanTooLongHint = new("pim.plan.too.long.hint", "Give that or less, or leave the duration empty for the longest.");
+
+    /// <summary>A role that wants a ticket.</summary>
+    public static readonly TextEntry PimPlanTicket = new("pim.plan.ticket", "{name} wants a ticket.");
+
+    /// <summary>What to do about a role that wants a ticket.</summary>
+    public static readonly TextEntry PimPlanTicketHint = new("pim.plan.ticket.hint", "Give its number.");
+
+    /// <summary>An Azure role whose eligibility cannot be named.</summary>
+    public static readonly TextEntry PimPlanNoEligibility = new("pim.plan.no.eligibility", "Azure PIM did not say which eligibility {name} comes from.");
+
+    /// <summary>A role whose activation waits for named approvers.</summary>
+    public static readonly TextEntry PimNoteApprovalBy = new("pim.note.approval.by", "{name} needs approval by {approvers}: the request waits for it.");
+
+    /// <summary>A role whose activation waits for approval.</summary>
+    public static readonly TextEntry PimNoteApproval = new("pim.note.approval", "{name} needs approval: the request waits for it.");
+
+    /// <summary>A role that wants MFA.</summary>
+    public static readonly TextEntry PimNoteMfa = new("pim.note.mfa", "{name} needs MFA: if the request is refused, sign in again with MFA.");
+
+    /// <summary>A role that wants an authentication context.</summary>
+    public static readonly TextEntry PimNoteContext = new("pim.note.context", "{name} asks for the authentication context {claim}, which cannot be given from here: if the request is refused, activate it in the portal.");
+
+    /// <summary>A request PIM answered with a refusal.</summary>
+    public static readonly TextEntry PimSentCameBack = new("pim.sent.came.back", "The request for {name} came back {status}.");
+
+    /// <summary>Hint: refused for want of MFA.</summary>
+    public static readonly TextEntry PimRefusedMfa = new("pim.refused.mfa", "The role wants MFA, and this sign-in has not done it: sign in again with MFA, then try again.");
+
+    /// <summary>Hint: refused for want of an authentication context.</summary>
+    public static readonly TextEntry PimRefusedContext = new("pim.refused.context", "The role wants a Conditional Access authentication context, which cannot be given from here: activate it in the portal.");
+
+    /// <summary>Hint: deactivated too soon.</summary>
+    public static readonly TextEntry PimRefusedTooSoon = new("pim.refused.too.soon", "A role cannot be deactivated in its first five minutes: try again shortly.");
+
+    /// <summary>Hint: already active.</summary>
+    public static readonly TextEntry PimRefusedExists = new("pim.refused.exists", "The role is active already.");
+
+    /// <summary>Hint: a request waits already.</summary>
+    public static readonly TextEntry PimRefusedPending = new("pim.refused.pending", "A request for this role is waiting already.");
+
+    /// <summary>Hint: the reason was refused.</summary>
+    public static readonly TextEntry PimRefusedReason = new("pim.refused.reason", "The role wants a reason it will accept.");
+
+    /// <summary>Hint: a ticket is wanted.</summary>
+    public static readonly TextEntry PimRefusedTicket = new("pim.refused.ticket", "The role wants a ticket: give its number.");
+
+    /// <summary>Hint: too long.</summary>
+    public static readonly TextEntry PimRefusedExpiration = new("pim.refused.expiration", "The role will not be active for that long: give less time.");
+
+    /// <summary>Where a preview's start time goes.</summary>
+    public static readonly TextEntry PimSetWhenSent = new("pim.set.when.sent", "(set when sent)");
 }

@@ -12,9 +12,8 @@ internal static class PimFixture
     /// <summary>Queues the replies with these keys, in order.</summary>
     public static void Queue(FakeTransport network, params string[] keys)
     {
-        foreach (string key in keys)
+        foreach (JsonElement reply in keys.Select(Reply))
         {
-            JsonElement reply = Reply(key);
             network.Answer((HttpStatusCode)reply.GetProperty("status").GetInt32(), reply.GetProperty("body").GetRawText());
         }
     }

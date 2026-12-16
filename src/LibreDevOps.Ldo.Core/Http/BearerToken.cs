@@ -31,6 +31,22 @@ public sealed class BearerToken(string value, DateTimeOffset expiresOn)
     /// <returns>The claim's text, or null when it is missing or not text.</returns>
     public string? Claim(string name)
     {
+        string? text = null;
+        Payload(name, claim => text = claim.ValueKind == JsonValueKind.String ? claim.GetString() : null);
+        return text;
+    }
+
+    /// <summary>Says whether the token's payload has a claim, of any kind.</summary>
+    /// <param name="name">The claim's name, such as roles.</param>
+    /// <returns>Whether it is there and not null.</returns>
+    public bool HasClaim(string name) => Payload(name) is { } kind && kind != JsonValueKind.Null;
+
+    /// <summary>Puts the token in a request's Authorization header: the one place its text is read.</summary>
+    /// <param name="request">The request.</param>
+    internal void ApplyTo(HttpRequestMessage request) => request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", value);
+
+    private JsonValueKind? Payload(string name, Action<JsonElement>? read = null)
+    {
         string[] parts = value.Split('.');
         if (parts.Length != 3)
         {
@@ -40,17 +56,17 @@ public sealed class BearerToken(string value, DateTimeOffset expiresOn)
         try
         {
             using JsonDocument payload = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[1]));
-            return payload.RootElement.ValueKind == JsonValueKind.Object
-                && payload.RootElement.TryGetProperty(name, out JsonElement claim)
-                && claim.ValueKind == JsonValueKind.String ? claim.GetString() : null;
+            if (payload.RootElement.ValueKind != JsonValueKind.Object || !payload.RootElement.TryGetProperty(name, out JsonElement claim))
+            {
+                return null;
+            }
+
+            read?.Invoke(claim);
+            return claim.ValueKind;
         }
         catch (Exception error) when (error is FormatException or JsonException)
         {
             return null;
         }
     }
-
-    /// <summary>Puts the token in a request's Authorization header: the one place its text is read.</summary>
-    /// <param name="request">The request.</param>
-    internal void ApplyTo(HttpRequestMessage request) => request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", value);
 }
