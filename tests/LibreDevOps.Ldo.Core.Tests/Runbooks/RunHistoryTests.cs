@@ -73,6 +73,7 @@ public sealed class RunHistoryTests : IDisposable
             new StepRecord("record", StepState.Skipped, null, null, TimeSpan.Zero),
             new StepRecord("late", StepState.Waiting, null, null, TimeSpan.Zero),
             new StepRecord("busy", StepState.Running, null, null, TimeSpan.Zero),
+            new StepRecord("halted", StepState.Stopped, null, null, TimeSpan.FromSeconds(2)),
         ]);
         using (RunHistory writer = new(folder))
         {

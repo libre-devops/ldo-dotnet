@@ -98,30 +98,20 @@ public sealed partial class RunHistory(string? folder) : IDisposable
         }
     }
 
-    private static List<RunRecord> Read(string runbookId, JsonElement root)
-    {
-        List<RunRecord> runs = [];
-        foreach (JsonElement item in JsonFields.Items(root, "runs"))
-        {
-            if (JsonFields.When(item, "started") is not DateTimeOffset started)
-            {
-                continue;
-            }
+    // A run with no start, or a step with no id or a state not known, is left out: the rest of
+    // the file still counts.
+    private static List<RunRecord> Read(string runbookId, JsonElement root) =>
+        [.. JsonFields.Items(root, "runs").Select(item => RunOf(runbookId, item)).OfType<RunRecord>().Take(Keep)];
 
-            List<StepRecord> steps = [];
-            foreach (JsonElement step in JsonFields.Items(item, "steps"))
-            {
-                if (JsonFields.Text(step, "id") is { Length: > 0 } id && Enum.TryParse(JsonFields.Text(step, "state"), ignoreCase: true, out StepState state))
-                {
-                    steps.Add(new StepRecord(id, state, Optional(step, "summary"), Optional(step, "problem"), Seconds(step)));
-                }
-            }
+    private static RunRecord? RunOf(string runbookId, JsonElement item) =>
+        JsonFields.When(item, "started") is DateTimeOffset started
+            ? new RunRecord(runbookId, started, Seconds(item), JsonFields.Flag(item, "again") == true, [.. JsonFields.Items(item, "steps").Select(StepOf).OfType<StepRecord>()])
+            : null;
 
-            runs.Add(new RunRecord(runbookId, started, Seconds(item), JsonFields.Flag(item, "again") == true, steps));
-        }
-
-        return [.. runs.Take(Keep)];
-    }
+    private static StepRecord? StepOf(JsonElement step) =>
+        JsonFields.Text(step, "id") is { Length: > 0 } id && Enum.TryParse(JsonFields.Text(step, "state"), ignoreCase: true, out StepState state)
+            ? new StepRecord(id, state, Optional(step, "summary"), Optional(step, "problem"), Seconds(step))
+            : null;
 
     private static string? Optional(JsonElement item, string name) => JsonFields.Text(item, name) is { Length: > 0 } text ? text : null;
 
@@ -173,6 +163,7 @@ public sealed partial class RunHistory(string? folder) : IDisposable
         StepState.Succeeded => "succeeded",
         StepState.Failed => "failed",
         StepState.Skipped => "skipped",
+        StepState.Stopped => "stopped",
         StepState.Running => "running",
         StepState.Waiting => "waiting",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Not a step state."),

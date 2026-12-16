@@ -35,6 +35,10 @@
               <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
                 <Setter Property="Opacity" Value="0.55" />
               </DataTrigger>
+              <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
+                <Setter TargetName="Card" Property="Background" Value="{StaticResource Warning.Tint}" />
+                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Warning.Text}" />
+              </DataTrigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
               </Trigger>
@@ -88,6 +92,11 @@
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Warning.Text}" />
+          <Setter TargetName="Line" Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
 
@@ -137,7 +146,7 @@
                     Height="30"
                     Style="{StaticResource Button.Primary}"
                     FontSize="13"
-                    Visibility="{Binding IsFailed, Converter={StaticResource Show.WhenTrue}}" />
+                    Visibility="{Binding IsLeftOver, Converter={StaticResource Show.WhenTrue}}" />
           </Grid>
         </Border>
         <Grid Grid.Row="1">
@@ -173,6 +182,10 @@
           <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Success.Tint}" />
           <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Success.Text}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
+          <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Warning.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Failed}">
           <Setter TargetName="StatePill" Property="Background" Value="{StaticResource Danger.Tint}" />
           <Setter TargetName="StateWords" Property="Foreground" Value="{StaticResource Danger.Text}" />
@@ -199,6 +212,9 @@
               <TextBlock Style="{StaticResource Text.Soft}" FontSize="12" Text="{Binding OutcomeText}" />
               <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding IsAgain, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding AgainText}" />
+              </Border>
+              <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding IsStopped, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding StoppedText}" />
               </Border>
             </StackPanel>
             <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
@@ -236,7 +252,8 @@
           <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
         </StackPanel>
       </Button>
-      <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" />
+      <Button Margin="10,0,0,0" Height="36" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+      <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" />
     </StackPanel>
 
     <!-- The diagram -->

@@ -173,6 +173,29 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_runbook_page_stops_part_way_and_keeps_what_finished() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
+        shell.CurrentPage = runs;
+
+        // Stopped with the three hunts out: they stop, the record step never starts.
+        runs.RunCommand.Execute(null);
+        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Waiting");
+        runs.StopCommand.Execute(null);
+        UiThreadHost.Until(() => !runs.IsRunning && runs.History.Count == 1);
+        Picture stopped = Draw(shell, "runs-stopped");
+
+        Assert.AreEqual("Succeeded Succeeded Stopped Stopped Stopped Waiting", States(runs));
+        Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));
+        Assert.IsTrue(runs.History[0].IsStopped);
+        Assert.AreEqual("updates", runs.SelectedStep.Id);
+        AssertDrawn(stopped);
+    });
+
+    [TestMethod]
     public void The_jira_page_draws_who_the_token_reads_as_and_an_issue_looked_up() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

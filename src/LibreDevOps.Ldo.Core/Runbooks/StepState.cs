@@ -17,4 +17,7 @@ public enum StepState
 
     /// <summary>Not run, because a step it needs did not finish. Nothing was sent.</summary>
     Skipped,
+
+    /// <summary>Stopped by the person part way: it may have sent something, so a run again sends it again only if it is safe to.</summary>
+    Stopped,
 }

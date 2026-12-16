@@ -27,6 +27,8 @@ public sealed class RunHistoryRowViewModel
             : AppTexts.RunsHistorySomeDone.Format(new TextValue("done", run.Done), count);
         TookText = AppTexts.RunsHistoryTook.Format(new TextValue("seconds", Math.Round(run.Took.TotalSeconds, 1)));
         AgainText = run.Again ? AppTexts.RunsHistoryAgain.Format() : string.Empty;
+        IsStopped = run.Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting);
+        StoppedText = IsStopped ? AppTexts.RunsHistoryStopped.Format() : string.Empty;
         ProblemText = run.Steps.FirstOrDefault(step => step.State == StepState.Failed) is StepRecord failed
             ? AppTexts.RunsHistoryFailed.Format(new TextValue("step", stepNames.GetValueOrDefault(failed.StepId, failed.StepId)), new TextValue("problem", failed.Problem ?? string.Empty))
             : string.Empty;
@@ -61,6 +63,12 @@ public sealed class RunHistoryRowViewModel
 
     /// <summary>Whether it ran again only what was left over.</summary>
     public bool IsAgain => Run.Again;
+
+    /// <summary>Whether the person stopped it part way.</summary>
+    public bool IsStopped { get; }
+
+    /// <summary>Says that the person stopped it, or nothing.</summary>
+    public string StoppedText { get; }
 
     /// <summary>The first step that failed and why, or nothing.</summary>
     public string ProblemText { get; }

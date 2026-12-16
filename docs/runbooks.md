@@ -50,6 +50,13 @@ Everything is checked as the file is read, and a problem names the key in full, 
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
 
+## Stopping a run
+
+Stop, beside the run button while a run is under way, tells the steps that are running to stop
+and starts nothing more. What finished is kept; the steps that were stopped say so, and Run
+again runs them and whatever had not started. Only Stop does this: a request that times out
+inside a step fails that step, and the steps that do not need it carry on.
+
 ## The runs kept
 
 Each run of a runbook is kept on this computer, the last 30 of them, in

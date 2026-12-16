@@ -126,7 +126,7 @@ public sealed class RunbookCanvas : Panel
         string key = state switch
         {
             StepState.Succeeded => "Success.Text",
-            StepState.Failed or StepState.Skipped => "Border.Default",
+            StepState.Failed or StepState.Skipped or StepState.Stopped => "Border.Default",
             StepState.Waiting or StepState.Running => "Border.Strong",
             _ => "Border.Strong",
         };

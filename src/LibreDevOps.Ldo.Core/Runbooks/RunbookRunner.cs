@@ -22,8 +22,8 @@ public sealed class RunbookRunner(TimeProvider clock)
     /// <param name="runbook">The runbook.</param>
     /// <param name="kept">The reports of an earlier run. Steps that succeeded in it are not run again.</param>
     /// <param name="onChange">Told each time a step starts, finishes or is skipped, on whichever thread that happens.</param>
-    /// <param name="cancellationToken">Stops the run.</param>
-    /// <returns>Where every step stands at the end, in the order the runbook lists them.</returns>
+    /// <param name="cancellationToken">Stops the run: what is running is told to stop, nothing more starts, and what finished is kept.</param>
+    /// <returns>Where every step stands at the end, in the order the runbook lists them: a step a stop kept from starting is still waiting.</returns>
     public async Task<IReadOnlyList<StepReport>> RunAsync(
         Runbook runbook,
         IReadOnlyList<StepReport> kept,
@@ -40,6 +40,11 @@ public sealed class RunbookRunner(TimeProvider clock)
         {
             foreach (IReadOnlyList<RunbookStep> stage in runbook.Stages)
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 List<Task<StepReport>> started = [];
                 foreach (RunbookStep step in stage.Where(step => !done.ContainsKey(step.Id)))
                 {
@@ -62,7 +67,7 @@ public sealed class RunbookRunner(TimeProvider clock)
             }
         }
 
-        return [.. runbook.Steps.Select(step => done[step.Id])];
+        return [.. runbook.Steps.Select(step => done.TryGetValue(step.Id, out StepReport? report) ? report : new StepReport(step.Id, StepState.Waiting, null, null, TimeSpan.Zero))];
     }
 
     private static Dictionary<string, StepOutcome> Inputs(RunbookStep step, Dictionary<string, StepReport> done)
@@ -92,11 +97,12 @@ public sealed class RunbookRunner(TimeProvider clock)
             SpanTags.Ended(span, "succeeded");
             report = new StepReport(step.Id, StepState.Succeeded, outcome, null, clock.GetElapsedTime(started));
         }
-        catch (OperationCanceledException)
+        // Only a stop the person asked for stops a step: a request that timed out inside it is the
+        // step failing, like any other error, and the rest of the run carries on.
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             SpanTags.Cancelled(span);
-            CoreMetrics.Step("cancelled", clock.GetElapsedTime(started));
-            throw;
+            report = new StepReport(step.Id, StepState.Stopped, null, null, clock.GetElapsedTime(started));
         }
 #pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for; only running out of memory is not a step's.
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -106,9 +112,19 @@ public sealed class RunbookRunner(TimeProvider clock)
             report = new StepReport(step.Id, StepState.Failed, null, error, clock.GetElapsedTime(started));
         }
 
-        CoreMetrics.Step(report.State == StepState.Succeeded ? "succeeded" : "failed", report.Took);
+        CoreMetrics.Step(Measured(report.State), report.Took);
 
         onChange(report);
         return report;
+    }
+
+    private static string Measured(StepState state)
+    {
+        if (state == StepState.Succeeded)
+        {
+            return "succeeded";
+        }
+
+        return state == StepState.Stopped ? "cancelled" : "failed";
     }
 }

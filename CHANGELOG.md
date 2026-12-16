@@ -169,6 +169,10 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- A runbook run can be stopped part way: what is running stops, nothing more starts, what
+  finished is kept, and Run again finishes the rest. The run is kept as stopped.
+- A request that times out inside a runbook step now fails that step alone; before, it ended
+  the whole run as though the person had stopped it.
 - Each runbook keeps its last 30 runs on this computer. Its page lists them (when, in your own
   time, how many steps succeeded, how long it took, the first step that failed and why) and,
   before a run, says whether the checks have run today.

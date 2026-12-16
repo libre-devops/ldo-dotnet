@@ -113,9 +113,40 @@ public sealed class RunbookPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Stop_keeps_what_finished_says_the_run_was_stopped_and_a_run_again_finishes_the_rest()
+    {
+        FakeStep slow = new("slow", ["quick"], async (_, stop) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), clock, stop);
+            return FakeStep.Outcome("slow");
+        });
+        FakeStep last = FakeStep.Passing("last", "slow");
+        RunbookPageViewModel page = Page(FakeStep.Passing("quick"), slow, last);
+        Assert.IsFalse(page.StopCommand.CanExecute(null));
+
+        Task run = page.RunCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.StopCommand.CanExecute(null));
+        page.StopCommand.Execute(null);
+        await run;
+
+        Assert.AreEqual("Succeeded Stopped Waiting", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((page.Steps[1], false, true), (page.SelectedStep, page.Steps[1].IsFailed, page.Steps[1].IsLeftOver));
+        Assert.AreEqual((AppTexts.RunsStateStopped.Format(), AppTexts.RunsWhyStopped.Format()), (page.Steps[1].StatusLine, page.Steps[1].Summary));
+        Assert.AreEqual(AppTexts.RunsSummaryHalted.Format(new TextValue("done", 1), new TextValue("count", 3)), page.SummaryText);
+        Assert.AreEqual((false, true), (page.StopCommand.CanExecute(null), page.RunAgainCommand.CanExecute(null)));
+        Assert.AreEqual((true, AppTexts.RunsHistoryStopped.Format(), false), (page.History.Single().IsStopped, page.History.Single().StoppedText, page.History.Single().HasFailure));
+
+        Task again = page.RunAgainCommand.ExecuteAsync(null);
+        clock.Advance(TimeSpan.FromSeconds(2));
+        await again;
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((1, false, string.Empty), (last.Runs, page.History[0].IsStopped, page.History[0].StoppedText));
+    }
+
+    [TestMethod]
     public async Task While_a_run_is_under_way_it_says_how_far_it_has_got_and_cannot_be_started_again()
     {
-        FakeTimeProvider clock = new();
         FakeStep slow = new("slow", ["quick"], async (_, stop) =>
         {
             await Task.Delay(TimeSpan.FromSeconds(2), clock, stop);
@@ -154,7 +185,6 @@ public sealed class RunbookPageViewModelTests : IDisposable
     [TestMethod]
     public async Task Running_again_does_only_what_did_not_finish_and_adds_to_the_time()
     {
-        FakeTimeProvider clock = new();
         int tries = 0;
         FakeStep fine = new("fine", [], async (_, stop) =>
         {

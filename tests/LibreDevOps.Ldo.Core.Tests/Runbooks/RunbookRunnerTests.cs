@@ -96,11 +96,43 @@ public sealed class RunbookRunnerTests
     }
 
     [TestMethod]
-    public async Task Stopping_the_run_is_not_a_step_failing()
+    public async Task A_cancellation_nobody_asked_for_such_as_a_timeout_is_the_step_failing_and_the_rest_carry_on()
     {
-        FakeStep stopped = FakeStep.Failing("stopped", new OperationCanceledException());
+        FakeStep timedOut = FakeStep.Failing("timed-out", new TaskCanceledException());
 
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => Runner().RunAsync(FakeStep.Book(stopped), [], _ => { }, CancellationToken.None));
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(FakeStep.Book(timedOut, FakeStep.Passing("fine")), [], _ => { }, CancellationToken.None);
+
+        Assert.AreEqual("Failed Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.IsInstanceOfType<TaskCanceledException>(reports[0].Error);
+    }
+
+    [TestMethod]
+    public async Task Stopping_the_run_keeps_what_finished_stops_what_runs_and_starts_nothing_more()
+    {
+        FakeTimeProvider clock = new();
+        using CancellationTokenSource stop = new();
+        List<string> told = [];
+        FakeStep after = FakeStep.Passing("after", "slow");
+        Task<IReadOnlyList<StepReport>> run = new RunbookRunner(clock).RunAsync(
+            FakeStep.Book(FakeStep.Passing("quick"), Slow("slow", clock, 5), after), [], report => told.Add($"{report.StepId}:{report.State}"), stop.Token);
+
+        await stop.CancelAsync();
+        IReadOnlyList<StepReport> reports = await run;
+
+        Assert.AreEqual("Succeeded Stopped Waiting", string.Join(' ', reports.Select(report => report.State)));
+        Assert.IsNull(reports[1].Error);
+        Assert.AreEqual(0, after.Runs);
+        Assert.AreEqual("quick:Running quick:Succeeded slow:Running slow:Stopped", string.Join(' ', told));
+    }
+
+    [TestMethod]
+    public async Task A_run_stopped_before_it_starts_runs_nothing()
+    {
+        FakeStep only = FakeStep.Passing("only");
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(FakeStep.Book(only), [], _ => { }, new CancellationToken(canceled: true));
+
+        Assert.AreEqual((StepState.Waiting, 0), (reports.Single().State, only.Runs));
     }
 
     [TestMethod]
@@ -151,7 +183,13 @@ public sealed class RunbookRunnerTests
         _ = outer.Start();
 
         _ = await Runner().RunAsync(FakeStep.Book(FakeStep.Passing("fine"), FakeStep.Failing("broken", new FormatException("bad"))), [], _ => { }, CancellationToken.None);
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => Runner().RunAsync(FakeStep.Book(FakeStep.Failing("stopped", new OperationCanceledException())), [], _ => { }, CancellationToken.None));
+        using CancellationTokenSource stop = new();
+        FakeStep stopping = new("stopped", [], async (_, _) =>
+        {
+            await stop.CancelAsync();
+            throw new OperationCanceledException(stop.Token);
+        });
+        _ = await Runner().RunAsync(FakeStep.Book(stopping), [], _ => { }, stop.Token);
 
         Activity run = spans.Stopped.First(span => span.DisplayName == "book");
         Assert.IsNull(run.ParentId);

@@ -67,6 +67,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <summary>Where the step has got to.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFailed))]
+    [NotifyPropertyChangedFor(nameof(IsLeftOver))]
     public partial StepState State { get; set; }
 
     /// <summary>Where the step has got to, in a word.</summary>
@@ -98,6 +99,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <summary>Whether the step failed.</summary>
     public bool IsFailed => State == StepState.Failed;
 
+    /// <summary>Whether the step failed or was stopped: a run again runs it.</summary>
+    public bool IsLeftOver => State is StepState.Failed or StepState.Stopped;
+
     /// <summary>Whether there is something to do about a failure.</summary>
     public bool HasHint => Hint.Length > 0;
 
@@ -118,7 +122,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         {
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
-            StepState.Waiting or StepState.Running or StepState.Skipped => StateText,
+            StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped => StateText,
             _ => StateText,
         };
         Summary = Say(report);
@@ -132,6 +136,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.Waiting => AppTexts.RunsWhyWaiting.Format(),
         StepState.Running => AppTexts.RunsWhyRunning.Format(),
         StepState.Skipped => AppTexts.RunsWhySkipped.Format(),
+        StepState.Stopped => AppTexts.RunsWhyStopped.Format(),
         StepState.Succeeded => report.Outcome?.Summary.ToString() ?? string.Empty,
         StepState.Failed => report.Error is LdoException known
             ? known.What.ToString()
@@ -153,6 +158,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.Succeeded => AppTexts.RunsStateSucceeded.Format(),
         StepState.Failed => AppTexts.RunsStateFailed.Format(),
         StepState.Skipped => AppTexts.RunsStateSkipped.Format(),
+        StepState.Stopped => AppTexts.RunsStateStopped.Format(),
         _ => state.ToString(),
     };
 

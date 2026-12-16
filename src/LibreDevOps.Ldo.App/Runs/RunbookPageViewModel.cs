@@ -92,6 +92,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunAgainCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     public partial bool IsRunning { get; set; }
 
     /// <summary>Where the run has got to, in a sentence.</summary>
@@ -121,7 +122,17 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     private bool CanRun() => !IsRunning;
 
-    private bool CanRunAgain() => !IsRunning && Steps.Any(step => step.State is StepState.Failed or StepState.Skipped);
+    // Anything left over can run again: what failed, what was skipped behind it, what was
+    // stopped, and what a stop kept from starting.
+    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State != StepState.Succeeded);
+
+    // What is running is told to stop; what finished is kept, and the run is kept as stopped.
+    [RelayCommand(CanExecute = nameof(IsRunning))]
+    private void Stop()
+    {
+        RunCommand.Cancel();
+        RunAgainCommand.Cancel();
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RunAsync(CancellationToken cancellationToken) => RunFromAsync([], cancellationToken);
@@ -164,10 +175,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
 
         Summarise();
-        await KeepAsync(RunRecord.Of(runbook.Id, startedAt, thisRun, keep.Count > 0, reports), cancellationToken);
-        if (Steps.FirstOrDefault(step => step.IsFailed) is RunbookStepViewModel failed)
+        // Kept even when the run was stopped: that is what the stop was for, so it is not asked to stop the keeping too.
+        await KeepAsync(RunRecord.Of(runbook.Id, startedAt, thisRun, keep.Count > 0, reports), CancellationToken.None);
+        // The first step that failed, or else that was stopped, is the one to look at.
+        if ((Steps.FirstOrDefault(step => step.IsFailed) ?? Steps.FirstOrDefault(step => step.IsLeftOver)) is RunbookStepViewModel leftOver)
         {
-            SelectedStep = failed;
+            SelectedStep = leftOver;
         }
     }
 
@@ -235,6 +248,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         else if (done == Steps.Count)
         {
             SummaryText = AppTexts.RunsSummaryDone.Format(count, new TextValue("seconds", Math.Round(took.TotalSeconds, 1)));
+        }
+        else if (Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting))
+        {
+            SummaryText = AppTexts.RunsSummaryHalted.Format(doneValue, count);
         }
         else
         {

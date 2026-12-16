@@ -35,6 +35,9 @@ public static partial class AppTexts
     /// <summary>A step that was skipped.</summary>
     public static readonly TextEntry RunsStateSkipped = new("runs.state.skipped", "Skipped");
 
+    /// <summary>A step's state: stopped by the person part way.</summary>
+    public static readonly TextEntry RunsStateStopped = new("runs.state.stopped", "Stopped");
+
     /// <summary>The line under a step that succeeded.</summary>
     public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Done in {seconds} s");
 
@@ -61,6 +64,18 @@ public static partial class AppTexts
 
     /// <summary>Why a step was skipped.</summary>
     public static readonly TextEntry RunsWhySkipped = new("runs.why.skipped", "Skipped, because a step before it did not finish. Nothing was sent.");
+
+    /// <summary>Why a step stopped part way.</summary>
+    public static readonly TextEntry RunsWhyStopped = new("runs.why.stopped", "Stopped by you before it finished. Run again to finish it: what is done is kept.");
+
+    /// <summary>The button that stops a run.</summary>
+    public static readonly TextEntry RunsStop = new("runs.stop", "Stop");
+
+    /// <summary>The run's summary once the person stopped it.</summary>
+    public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Stopped: {done} of {count} steps done. Run again to finish the rest: what is done is kept.");
+
+    /// <summary>A kept run that the person stopped.</summary>
+    public static readonly TextEntry RunsHistoryStopped = new("runs.history.stopped", "stopped");
 
     /// <summary>A step stopped with an error that is not one of the app's own.</summary>
     public static readonly TextEntry RunsCrashed = new("runs.crashed", "This step stopped with an error the app did not expect ({error}).");
