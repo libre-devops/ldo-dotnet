@@ -24,8 +24,9 @@ own monitoring.
 
 It is an experiment at an early stage. What exists: the build and test set-up, the text
 catalogue, the errors, the rules for sending a request again, a KQL tokenizer and linter, the
-runbook engine (`Core/Runbooks`), and three pages over a made-up tenant (a runbook, hunting,
-PIM). There is no sign-in and no HTTP client yet, so nothing reaches a real service. Never
+runbook engine (`Core/Runbooks`), the HTTP client every service goes through (`Core/Http`,
+`ApiClient`), and three pages over a made-up tenant (a runbook, hunting,
+PIM). There is no sign-in yet, and nothing calls the client, so nothing reaches a real service. Never
 add an action that changes a tenant without being asked.
 
 ## Working here
@@ -144,3 +145,10 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
 - A path filter in a CodeQL config does not apply to C#: `codeql.yml` takes the findings in
   generated code (`artifacts/`) out of the results before it uploads them.
 - `Path.Combine` is banned (`BannedSymbols.txt`): use `Path.Join`.
+- `FakeTimeProvider.Advance` moves to the new time first, then fires what is due: a wait that
+  starts inside it counts from the new time. Move the clock in steps (`ApiClientTests.Run`),
+  not past several waits in one go.
+- A cancelled `Task.Delay` resumes its awaiter a moment later on the thread pool, not inside
+  the cancel. A fake that must end on a fake clock's move ends through a
+  `TaskCompletionSource` registered on the token (`FakeTransport.Hang`).
+- A null `byte[]` converts to an empty `ReadOnlyMemory<byte>`, not to null.

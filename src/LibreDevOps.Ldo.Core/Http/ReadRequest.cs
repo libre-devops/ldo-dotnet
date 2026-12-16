@@ -1,0 +1,26 @@
+namespace LibreDevOps.Ldo.Core.Http;
+
+/// <summary>A request that changes nothing, so it may be sent again after a failure.</summary>
+public sealed class ReadRequest : ApiRequest
+{
+    /// <summary>Makes a GET.</summary>
+    /// <param name="template">The path with its ids left as names.</param>
+    /// <param name="path">The path to send.</param>
+    /// <param name="query">The query's names and values, not yet encoded, or null.</param>
+    public ReadRequest(string template, string path, IReadOnlyList<KeyValuePair<string, string>>? query = null)
+        : base(HttpMethod.Get, template, path, query, ReadOnlyMemory<byte>.Empty)
+    {
+    }
+
+    private ReadRequest(string template, string path, ReadOnlyMemory<byte> json)
+        : base(HttpMethod.Post, template, path, null, json)
+    {
+    }
+
+    /// <summary>Makes a POST that only asks a question, such as a hunting query, so it may be sent again like a GET.</summary>
+    /// <param name="template">The path with its ids left as names.</param>
+    /// <param name="path">The path to send.</param>
+    /// <param name="json">The question, as JSON.</param>
+    /// <returns>The request.</returns>
+    public static ReadRequest Post(string template, string path, ReadOnlyMemory<byte> json) => new(template, path, json);
+}

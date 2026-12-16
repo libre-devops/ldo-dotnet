@@ -21,3 +21,9 @@
   PIM: the roles that can be activated and the ones that are active, with a dry run of what
   an action would do.
 - `just screens` draws every page off screen, with no window, and lists the pictures.
+- The client every service will be called through. A read is sent up to four times, waiting
+  longer each time or as long as the service asks; a change is sent again only when the
+  service said it did not take it, so it is never made twice. A token goes to the service's
+  own address and nowhere else, no redirect is followed, and a refusal becomes one readable
+  line with the service's code and a hint. Lists are read page by page. Each attempt is a
+  trace span with no address beyond the host. Nothing calls it yet.
