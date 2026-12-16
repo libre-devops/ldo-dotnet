@@ -71,43 +71,36 @@ public static class RailFile
 
     private static RailLayout From(JsonElement root)
     {
-        List<RailFolder> folders = [];
-        if (root.TryGetProperty("folders", out JsonElement kept) && kept.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement folder in kept.EnumerateArray())
-            {
-                if (folder.ValueKind == JsonValueKind.Object
-                    && folder.TryGetProperty("name", out JsonElement name)
-                    && name.ValueKind == JsonValueKind.String
-                    && name.GetString() is { } named
-                    && RailLayout.IsGoodName(named)
-                    && !folders.Any(each => string.Equals(each.Name, named.Trim(), StringComparison.OrdinalIgnoreCase)))
-                {
-                    folders.Add(new RailFolder(named.Trim(), Strings(folder, "pages")));
-                }
-            }
-        }
-
+        // A folder whose name is no good, or is another's whatever its case, is left out.
+        List<RailFolder> folders = root.TryGetProperty("folders", out JsonElement kept) && kept.ValueKind == JsonValueKind.Array
+            ? [.. kept.EnumerateArray()
+                .Select(folder => FolderName(folder) is { } named ? new RailFolder(named, Strings(folder, "pages")) : null)
+                .OfType<RailFolder>()
+                .DistinctBy(folder => folder.Name, StringComparer.OrdinalIgnoreCase)]
+            : [];
         return new RailLayout(Strings(root, "pinned"), folders, Strings(root, "closed"));
     }
 
-    // The strings of an array, each once, anything else left out.
-    private static List<string> Strings(JsonElement parent, string name)
-    {
-        List<string> found = [];
-        if (parent.TryGetProperty(name, out JsonElement array) && array.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement item in array.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 } text && !found.Contains(text, StringComparer.Ordinal))
-                {
-                    found.Add(text);
-                }
-            }
-        }
+    // A folder's name, trimmed, when it is an object with a name that can be used.
+    private static string? FolderName(JsonElement folder) =>
+        folder.ValueKind == JsonValueKind.Object
+        && folder.TryGetProperty("name", out JsonElement name)
+        && name.ValueKind == JsonValueKind.String
+        && name.GetString() is { } named
+        && RailLayout.IsGoodName(named)
+            ? named.Trim()
+            : null;
 
-        return found;
-    }
+    // The strings of an array, each once in the order first met, anything else left out.
+    private static List<string> Strings(JsonElement parent, string name) =>
+        parent.TryGetProperty(name, out JsonElement array) && array.ValueKind == JsonValueKind.Array
+            ? [.. array.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString())
+                .OfType<string>()
+                .Where(text => text.Length > 0)
+                .Distinct(StringComparer.Ordinal)]
+            : [];
 
     private static void Strings(Utf8JsonWriter json, string name, IEnumerable<string> values)
     {

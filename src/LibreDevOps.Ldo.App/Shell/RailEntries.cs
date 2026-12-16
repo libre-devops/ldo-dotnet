@@ -13,7 +13,7 @@ public abstract partial class RailEntry : ObservableObject
     public int Depth { get; init; }
 
     /// <summary>The room before it, for its depth.</summary>
-    public double Indent => Depth * 14;
+    public double Indent => Depth * 14.0;
 
     /// <summary>What its menu offers, in order; nothing for a line with no menu.</summary>
     public IReadOnlyList<RailMenuAction> Menu { get; protected init; } = [];

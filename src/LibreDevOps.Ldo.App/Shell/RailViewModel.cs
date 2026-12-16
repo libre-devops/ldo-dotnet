@@ -145,12 +145,9 @@ public sealed class RailViewModel
     {
         List<PageViewModel> runbooks = [.. pages.Where(page => page.Place is RailPlace.TeamRunbook or RailPlace.OwnRunbook)];
         List<RailEntry> lines = [];
-        foreach (string id in layout.Pinned)
+        foreach (PageViewModel pinned in layout.Pinned.Select(id => runbooks.FirstOrDefault(page => page.Id == id)).OfType<PageViewModel>())
         {
-            if (runbooks.FirstOrDefault(page => page.Id == id) is { } pinned)
-            {
-                lines.Add(new RailPageEntry(pinned, this, layout.FolderOf(id), isPinned: true, isOpen: null) { Depth = 0 });
-            }
+            lines.Add(new RailPageEntry(pinned, this, layout.FolderOf(pinned.Id), isPinned: true, isOpen: null) { Depth = 0 });
         }
 
         List<PageViewModel> team = [.. Placed(RailPlace.TeamRunbook).Where(page => !layout.IsPinned(page.Id))];
