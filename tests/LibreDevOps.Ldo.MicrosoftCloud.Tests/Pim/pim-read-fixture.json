@@ -1,0 +1,3669 @@
+{
+  "about": "A made-up Contoso tenant's PIM, as Avery Quinn sees it at 2026-12-15T09:30:00Z. Nothing here is real.",
+  "clock": "2026-12-15T09:30:00Z",
+  "tenant_id": "aaaaaaaa-0000-0000-0000-000000000001",
+  "me": {
+    "id": "bbbbbbbb-0000-0000-0000-000000000001",
+    "display_name": "Avery Quinn",
+    "user_principal_name": "avery.quinn@contoso.example"
+  },
+  "subscriptions": {
+    "sub-contoso-platform-prod": "cccccccc-0000-0000-0000-000000000001",
+    "sub-contoso-platform-dev": "cccccccc-0000-0000-0000-000000000002"
+  },
+  "requests": [
+    {
+      "key": "G1",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleDefinitions",
+      "query": {
+        "$select": "id,displayName"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#roleManagement/directory/roleDefinitions(id,displayName)",
+        "@odata.nextLink": "https://graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$select=id,displayName&$skiptoken=page-2",
+        "value": [
+          {
+            "id": "dddddddd-0000-0000-0000-000000000001",
+            "displayName": "Global Reader"
+          },
+          {
+            "id": "dddddddd-0000-0000-0000-000000000002",
+            "displayName": "Security Administrator"
+          },
+          {
+            "id": "dddddddd-0000-0000-0000-000000000003",
+            "displayName": "User Administrator"
+          },
+          {
+            "id": "dddddddd-0000-0000-0000-000000000004",
+            "displayName": "Exchange Administrator"
+          }
+        ]
+      },
+      "note": "Entra role names, first page"
+    },
+    {
+      "key": "G1b",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleDefinitions",
+      "query": {
+        "$select": "id,displayName",
+        "$skiptoken": "page-2"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#roleManagement/directory/roleDefinitions(id,displayName)",
+        "value": [
+          {
+            "id": "dddddddd-0000-0000-0000-000000000005",
+            "displayName": "Security Reader"
+          },
+          {
+            "id": "dddddddd-0000-0000-0000-000000000006",
+            "displayName": "Directory Readers"
+          },
+          {
+            "id": "dddddddd-0000-0000-0000-000000000007",
+            "displayName": "Global Administrator"
+          }
+        ]
+      },
+      "note": "Entra role names, second and last page (the next link of G1)"
+    },
+    {
+      "key": "G2",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleEligibilityScheduleInstances/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(unifiedRoleEligibilityScheduleInstance)",
+        "value": [
+          {
+            "id": "entra-eligibility-instance-0001",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000002",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": "2027-06-01T08:00:00Z",
+            "memberType": "Direct",
+            "roleEligibilityScheduleId": "entra-eligibility-schedule-0001"
+          },
+          {
+            "id": "entra-eligibility-instance-0002",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000001",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": null,
+            "memberType": "Direct",
+            "roleEligibilityScheduleId": "entra-eligibility-schedule-0002"
+          },
+          {
+            "id": "entra-eligibility-instance-0003",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000003",
+            "directoryScopeId": "/administrativeUnits/abababab-0000-0000-0000-000000000001",
+            "appScopeId": null,
+            "startDateTime": "2026-09-01T08:00:00Z",
+            "endDateTime": "2027-03-31T23:59:59Z",
+            "memberType": "Direct",
+            "roleEligibilityScheduleId": "entra-eligibility-schedule-0003"
+          },
+          {
+            "id": "entra-eligibility-instance-0004",
+            "principalId": "eeeeeeee-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000004",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": null,
+            "memberType": "Group",
+            "roleEligibilityScheduleId": "entra-eligibility-schedule-0004"
+          },
+          {
+            "id": "entra-eligibility-instance-0005",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000005",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": "2027-06-01T08:00:00Z",
+            "memberType": "Direct",
+            "roleEligibilityScheduleId": "entra-eligibility-schedule-0005"
+          }
+        ]
+      },
+      "note": "Entra roles I can activate"
+    },
+    {
+      "key": "G3",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleAssignmentScheduleInstances/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(unifiedRoleAssignmentScheduleInstance)",
+        "value": [
+          {
+            "id": "entra-assignment-instance-0001",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000005",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": "2026-12-15T08:50:00Z",
+            "endDateTime": "2026-12-15T16:50:00Z",
+            "memberType": "Direct",
+            "assignmentType": "Activated",
+            "roleAssignmentOriginId": "entra-assignment-origin-0001",
+            "roleAssignmentScheduleId": "entra-assignment-schedule-0001"
+          },
+          {
+            "id": "entra-assignment-instance-0002",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000006",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "startDateTime": null,
+            "endDateTime": null,
+            "memberType": "Direct",
+            "assignmentType": "Assigned",
+            "roleAssignmentOriginId": "entra-assignment-origin-0002",
+            "roleAssignmentScheduleId": "entra-assignment-schedule-0002"
+          }
+        ]
+      },
+      "note": "Entra roles I hold now"
+    },
+    {
+      "key": "G4",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleAssignmentScheduleRequests/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#roleManagement/directory/roleAssignmentScheduleRequests",
+        "value": [
+          {
+            "id": "90909090-0000-0000-0000-000000000003",
+            "status": "Provisioned",
+            "createdDateTime": "2026-03-02T11:20:00Z",
+            "completedDateTime": "2026-03-02T11:20:02Z",
+            "approvalId": null,
+            "customData": null,
+            "action": "adminAssign",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000006",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "isValidationOnly": false,
+            "targetScheduleId": "90909090-0000-0000-0000-000000000003",
+            "justification": "Standing read access for the platform team",
+            "createdBy": {
+              "application": null,
+              "device": null,
+              "user": {
+                "displayName": null,
+                "id": "bbbbbbbb-0000-0000-0000-000000000002"
+              }
+            },
+            "scheduleInfo": {
+              "startDateTime": "2026-03-02T11:20:00Z",
+              "recurrence": null,
+              "expiration": {
+                "type": "noExpiration",
+                "endDateTime": null,
+                "duration": null
+              }
+            },
+            "ticketInfo": {
+              "ticketNumber": null,
+              "ticketSystem": null
+            }
+          },
+          {
+            "id": "90909090-0000-0000-0000-000000000001",
+            "status": "Provisioned",
+            "createdDateTime": "2026-12-15T08:50:00Z",
+            "completedDateTime": "2026-12-15T08:50:03Z",
+            "approvalId": null,
+            "customData": null,
+            "action": "selfActivate",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000005",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "isValidationOnly": false,
+            "targetScheduleId": "90909090-0000-0000-0000-000000000001",
+            "justification": "Reviewing risky sign-ins",
+            "createdBy": {
+              "application": null,
+              "device": null,
+              "user": {
+                "displayName": null,
+                "id": "bbbbbbbb-0000-0000-0000-000000000001"
+              }
+            },
+            "scheduleInfo": {
+              "startDateTime": "2026-12-15T08:50:00Z",
+              "recurrence": null,
+              "expiration": {
+                "type": "afterDuration",
+                "endDateTime": null,
+                "duration": "PT8H"
+              }
+            },
+            "ticketInfo": {
+              "ticketNumber": null,
+              "ticketSystem": null
+            }
+          },
+          {
+            "id": "90909090-0000-0000-0000-000000000004",
+            "status": "Revoked",
+            "createdDateTime": "2026-12-12T17:05:00Z",
+            "completedDateTime": "2026-12-12T17:05:01Z",
+            "approvalId": null,
+            "customData": null,
+            "action": "selfDeactivate",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000001",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "isValidationOnly": false,
+            "targetScheduleId": "90909090-0000-0000-0000-000000000004",
+            "justification": "Finished early",
+            "createdBy": {
+              "application": null,
+              "device": null,
+              "user": {
+                "displayName": null,
+                "id": "bbbbbbbb-0000-0000-0000-000000000001"
+              }
+            },
+            "scheduleInfo": {
+              "startDateTime": "2026-12-12T17:05:00Z",
+              "recurrence": null,
+              "expiration": {
+                "type": "noExpiration",
+                "endDateTime": null,
+                "duration": null
+              }
+            },
+            "ticketInfo": {
+              "ticketNumber": null,
+              "ticketSystem": null
+            }
+          },
+          {
+            "id": "90909090-0000-0000-0000-000000000002",
+            "status": "PendingApproval",
+            "createdDateTime": "2026-12-15T09:10:00Z",
+            "completedDateTime": null,
+            "approvalId": "90909090-0000-0000-0000-000000000002",
+            "customData": null,
+            "action": "selfActivate",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000004",
+            "directoryScopeId": "/",
+            "appScopeId": null,
+            "isValidationOnly": false,
+            "targetScheduleId": "90909090-0000-0000-0000-000000000002",
+            "justification": "Mailbox migration for the Leeds office",
+            "createdBy": {
+              "application": null,
+              "device": null,
+              "user": {
+                "displayName": null,
+                "id": "bbbbbbbb-0000-0000-0000-000000000001"
+              }
+            },
+            "scheduleInfo": {
+              "startDateTime": "2026-12-15T09:10:00Z",
+              "recurrence": null,
+              "expiration": {
+                "type": "afterDuration",
+                "endDateTime": null,
+                "duration": "PT4H"
+              }
+            },
+            "ticketInfo": {
+              "ticketNumber": "CHG0031337",
+              "ticketSystem": "ServiceNow"
+            }
+          }
+        ]
+      },
+      "note": "Entra role requests I made, or that were made for me"
+    },
+    {
+      "key": "G4a",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/roleManagement/directory/roleAssignmentScheduleRequests/filterByCurrentUser(on='approver')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#roleManagement/directory/roleAssignmentScheduleRequests",
+        "value": []
+      },
+      "note": "Entra role requests waiting on me to approve (none)"
+    },
+    {
+      "key": "G5",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/identityGovernance/privilegedAccess/group/eligibilityScheduleInstances/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.privilegedAccessGroupEligibilityScheduleInstance)",
+        "value": [
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupEligibilityScheduleInstance",
+            "id": "group-eligibility-instance-0001",
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": "2027-06-01T08:00:00Z",
+            "memberType": "Direct",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "accessId": "member",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000003",
+            "eligibilityScheduleId": "group-eligibility-schedule-0001"
+          },
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupEligibilityScheduleInstance",
+            "id": "group-eligibility-instance-0002",
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": null,
+            "memberType": "Direct",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "accessId": "owner",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000001",
+            "eligibilityScheduleId": "group-eligibility-schedule-0002"
+          },
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupEligibilityScheduleInstance",
+            "id": "group-eligibility-instance-0003",
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": null,
+            "memberType": "Direct",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "accessId": "member",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000002",
+            "eligibilityScheduleId": "group-eligibility-schedule-0003"
+          },
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupEligibilityScheduleInstance",
+            "id": "group-eligibility-instance-0004",
+            "startDateTime": "2026-06-01T08:00:00Z",
+            "endDateTime": "2027-01-31T00:00:00Z",
+            "memberType": "Direct",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "accessId": "member",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000001",
+            "eligibilityScheduleId": "group-eligibility-schedule-0004"
+          }
+        ]
+      },
+      "note": "group memberships and ownerships I can activate"
+    },
+    {
+      "key": "G6",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/identityGovernance/privilegedAccess/group/assignmentScheduleInstances/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.privilegedAccessGroupAssignmentScheduleInstance)",
+        "value": [
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupAssignmentScheduleInstance",
+            "id": "group-assignment-instance-0001",
+            "startDateTime": "2026-12-15T07:30:00Z",
+            "endDateTime": "2026-12-15T15:30:00Z",
+            "memberType": "Direct",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "accessId": "member",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000003",
+            "assignmentScheduleId": "group-assignment-schedule-0001",
+            "assignmentType": "Activated"
+          }
+        ]
+      },
+      "note": "group memberships and ownerships I hold now"
+    },
+    {
+      "key": "G7",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/identityGovernance/privilegedAccess/group/assignmentScheduleRequests/filterByCurrentUser(on='principal')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.privilegedAccessGroupAssignmentScheduleRequest)",
+        "value": [
+          {
+            "@odata.type": "#microsoft.graph.privilegedAccessGroupAssignmentScheduleRequest",
+            "id": "92929292-0000-0000-0000-000000000001",
+            "status": "Provisioned",
+            "completedDateTime": "2026-12-15T07:30:04Z",
+            "createdDateTime": "2026-12-15T07:30:00Z",
+            "approvalId": null,
+            "customData": null,
+            "isValidationOnly": false,
+            "action": "selfActivate",
+            "accessId": "member",
+            "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+            "groupId": "eeeeeeee-0000-0000-0000-000000000003",
+            "targetScheduleId": "92929292-0000-0000-0000-000000000001",
+            "justification": "Early triage shift",
+            "createdBy": {
+              "application": null,
+              "device": null,
+              "user": {
+                "displayName": null,
+                "id": "bbbbbbbb-0000-0000-0000-000000000001"
+              }
+            },
+            "scheduleInfo": {
+              "startDateTime": "2026-12-15T07:30:00Z",
+              "recurrence": null,
+              "expiration": {
+                "type": "afterDuration",
+                "endDateTime": null,
+                "duration": "PT8H"
+              }
+            },
+            "ticketInfo": {
+              "ticketNumber": null,
+              "ticketSystem": null
+            }
+          }
+        ]
+      },
+      "note": "group requests I made"
+    },
+    {
+      "key": "G7a",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/identityGovernance/privilegedAccess/group/assignmentScheduleRequests/filterByCurrentUser(on='approver')",
+      "query": {},
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.privilegedAccessGroupAssignmentScheduleRequest)",
+        "value": []
+      },
+      "note": "group requests waiting on me to approve (none)"
+    },
+    {
+      "key": "G8.1",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/groups/eeeeeeee-0000-0000-0000-000000000001",
+      "query": {
+        "$select": "displayName"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(displayName)/$entity",
+        "displayName": "Contoso Platform Admins"
+      },
+      "note": "the name of the group Contoso Platform Admins"
+    },
+    {
+      "key": "G8.2",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/groups/eeeeeeee-0000-0000-0000-000000000002",
+      "query": {
+        "$select": "displayName"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(displayName)/$entity",
+        "displayName": "Contoso Break Glass"
+      },
+      "note": "the name of the group Contoso Break Glass"
+    },
+    {
+      "key": "G8.3",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/groups/eeeeeeee-0000-0000-0000-000000000003",
+      "query": {
+        "$select": "displayName"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#groups(displayName)/$entity",
+        "displayName": "Contoso Security Operations"
+      },
+      "note": "the name of the group Contoso Security Operations"
+    },
+    {
+      "key": "G9.1",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000001'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000001_dddddddd-0000-0000-0000-000000000001",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000001",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000001",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000001",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Global Reader"
+    },
+    {
+      "key": "G9.2",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000002'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000002_dddddddd-0000-0000-0000-000000000002",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000002",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000002",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000002",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT4H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "MultiFactorAuthentication",
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": true,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [
+                          {
+                            "@odata.type": "#microsoft.graph.groupMembers",
+                            "isBackup": false,
+                            "id": null,
+                            "description": "Contoso Security Leads",
+                            "groupId": "eeeeeeee-0000-0000-0000-000000000009"
+                          },
+                          {
+                            "@odata.type": "#microsoft.graph.singleUser",
+                            "isBackup": false,
+                            "id": null,
+                            "description": null,
+                            "userId": "bbbbbbbb-0000-0000-0000-000000000002"
+                          }
+                        ],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Security Administrator"
+    },
+    {
+      "key": "G9.3",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000003'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000003_dddddddd-0000-0000-0000-000000000003",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000003",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000003",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000003",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT2H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification",
+                    "Ticketing"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role User Administrator"
+    },
+    {
+      "key": "G9.4",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000004'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000004_dddddddd-0000-0000-0000-000000000004",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000004",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000004",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000004",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT4H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification",
+                    "Ticketing"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": true,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [
+                          {
+                            "@odata.type": "#microsoft.graph.groupMembers",
+                            "isBackup": false,
+                            "id": null,
+                            "description": "Contoso Security Leads",
+                            "groupId": "eeeeeeee-0000-0000-0000-000000000009"
+                          }
+                        ],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": true,
+                  "claimValue": "c1",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Exchange Administrator"
+    },
+    {
+      "key": "G9.5",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000005'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000005_dddddddd-0000-0000-0000-000000000005",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000005",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000005",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000005",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Security Reader"
+    },
+    {
+      "key": "G9.6",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000006'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000006_dddddddd-0000-0000-0000-000000000006",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000006",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000006",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000006",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Directory Readers"
+    },
+    {
+      "key": "G9.7",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq '/' and scopeType eq 'DirectoryRole' and roleDefinitionId eq 'dddddddd-0000-0000-0000-000000000007'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000007_dddddddd-0000-0000-0000-000000000007",
+            "policyId": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000007",
+            "scopeId": "/",
+            "scopeType": "DirectoryRole",
+            "roleDefinitionId": "dddddddd-0000-0000-0000-000000000007",
+            "policy": {
+              "id": "DirectoryRole_aaaaaaaa-0000-0000-0000-000000000001_70707070-0000-0000-0000-000000000007",
+              "displayName": "DirectoryRole",
+              "description": "DirectoryRole",
+              "isOrganizationDefault": false,
+              "scopeId": "/",
+              "scopeType": "DirectoryRole",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P90D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P15D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT1H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "MultiFactorAuthentication",
+                    "Justification",
+                    "Ticketing"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": true,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [
+                          {
+                            "@odata.type": "#microsoft.graph.groupMembers",
+                            "isBackup": false,
+                            "id": null,
+                            "description": "Contoso Security Leads",
+                            "groupId": "eeeeeeee-0000-0000-0000-000000000009"
+                          }
+                        ],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings of the Entra role Global Administrator"
+    },
+    {
+      "key": "G10.1",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq 'eeeeeeee-0000-0000-0000-000000000001' and scopeType eq 'Group' and roleDefinitionId eq 'member'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000001_member",
+            "policyId": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000001",
+            "scopeId": "eeeeeeee-0000-0000-0000-000000000001",
+            "scopeType": "Group",
+            "roleDefinitionId": "member",
+            "policy": {
+              "id": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000001",
+              "displayName": "Group",
+              "description": "Group",
+              "isOrganizationDefault": false,
+              "scopeId": "eeeeeeee-0000-0000-0000-000000000001",
+              "scopeType": "Group",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings for a member of Contoso Platform Admins"
+    },
+    {
+      "key": "G10.2",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq 'eeeeeeee-0000-0000-0000-000000000001' and scopeType eq 'Group' and roleDefinitionId eq 'owner'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000002_owner",
+            "policyId": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000002",
+            "scopeId": "eeeeeeee-0000-0000-0000-000000000001",
+            "scopeType": "Group",
+            "roleDefinitionId": "owner",
+            "policy": {
+              "id": "Group_eeeeeeee-0000-0000-0000-000000000001_71717171-0000-0000-0000-000000000002",
+              "displayName": "Group",
+              "description": "Group",
+              "isOrganizationDefault": false,
+              "scopeId": "eeeeeeee-0000-0000-0000-000000000001",
+              "scopeType": "Group",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT2H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "MultiFactorAuthentication",
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings for a owner of Contoso Platform Admins"
+    },
+    {
+      "key": "G10.3",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq 'eeeeeeee-0000-0000-0000-000000000002' and scopeType eq 'Group' and roleDefinitionId eq 'member'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "Group_eeeeeeee-0000-0000-0000-000000000002_71717171-0000-0000-0000-000000000003_member",
+            "policyId": "Group_eeeeeeee-0000-0000-0000-000000000002_71717171-0000-0000-0000-000000000003",
+            "scopeId": "eeeeeeee-0000-0000-0000-000000000002",
+            "scopeType": "Group",
+            "roleDefinitionId": "member",
+            "policy": {
+              "id": "Group_eeeeeeee-0000-0000-0000-000000000002_71717171-0000-0000-0000-000000000003",
+              "displayName": "Group",
+              "description": "Group",
+              "isOrganizationDefault": false,
+              "scopeId": "eeeeeeee-0000-0000-0000-000000000002",
+              "scopeType": "Group",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT1H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "MultiFactorAuthentication",
+                    "Justification",
+                    "Ticketing"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": true,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [
+                          {
+                            "@odata.type": "#microsoft.graph.singleUser",
+                            "isBackup": false,
+                            "id": null,
+                            "description": "Morgan Reyes",
+                            "userId": "bbbbbbbb-0000-0000-0000-000000000002"
+                          }
+                        ],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings for a member of Contoso Break Glass"
+    },
+    {
+      "key": "G10.4",
+      "method": "GET",
+      "host": "graph.microsoft.com",
+      "path": "/v1.0/policies/roleManagementPolicyAssignments",
+      "query": {
+        "$filter": "scopeId eq 'eeeeeeee-0000-0000-0000-000000000003' and scopeType eq 'Group' and roleDefinitionId eq 'member'",
+        "$expand": "policy($expand=rules)"
+      },
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#policies/roleManagementPolicyAssignments(policy(rules()))",
+        "value": [
+          {
+            "id": "Group_eeeeeeee-0000-0000-0000-000000000003_71717171-0000-0000-0000-000000000004_member",
+            "policyId": "Group_eeeeeeee-0000-0000-0000-000000000003_71717171-0000-0000-0000-000000000004",
+            "scopeId": "eeeeeeee-0000-0000-0000-000000000003",
+            "scopeType": "Group",
+            "roleDefinitionId": "member",
+            "policy": {
+              "id": "Group_eeeeeeee-0000-0000-0000-000000000003_71717171-0000-0000-0000-000000000004",
+              "displayName": "Group",
+              "description": "Group",
+              "isOrganizationDefault": false,
+              "scopeId": "eeeeeeee-0000-0000-0000-000000000003",
+              "scopeType": "Group",
+              "lastModifiedDateTime": "2026-05-04T10:15:00Z",
+              "lastModifiedBy": {
+                "displayName": "Morgan Reyes",
+                "id": null
+              },
+              "rules": [
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Eligibility",
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P365D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyNotificationRule",
+                  "id": "Notification_Admin_Admin_Eligibility",
+                  "notificationType": "Email",
+                  "recipientType": "Admin",
+                  "notificationLevel": "All",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationRecipients": [],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Eligibility",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_Admin_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P180D",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_Admin_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyExpirationRule",
+                  "id": "Expiration_EndUser_Assignment",
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyEnablementRule",
+                  "id": "Enablement_EndUser_Assignment",
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyApprovalRule",
+                  "id": "Approval_EndUser_Assignment",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  },
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "isEscalationEnabled": false,
+                        "primaryApprovers": [],
+                        "escalationApprovers": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "@odata.type": "#microsoft.graph.unifiedRoleManagementPolicyAuthenticationContextRule",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "isEnabled": false,
+                  "claimValue": null,
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "all"
+                    ],
+                    "level": "Assignment",
+                    "inheritableSettings": [],
+                    "enforcedSettings": []
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "settings for a member of Contoso Security Operations"
+    },
+    {
+      "key": "A1",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Authorization/roleEligibilityScheduleInstances",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "asTarget()"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "roleEligibilityScheduleId": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleEligibilitySchedules/e2e2e2e2-0000-0000-0000-000000000001",
+              "scope": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+              "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "status": "Provisioned",
+              "startDateTime": "2026-06-01T08:00:00Z",
+              "endDateTime": "2027-06-01T08:00:00Z",
+              "memberType": "Direct",
+              "createdOn": "2026-06-01T08:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+                  "displayName": "Contoso Landing Zones",
+                  "type": "managementgroup"
+                },
+                "roleDefinition": {
+                  "id": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+                  "displayName": "Reader",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "e1e1e1e1-0000-0000-0000-000000000001",
+            "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleEligibilityScheduleInstances/e1e1e1e1-0000-0000-0000-000000000001",
+            "type": "Microsoft.Authorization/roleEligibilityScheduleInstances"
+          },
+          {
+            "properties": {
+              "roleEligibilityScheduleId": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleEligibilitySchedules/e2e2e2e2-0000-0000-0000-000000000002",
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "status": "Provisioned",
+              "startDateTime": "2026-06-01T08:00:00Z",
+              "endDateTime": "2027-06-30T00:00:00Z",
+              "memberType": "Direct",
+              "createdOn": "2026-06-01T08:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+                  "displayName": "sub-contoso-platform-prod",
+                  "type": "subscription"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+                  "displayName": "Owner",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "e1e1e1e1-0000-0000-0000-000000000002",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleEligibilityScheduleInstances/e1e1e1e1-0000-0000-0000-000000000002",
+            "type": "Microsoft.Authorization/roleEligibilityScheduleInstances"
+          }
+        ],
+        "nextLink": "https://management.azure.com:443/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&$filter=asTarget()&$skiptoken=page-2"
+      },
+      "note": "Azure roles I can activate, first page"
+    },
+    {
+      "key": "A1b",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Authorization/roleEligibilityScheduleInstances",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "asTarget()",
+        "$skiptoken": "page-2"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "roleEligibilityScheduleId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleEligibilitySchedules/e2e2e2e2-0000-0000-0000-000000000003",
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002",
+              "principalId": "eeeeeeee-0000-0000-0000-000000000001",
+              "principalType": "Group",
+              "status": "Provisioned",
+              "startDateTime": "2026-06-01T08:00:00Z",
+              "endDateTime": null,
+              "memberType": "Group",
+              "createdOn": "2026-06-01T08:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev",
+                  "displayName": "rg-contoso-app-dev",
+                  "type": "resourcegroup"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002",
+                  "displayName": "Contributor",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "eeeeeeee-0000-0000-0000-000000000001",
+                  "displayName": "Contoso Platform Admins",
+                  "email": null,
+                  "type": "Group"
+                }
+              }
+            },
+            "name": "e1e1e1e1-0000-0000-0000-000000000003",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleEligibilityScheduleInstances/e1e1e1e1-0000-0000-0000-000000000003",
+            "type": "Microsoft.Authorization/roleEligibilityScheduleInstances"
+          }
+        ]
+      },
+      "note": "Azure roles I can activate, second and last page (the next link of A1)"
+    },
+    {
+      "key": "A2",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Authorization/roleAssignmentScheduleInstances",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "asTarget()"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "originRoleAssignmentId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleAssignments/a1a1a1a1-0000-0000-0000-000000000001",
+              "linkedRoleEligibilityScheduleId": null,
+              "linkedRoleEligibilityScheduleInstanceId": null,
+              "assignmentType": "Assigned",
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000002",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "status": "Provisioned",
+              "roleAssignmentScheduleId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleAssignmentSchedules/a2a2a2a2-0000-0000-0000-000000000001",
+              "startDateTime": "2026-02-02T09:00:00Z",
+              "endDateTime": null,
+              "memberType": "Direct",
+              "createdOn": "2026-02-02T09:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002",
+                  "displayName": "sub-contoso-platform-dev",
+                  "type": "subscription"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+                  "displayName": "Reader",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "a1a1a1a1-0000-0000-0000-000000000001",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleAssignmentScheduleInstances/a1a1a1a1-0000-0000-0000-000000000001",
+            "type": "Microsoft.Authorization/roleAssignmentScheduleInstances"
+          },
+          {
+            "properties": {
+              "originRoleAssignmentId": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleAssignments/a1a1a1a1-0000-0000-0000-000000000002",
+              "linkedRoleEligibilityScheduleId": "e2e2e2e2-0000-0000-0000-000000000001",
+              "linkedRoleEligibilityScheduleInstanceId": "e1e1e1e1-0000-0000-0000-000000000001",
+              "assignmentType": "Activated",
+              "scope": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+              "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "status": "Provisioned",
+              "roleAssignmentScheduleId": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleAssignmentSchedules/a2a2a2a2-0000-0000-0000-000000000002",
+              "startDateTime": "2026-12-15T09:00:00Z",
+              "endDateTime": "2026-12-15T17:00:00Z",
+              "memberType": "Direct",
+              "createdOn": "2026-12-15T09:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+                  "displayName": "Contoso Landing Zones",
+                  "type": "managementgroup"
+                },
+                "roleDefinition": {
+                  "id": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+                  "displayName": "Reader",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "a1a1a1a1-0000-0000-0000-000000000002",
+            "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleAssignmentScheduleInstances/a1a1a1a1-0000-0000-0000-000000000002",
+            "type": "Microsoft.Authorization/roleAssignmentScheduleInstances"
+          }
+        ]
+      },
+      "note": "Azure roles I hold now"
+    },
+    {
+      "key": "A3",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "asRequestor()"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "targetRoleAssignmentScheduleId": "a2a2a2a2-0000-0000-0000-000000000102",
+              "targetRoleAssignmentScheduleInstanceId": null,
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "requestType": "SelfActivate",
+              "status": "Denied",
+              "approvalId": null,
+              "scheduleInfo": {
+                "startDateTime": "2026-12-10T14:00:00Z",
+                "expiration": {
+                  "type": "AfterDuration",
+                  "endDateTime": null,
+                  "duration": "PT4H"
+                }
+              },
+              "ticketInfo": {
+                "ticketNumber": null,
+                "ticketSystem": null
+              },
+              "justification": "Emergency fix to the firewall policy",
+              "requestorId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "createdOn": "2026-12-10T14:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+                  "displayName": "sub-contoso-platform-prod",
+                  "type": "subscription"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+                  "displayName": "Owner",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "91919191-0000-0000-0000-000000000002",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/91919191-0000-0000-0000-000000000002",
+            "type": "Microsoft.Authorization/roleAssignmentScheduleRequests"
+          },
+          {
+            "properties": {
+              "targetRoleAssignmentScheduleId": "a2a2a2a2-0000-0000-0000-000000000101",
+              "targetRoleAssignmentScheduleInstanceId": null,
+              "scope": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+              "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+              "principalId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "principalType": "User",
+              "requestType": "SelfActivate",
+              "status": "Provisioned",
+              "approvalId": null,
+              "scheduleInfo": {
+                "startDateTime": "2026-12-15T09:00:00Z",
+                "expiration": {
+                  "type": "AfterDuration",
+                  "endDateTime": null,
+                  "duration": "PT8H"
+                }
+              },
+              "ticketInfo": {
+                "ticketNumber": null,
+                "ticketSystem": null
+              },
+              "justification": "Cost review of the landing zones",
+              "requestorId": "bbbbbbbb-0000-0000-0000-000000000001",
+              "createdOn": "2026-12-15T09:00:00Z",
+              "condition": null,
+              "conditionVersion": null,
+              "expandedProperties": {
+                "scope": {
+                  "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+                  "displayName": "Contoso Landing Zones",
+                  "type": "managementgroup"
+                },
+                "roleDefinition": {
+                  "id": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+                  "displayName": "Reader",
+                  "type": "BuiltInRole"
+                },
+                "principal": {
+                  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+                  "displayName": "Avery Quinn",
+                  "email": "avery.quinn@contoso.example",
+                  "type": "User"
+                }
+              }
+            },
+            "name": "91919191-0000-0000-0000-000000000001",
+            "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleAssignmentScheduleRequests/91919191-0000-0000-0000-000000000001",
+            "type": "Microsoft.Authorization/roleAssignmentScheduleRequests"
+          }
+        ]
+      },
+      "note": "Azure role requests I made"
+    },
+    {
+      "key": "A3a",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "asApprover()"
+      },
+      "status": 200,
+      "body": {
+        "value": []
+      },
+      "note": "Azure role requests waiting on me to approve (none)"
+    },
+    {
+      "key": "A4.1",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions",
+      "query": {
+        "api-version": "2022-04-01",
+        "$filter": "roleName eq 'Owner'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "roleName": "Owner",
+              "type": "BuiltInRole",
+              "description": "Grants full access to manage all resources.",
+              "assignableScopes": [
+                "/"
+              ],
+              "permissions": [
+                {
+                  "actions": [
+                    "*"
+                  ],
+                  "notActions": [],
+                  "dataActions": [],
+                  "notDataActions": []
+                }
+              ],
+              "createdOn": "2015-02-02T21:55:09.8806423Z",
+              "updatedOn": "2021-11-11T20:13:28.6061853Z",
+              "createdBy": null,
+              "updatedBy": null
+            },
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+            "type": "Microsoft.Authorization/roleDefinitions",
+            "name": "ffffffff-0000-0000-0000-000000000001"
+          }
+        ]
+      },
+      "note": "the Azure role named Owner, as sub-contoso-platform-prod has it"
+    },
+    {
+      "key": "A5.1",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleManagementPolicyAssignments",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "roleDefinitionId eq '/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+              "policyId": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000001",
+              "effectiveRules": [
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P365D",
+                  "id": "Expiration_Admin_Eligibility",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Eligibility",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P180D",
+                  "id": "Expiration_Admin_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "setting": {
+                    "isApprovalRequired": true,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "primaryApprovers": [
+                          {
+                            "id": "eeeeeeee-0000-0000-0000-000000000009",
+                            "description": "Contoso Security Leads",
+                            "isBackup": false,
+                            "userType": "Group"
+                          }
+                        ],
+                        "isEscalationEnabled": false,
+                        "escalationApprovers": null
+                      }
+                    ]
+                  },
+                  "id": "Approval_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyApprovalRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isEnabled": false,
+                  "claimValue": "",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyAuthenticationContextRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "enabledRules": [
+                    "MultiFactorAuthentication",
+                    "Justification"
+                  ],
+                  "id": "Enablement_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyEnablementRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT4H",
+                  "id": "Expiration_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "notificationType": "Email",
+                  "recipientType": "Approver",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationLevel": "Critical",
+                  "notificationRecipients": null,
+                  "id": "Notification_Approver_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyNotificationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                }
+              ],
+              "policyAssignmentProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001",
+                  "displayName": "sub-contoso-platform-prod",
+                  "type": "subscription"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000001",
+                  "displayName": "Owner",
+                  "type": "BuiltInRole"
+                },
+                "policy": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000001",
+                  "lastModifiedBy": {
+                    "id": null,
+                    "displayName": "Morgan Reyes",
+                    "type": null,
+                    "email": null
+                  },
+                  "lastModifiedDateTime": "2026-05-04T10:15:00Z"
+                }
+              }
+            },
+            "name": "72727272-0000-0000-0000-000000000001_ffffffff-0000-0000-0000-000000000001",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleManagementPolicyAssignment/72727272-0000-0000-0000-000000000001_ffffffff-0000-0000-0000-000000000001",
+            "type": "Microsoft.Authorization/RoleManagementPolicyAssignment"
+          }
+        ]
+      },
+      "note": "settings of the Azure role Owner at sub-contoso-platform-prod"
+    },
+    {
+      "key": "A4.2",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleDefinitions",
+      "query": {
+        "api-version": "2022-04-01",
+        "$filter": "roleName eq 'Contributor'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "roleName": "Contributor",
+              "type": "BuiltInRole",
+              "description": "Grants full access to manage all resources, but not to assign roles.",
+              "assignableScopes": [
+                "/"
+              ],
+              "permissions": [
+                {
+                  "actions": [
+                    "*"
+                  ],
+                  "notActions": [],
+                  "dataActions": [],
+                  "notDataActions": []
+                }
+              ],
+              "createdOn": "2015-02-02T21:55:09.8806423Z",
+              "updatedOn": "2021-11-11T20:13:28.6061853Z",
+              "createdBy": null,
+              "updatedBy": null
+            },
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002",
+            "type": "Microsoft.Authorization/roleDefinitions",
+            "name": "ffffffff-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "note": "the Azure role named Contributor, as rg-contoso-app-dev has it"
+    },
+    {
+      "key": "A5.2",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleManagementPolicyAssignments",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "roleDefinitionId eq '/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "scope": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev",
+              "roleDefinitionId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002",
+              "policyId": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000002",
+              "effectiveRules": [
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P365D",
+                  "id": "Expiration_Admin_Eligibility",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Eligibility",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P180D",
+                  "id": "Expiration_Admin_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "primaryApprovers": [],
+                        "isEscalationEnabled": false,
+                        "escalationApprovers": null
+                      }
+                    ]
+                  },
+                  "id": "Approval_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyApprovalRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isEnabled": false,
+                  "claimValue": "",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyAuthenticationContextRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "enabledRules": [
+                    "Justification",
+                    "Ticketing"
+                  ],
+                  "id": "Enablement_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyEnablementRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "id": "Expiration_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "notificationType": "Email",
+                  "recipientType": "Approver",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationLevel": "Critical",
+                  "notificationRecipients": null,
+                  "id": "Notification_Approver_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyNotificationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                }
+              ],
+              "policyAssignmentProperties": {
+                "scope": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev",
+                  "displayName": "rg-contoso-app-dev",
+                  "type": "resourcegroup"
+                },
+                "roleDefinition": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000002",
+                  "displayName": "Contributor",
+                  "type": "BuiltInRole"
+                },
+                "policy": {
+                  "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000002",
+                  "lastModifiedBy": {
+                    "id": null,
+                    "displayName": "Morgan Reyes",
+                    "type": null,
+                    "email": null
+                  },
+                  "lastModifiedDateTime": "2026-05-04T10:15:00Z"
+                }
+              }
+            },
+            "name": "72727272-0000-0000-0000-000000000002_ffffffff-0000-0000-0000-000000000002",
+            "id": "/subscriptions/cccccccc-0000-0000-0000-000000000002/resourceGroups/rg-contoso-app-dev/providers/Microsoft.Authorization/roleManagementPolicyAssignment/72727272-0000-0000-0000-000000000002_ffffffff-0000-0000-0000-000000000002",
+            "type": "Microsoft.Authorization/RoleManagementPolicyAssignment"
+          }
+        ]
+      },
+      "note": "settings of the Azure role Contributor at rg-contoso-app-dev"
+    },
+    {
+      "key": "A4.3",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleDefinitions",
+      "query": {
+        "api-version": "2022-04-01",
+        "$filter": "roleName eq 'Reader'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "roleName": "Reader",
+              "type": "BuiltInRole",
+              "description": "View all resources, but does not allow you to make any changes.",
+              "assignableScopes": [
+                "/"
+              ],
+              "permissions": [
+                {
+                  "actions": [
+                    "*/read"
+                  ],
+                  "notActions": [],
+                  "dataActions": [],
+                  "notDataActions": []
+                }
+              ],
+              "createdOn": "2015-02-02T21:55:09.8806423Z",
+              "updatedOn": "2021-11-11T20:13:28.6061853Z",
+              "createdBy": null,
+              "updatedBy": null
+            },
+            "id": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+            "type": "Microsoft.Authorization/roleDefinitions",
+            "name": "ffffffff-0000-0000-0000-000000000003"
+          }
+        ]
+      },
+      "note": "the Azure role named Reader, as Contoso Landing Zones has it"
+    },
+    {
+      "key": "A5.3",
+      "method": "GET",
+      "host": "management.azure.com",
+      "path": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleManagementPolicyAssignments",
+      "query": {
+        "api-version": "2020-10-01",
+        "$filter": "roleDefinitionId eq '/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003'"
+      },
+      "status": 200,
+      "body": {
+        "value": [
+          {
+            "properties": {
+              "scope": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+              "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+              "policyId": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000003",
+              "effectiveRules": [
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "P365D",
+                  "id": "Expiration_Admin_Eligibility",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Eligibility",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": false,
+                  "maximumDuration": "P180D",
+                  "id": "Expiration_Admin_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "Admin",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "setting": {
+                    "isApprovalRequired": false,
+                    "isApprovalRequiredForExtension": false,
+                    "isRequestorJustificationRequired": true,
+                    "approvalMode": "SingleStage",
+                    "approvalStages": [
+                      {
+                        "approvalStageTimeOutInDays": 1,
+                        "isApproverJustificationRequired": true,
+                        "escalationTimeInMinutes": 0,
+                        "primaryApprovers": [],
+                        "isEscalationEnabled": false,
+                        "escalationApprovers": null
+                      }
+                    ]
+                  },
+                  "id": "Approval_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyApprovalRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isEnabled": false,
+                  "claimValue": "",
+                  "id": "AuthenticationContext_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyAuthenticationContextRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "enabledRules": [
+                    "Justification"
+                  ],
+                  "id": "Enablement_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyEnablementRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "isExpirationRequired": true,
+                  "maximumDuration": "PT8H",
+                  "id": "Expiration_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyExpirationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                },
+                {
+                  "notificationType": "Email",
+                  "recipientType": "Approver",
+                  "isDefaultRecipientsEnabled": true,
+                  "notificationLevel": "Critical",
+                  "notificationRecipients": null,
+                  "id": "Notification_Approver_EndUser_Assignment",
+                  "ruleType": "RoleManagementPolicyNotificationRule",
+                  "target": {
+                    "caller": "EndUser",
+                    "operations": [
+                      "All"
+                    ],
+                    "level": "Assignment",
+                    "targetObjects": null,
+                    "inheritableSettings": null,
+                    "enforcedSettings": null
+                  }
+                }
+              ],
+              "policyAssignmentProperties": {
+                "scope": {
+                  "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones",
+                  "displayName": "Contoso Landing Zones",
+                  "type": "managementgroup"
+                },
+                "roleDefinition": {
+                  "id": "/providers/Microsoft.Authorization/roleDefinitions/ffffffff-0000-0000-0000-000000000003",
+                  "displayName": "Reader",
+                  "type": "BuiltInRole"
+                },
+                "policy": {
+                  "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleManagementPolicies/72727272-0000-0000-0000-000000000003",
+                  "lastModifiedBy": {
+                    "id": null,
+                    "displayName": "Morgan Reyes",
+                    "type": null,
+                    "email": null
+                  },
+                  "lastModifiedDateTime": "2026-05-04T10:15:00Z"
+                }
+              }
+            },
+            "name": "72727272-0000-0000-0000-000000000003_ffffffff-0000-0000-0000-000000000003",
+            "id": "/providers/Microsoft.Management/managementGroups/mg-contoso-landing-zones/providers/Microsoft.Authorization/roleManagementPolicyAssignment/72727272-0000-0000-0000-000000000003_ffffffff-0000-0000-0000-000000000003",
+            "type": "Microsoft.Authorization/RoleManagementPolicyAssignment"
+          }
+        ]
+      },
+      "note": "settings of the Azure role Reader at Contoso Landing Zones"
+    }
+  ],
+  "failures": {
+    "F1": {
+      "note": "Graph, a token without the PIM scopes (the Azure CLI's)",
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "UnknownError",
+          "message": "{\"errorCode\":\"PermissionScopeNotGranted\",\"message\":\"Authorization failed due to missing permission scope RoleEligibilitySchedule.Read.Directory,RoleEligibilitySchedule.ReadWrite.Directory,RoleManagement.Read.Directory,RoleManagement.Read.All,RoleManagement.ReadWrite.Directory.\",\"instanceAnnotations\":[]}",
+          "innerError": {
+            "date": "2026-12-15T09:30:00",
+            "request-id": "f0f0f0f0-0000-0000-0000-000000000001",
+            "client-request-id": "f0f0f0f0-0000-0000-0000-000000000001"
+          }
+        }
+      }
+    },
+    "F2": {
+      "note": "Resource Manager or Graph, a tenant without Entra ID P2 (the wording is made up)",
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "AadPremiumLicenseRequired",
+          "message": "The tenant needs a Microsoft Entra ID P2 or Microsoft Entra ID Governance licence to use Privileged Identity Management."
+        }
+      }
+    },
+    "F3": {
+      "note": "Graph, a group whose name the token may not read",
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "Authorization_RequestDenied",
+          "message": "Insufficient privileges to complete the operation.",
+          "innerError": {
+            "date": "2026-12-15T09:30:00",
+            "request-id": "f0f0f0f0-0000-0000-0000-000000000003",
+            "client-request-id": "f0f0f0f0-0000-0000-0000-000000000003"
+          }
+        }
+      }
+    },
+    "F4": {
+      "note": "Resource Manager, throttled: answered again after the wait",
+      "status": 429,
+      "headers": {
+        "Retry-After": "2"
+      },
+      "body": {
+        "error": {
+          "code": "TooManyRequests",
+          "message": "Too many requests. Please retry after 2 seconds."
+        }
+      }
+    }
+  }
+}

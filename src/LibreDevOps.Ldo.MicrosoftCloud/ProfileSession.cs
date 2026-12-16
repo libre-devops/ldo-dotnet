@@ -1,7 +1,9 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+using LibreDevOps.Ldo.MicrosoftCloud.ResourceManager;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud;
@@ -21,7 +23,9 @@ public sealed class ProfileSession : IDisposable
         tokens = new TokenCache(credential, parts.Clock, parts.SignInLimits);
         SignIn = new ProfileSignIn(profile, tokens, credential);
         Graph = new ApiClient(GraphApi.Options(profile.Cloud.Graph, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.GraphScope), parts.Clock);
+        ResourceManager = new ApiClient(ResourceManagerApi.Options(profile.Cloud.ResourceManager, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.ResourceManagerScope), parts.Clock);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Pim = new PimReader(ResourceManager, Graph, parts.Clock);
     }
 
     /// <summary>The profile.</summary>
@@ -32,6 +36,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Its Microsoft Graph client.</summary>
     public ApiClient Graph { get; }
+
+    /// <summary>Its Azure Resource Manager client.</summary>
+    public ApiClient ResourceManager { get; }
+
+    /// <summary>Reads the person's roles in PIM.</summary>
+    public PimReader Pim { get; }
 
     /// <summary>Runs hunting queries in its tenant.</summary>
     public IHuntRunner Hunts { get; }

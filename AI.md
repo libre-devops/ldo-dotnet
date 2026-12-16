@@ -28,7 +28,9 @@ runbook engine (`Core/Runbooks`), the HTTP client every service goes through (`C
 `ApiClient`), the rules every change follows (`Core/Changes`: `Plan`, `ChangeRunner`), the
 readers for a service's JSON (`Core/Fields`), sign-in over Azure.Identity (`MicrosoftCloud/SignIn`:
 the Azure CLI's own sign-in or a browser, a `TokenCache` a profile's clients share, `ProfileSignIn`),
-a `ProfileSession` for each profile with its Graph client and hunt runner, and three pages over a
+a `ProfileSession` for each profile with its Graph and Resource Manager clients, its hunt runner
+and its `PimReader` (`MicrosoftCloud/Pim`, tested on the PIM specification's made-up replies in
+`Pim/pim-read-fixture.json`), and three pages over a
 made-up tenant (a runbook, hunting, PIM). The pages are not joined to a real profile yet, so nothing
 reaches a real service. Tests never ask Azure.Identity for a token (it would run az or open a
 browser): they use `FakeCredential`. Never add an action that changes a tenant without being asked.

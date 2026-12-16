@@ -8,4 +8,8 @@
     <ProjectReference Include="../../src/LibreDevOps.Ldo.Demo/LibreDevOps.Ldo.Demo.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.Testing/LibreDevOps.Ldo.Testing.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- A made-up Contoso tenant's PIM replies, from the design's PIM read specification. -->
+    <EmbeddedResource Include="Pim/pim-read-fixture.json" LogicalName="pim-read-fixture.json" />
+  </ItemGroup>
 </Project>

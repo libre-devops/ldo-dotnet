@@ -51,3 +51,10 @@
   signed out, lapsed, or failed, with what needs the person), signing in only when the person
   asks, and signing out; and its Graph client and hunt runner, sharing its tokens. A changed
   profile gets a new session, so another tenant's tokens are never reused.
+- Reading the signed-in person's roles in PIM, in all three areas: Azure resource roles
+  through Resource Manager (every scope at once), Entra roles and PIM for Groups through Graph.
+  Each role is one row, saying whether it is eligible, active (activated or assigned outright)
+  or waiting for approval, with the person's requests newest first. An area that cannot be read
+  gives a warning and no rows, and the others are read all the same: a sign-in through the Azure
+  CLI, which never has Graph's PIM permissions, still shows the Azure roles. Entra role names
+  and group names are read once for a session.
