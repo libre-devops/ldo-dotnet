@@ -80,6 +80,45 @@ public static partial class AppTexts
     /// <summary>The run's summary when a step did not finish.</summary>
     public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} steps done. Put right what failed, then run again from that step: the rest is kept.");
 
+    /// <summary>The run's summary before any run this session, when the last kept run was today.</summary>
+    public static readonly TextEntry RunsSummaryToday = new("runs.summary.today", "Ran today at {time}: {done} of {count} steps done.");
+
+    /// <summary>The run's summary before any run this session, when the last kept run was before today.</summary>
+    public static readonly TextEntry RunsSummaryNotToday = new("runs.summary.earlier", "Not run today. Last run {when}: {done} of {count} steps done.");
+
+    /// <summary>Heading of the list of kept runs.</summary>
+    public static readonly TextEntry RunsHistory = new("runs.history", "last runs", kind: TextKind.Label);
+
+    /// <summary>The list of kept runs, empty.</summary>
+    public static readonly TextEntry RunsHistoryNone = new("runs.history.none", "No runs kept yet. Each run is kept on this computer, the last 30 of them.");
+
+    /// <summary>A run could not be kept.</summary>
+    public static readonly TextEntry RunsHistoryNotKept = new("runs.history.unkept", "This run could not be kept in the history: {problem}");
+
+    /// <summary>When a kept run started, today.</summary>
+    public static readonly TextEntry RunsWhenToday = new("runs.when.today", "today {time}");
+
+    /// <summary>When a kept run started, yesterday.</summary>
+    public static readonly TextEntry RunsWhenYesterday = new("runs.when.yesterday", "yesterday {time}");
+
+    /// <summary>When a kept run started, before yesterday.</summary>
+    public static readonly TextEntry RunsWhenDate = new("runs.when.date", "{date} {time}");
+
+    /// <summary>A kept run in which every step succeeded.</summary>
+    public static readonly TextEntry RunsHistoryAllDone = new("runs.history.done", "All {count} steps done");
+
+    /// <summary>A kept run in which some step did not succeed.</summary>
+    public static readonly TextEntry RunsHistorySomeDone = new("runs.history.partial", "{done} of {count} steps done");
+
+    /// <summary>How long a kept run took, and whether it ran again what was left over.</summary>
+    public static readonly TextEntry RunsHistoryTook = new("runs.history.took", "{seconds} s");
+
+    /// <summary>A kept run that ran again only what was left over.</summary>
+    public static readonly TextEntry RunsHistoryAgain = new("runs.history.again", "run again");
+
+    /// <summary>A step that failed in a kept run, and why.</summary>
+    public static readonly TextEntry RunsHistoryFailed = new("runs.history.failed", "{step} failed: {problem}");
+
     /// <summary>Heading in a step's detail: its purpose.</summary>
     public static readonly TextEntry RunsDetailPurpose = new("runs.detail.purpose", "what this step does", kind: TextKind.Label);
 

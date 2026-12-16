@@ -1,0 +1,26 @@
+namespace LibreDevOps.Ldo.Core.Runbooks;
+
+/// <summary>One run of a runbook, as the run history keeps it.</summary>
+/// <param name="RunbookId">The runbook's id.</param>
+/// <param name="Started">When the run started, in UTC.</param>
+/// <param name="Took">How long it ran for.</param>
+/// <param name="Again">Whether it ran again only what had failed or been skipped in the run before.</param>
+/// <param name="Steps">How each step ended.</param>
+public sealed record RunRecord(string RunbookId, DateTimeOffset Started, TimeSpan Took, bool Again, IReadOnlyList<StepRecord> Steps)
+{
+    /// <summary>How many steps succeeded.</summary>
+    public int Done => Steps.Count(step => step.State == StepState.Succeeded);
+
+    /// <summary>Whether every step succeeded.</summary>
+    public bool AllDone => Steps.Count > 0 && Done == Steps.Count;
+
+    /// <summary>Keeps what a run's reports say.</summary>
+    /// <param name="runbookId">The runbook's id.</param>
+    /// <param name="started">When the run started.</param>
+    /// <param name="took">How long it ran for.</param>
+    /// <param name="again">Whether it ran again what was left over from the run before.</param>
+    /// <param name="reports">Each step's report at the end of the run.</param>
+    /// <returns>The record.</returns>
+    public static RunRecord Of(string runbookId, DateTimeOffset started, TimeSpan took, bool again, IEnumerable<StepReport> reports) =>
+        new(runbookId, started.ToUniversalTime(), took, again, [.. reports.Select(StepRecord.Of)]);
+}

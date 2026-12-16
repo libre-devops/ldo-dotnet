@@ -180,6 +180,40 @@
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
+
+    <!-- One kept run: when, how it ended, and the first thing that failed. -->
+    <DataTemplate x:Key="Run.Kept">
+      <Border Padding="0,8" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,5,10,0" VerticalAlignment="Top" Fill="{StaticResource Border.Strong}" />
+          <StackPanel Grid.Column="1">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Caption}" Text="{Binding TookText}" />
+              <TextBlock FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding WhenText}" />
+            </DockPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Text.Soft}" FontSize="12" Text="{Binding OutcomeText}" />
+              <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding IsAgain, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding AgainText}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding AllDone}" Value="True">
+          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding HasFailure}" Value="True">
+          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
   </UserControl.Resources>
 
   <Grid Margin="32,24,32,24">
@@ -224,9 +258,35 @@
       </StackPanel>
     </Border>
 
-    <!-- The chosen step -->
-    <Border Grid.Row="5" Margin="0,16,0,0" Style="{StaticResource Card}">
-      <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
-    </Border>
+    <!-- The chosen step, and the runs kept beside it -->
+    <Grid Grid.Row="5" Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="300" />
+      </Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Card}">
+        <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
+      </Border>
+      <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text runs.history}" />
+          <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="12" Foreground="{StaticResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" FontSize="12" Text="{m:Text runs.history.none}" TextWrapping="Wrap">
+            <TextBlock.Style>
+              <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasHistory}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Kept}" ItemsSource="{Binding History}" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

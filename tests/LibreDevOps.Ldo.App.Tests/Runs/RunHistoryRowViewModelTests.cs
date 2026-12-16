@@ -1,0 +1,58 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunHistoryRowViewModelTests
+{
+    // Ten past midnight on the 16th to the person, who is an hour ahead of UTC.
+    private static readonly DateTimeOffset Now = new(2026, 12, 15, 23, 10, 0, TimeSpan.Zero);
+
+    [TestMethod]
+    [DataRow(-5, "today 00:05", true)]
+    [DataRow(-15, "yesterday 23:55", false)]
+    [DataRow(-60 * 24, "yesterday 00:10", false)]
+    [DataRow(-60 * 49, "Sun 13 Dec 23:10", false)]
+    public void A_run_says_when_it_started_on_the_persons_own_clock(int minutes, string expected, bool today)
+    {
+        RunHistoryRowViewModel row = Row(Now.AddMinutes(minutes), []);
+
+        Assert.AreEqual((expected, today), (row.WhenText, row.IsToday));
+    }
+
+    [TestMethod]
+    public void A_run_names_the_first_step_that_failed_and_why_even_one_since_taken_out()
+    {
+        RunHistoryRowViewModel row = Row(Now,
+        [
+            new StepRecord("gone", StepState.Failed, null, "Refused.", TimeSpan.Zero),
+            new StepRecord("jira", StepState.Failed, null, "Expired.", TimeSpan.Zero),
+            new StepRecord("sign-in", StepState.Succeeded, "Signed in.", null, TimeSpan.Zero),
+        ]);
+
+        Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", "gone"), new TextValue("problem", "Refused.")), row.ProblemText);
+        Assert.AreEqual(AppTexts.RunsHistorySomeDone.Format(new TextValue("done", 1), new TextValue("count", 3)), row.OutcomeText);
+        Assert.AreEqual((false, true, string.Empty), (row.AllDone, row.HasFailure, row.AgainText));
+    }
+
+    [TestMethod]
+    public void A_run_where_a_step_was_stopped_before_it_failed_has_no_failure_to_name()
+    {
+        RunHistoryRowViewModel row = Row(Now, [new StepRecord("jira", StepState.Waiting, null, null, TimeSpan.Zero)]);
+
+        Assert.AreEqual((false, string.Empty), (row.HasFailure, row.ProblemText));
+        Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", "Record in Jira"), new TextValue("problem", string.Empty)),
+            Row(Now, [new StepRecord("jira", StepState.Failed, null, null, TimeSpan.Zero)]).ProblemText);
+    }
+
+    private static RunHistoryRowViewModel Row(DateTimeOffset started, StepRecord[] steps)
+    {
+        FakeTimeProvider clock = new(Now);
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("test-ahead", TimeSpan.FromHours(1), "An hour ahead", "An hour ahead"));
+        return new RunHistoryRowViewModel(new RunRecord("book", started, TimeSpan.FromSeconds(1), false, steps), new Dictionary<string, string> { ["jira"] = "Record in Jira" }, clock);
+    }
+}

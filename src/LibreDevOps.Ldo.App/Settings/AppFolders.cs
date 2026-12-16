@@ -20,6 +20,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>The folder of the sign-in records: which account each browser profile signed in as, and no token.</summary>
     public string SignIns => Path.Join(Local, "sign-ins");
 
+    /// <summary>Where each runbook's last runs are kept.</summary>
+    public string Runs => Path.Join(Local, "runs");
+
     /// <summary>The folders for the person running the app.</summary>
     /// <returns>The folders.</returns>
     public static AppFolders ForThisUser() => From(

@@ -1,7 +1,9 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 
@@ -19,19 +21,23 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private readonly Runbook runbook;
     private readonly RunbookRunner runner;
     private readonly TimeProvider clock;
+    private readonly RunHistory history;
+    private readonly Dictionary<string, string> stepNames;
     private IReadOnlyList<StepReport> reports = [];
     private TimeSpan took;
 
     /// <summary>Makes the page for a runbook.</summary>
     /// <param name="runbook">The runbook.</param>
     /// <param name="runner">What runs it.</param>
-    /// <param name="clock">Tells the time, for how long a run took.</param>
-    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock)
+    /// <param name="clock">Tells the time, for how long a run took and whether the last was today.</param>
+    /// <param name="history">Where each run is kept.</param>
+    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock, RunHistory history)
         : base(IdOf(runbook), runbook.Name.ToString())
     {
         this.runbook = runbook;
         this.runner = runner;
         this.clock = clock;
+        this.history = history;
         Title = runbook.Name.ToString();
         Intro = runbook.Purpose.ToString();
         PromptText = AppTexts.RunsPrompt.Format(new TextValue("id", runbook.Id));
@@ -48,6 +54,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
 
         Steps = steps;
+        stepNames = steps.ToDictionary(step => step.Id, step => step.Name, StringComparer.Ordinal);
         SelectedStep = steps[0];
         SummaryText = AppTexts.RunsSummaryIdle.Format();
     }
@@ -91,9 +98,26 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [ObservableProperty]
     public partial string SummaryText { get; set; }
 
+    /// <summary>The kept runs, newest first.</summary>
+    public ObservableCollection<RunHistoryRowViewModel> History { get; } = [];
+
+    /// <summary>Whether any run is kept.</summary>
+    [ObservableProperty]
+    public partial bool HasHistory { get; set; }
+
+    /// <summary>Why the last run could not be kept, or nothing.</summary>
+    [ObservableProperty]
+    public partial string HistoryProblem { get; set; } = string.Empty;
+
     /// <summary>Goes up by one each time a step changes: the diagram draws its lines again when it does.</summary>
     [ObservableProperty]
     public partial int Progress { get; set; }
+
+    // Read when the app starts, never in the constructor: a page is made before anything is
+    // asked of the disk.
+    [RelayCommand]
+    private async Task LoadHistoryAsync(CancellationToken cancellationToken) =>
+        ShowHistory(await history.ReadAsync(runbook.Id, cancellationToken));
 
     private bool CanRun() => !IsRunning;
 
@@ -125,22 +149,52 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         // The runner tells of each change on whichever thread it happens: bring it back here.
         SynchronizationContext? home = SynchronizationContext.Current;
+        DateTimeOffset startedAt = clock.GetUtcNow();
         long started = clock.GetTimestamp();
+        TimeSpan thisRun;
         try
         {
             reports = await runner.RunAsync(runbook, kept, report => Tell(home, report), cancellationToken);
         }
         finally
         {
-            took += clock.GetElapsedTime(started);
+            thisRun = clock.GetElapsedTime(started);
+            took += thisRun;
             IsRunning = false;
         }
 
         Summarise();
+        await KeepAsync(RunRecord.Of(runbook.Id, startedAt, thisRun, keep.Count > 0, reports), cancellationToken);
         if (Steps.FirstOrDefault(step => step.IsFailed) is RunbookStepViewModel failed)
         {
             SelectedStep = failed;
         }
+    }
+
+    // A run that cannot be kept is still a run: the page says so and carries on.
+    private async Task KeepAsync(RunRecord run, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ShowHistory(await history.AddAsync(run, cancellationToken));
+            HistoryProblem = string.Empty;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            HistoryProblem = AppTexts.RunsHistoryNotKept.Format(new TextValue("problem", Problem.From(error).Text));
+        }
+    }
+
+    private void ShowHistory(IReadOnlyList<RunRecord> runs)
+    {
+        History.Clear();
+        foreach (RunRecord run in runs)
+        {
+            History.Add(new RunHistoryRowViewModel(run, stepNames, clock));
+        }
+
+        HasHistory = History.Count > 0;
+        Summarise();
     }
 
     private void Tell(SynchronizationContext? home, StepReport report)
@@ -176,7 +230,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
         else if (reports.Count == 0)
         {
-            SummaryText = AppTexts.RunsSummaryIdle.Format();
+            SummaryText = Idle();
         }
         else if (done == Steps.Count)
         {
@@ -186,5 +240,21 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             SummaryText = AppTexts.RunsSummaryStopped.Format(doneValue, count);
         }
+    }
+
+    // Before a run this session, the summary says whether today's checks have run.
+    private string Idle()
+    {
+        if (History.Count == 0)
+        {
+            return AppTexts.RunsSummaryIdle.Format();
+        }
+
+        RunHistoryRowViewModel last = History[0];
+        TextValue done = new("done", last.Run.Done);
+        TextValue count = new("count", last.Run.Steps.Count);
+        return last.IsToday
+            ? AppTexts.RunsSummaryToday.Format(new TextValue("time", last.TimeText), done, count)
+            : AppTexts.RunsSummaryNotToday.Format(new TextValue("when", last.WhenText), done, count);
     }
 }

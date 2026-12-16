@@ -141,6 +141,7 @@ public sealed class ScreenTests
 
         // To the end: the record step fails, as an expired sign-in would, and is chosen.
         PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
+        UiThreadHost.Until(() => runs.History.Count == 1);
         Picture failed = Draw(shell, "runs-failed");
         Assert.AreEqual("jira", runs.SelectedStep.Id);
         Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));
@@ -148,7 +149,10 @@ public sealed class ScreenTests
         // Again from that step: only it runs, and it reads what the hunts gave.
         runs.RunAgainCommand.Execute(null);
         PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => runs.History.Count == 2);
         Picture recorded = Draw(shell, "runs-recorded");
+        Assert.AreEqual("True:True False:False", string.Join(' ', runs.History.Select(row => $"{row.AllDone}:{row.IsAgain}")));
+        Assert.IsTrue(runs.History[1].HasFailure);
 
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
         Picture done = Draw(shell, "runs-done");

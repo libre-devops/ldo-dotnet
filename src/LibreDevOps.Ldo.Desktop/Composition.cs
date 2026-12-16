@@ -70,6 +70,7 @@ internal sealed class ComposedApp : IDisposable
 
     // Made before anything can send a request, so the diagnostics page sees every one.
     private readonly DiagnosticsRecorder? recorder;
+    private readonly RunHistory? history;
     private readonly Uri? collector;
     private IDisposable? export;
 
@@ -85,7 +86,9 @@ internal sealed class ComposedApp : IDisposable
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
         ProfileSession session = sessions.For(DemoTenant.Profile);
-        Open(session, clock, isDemo: true, seen, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock)]);
+        // The demo's runs are kept in memory only: it never writes to the person's disk.
+        RunHistory runs = history = new RunHistory(null);
+        Open(session, clock, isDemo: true, seen, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)]);
     }
 
     /// <summary>
@@ -94,7 +97,7 @@ internal sealed class ComposedApp : IDisposable
     /// </summary>
     /// <param name="profile">The Microsoft profile.</param>
     /// <param name="settings">The settings, for the Atlassian profile and the runbooks.</param>
-    /// <param name="folders">Where the sign-in records are kept.</param>
+    /// <param name="folders">Where the sign-in records and the runs are kept.</param>
     /// <param name="clock">Tells the time.</param>
     public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
     {
@@ -115,7 +118,8 @@ internal sealed class ComposedApp : IDisposable
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
         collector = settings.Telemetry.Otlp;
         ProfileSession session = sessions.For(profile);
-        Open(session, clock, isDemo: false, seen, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock));
+        RunHistory runs = history = new RunHistory(folders.Runs);
+        Open(session, clock, isDemo: false, seen, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs));
     }
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
@@ -143,6 +147,10 @@ internal sealed class ComposedApp : IDisposable
         Shell.SignIn?.CheckCommand.Execute(null);
         Jira?.CheckCommand.Execute(null);
         Pim?.RefreshCommand.Execute(null);
+        foreach (RunbookPageViewModel runbook in Shell.Pages.OfType<RunbookPageViewModel>())
+        {
+            runbook.LoadHistoryCommand.Execute(null);
+        }
     }
 
     /// <inheritdoc />
@@ -162,6 +170,7 @@ internal sealed class ComposedApp : IDisposable
         export?.Dispose();
         sessions?.Dispose();
         network?.Dispose();
+        history?.Dispose();
         recorder?.Dispose();
     }
 
@@ -170,7 +179,7 @@ internal sealed class ComposedApp : IDisposable
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
     // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.
-    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, string settingsFile, TimeProvider clock)
+    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, string settingsFile, TimeProvider clock, RunHistory history)
     {
         if (settings.RunbooksProblem is { } problem)
         {
@@ -179,7 +188,7 @@ internal sealed class ComposedApp : IDisposable
 
         try
         {
-            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock))];
+            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history))];
             return pages.Count > 0 ? pages : [new RunbookHelpPageViewModel(settingsFile, null)];
         }
         catch (ConfigException broken)

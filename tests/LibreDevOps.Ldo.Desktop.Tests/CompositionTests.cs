@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.Atlassian.SignIn;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -126,6 +127,23 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
+    public async Task A_runbooks_runs_are_kept_in_the_local_runs_folder()
+    {
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}""");
+        using (RunHistory earlier = new(folders.Runs))
+        {
+            _ = await earlier.AddAsync(new RunRecord("evening", clock.GetUtcNow(), TimeSpan.FromSeconds(1), false, [new StepRecord("sign-in", StepState.Succeeded, null, null, TimeSpan.Zero)]), CancellationToken.None);
+        }
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+        RunbookPageViewModel evening = (RunbookPageViewModel)app.Shell.Pages[0];
+        await evening.LoadHistoryCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(Path.Join(home, "local", "runs"), folders.Runs);
+        Assert.IsTrue(evening.HasHistory);
+    }
+
+    [TestMethod]
     [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list", DisplayName = "a broken runbooks table")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1"}]}}""", "runbooks.d.steps[1] records in Jira", DisplayName = "a jira step with no atlassian profile")]
     public void Runbooks_that_cannot_be_used_open_the_help_page_saying_why_and_the_profiles_pages_still_open(string runbooks, string said)
@@ -149,6 +167,18 @@ public sealed class CompositionTests
         Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira diagnostics", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
+    }
+
+    [TestMethod]
+    public void Starting_reads_each_runbooks_kept_runs()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        RunbookPageViewModel runbook = (RunbookPageViewModel)app.Shell.Pages[0];
+        Assert.IsNull(runbook.LoadHistoryCommand.ExecutionTask);
+
+        app.Start();
+
+        Assert.IsNotNull(runbook.LoadHistoryCommand.ExecutionTask);
     }
 
     [TestMethod]

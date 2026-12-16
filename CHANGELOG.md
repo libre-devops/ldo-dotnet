@@ -169,6 +169,9 @@
   reads the token from `TOKEN` (and a Jira account from `EMAIL`): the token is never in it.
 - A run of confirmed changes started inside a runbook step is now a span under that step, still
   linked to where it was planned; started by a click, it is a trace of its own as before.
+- Each runbook keeps its last 30 runs on this computer. Its page lists them (when, in your own
+  time, how many steps succeeded, how long it took, the first step that failed and why) and,
+  before a run, says whether the checks have run today.
 - Each page's command (checking the sign-in, signing in and out, running a hunt, refreshing,
   reviewing and sending PIM, checking Jira, giving it a token, looking up an issue) is a trace of
   its own on the source `LibreDevOps.Ldo.App`, so the Diagnostics page and a collector say which

@@ -99,7 +99,7 @@ public sealed class ShellViewModelTests
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
         PageViewModel[] pages =
         [
-            new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock),
+            new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, new RunHistory(null)),
             new HuntPageViewModel(session.Hunts, HuntPageViewModel.Starter),
             new PimPageViewModel(session, clock),
             new JiraPageViewModel(jira, null),

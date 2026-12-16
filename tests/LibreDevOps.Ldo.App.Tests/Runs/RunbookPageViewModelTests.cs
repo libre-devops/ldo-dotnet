@@ -8,8 +8,77 @@ using Microsoft.Extensions.Time.Testing;
 namespace LibreDevOps.Ldo.App.Tests.Runs;
 
 [TestClass]
-public sealed class RunbookPageViewModelTests
+public sealed class RunbookPageViewModelTests : IDisposable
 {
+    // Half past six in the morning in UTC, in a time zone an hour ahead: half past seven to the person.
+    private static readonly DateTimeOffset Morning = new(2026, 12, 16, 6, 30, 0, TimeSpan.Zero);
+    private static readonly TimeZoneInfo AnHourAhead = TimeZoneInfo.CreateCustomTimeZone("test-ahead", TimeSpan.FromHours(1), "An hour ahead", "An hour ahead");
+
+    private readonly FakeTimeProvider clock = Clock();
+    private readonly RunHistory history = new(null);
+
+    public void Dispose() => history.Dispose();
+
+    [TestMethod]
+    public async Task Each_run_is_kept_newest_first_and_the_next_start_says_todays_checks_ran()
+    {
+        int tries = 0;
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), flaky);
+
+        await page.RunCommand.ExecuteAsync(null);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        await page.RunAgainCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("True:True False:False", string.Join(' ', page.History.Select(row => $"{row.AllDone}:{row.IsAgain}")));
+        RunHistoryRowViewModel first = page.History[1];
+        Assert.AreEqual(AppTexts.RunsHistorySomeDone.Format(new TextValue("done", 1), new TextValue("count", 2)), first.OutcomeText);
+        Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", page.Steps[1].Name), new TextValue("problem", first.Run.Steps[1].Problem!)), first.ProblemText);
+        Assert.AreEqual(AppTexts.RunsWhenToday.Format(new TextValue("time", "07:30")), first.WhenText);
+        Assert.AreEqual((AppTexts.RunsHistoryAgain.Format(), true, false), (page.History[0].AgainText, page.History[0].IsToday, page.History[0].HasFailure));
+
+        RunbookPageViewModel later = Page(FakeStep.Passing("a"), flaky);
+        await later.LoadHistoryCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(later.HasHistory);
+        Assert.AreEqual(AppTexts.RunsSummaryToday.Format(new TextValue("time", "07:35"), new TextValue("done", 2), new TextValue("count", 2)), later.SummaryText);
+    }
+
+    [TestMethod]
+    public async Task Checks_last_run_before_today_are_said_not_to_have_run_today()
+    {
+        _ = await history.AddAsync(new RunRecord("book", Morning.AddDays(-1), TimeSpan.FromSeconds(3), false, [new StepRecord("a", StepState.Succeeded, null, null, TimeSpan.Zero)]), CancellationToken.None);
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"));
+
+        await page.LoadHistoryCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(AppTexts.RunsSummaryNotToday.Format(new TextValue("when", AppTexts.RunsWhenYesterday.Format(new TextValue("time", "07:30"))), new TextValue("done", 1), new TextValue("count", 1)), page.SummaryText);
+        Assert.AreEqual(AppTexts.RunsHistoryTook.Format(new TextValue("seconds", 3.0)), page.History.Single().TookText);
+    }
+
+    [TestMethod]
+    public async Task A_run_that_cannot_be_kept_is_still_shown_and_says_so()
+    {
+        // A file where the folder should be: the folder cannot be made.
+        string blocked = Path.Join(Path.GetTempPath(), "ldo-blocked-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllTextAsync(blocked, "a file, not a folder");
+        try
+        {
+            using RunHistory nowhere = new(Path.Join(blocked, "runs"));
+            RunbookPageViewModel page = new(FakeStep.Book(FakeStep.Passing("a")), new RunbookRunner(clock), clock, nowhere);
+
+            await page.RunCommand.ExecuteAsync(null);
+
+            Assert.AreEqual(StepState.Succeeded, page.Steps[0].State);
+            Assert.IsFalse(page.HasHistory);
+            StringAssert.StartsWith(page.HistoryProblem, AppTexts.RunsHistoryNotKept.Format(new TextValue("problem", string.Empty)), StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(blocked);
+        }
+    }
+
     [TestMethod]
     public void It_lays_the_steps_out_in_columns_and_opens_on_the_first()
     {
@@ -52,7 +121,7 @@ public sealed class RunbookPageViewModelTests
             await Task.Delay(TimeSpan.FromSeconds(2), clock, stop);
             return FakeStep.Outcome("slow");
         });
-        RunbookPageViewModel page = new(FakeStep.Book(FakeStep.Passing("quick"), slow), new RunbookRunner(clock), clock);
+        RunbookPageViewModel page = new(FakeStep.Book(FakeStep.Passing("quick"), slow), new RunbookRunner(clock), clock, history);
 
         Task run = page.RunCommand.ExecuteAsync(null);
 
@@ -97,7 +166,7 @@ public sealed class RunbookPageViewModelTests
             await Task.Delay(TimeSpan.FromSeconds(2), clock, stop);
             return ++tries == 1 ? throw new TimeoutException() : FakeStep.Outcome("flaky");
         });
-        RunbookPageViewModel page = new(FakeStep.Book(fine, flaky), new RunbookRunner(clock), clock);
+        RunbookPageViewModel page = new(FakeStep.Book(fine, flaky), new RunbookRunner(clock), clock, history);
 
         Task first = page.RunCommand.ExecuteAsync(null);
         clock.Advance(TimeSpan.FromSeconds(1));
@@ -150,11 +219,14 @@ public sealed class RunbookPageViewModelTests
         Assert.AreEqual(StepState.Succeeded, page.Steps[0].State);
     }
 
-    private static RunbookPageViewModel Page(params RunbookStep[] steps)
+    private static FakeTimeProvider Clock()
     {
-        FakeTimeProvider clock = new();
-        return new RunbookPageViewModel(FakeStep.Book(steps), new RunbookRunner(clock), clock);
+        FakeTimeProvider made = new(Morning);
+        made.SetLocalTimeZone(AnHourAhead);
+        return made;
     }
+
+    private RunbookPageViewModel Page(params RunbookStep[] steps) => new(FakeStep.Book(steps), new RunbookRunner(clock), clock, history);
 
     // Stands in for a UI thread's context: counts what is posted to it, and runs it at once.
     private sealed class CountingContext : SynchronizationContext

@@ -49,3 +49,17 @@ It needs an Atlassian profile, as the Jira page shows.
 Everything is checked as the file is read, and a problem names the key in full, such as
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
+
+## The runs kept
+
+Each run of a runbook is kept on this computer, the last 30 of them, in
+`%LOCALAPPDATA%\ldo-dotnet\runs\<id>.json` (or `local\runs` under `LDO_DOTNET_HOME`). The
+runbook's page lists them beside the chosen step: when each started, in your own time, how many
+steps succeeded, how long it took, whether it ran again only what was left over, and the first
+step that failed and why. Before a run, the line by the button says whether the checks have run
+today.
+
+A run keeps each step's summary and, for a step that failed, the problem's text: never a token
+and never a raw error message. A file that cannot be read counts as no runs, and a run that
+cannot be kept is still shown, with a line saying it was not kept. The demo keeps its runs in
+memory only.
