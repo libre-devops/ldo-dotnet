@@ -66,7 +66,7 @@ public static class ChangeRunner
             return new ChangeOutcome(ChangeResult.AcceptedAnswerUnread, null, Problem.From(error));
         }
 #pragma warning disable CA1031 // Whatever a sender throws is that row's failure: the run must end with a report, never half-way.
-        catch (Exception error)
+        catch (Exception error) when (error is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             return new ChangeOutcome(ChangeResult.Failed, null, Problem.From(error));

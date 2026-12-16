@@ -18,13 +18,9 @@ public sealed class HttpTransportTests
     public void Once_let_go_it_cannot_be_used()
     {
         HttpTransport transport = new();
-        try
+        using (transport)
         {
             transport.GetInvoker();
-        }
-        finally
-        {
-            transport.Dispose();
         }
 
         Assert.ThrowsExactly<ObjectDisposedException>(transport.GetInvoker);
