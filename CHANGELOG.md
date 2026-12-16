@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The app no longer stops as it opens, on a profile or the demo, nor a few seconds after a note
+  shows. It was made, and its first reads begun, before WPF had given its thread a context to
+  come back to, so the incident queue's answer, and a note closing itself, changed the window from
+  another thread, which WPF answers by stopping the app. The thread now has WPF's context before
+  anything is made. CI also starts the published demo on Windows now, and fails if it stops or
+  shows no window: every test starts inside WPF, so none of them could see this.
 - The status bar says which build is running: the commit it was made from (`dev` and the short
   commit) between releases, and the version for a release. Settings give the version and the
   whole commit, and copy them with the runtime. A release is marked as one only when it is built

@@ -33,6 +33,10 @@ and keeps the package for 14 days as `ldo-dotnet-msix`.
   only: it signs a copy with a certificate made for the run, trusts that on the runner, installs
   it, starts the app as the Start menu would, and removes the app and the certificate again. It
   refuses to run anywhere but CI.
+- Before it packs, the same job starts the published app's demo with `eng/demo-try.ps1` and
+  fails if it stops, says it failed, or shows no window within the minute: the demo opens on the
+  incident queue and reads the made-up tenant, so a crash in drawing or in a first read shows
+  here. It too runs on CI only, as it shows the window.
 - The package kept is unsigned: the Store signs what it is given, so no certificate is needed for
   the Store. A package handed out anywhere else needs signing first.
 - The logos in `packaging/msix/Assets` are the header's prompt and cursor, drawn off screen by

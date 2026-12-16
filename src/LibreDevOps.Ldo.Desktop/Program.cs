@@ -14,6 +14,9 @@ internal static class Program
     {
         DesktopApp app = new();
 
+        // First, so everything made below, and every read started, comes back on this thread.
+        UiContext.Install(app.Dispatcher);
+
         // Demo mode is chosen as the app starts: it never reads the settings or the network, so
         // there is nothing to read again.
         bool demo = args.Contains(DemoSwitch, StringComparer.OrdinalIgnoreCase);
