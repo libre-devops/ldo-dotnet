@@ -177,7 +177,7 @@ public sealed partial class UsersPageViewModel : PageViewModel, IPaletteActions
     // is never overwritten by the answer to an old one.
     private async Task ReadNewestSignInsAsync(EntraUser user, CancellationToken cancellationToken)
     {
-        CancellationTokenSource reads = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource reads = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         if (Interlocked.Exchange(ref signInReads, reads) is { } earlier)
         {
             try
@@ -197,8 +197,17 @@ public sealed partial class UsersPageViewModel : PageViewModel, IPaletteActions
         finally
         {
             _ = Interlocked.CompareExchange(ref signInReads, null, reads);
-            reads.Dispose();
         }
+    }
+
+    private static TextEntry AccountState(bool? enabled)
+    {
+        if (enabled is null)
+        {
+            return AppTexts.UsersUnknown;
+        }
+
+        return enabled.Value ? AppTexts.UsersEnabled : AppTexts.UsersDisabled;
     }
 
     private void Show(EntraUser user)
@@ -208,7 +217,7 @@ public sealed partial class UsersPageViewModel : PageViewModel, IPaletteActions
         StatusText = AppTexts.UsersFound.Format(new TextValue("name", user.Name), new TextValue("principal", user.PrincipalName));
         Facts.Clear();
         Facts.Add(new StepFact(AppTexts.UsersObjectId.With(), user.Id));
-        Facts.Add(new StepFact(AppTexts.UsersAccount.With(), (user.Enabled switch { true => AppTexts.UsersEnabled, false => AppTexts.UsersDisabled, null => AppTexts.UsersUnknown }).Format()));
+        Facts.Add(new StepFact(AppTexts.UsersAccount.With(), AccountState(user.Enabled).Format()));
         Facts.Add(new StepFact(AppTexts.UsersType.With(), user.UserType.Length > 0 ? user.UserType : AppTexts.UsersUnknown.Format()));
         Facts.Add(new StepFact(AppTexts.UsersSource.With(), (user.Synced is true ? AppTexts.UsersSynced : AppTexts.UsersCloud).Format()));
         if (user.Mail.Length > 0)

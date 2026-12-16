@@ -109,7 +109,7 @@ public sealed record SignInEvent(
             JsonFields.Text(item, "ipAddress"),
             JsonFields.Text(item, "clientAppUsed"),
             JsonFields.Text(item, "conditionalAccessStatus"),
-            code is { } number && number == Math.Floor(number) && Math.Abs(number) < int.MaxValue ? (int)number : 0,
+            code is { } number && double.IsInteger(number) && Math.Abs(number) < int.MaxValue ? (int)number : 0,
             JsonFields.Text(status, "failureReason"),
             JsonFields.Text(device, "displayName"),
             JsonFields.Text(device, "operatingSystem"),

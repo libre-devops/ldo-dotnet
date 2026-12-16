@@ -213,7 +213,7 @@ internal sealed class DemoApp : IDisposable
     /// <summary>Saves a picture of the app's window, named for the moment.</summary>
     public string Picture(string name) => ScreenShot.Save(Window.Current.BoundingRectangle, name);
 
-    /// <summary>How light an element is drawn on the screen, on average: 0 for black, 1 for white.</summary>
+    /// <summary>How light an element's background is drawn on the screen: 0 for black, 1 for white.</summary>
     public double Lightness(AutomationElement element)
     {
         AssertRunning("measuring how light the window is");
