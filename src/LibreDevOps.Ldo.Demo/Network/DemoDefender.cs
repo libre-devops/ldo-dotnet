@@ -16,6 +16,7 @@ public sealed class DemoDefender
     public const string Host = "api.securitycenter.microsoft.com";
 
     private const string List = "/api/machines";
+    private const string AlertList = "/api/alerts";
     private readonly List<JsonObject> machines;
     private readonly TimeProvider clock;
 
@@ -50,7 +51,19 @@ public sealed class DemoDefender
     internal DemoAnswer? Answer(HttpMethod method, Uri url)
     {
         string path = Uri.UnescapeDataString(url.AbsolutePath);
-        if (url.Host != Host || method != HttpMethod.Get || !path.StartsWith(List, StringComparison.Ordinal))
+        if (url.Host != Host || method != HttpMethod.Get)
+        {
+            return null;
+        }
+
+        if (path == AlertList)
+        {
+            return RefusesReads
+                ? new DemoAnswer(403, Error("Forbidden", "The user does not have the View Data role."))
+                : Alerts(FixtureReplies.QueryOf(url));
+        }
+
+        if (!path.StartsWith(List, StringComparison.Ordinal))
         {
             return null;
         }
@@ -69,6 +82,24 @@ public sealed class DemoDefender
             [string id, "vulnerabilities"] => Found(id, _ => DemoDefenderFindings.Vulnerabilities(id, clock.GetUtcNow())),
             _ => new DemoAnswer(404, Error("ResourceNotFound", $"No such resource: {path}")),
         };
+    }
+
+    // Every device's alerts, raised since the filter's time, the newest first, as many as $top asks.
+    private DemoAnswer Alerts(IReadOnlyDictionary<string, string> query)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        string filter = query.GetValueOrDefault("$filter") ?? string.Empty;
+        DateTimeOffset since = filter.StartsWith("alertCreationTime ge ", StringComparison.Ordinal)
+            && DateTimeOffset.TryParse(filter["alertCreationTime ge ".Length..], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset from)
+            ? from
+            : DateTimeOffset.MinValue;
+        int top = int.TryParse(query.GetValueOrDefault("$top"), NumberStyles.None, CultureInfo.InvariantCulture, out int asked) ? asked : 10000;
+        JsonArray found = [.. machines
+            .SelectMany(machine => DemoDefenderFindings.Alerts(FixtureReplies.Text(machine, "id"), FixtureReplies.Text(machine, "computerDnsName"), now).Select(alert => alert!.DeepClone()))
+            .Where(alert => DateTimeOffset.Parse(FixtureReplies.Text((JsonObject)alert!, "alertCreationTime"), CultureInfo.InvariantCulture) >= since)
+            .OrderByDescending(alert => FixtureReplies.Text((JsonObject)alert!, "alertCreationTime"), StringComparer.Ordinal)
+            .Take(top)];
+        return new DemoAnswer(200, new JsonObject { ["value"] = found }.ToJsonString());
     }
 
     /// <summary>Whether reading a device's vulnerabilities is refused with 403, as for a sign-in without Vulnerability.Read.</summary>

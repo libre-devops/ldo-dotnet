@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- An Alerts page lists the alerts Defender for Endpoint raised in the last day, week or month, the
+  newest first, as `ldo xdr alerts` does: open ones or all, at or above a severity, narrowed by
+  words typed. Choose one to see its incident, techniques, classification, who has it and its ID.
+  The rail marks the page while a high-severity alert is open. It only reads.
 - A Device checks page checks a list of devices against what you expect of them, as
   `ldo devices check` does: in Entra (and enabled), onboarded to Defender, active, tagged, in a
   Defender device group, in Entra groups (nested ones counting), enrolled in Intune and compliant.

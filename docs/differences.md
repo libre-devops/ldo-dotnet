@@ -98,6 +98,14 @@ person who knows the other tools is not surprised.
   CLI does, in the public cloud, and `api-gov.securitycenter.microsoft.us` in US Government; it
   does not pick a regional address.
 
+## Alerts
+
+- **`xdr alerts` is the Alerts page.** The window is the last day, week or month, where the CLI
+  takes any `--since`; up to 1,000 are read, where the CLI takes `--limit` (200 by default). The
+  severity is any, medium and up, or high (`--severity` takes low too), and resolved ones are a
+  choice on the page (`--include-resolved`). `--device` is the Devices page: choose the device to
+  see its alerts. The page also narrows what was read by words typed, which the CLI does not.
+
 ## Incidents
 
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open

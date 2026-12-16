@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
+using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
@@ -435,7 +436,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
             HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian);
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy), new DeviceChecksPageViewModel(session, clock!, Copy), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy), new DeviceChecksPageViewModel(session, clock!, Copy), hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);

@@ -1,4 +1,5 @@
 using System.IO;
+using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
@@ -279,6 +280,22 @@ public sealed class ScreenTests
         AssertDrawn(looked);
         AssertDrawn(records);
         AssertDrawn(stale);
+    });
+
+    [TestMethod]
+    public void The_alerts_page_draws_the_weeks_alerts_and_the_one_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        AlertsPageViewModel alerts = app.Shell.Pages.OfType<AlertsPageViewModel>().Single();
+        app.Shell.CurrentPage = alerts;
+        alerts.IncludeResolved = true;
+        alerts.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => alerts.HasRows && !alerts.IsLoading);
+        alerts.ChooseCommand.Execute(alerts.Rows[1]);
+        Picture drawn = Draw(app.Shell, "alerts");
+
+        Assert.AreEqual("5 alerts raised in the last 7 days, 4 open. 5 shown.", alerts.CountText);
+        AssertDrawn(drawn);
     });
 
     [TestMethod]

@@ -77,12 +77,12 @@ internal static class DeviceJudge
     private static (bool, string) UpToDate(AntivirusStatus status)
     {
         TextValue signature = new("signature", Or(status.Signature));
-        return status.UpToDate switch
+        if (status.UpToDate is not { } current)
         {
-            true => (true, CloudTexts.DeviceCheckAvUpToDate.Format(signature)),
-            false => (false, CloudTexts.DeviceCheckAvOutOfDate.Format(signature)),
-            null => (true, CloudTexts.DeviceCheckAvNotAssessed.Format(signature)),
-        };
+            return (true, CloudTexts.DeviceCheckAvNotAssessed.Format(signature));
+        }
+
+        return (current, (current ? CloudTexts.DeviceCheckAvUpToDate : CloudTexts.DeviceCheckAvOutOfDate).Format(signature));
     }
 
     private static CheckOutcome Entra(Found<IReadOnlyList<EntraDevice>> inEntra)
