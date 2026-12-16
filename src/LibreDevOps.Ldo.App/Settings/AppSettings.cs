@@ -1,3 +1,4 @@
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian.Profiles;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
@@ -16,13 +17,19 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <param name="Atlassian">The Atlassian sites; none when their table could not be used.</param>
 public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings Atlassian)
 {
-    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section];
+    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section];
 
     // The CLI's other vendor: the app reads it once it has its pages.
     private static readonly string[] LaterSections = ["servicenow"];
 
     /// <summary>What was wrong with the Atlassian table, when it could not be used.</summary>
     public Problem? AtlassianProblem { get; init; }
+
+    /// <summary>The runbooks in the file, in its order.</summary>
+    public IReadOnlyList<RunbookSettings> Runbooks { get; init; } = [];
+
+    /// <summary>What was wrong with the runbooks table, or null: a broken one is kept from the profiles, which still open.</summary>
+    public Problem? RunbooksProblem { get; init; }
 
     /// <summary>Reads the settings file. A file that is not there holds no profiles.</summary>
     /// <param name="path">The file.</param>
@@ -39,13 +46,23 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
         ArgumentNullException.ThrowIfNull(file);
         file.AllowOnly(Sections, LaterSections);
         ProfileSettings microsoft = ProfileSettings.From(file);
+        AppSettings settings;
         try
         {
-            return new AppSettings(microsoft, AtlassianSettings.From(file));
+            settings = new AppSettings(microsoft, AtlassianSettings.From(file));
         }
         catch (ConfigException problem)
         {
-            return new AppSettings(microsoft, AtlassianSettings.Empty) { AtlassianProblem = Problem.From(problem) };
+            settings = new AppSettings(microsoft, AtlassianSettings.Empty) { AtlassianProblem = Problem.From(problem) };
+        }
+
+        try
+        {
+            return settings with { Runbooks = RunbookSettings.AllFrom(file) };
+        }
+        catch (ConfigException problem)
+        {
+            return settings with { RunbooksProblem = Problem.From(problem) };
         }
     }
 }

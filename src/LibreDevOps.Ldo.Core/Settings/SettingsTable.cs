@@ -123,6 +123,64 @@ public sealed class SettingsTable
         return value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : throw Wrong(key, "true or false");
     }
 
+    /// <summary>A list of text under a key, or null when there is none.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The list.</returns>
+    /// <exception cref="ConfigException">It is not a list of text.</exception>
+    public IReadOnlyList<string>? TextList(string key)
+    {
+        if (Value(key) is not { } value)
+        {
+            return null;
+        }
+
+        return AllText(value) ? [.. value.EnumerateArray().Select(item => item.GetString() ?? string.Empty)] : throw Wrong(key, "a list of text");
+    }
+
+    /// <summary>Text under a key written as one string, or as a list of lines joined by line breaks; null when there is none.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="ConfigException">It is neither.</exception>
+    public string? Lines(string key)
+    {
+        if (Value(key) is not { } value)
+        {
+            return null;
+        }
+
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            return value.GetString() ?? string.Empty;
+        }
+
+        return AllText(value) ? string.Join('\n', value.EnumerateArray().Select(item => item.GetString())) : throw Wrong(key, "text, or a list of lines");
+    }
+
+    /// <summary>A list of tables under a key, each named by its place, such as steps[0]; null when there is none.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The tables.</returns>
+    /// <exception cref="ConfigException">It is not a list, or an item in it is not an object.</exception>
+    public IReadOnlyList<SettingsTable>? TableList(string key)
+    {
+        if (Value(key) is not { } value)
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            throw Wrong(key, "a list of objects");
+        }
+
+        List<SettingsTable> tables = [];
+        foreach (JsonElement item in value.EnumerateArray())
+        {
+            tables.Add(Child($"{key}[{tables.Count}]", item));
+        }
+
+        return tables;
+    }
+
     /// <summary>A table inside this one, or null when the key is not there.</summary>
     /// <param name="key">The key.</param>
     /// <returns>The table.</returns>
@@ -169,6 +227,9 @@ public sealed class SettingsTable
     private SettingsTable Child(string key, JsonElement value) => value.ValueKind == JsonValueKind.Object
         ? new SettingsTable(File, Full(key), value)
         : throw NotTable(File, Full(key));
+
+    private static bool AllText(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(item => item.ValueKind == JsonValueKind.String);
 
     private static ConfigException NotTable(string file, string name) => new(
         CoreTexts.SettingsNotTable.With(new TextValue("path", file), new TextValue("table", name.Length == 0 ? CoreTexts.SettingsTopLevel.Format() : name)),

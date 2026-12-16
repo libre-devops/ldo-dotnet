@@ -1,0 +1,99 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Jira;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunbookBuilderTests : IDisposable
+{
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+    private readonly DemoNetwork network;
+    private readonly ProfileSessions sessions;
+    private readonly AtlassianSession jira;
+
+    public RunbookBuilderTests()
+    {
+        network = new DemoNetwork(clock, strict: true);
+        sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
+        jira = new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+    }
+
+    public void Dispose()
+    {
+        sessions.Dispose();
+        network.Dispose();
+    }
+
+    [TestMethod]
+    public void A_written_runbook_is_built_from_the_same_steps_as_the_demos_with_each_kinds_own_words()
+    {
+        Runbook runbook = Build(RunbookSettingsTests.DailyChecks, jira);
+
+        Assert.AreEqual(("windows-11-daily-checks", "Windows 11 daily checks"), (runbook.Id, runbook.Name.ToString()));
+        Assert.AreEqual("sign-in | pim | updates | jira", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("SignIn Elevate Query Record", string.Join(' ', runbook.Steps.Select(step => step.Kind)));
+        Assert.AreEqual(
+            "Sign in to Azure|Activate Security Reader|Devices behind on updates|Record in Jira",
+            string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        Assert.AreEqual("Keeps the day's record.", runbook.Steps[3].Purpose.ToString());
+        Assert.Contains("Activates the role", runbook.Steps[1].Purpose.ToString());
+    }
+
+    [TestMethod]
+    public void A_hunt_with_no_name_is_called_by_its_id_and_a_runbook_with_no_purpose_has_none()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"devices","kind":"hunt","after":["sign-in"],"query":"DeviceInfo | take 1"}]}}""", null);
+
+        Assert.AreEqual(("devices", string.Empty), (runbook.Steps[1].Name.ToString(), runbook.Purpose.ToString()));
+    }
+
+    [TestMethod]
+    public void A_jira_step_with_no_atlassian_profile_is_refused_naming_where_it_is()
+    {
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Build(RunbookSettingsTests.DailyChecks, null));
+
+        Assert.AreEqual("runbooks.windows-11-daily-checks.steps[3] records in Jira, but there is no Atlassian profile to record with.", refused.Message);
+    }
+
+    [TestMethod]
+    public async Task A_written_runbook_runs_on_the_made_up_tenant_and_site_and_records_once()
+    {
+        Runbook runbook = Build(RunbookSettingsTests.DailyChecks, jira);
+        IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
+
+        IReadOnlyList<StepReport> second = await RunAsync(runbook, first);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded Failed", string.Join(' ', first.Select(report => report.State)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', second.Select(report => report.State)));
+        Assert.AreEqual("Added the record to SOC-1042. Checks: 1. Findings: 3.", second[3].Outcome?.Summary.ToString());
+        Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
+    }
+
+    [TestMethod]
+    public void The_builder_takes_no_null_runbook() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => new RunbookBuilder(sessions.For(DemoTenant.Profile), jira, clock).Build(null!));
+
+    private Runbook Build(string runbooks, AtlassianSession? atlassian) =>
+        new RunbookBuilder(sessions.For(DemoTenant.Profile), atlassian, clock).Build(RunbookSettings.AllFrom(RunbookSettingsTests.File(runbooks)).Single());
+
+    // The engine works on the thread pool, so the made-up clock moves a little at a time and waits
+    // for the work to catch up.
+    private async Task<IReadOnlyList<StepReport>> RunAsync(Runbook runbook, IReadOnlyList<StepReport> kept)
+    {
+        Task<IReadOnlyList<StepReport>> run = new RunbookRunner(clock).RunAsync(runbook, kept, _ => { }, CancellationToken.None);
+        for (int tick = 0; tick < 2000 && !run.IsCompleted; tick++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(0.1));
+            await Task.Delay(2);
+        }
+
+        return await run;
+    }
+}

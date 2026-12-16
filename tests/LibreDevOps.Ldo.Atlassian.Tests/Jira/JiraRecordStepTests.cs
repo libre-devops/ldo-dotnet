@@ -38,7 +38,7 @@ public sealed class JiraRecordStepTests : IDisposable
     [TestMethod]
     public void The_record_lists_each_checks_rows_flattened_and_counts_past_twenty()
     {
-        List<IReadOnlyList<string>> rows = [.. Enumerable.Range(1, 22).Select(index => (IReadOnlyList<string>)[$"pc-{index:00}", "31"])];
+        List<IReadOnlyList<string>> rows = [.. Enumerable.Range(1, 22).Select(index => new[] { $"pc-{index:00}", "31" })];
         rows[0] = ["pc-01\r\nwith\ta break", "31"];
         Dictionary<string, StepOutcome> earlier = new()
         {

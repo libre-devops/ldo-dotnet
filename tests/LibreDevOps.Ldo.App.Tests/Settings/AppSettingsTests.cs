@@ -64,4 +64,18 @@ public sealed class AppSettingsTests
 
         Assert.AreEqual("settings.unknown.key", refused.Code);
     }
+
+    [TestMethod]
+    public void Runbooks_are_read_and_a_broken_runbooks_table_stays_with_them_and_the_profiles_still_open()
+    {
+        string microsoft = /*lang=json,strict*/ """{"profiles":{"contoso":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}}""";
+        AppSettings good = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + ",\"runbooks\":" + Runs.RunbookSettingsTests.DailyChecks + "}", "settings.json"));
+        AppSettings broken = AppSettings.From(Core.Settings.SettingsFile.Parse("""
+            {"microsoft":{"profiles":{"contoso":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}},"atlassian":{"profiles":{"w":{"site":"x"}}},"runbooks":{"d":{}}}
+            """, "settings.json"));
+
+        Assert.AreEqual(("windows-11-daily-checks", null), (good.Runbooks.Single().Id, good.RunbooksProblem));
+        Assert.AreEqual(("contoso", 0, "settings.missing"), (broken.Microsoft.Default?.Name, broken.Runbooks.Count, broken.RunbooksProblem?.Code));
+        Assert.IsNotNull(broken.AtlassianProblem);
+    }
 }

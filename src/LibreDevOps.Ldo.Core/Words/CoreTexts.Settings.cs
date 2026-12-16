@@ -32,4 +32,7 @@ public static partial class CoreTexts
 
     /// <summary>What to do about any of these.</summary>
     public static readonly TextEntry SettingsFixHint = new("settings.fix.hint", "Fix the settings file, then open the app again.");
+
+    /// <summary>Text a person wrote, such as a step's name in the settings file, shown as it is.</summary>
+    public static readonly TextEntry Written = new("written", "{text}");
 }

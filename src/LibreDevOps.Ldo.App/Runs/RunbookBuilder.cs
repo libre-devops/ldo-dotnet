@@ -1,0 +1,79 @@
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
+
+namespace LibreDevOps.Ldo.App.Runs;
+
+/// <summary>Builds a runbook from the settings file over the open profiles: the same steps the demo's runbook is made of.</summary>
+/// <param name="session">The Microsoft profile's session.</param>
+/// <param name="jira">The Atlassian profile's session, or null when there is none.</param>
+/// <param name="clock">Tells the time.</param>
+public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jira, TimeProvider clock)
+{
+    /// <summary>Builds a runbook.</summary>
+    /// <param name="settings">The runbook as the file writes it.</param>
+    /// <returns>The runbook.</returns>
+    /// <exception cref="ConfigException">It records in Jira and there is no Atlassian profile.</exception>
+    public Runbook Build(RunbookSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        List<RunbookStep> steps = [];
+        foreach (StepSettings step in settings.Steps)
+        {
+            steps.Add(Step(step, settings, steps));
+        }
+
+        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps);
+    }
+
+    private RunbookStep Step(StepSettings step, RunbookSettings runbook, List<RunbookStep> built)
+    {
+        StepBasics basics = step.Basics;
+        return step switch
+        {
+            SignInStepSettings => new SignInStep(basics.Id, Named(basics, AppTexts.StepSignInName.With()), Meant(basics, AppTexts.StepSignInPurpose.With()), session),
+            PimStepSettings pim => new PimActivateStep(
+                basics.Id,
+                Named(basics, AppTexts.StepPimName.With(new TextValue("role", pim.Role.Role))),
+                Meant(basics, AppTexts.StepPimPurpose.With()),
+                basics.After,
+                pim.Role,
+                session,
+                clock),
+            HuntStepSettings hunt => new HuntStep(basics.Id, Named(basics, Written(basics.Id)), Meant(basics, AppTexts.StepHuntPurpose.With()), hunt.Query, session.Hunts, basics.After),
+            JiraStepSettings record => Jira(record, runbook, built),
+            _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
+        };
+    }
+
+    private JiraRecordStep Jira(JiraStepSettings record, RunbookSettings runbook, List<RunbookStep> built)
+    {
+        StepBasics basics = record.Basics;
+        if (jira is null)
+        {
+            throw new ConfigException(AppTexts.SettingsStepNoJira.With(new TextValue("key", basics.Place)), AppTexts.SettingsStepNoJiraHint.With());
+        }
+
+        RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
+        return new JiraRecordStep(
+            basics.Id,
+            Named(basics, AppTexts.StepJiraName.With()),
+            Meant(basics, AppTexts.StepJiraPurpose.With(new TextValue("issue", record.Issue))),
+            new JiraRecord(record.Issue, runbook.Name, checks),
+            jira,
+            clock);
+    }
+
+    private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;
+
+    private static Phrase Meant(StepBasics basics, Phrase otherwise) => basics.Purpose is { Length: > 0 } purpose ? Written(purpose) : otherwise;
+
+    private static Phrase Written(string text) => CoreTexts.Written.With(new TextValue("text", text));
+}

@@ -1,0 +1,73 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunbookSettingsTests
+{
+    internal const string DailyChecks = /*lang=json,strict*/ """
+        {
+          "windows-11-daily-checks": {
+            "name": "Windows 11 daily checks",
+            "purpose": "Checks the Windows 11 estate and records what it found.",
+            "steps": [
+              { "id": "sign-in", "kind": "sign-in" },
+              { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "entra", "role": "Security Reader", "reason": "Windows 11 daily checks", "duration": "1h" },
+              { "id": "updates", "kind": "hunt", "after": ["pim"], "name": "Devices behind on updates",
+                "query": ["DeviceTvmSoftwareVulnerabilities", "| where OSPlatform == \"Windows11\"", "| summarize Missing = dcount(CveId) by DeviceName", "| where Missing > 25"] },
+              { "id": "jira", "kind": "jira", "after": ["updates"], "issue": "soc-1042", "purpose": "Keeps the day's record." }
+            ]
+          }
+        }
+        """;
+
+    [TestMethod]
+    public void A_runbook_is_read_with_its_steps_in_order_and_each_kinds_own_values()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File(DailyChecks)).Single();
+
+        Assert.AreEqual(("windows-11-daily-checks", "Windows 11 daily checks", 4), (runbook.Id, runbook.Name, runbook.Steps.Count));
+        Assert.IsInstanceOfType<SignInStepSettings>(runbook.Steps[0]);
+        PimStepSettings pim = Assert.IsInstanceOfType<PimStepSettings>(runbook.Steps[1]);
+        Assert.AreEqual(new PimStepRole(PimArea.Entra, "Security Reader", null, "Windows 11 daily checks", "1h"), pim.Role);
+        HuntStepSettings hunt = Assert.IsInstanceOfType<HuntStepSettings>(runbook.Steps[2]);
+        Assert.AreEqual(("Devices behind on updates", "pim", 4), (hunt.Basics.Name, hunt.Basics.After.Single(), hunt.Query.Split('\n').Length));
+        JiraStepSettings jira = Assert.IsInstanceOfType<JiraStepSettings>(runbook.Steps[3]);
+        Assert.AreEqual(("SOC-1042", "runbooks.windows-11-daily-checks.steps[3]", "Keeps the day's record."), (jira.Issue, jira.Basics.Place, jira.Basics.Purpose));
+    }
+
+    [TestMethod]
+    public void A_file_with_no_runbooks_has_none() =>
+        Assert.IsEmpty(RunbookSettings.AllFrom(SettingsFile.Parse("{}", "settings.json")));
+
+    [TestMethod]
+    [DataRow("""{"Daily":{}}""", "A runbook is named Daily, which the app does not take.", DisplayName = "a runbook's id")]
+    [DataRow("""{"d":{"steps":[{"id":"a","kind":"sign-in"}]}}""", "In the settings file, runbooks.d has no name.", DisplayName = "no name")]
+    [DataRow("""{"d":{"name":"D","owner":"x","steps":[]}}""", "runbooks.d.owner.", DisplayName = "a key it does not know")]
+    [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list of one or more steps.", DisplayName = "no steps")]
+    [DataRow("""{"d":{"name":"D","steps":[]}}""", "runbooks.d.steps should be a list of one or more steps.", DisplayName = "empty steps")]
+    [DataRow("""{"d":{"name":"D","steps":[{"kind":"sign-in"}]}}""", "runbooks.d.steps[0] has no id.", DisplayName = "no id")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"Sign In","kind":"sign-in"}]}}""", "runbooks.d.steps[0].id should be a name of lower-case letters, digits and hyphens.", DisplayName = "a step's id")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a\n","kind":"sign-in"}]}}""", "runbooks.d.steps[0].id should be a name", DisplayName = "an id with a line break")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, hunt or jira.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"azure","role":"R"}]}}""", "runbooks.d.steps[0] has no reason.", DisplayName = "no reason")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt"}]}}""", "runbooks.d.steps[0] has no query.", DisplayName = "no query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":["  "]}]}}""", "runbooks.d.steps[0].query should be a KQL query.", DisplayName = "an empty query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":7}]}}""", "runbooks.d.steps[0].query should be text, or a list of lines.", DisplayName = "a query that is not text")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"jira","issue":"OPS-1"}]}}""", "runbooks.d.steps[0].after should be the steps whose findings it records.", DisplayName = "a record of nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"]}]}}""", "runbooks.d.steps[1] has no issue.", DisplayName = "no issue")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS 1"}]}}""", "runbooks.d.steps[1].issue should be an issue key, such as OPS-123.", DisplayName = "an issue key that is not one")]
+    public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
+        Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
+
+    internal static SettingsTable File(string runbooks) => SettingsFile.Parse($$"""{"runbooks":{{runbooks}}}""", "settings.json");
+}

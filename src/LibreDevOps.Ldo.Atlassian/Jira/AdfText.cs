@@ -29,17 +29,7 @@ public static class AdfText
     public static IReadOnlyList<string> Lines(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        List<string> found = [];
-        foreach (string line in text.ReplaceLineEndings("\n").Split('\n'))
-        {
-            string trimmed = line.Trim();
-            if (trimmed.Length > 0)
-            {
-                found.Add(trimmed);
-            }
-        }
-
-        return found;
+        return [.. text.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
     }
 
     /// <summary>The text of a document: a line for each of its paragraphs, headings and code blocks, its formatting left behind.</summary>

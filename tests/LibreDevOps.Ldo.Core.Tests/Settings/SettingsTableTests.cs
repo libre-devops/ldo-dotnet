@@ -103,6 +103,44 @@ public sealed class SettingsTableTests
     public void A_key_given_twice_is_refused() =>
         Assert.AreEqual("settings.twice", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"p":{"a":{},"a":{}}}""", "s").Table("p")!.Tables()).Code);
 
+    [TestMethod]
+    public void Lists_of_text_lines_and_lists_of_tables_are_read_with_each_tables_place_in_its_name()
+    {
+        SettingsTable table = SettingsFile.Parse("""
+            {"r":{"after":["a","b"],"one":"x | take 1","many":["T","| take 1"],"steps":[{"id":"a"},{"id":"b"}]}}
+            """, "s").Table("r")!;
+
+        Assert.AreEqual("a b", string.Join(' ', table.TextList("after")!));
+        Assert.AreEqual(("x | take 1", "T\n| take 1"), (table.Lines("one"), table.Lines("many")));
+        IReadOnlyList<SettingsTable> steps = table.TableList("steps")!;
+        Assert.AreEqual(("r.steps[0]", "steps[1]", "b"), (steps[0].Name, steps[1].Key, steps[1].Text("id")));
+        Assert.AreEqual((null, null, null), (table.TextList("none"), table.Lines("none"), table.TableList("none")));
+    }
+
+    [TestMethod]
+    [DataRow("""{"k":"a"}""", "TextList", "a list of text")]
+    [DataRow("""{"k":["a",1]}""", "TextList", "a list of text")]
+    [DataRow("""{"k":7}""", "Lines", "text, or a list of lines")]
+    [DataRow("""{"k":["a",{}]}""", "Lines", "text, or a list of lines")]
+    [DataRow("""{"k":{}}""", "TableList", "a list of objects")]
+    public void A_list_in_the_wrong_shape_is_named_in_full(string json, string read, string shape)
+    {
+        SettingsTable table = SettingsFile.Parse($$"""{"r":{{json}}}""", "s").Table("r")!;
+
+        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => _ = read switch
+        {
+            "TextList" => (object?)table.TextList("k"),
+            "Lines" => table.Lines("k"),
+            _ => table.TableList("k"),
+        });
+
+        Assert.AreEqual($"In the settings file, r.k should be {shape}.", wrong.Message);
+    }
+
+    [TestMethod]
+    public void An_item_of_a_list_of_tables_that_is_not_one_is_named_by_its_place() =>
+        Assert.Contains("r.steps[1] should be an object", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"r":{"steps":[{},"x"]}}""", "s").Table("r")!.TableList("steps")).Message);
+
     private static object? Read(SettingsTable table, string key) => key switch
     {
         "id" => table.Id(key),

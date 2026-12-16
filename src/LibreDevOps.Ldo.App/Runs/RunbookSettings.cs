@@ -1,0 +1,174 @@
+using System.Text.RegularExpressions;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Runs;
+
+/// <summary>What every step in the settings file has.</summary>
+/// <param name="Id">The step's id in its runbook.</param>
+/// <param name="Name">What it is called, or null for its kind's own name.</param>
+/// <param name="Purpose">Why it is there, or null for its kind's own words.</param>
+/// <param name="After">The steps it waits for, each listed before it.</param>
+/// <param name="Place">Where it is in the file, such as runbooks.daily.steps[2], for a problem to name.</param>
+public sealed record StepBasics(string Id, string? Name, string? Purpose, IReadOnlyList<string> After, string Place);
+
+/// <summary>A step as the settings file writes it.</summary>
+/// <param name="Basics">What every step has.</param>
+public abstract record StepSettings(StepBasics Basics);
+
+/// <summary>Signing in to the Microsoft profile.</summary>
+/// <param name="Basics">What every step has.</param>
+public sealed record SignInStepSettings(StepBasics Basics) : StepSettings(Basics);
+
+/// <summary>Activating a PIM role.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Role">The role, where, why and for how long.</param>
+public sealed record PimStepSettings(StepBasics Basics, PimStepRole Role) : StepSettings(Basics);
+
+/// <summary>Running a hunting query.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Query">The KQL.</param>
+public sealed record HuntStepSettings(StepBasics Basics, string Query) : StepSettings(Basics);
+
+/// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Issue">The issue's key.</param>
+public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics);
+
+/// <summary>
+/// A runbook as the settings file writes it, under <c>runbooks.ID</c>: a name, a purpose, and its
+/// steps in order, each waiting only for steps listed before it. Everything is checked as it is
+/// read, and a problem names the key in full.
+/// </summary>
+/// <param name="Id">The runbook's id: its key in the file.</param>
+/// <param name="Name">What it is called.</param>
+/// <param name="Purpose">Why it is there, or null.</param>
+/// <param name="Steps">Its steps, in order.</param>
+public sealed partial record RunbookSettings(string Id, string Name, string? Purpose, IReadOnlyList<StepSettings> Steps)
+{
+    /// <summary>The settings file's table for runbooks.</summary>
+    public const string Section = "runbooks";
+
+    private static readonly string[] Kinds = ["sign-in", "pim", "hunt", "jira"];
+    private static readonly string[] Areas = ["entra", "groups", "azure"];
+    private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
+    private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query"];
+    private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
+
+    /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
+    /// <param name="root">The settings file's top level.</param>
+    /// <returns>The runbooks.</returns>
+    /// <exception cref="ConfigException">A runbook or a step in it cannot be used.</exception>
+    public static IReadOnlyList<RunbookSettings> AllFrom(SettingsTable root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        return root.Table(Section) is { } runbooks ? [.. runbooks.Tables().Select(One)] : [];
+    }
+
+    private static RunbookSettings One(SettingsTable table)
+    {
+        if (!IdShape().IsMatch(table.Key))
+        {
+            throw new ConfigException(AppTexts.SettingsRunbookBadId.With(new TextValue("name", table.Key)), AppTexts.SettingsRunbookBadIdHint.With());
+        }
+
+        table.AllowOnly(["name", "purpose", "steps"]);
+        string name = table.Required("name");
+        IReadOnlyList<SettingsTable> written = table.TableList("steps") is { Count: > 0 } found ? found : throw table.Wrong("steps", "a list of one or more steps");
+        List<StepSettings> steps = [];
+        foreach (SettingsTable step in written)
+        {
+            steps.Add(Step(step, steps));
+        }
+
+        return new RunbookSettings(table.Key, name, table.Text("purpose"), steps);
+    }
+
+    private static StepSettings Step(SettingsTable table, List<StepSettings> before)
+    {
+        StepBasics basics = Basics(table, before);
+
+        // OneOf gives null only when there is no kind, and then Required says so.
+        return (table.OneOf("kind", Kinds) ?? table.Required("kind")) switch
+        {
+            "sign-in" => SignIn(table, basics),
+            "pim" => Pim(table, basics),
+            "hunt" => Hunt(table, basics),
+            _ => Jira(table, basics),
+        };
+    }
+
+    private static StepBasics Basics(SettingsTable table, List<StepSettings> before)
+    {
+        string id = table.Required("id");
+        if (!IdShape().IsMatch(id))
+        {
+            throw table.Wrong("id", "a name of lower-case letters, digits and hyphens");
+        }
+
+        if (before.Any(step => step.Basics.Id == id))
+        {
+            throw new ConfigException(AppTexts.SettingsStepTwice.With(new TextValue("key", $"{table.Name}.id"), new TextValue("id", id)), CoreTexts.SettingsFixHint.With());
+        }
+
+        IReadOnlyList<string> after = table.TextList("after") ?? [];
+        foreach (string earlier in after.Where(earlier => before.All(step => step.Basics.Id != earlier)))
+        {
+            throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.after"), new TextValue("id", earlier)), CoreTexts.SettingsFixHint.With());
+        }
+
+        return new StepBasics(id, table.Text("name"), table.Text("purpose"), after, table.Name);
+    }
+
+    private static SignInStepSettings SignIn(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(SignInKeys);
+        return new SignInStepSettings(basics);
+    }
+
+    private static PimStepSettings Pim(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(PimKeys);
+        PimArea area = (table.OneOf("area", Areas) ?? table.Required("area")) switch
+        {
+            "entra" => PimArea.Entra,
+            "groups" => PimArea.Groups,
+            _ => PimArea.Azure,
+        };
+        return new PimStepSettings(basics, new PimStepRole(area, table.Required("role"), table.Text("scope"), table.Required("reason"), table.Text("duration")));
+    }
+
+    private static HuntStepSettings Hunt(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(HuntKeys);
+        string query = table.Lines("query") ?? table.Required("query");
+        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query);
+    }
+
+    private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(JiraKeys);
+        if (basics.After.Count == 0)
+        {
+            throw table.Wrong("after", "the steps whose findings it records");
+        }
+
+        string issue = table.Required("issue");
+        try
+        {
+            return new JiraStepSettings(basics, IssueKeys.Require(issue));
+        }
+        catch (InputException)
+        {
+            throw table.Wrong("issue", "an issue key, such as OPS-123");
+        }
+    }
+
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]
+    private static partial Regex IdShape();
+}
