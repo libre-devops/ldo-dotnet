@@ -19,7 +19,9 @@ internal static class Program
             ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
             : Composition.FromSettings(AppFolders.ForThisUser(), TimeProvider.System, OpenDemo);
         composed.Start();
-        return app.Run(new MainWindow(composed.Shell));
+        MainWindow window = new(composed.Shell);
+        window.ContentRendered += (_, _) => composed.StartExport();
+        return app.Run(window);
     }
 
     // A second copy of the app, so the demo never mixes with a real tenant.

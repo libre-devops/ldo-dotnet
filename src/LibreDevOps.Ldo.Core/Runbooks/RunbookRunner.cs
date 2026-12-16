@@ -97,8 +97,8 @@ public sealed class RunbookRunner(TimeProvider clock)
             SpanTags.Cancelled(span);
             throw;
         }
-#pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for.
-        catch (Exception error)
+#pragma warning disable CA1031 // Keeping one step's failure, whatever it is, from the other steps is what the runner is for; only running out of memory is not a step's.
+        catch (Exception error) when (error is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             SpanTags.Failed(span, error);

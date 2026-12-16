@@ -17,7 +17,7 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <param name="Atlassian">The Atlassian sites; none when their table could not be used.</param>
 public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings Atlassian)
 {
-    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section];
+    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section, TelemetrySettings.Section];
 
     // The CLI's other vendor: the app reads it once it has its pages.
     private static readonly string[] LaterSections = ["servicenow"];
@@ -30,6 +30,9 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
 
     /// <summary>What was wrong with the runbooks table, or null: a broken one is kept from the profiles, which still open.</summary>
     public Problem? RunbooksProblem { get; init; }
+
+    /// <summary>Where, if anywhere, spans are sent.</summary>
+    public TelemetrySettings Telemetry { get; init; } = TelemetrySettings.Off;
 
     /// <summary>Reads the settings file. A file that is not there holds no profiles.</summary>
     /// <param name="path">The file.</param>
@@ -46,14 +49,18 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
         ArgumentNullException.ThrowIfNull(file);
         file.AllowOnly(Sections, LaterSections);
         ProfileSettings microsoft = ProfileSettings.From(file);
+
+        // A telemetry address that cannot be used stops the app opening, as a broken profile does:
+        // sending nothing without saying so would look like sending.
+        TelemetrySettings telemetry = TelemetrySettings.From(file);
         AppSettings settings;
         try
         {
-            settings = new AppSettings(microsoft, AtlassianSettings.From(file));
+            settings = new AppSettings(microsoft, AtlassianSettings.From(file)) { Telemetry = telemetry };
         }
         catch (ConfigException problem)
         {
-            settings = new AppSettings(microsoft, AtlassianSettings.Empty) { AtlassianProblem = Problem.From(problem) };
+            settings = new AppSettings(microsoft, AtlassianSettings.Empty) { AtlassianProblem = Problem.From(problem), Telemetry = telemetry };
         }
 
         try

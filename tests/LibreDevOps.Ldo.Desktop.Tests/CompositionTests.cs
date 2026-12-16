@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
@@ -5,6 +6,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.Atlassian.SignIn;
+using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -149,6 +151,36 @@ public sealed class CompositionTests
         Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
+    }
+
+    [TestMethod]
+    public void A_collector_in_the_settings_file_is_sent_spans_only_once_export_starts_and_the_demo_never_is()
+    {
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},"telemetry":{"otlp":"http://localhost:4318"}}""");
+        using ActivitySource requests = new(ApiClient.SourceName);
+        using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
+        demo.StartExport();
+
+        using (ComposedApp app = Composition.FromSettings(folders, clock, () => { }))
+        {
+            Assert.IsFalse(app.Exporting);
+            app.StartExport();
+            app.StartExport();
+            Assert.AreEqual((true, true), (app.Exporting, requests.HasListeners()));
+        }
+
+        Assert.AreEqual((false, false), (demo.Exporting, requests.HasListeners()));
+    }
+
+    [TestMethod]
+    public void Without_a_collector_nothing_is_sent()
+    {
+        AppFolders folders = Write("""{"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}}}""");
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        app.StartExport();
+
+        Assert.IsFalse(app.Exporting);
     }
 
     private AppFolders Folders() => new(Path.Join(home, "settings"), Path.Join(home, "local"));

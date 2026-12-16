@@ -78,4 +78,18 @@ public sealed class AppSettingsTests
         Assert.AreEqual(("contoso", 0, "settings.missing"), (broken.Microsoft.Default?.Name, broken.Runbooks.Count, broken.RunbooksProblem?.Code));
         Assert.IsNotNull(broken.AtlassianProblem);
     }
+
+    [TestMethod]
+    public void The_telemetry_section_is_read_and_one_that_cannot_be_used_stops_the_file_being_used()
+    {
+        const string Microsoft = "\"microsoft\":{\"profiles\":{\"p\":{\"tenant_id\":\"aaaaaaaa-0000-0000-0000-000000000001\"}}}";
+
+        AppSettings off = AppSettings.From(Core.Settings.SettingsFile.Parse("{" + Microsoft + "}", "s"));
+        AppSettings on = AppSettings.From(Core.Settings.SettingsFile.Parse("{" + Microsoft + ",\"telemetry\":{\"otlp\":\"http://localhost:4318\"}}", "s"));
+        AppSettings onWithBrokenJira = AppSettings.From(Core.Settings.SettingsFile.Parse("{" + Microsoft + ",\"atlassian\":[],\"telemetry\":{\"otlp\":\"http://localhost:4318\"}}", "s"));
+
+        Assert.AreEqual((null, new Uri("http://localhost:4318"), new Uri("http://localhost:4318")), (off.Telemetry.Otlp, on.Telemetry.Otlp, onWithBrokenJira.Telemetry.Otlp));
+        Assert.IsNotNull(onWithBrokenJira.AtlassianProblem);
+        _ = Assert.ThrowsExactly<ConfigException>(() => AppSettings.From(Core.Settings.SettingsFile.Parse("{" + Microsoft + ",\"telemetry\":{\"otlp\":\"http://collector.example\"}}", "s")));
+    }
 }

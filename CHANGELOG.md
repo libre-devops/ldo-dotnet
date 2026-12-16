@@ -148,3 +148,6 @@
   a trace of its own; the changes' trace links to the span the plan was read in. Each step and
   each change sent says how it ended (`ldo.outcome`, a fixed word), and a failure says the
   error's class and our code for it, never its text.
+- Spans can be sent to an OpenTelemetry collector: name it in the settings file
+  (`"telemetry": {"otlp": "http://localhost:4318"}`), `https`, or `http` to this computer only.
+  Nothing is sent without it, and the demo never sends. See [docs/telemetry.md](docs/telemetry.md).

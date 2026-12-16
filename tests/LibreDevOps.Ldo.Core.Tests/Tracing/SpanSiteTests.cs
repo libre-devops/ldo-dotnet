@@ -61,7 +61,7 @@ public sealed class SpanSiteTests : IDisposable
     [TestMethod]
     public void A_root_with_nothing_to_follow_has_no_link_and_a_span_under_it_is_its_child()
     {
-        using (RootSpan root = Spans.StartRoot("root"))
+        using (Spans.StartRoot("root"))
         {
             Spans.Start("child")?.Dispose();
         }

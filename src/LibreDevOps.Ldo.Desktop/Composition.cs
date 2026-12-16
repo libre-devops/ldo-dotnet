@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Pim;
@@ -10,6 +11,7 @@ using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
@@ -17,6 +19,7 @@ using LibreDevOps.Ldo.Desktop.Secrets;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
+using LibreDevOps.Ldo.Telemetry.Otlp;
 
 namespace LibreDevOps.Ldo.Desktop;
 
@@ -61,6 +64,8 @@ internal sealed class ComposedApp : IDisposable
 {
     private readonly IDisposable? network;
     private readonly ProfileSessions? sessions;
+    private readonly Uri? collector;
+    private IDisposable? export;
 
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
@@ -100,6 +105,7 @@ internal sealed class ComposedApp : IDisposable
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
+        collector = settings.Telemetry.Otlp;
         ProfileSession session = sessions.For(profile);
         Open(session, clock, isDemo: false, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock));
     }
@@ -117,6 +123,8 @@ internal sealed class ComposedApp : IDisposable
     /// <summary>The Jira page, when a profile is open.</summary>
     public JiraPageViewModel? Jira { get; }
 
+    public bool Exporting => export is not null;
+
     private static string Version => typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
     /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
@@ -128,11 +136,26 @@ internal sealed class ComposedApp : IDisposable
     }
 
     /// <inheritdoc />
+    // Called once the window is drawn: the exporter's assemblies load only then, and only when the
+    // settings file names a collector. The demo never sends anything.
+    public void StartExport()
+    {
+        if (collector is not null && export is null)
+        {
+            export = Export(collector);
+        }
+    }
+
     public void Dispose()
     {
+        // What is waiting goes first, before the parts its spans came from.
+        export?.Dispose();
         sessions?.Dispose();
         network?.Dispose();
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, CoreTelemetry.Sources);
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
     // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.

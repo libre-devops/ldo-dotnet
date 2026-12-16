@@ -24,6 +24,7 @@ just check         # all of the checks
 ## Docs
 
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
+- [Telemetry](docs/telemetry.md): sending spans to an OpenTelemetry collector, and what they hold.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
 
 ## Layout
