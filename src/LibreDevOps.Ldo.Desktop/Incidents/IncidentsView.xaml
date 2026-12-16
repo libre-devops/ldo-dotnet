@@ -47,10 +47,18 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- A choice on the change form: one chosen in its row -->
+    <DataTemplate x:Key="TriageChip">
+      <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="Chips">
+      <WrapPanel />
+    </ItemsPanelTemplate>
   </UserControl.Resources>
   <UserControl.CommandBindings>
     <CommandBinding Command="Find" Executed="OnFind" />
   </UserControl.CommandBindings>
+  <Grid>
   <Grid Margin="32,24,32,24">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -133,6 +141,16 @@
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
+      <DockPanel>
+      <!-- The selection bar: how many are ticked, and one change to all of them -->
+      <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
+        <DockPanel>
+          <Button Command="{Binding ChangeTickedCommand}" Content="{Binding ChangeTickedText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+          <Button Margin="0,0,8,0" Command="{Binding UntickAllCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text triage.ticked.note}" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+
       <!-- The incidents, most severe first -->
       <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
         <Grid>
@@ -142,13 +160,14 @@
           </Grid.RowDefinitions>
           <Grid Margin="18,0,14,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="30" />
               <ColumnDefinition Width="104" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="176" />
             </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text incidents.severity}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text incidents.incident}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text incidents.owner}" />
+            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text incidents.severity}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text incidents.incident}" />
+            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text incidents.owner}" />
           </Grid>
           <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
             <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
@@ -160,14 +179,16 @@
                     </Border.InputBindings>
                     <Grid Margin="18,0,14,0">
                       <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="30" />
                         <ColumnDefinition Width="104" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="176" />
                       </Grid.ColumnDefinitions>
-                      <Border Style="{StaticResource SeverityBadge}">
+                      <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text triage.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                      <Border Grid.Column="1" Style="{StaticResource SeverityBadge}">
                         <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
                       </Border>
-                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                      <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
                         <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
                           <Run FontFamily="{StaticResource Font.Mono}" Text="{Binding Id, Mode=OneWay}" />
@@ -177,7 +198,7 @@
                           <Run Text="{Binding StatusText, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
-                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                      <StackPanel Grid.Column="3" VerticalAlignment="Center">
                         <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Owner}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Owner}" />
                         <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RaisedText}" />
                       </StackPanel>
@@ -200,6 +221,8 @@
           </ScrollViewer>
         </Grid>
       </Border>
+
+      </DockPanel>
 
       <!-- The incident chosen: what it is, its alerts and what they name, and its comments -->
       <Border Grid.Column="1" Width="340" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
@@ -235,7 +258,152 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-            <Button Margin="0,18,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text incidents.copy.link}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasLink, Converter={StaticResource Show.WhenTrue}}" />
+            <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
+              <Button Command="{Binding DataContext.ChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text triage.change}" Style="{StaticResource Button.Primary}" />
+              <Button Margin="10,0,0,0" Command="{Binding DataContext.CopyLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text incidents.copy.link}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasLink, Converter={StaticResource Show.WhenTrue}}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+
+    <!-- Changing incidents: the form, then the plan to review, then what became of each -->
+    <Grid x:Name="TriageLayer" IsVisibleChanged="OnTriageShown" KeyboardNavigation.TabNavigation="Cycle" Visibility="{Binding HasTriage, Converter={StaticResource Show.WhenTrue}}">
+      <Grid.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseTriageCommand}" />
+      </Grid.InputBindings>
+      <Border Background="#A0000000" />
+      <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Triage}" Style="{StaticResource Card}">
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <StackPanel Margin="18,14,18,16">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextWrapping="Wrap" />
+
+            <!-- Each incident: what the plan will do with it, and afterwards what became of it -->
+            <ItemsControl Margin="0,10,0,0" Focusable="False" ItemsSource="{Binding Lines}" Visibility="{Binding ShowsLines, Converter={StaticResource Show.WhenTrue}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="0,8" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,1,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Margin="0,0,12,0">
+                        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Mono}" Text="{Binding Row.Id}" />
+                        <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Row.Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.Title}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
+                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsLeftOut}" Value="True">
+                      <Setter TargetName="LeaveOut" Property="Visibility" Value="Collapsed" />
+                      <Setter TargetName="PutBack" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Quiet">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Danger.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Done">
+                      <Setter TargetName="What" Property="Foreground" Value="{StaticResource Success.Text}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- The form: each field left as it is unless a chip says otherwise -->
+            <Grid Margin="0,12,0,0" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <TextBlock Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.owner}" />
+              <StackPanel Grid.Column="1">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Owners}" ItemTemplate="{StaticResource TriageChip}" ItemsPanel="{StaticResource Chips}" />
+                <TextBox Margin="0,4,0,8" Style="{StaticResource Input.Line}" Tag="{m:Text triage.owner.hint}" Text="{Binding OwnerName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsOwnerNamed, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+
+              <TextBlock Grid.Row="1" Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.status}" />
+              <StackPanel Grid.Row="1" Grid.Column="1">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Statuses}" ItemTemplate="{StaticResource TriageChip}" ItemsPanel="{StaticResource Chips}" />
+                <TextBox Margin="0,4,0,8" Style="{StaticResource Input.Line}" Tag="{m:Text triage.resolving}" Text="{Binding ResolvingComment, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsResolving, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+
+              <TextBlock Grid.Row="2" Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.classification}" />
+              <ItemsControl Grid.Row="2" Grid.Column="1" Focusable="False" ItemsSource="{Binding Classifications}" ItemTemplate="{StaticResource TriageChip}" ItemsPanel="{StaticResource Chips}" />
+
+              <TextBlock Grid.Row="3" Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.determination}" Visibility="{Binding HasClassification, Converter={StaticResource Show.WhenTrue}}" />
+              <ItemsControl Grid.Row="3" Grid.Column="1" Focusable="False" ItemsSource="{Binding Determinations}" ItemTemplate="{StaticResource TriageChip}" ItemsPanel="{StaticResource Chips}" Visibility="{Binding HasClassification, Converter={StaticResource Show.WhenTrue}}" />
+
+              <TextBlock Grid.Row="4" Margin="0,12,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.tags}" />
+              <Grid Grid.Row="4" Grid.Column="1" Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text triage.add.hint}" Text="{Binding AddTags, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource Input.Line}" Tag="{m:Text triage.remove.hint}" Text="{Binding RemoveTags, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <TextBlock Grid.Row="5" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.comment}" />
+              <TextBox Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource Input.Lines}" Tag="{m:Text triage.comment.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+            <TextBlock Margin="0,8,0,0" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding AskProblem}" TextWrapping="Wrap" Visibility="{Binding HasAskProblem, Converter={StaticResource Show.WhenTrue}}" />
+
+            <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Soft}" Text="{Binding BusyText}" Visibility="{Binding IsBusy, Converter={StaticResource Show.WhenTrue}}" />
+            <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="8">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Visibility" Value="Visible" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Said}" Value="">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Good">
+                      <Setter Property="Background" Value="{StaticResource Success.Tint}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Attention">
+                      <Setter Property="Background" Value="{StaticResource Warning.Tint}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                      <Setter Property="Background" Value="{StaticResource Danger.Tint}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Said}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SaidHint}" TextWrapping="Wrap" Visibility="{Binding HasSaidHint, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+              <Button Command="{Binding ReviewCommand}" Content="{m:Text triage.review}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Command="{Binding SendCommand}" Content="{Binding SendText}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="10,0,0,0" Command="{Binding BackCommand}" Content="{m:Text triage.back}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="10,0,0,0" Command="{Binding DataContext.CloseTriageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text approvals.close}" Style="{StaticResource Button.Quiet}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>

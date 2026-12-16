@@ -161,14 +161,14 @@ public sealed class DemoNetworkTests : IDisposable
     public async Task A_request_it_has_no_answer_for_throws_in_the_tests_and_is_a_404_in_the_app()
     {
         using DemoNetwork lenient = new(clock, strict: false);
-        using HttpRequestMessage first = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
-        using HttpRequestMessage second = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
+        using HttpRequestMessage first = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/organization");
+        using HttpRequestMessage second = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/organization");
 
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => network.GetInvoker().SendAsync(first, CancellationToken.None));
         using HttpResponseMessage answer = await lenient.GetInvoker().SendAsync(second, CancellationToken.None);
 
         Assert.AreEqual(HttpStatusCode.NotFound, answer.StatusCode);
-        Assert.Contains("/v1.0/me", await answer.Content.ReadAsStringAsync());
+        Assert.Contains("/v1.0/organization", await answer.Content.ReadAsStringAsync());
     }
 
     [TestMethod]

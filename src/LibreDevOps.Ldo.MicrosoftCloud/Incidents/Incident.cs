@@ -39,6 +39,9 @@ public sealed record Incident(
     /// <summary>Why it was resolved, or empty.</summary>
     public string ResolvingComment { get; init; } = string.Empty;
 
+    /// <summary>The incident it was merged into, when it was, or empty.</summary>
+    public string RedirectedTo { get; init; } = string.Empty;
+
     /// <summary>Whether it is still open: active, in progress, or awaiting action.</summary>
     public bool IsOpen => IncidentSeverities.IsOpen(Status);
 
@@ -74,6 +77,7 @@ public sealed record Incident(
             CustomTags = custom,
             Comments = [.. JsonFields.Items(item, "comments").Select(comment => JsonFields.Text(comment, "comment")).Where(text => text.Length > 0)],
             ResolvingComment = JsonFields.Text(item, "resolvingComment"),
+            RedirectedTo = JsonFields.Text(item, "redirectIncidentId"),
         };
     }
 

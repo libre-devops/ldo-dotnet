@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 
@@ -20,6 +21,7 @@ namespace LibreDevOps.Ldo.App.Incidents;
 public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActions
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(IncidentsPageViewModel));
+    private readonly ProfileSession session;
     private readonly IncidentReader reader;
     private readonly TimeProvider clock;
     private readonly Func<string, bool> copy;
@@ -27,13 +29,15 @@ public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActi
     private int reading;
 
     /// <summary>Makes the page over a profile's incidents. Nothing is read until <see cref="RefreshCommand" /> runs.</summary>
-    /// <param name="reader">Reads the profile's incidents.</param>
+    /// <param name="session">The profile's session: it reads the queue, and plans and sends changes to it.</param>
     /// <param name="clock">Tells the time.</param>
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
-    public IncidentsPageViewModel(IncidentReader reader, TimeProvider clock, Func<string, bool> copy)
+    public IncidentsPageViewModel(ProfileSession session, TimeProvider clock, Func<string, bool> copy)
         : base("incidents", AppTexts.IncidentsName.Format())
     {
-        this.reader = reader;
+        ArgumentNullException.ThrowIfNull(session);
+        this.session = session;
+        reader = session.Incidents;
         this.clock = clock;
         this.copy = copy;
         Windows = [.. HuntWindows.All.Where(window => window != HuntWindow.LastHour).Select(window => new HuntWindowChoice(window, AppTexts.IncidentsWindowTip) { IsChosen = window == HuntWindow.LastWeek })];
@@ -147,8 +151,71 @@ public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActi
     }
 
     // A click on the row chosen closes its details.
+    /// <summary>How many incidents are ticked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTicked), nameof(ChangeTickedText))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeTickedCommand), nameof(UntickAllCommand))]
+    public partial int TickedCount { get; private set; }
+
+    /// <summary>Whether any are ticked.</summary>
+    public bool HasTicked => TickedCount > 0;
+
+    /// <summary>What the button for the ticked incidents says.</summary>
+    public string ChangeTickedText => AppTexts.TriageChangeTicked.FormatCount(TickedCount);
+
+    /// <summary>The change being made to incidents, while its overlay is open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTriage))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeCommand), nameof(ChangeTickedCommand))]
+    public partial TriageViewModel? Triage { get; private set; }
+
+    /// <summary>Whether the change overlay is open.</summary>
+    public bool HasTriage => Triage is not null;
+
     [RelayCommand]
     private void Choose(IncidentRowViewModel? row) => Selected = row == Selected ? null : row;
+
+    private bool CanChange(IncidentRowViewModel? row) => row is not null && Triage is null;
+
+    private bool CanChangeTicked() => HasTicked && Triage is null;
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private void Change(IncidentRowViewModel? row)
+    {
+        if (row is not null)
+        {
+            Open([row]);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeTicked))]
+    private void ChangeTicked() => Open([.. read.Where(row => row.IsTicked)]);
+
+    [RelayCommand(CanExecute = nameof(HasTicked))]
+    private void UntickAll()
+    {
+        foreach (IncidentRowViewModel row in read)
+        {
+            row.IsTicked = false;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseTriage()
+    {
+        if (Triage is { IsBusy: false })
+        {
+            Triage = null;
+        }
+    }
+
+    private void Open(IReadOnlyList<IncidentRowViewModel> rows)
+    {
+        if (Triage is null && rows.Count > 0)
+        {
+            Triage = new TriageViewModel(rows, session, clock, () => RefreshAsync(CancellationToken.None));
+        }
+    }
 
     [RelayCommand]
     private void CopyLink(IncidentRowViewModel? row)
@@ -199,7 +266,21 @@ public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActi
     private void Read(IReadOnlyList<Incident> incidents, HuntWindow window, bool openOnly)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        read = [.. incidents.Select(incident => new IncidentRowViewModel(incident, now, clock.LocalTimeZone))];
+
+        // What was ticked stays ticked when the queue is read again.
+        HashSet<string> ticked = [.. read.Where(row => row.IsTicked).Select(row => row.Id)];
+        foreach (IncidentRowViewModel old in read)
+        {
+            old.PropertyChanged -= OnRowChanged;
+        }
+
+        read = [.. incidents.Select(incident => new IncidentRowViewModel(incident, now, clock.LocalTimeZone) { IsTicked = ticked.Contains(incident.Id) })];
+        foreach (IncidentRowViewModel row in read)
+        {
+            row.PropertyChanged += OnRowChanged;
+        }
+
+        CountTicked();
         WarningText = string.Empty;
         TextValue span = new("span", HuntWindows.Span(window).ToString());
         CountText = read.Count switch
@@ -219,6 +300,16 @@ public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActi
         MarkText = high > 0 ? AppTexts.IncidentsMark.FormatCount(high) : string.Empty;
         Show();
     }
+
+    private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IncidentRowViewModel.IsTicked))
+        {
+            CountTicked();
+        }
+    }
+
+    private void CountTicked() => TickedCount = read.Count(row => row.IsTicked);
 
     private void Show()
     {

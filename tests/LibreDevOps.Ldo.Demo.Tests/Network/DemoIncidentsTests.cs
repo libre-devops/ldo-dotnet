@@ -53,6 +53,45 @@ public sealed class DemoIncidentsTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_change_keeps_only_the_fields_graph_takes_and_a_comment_is_added_after_the_rest()
+    {
+        using HttpResponseMessage patched = await Send(HttpMethod.Patch, "4121", """{"status":"resolved","customTags":["Drill"]}""");
+        using HttpResponseMessage commented = await Send(HttpMethod.Post, "4121/comments", """{"@odata.type":"microsoft.graph.security.alertComment","comment":"Done."}""");
+        using HttpResponseMessage unknown = await Send(HttpMethod.Patch, "4121", """{"displayName":"New"}""");
+        using HttpResponseMessage empty = await Send(HttpMethod.Patch, "4121", "{}");
+        using HttpResponseMessage bare = await Send(HttpMethod.Post, "4121/comments", """{"comment":"No type."}""");
+        using HttpResponseMessage missing = await Send(HttpMethod.Patch, "1", """{"status":"active"}""");
+        using HttpResponseMessage nowhere = await Send(HttpMethod.Post, "1/comments", """{"@odata.type":"microsoft.graph.security.alertComment","comment":"x"}""");
+
+        Incident read = await Reader.ReadAsync("4121", CancellationToken.None);
+        Assert.AreEqual("200 200 400 400 400 404 404", string.Join(' ', new[] { patched, commented, unknown, empty, bare, missing, nowhere }.Select(answer => (int)answer.StatusCode)));
+        Assert.AreEqual(("resolved", "Drill", "Done."), (read.Status, read.CustomTags.Single(), read.Comments.Single()));
+        Assert.AreEqual("""4121 {"status":"resolved","customTags":["Drill"]}|4121 comment Done.""", string.Join('|', network.Incidents.Changes));
+        Assert.Contains("\"comment\":\"Done.\"", await commented.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    public async Task It_says_who_is_signed_in_and_can_refuse_reads_and_changes_as_graph_does_without_the_permission()
+    {
+        using HttpRequestMessage me = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
+        using HttpResponseMessage who = await network.GetInvoker().SendAsync(me, CancellationToken.None);
+        network.Incidents.RefusesChanges = true;
+        using HttpResponseMessage change = await Send(HttpMethod.Patch, "4121", """{"status":"resolved"}""");
+        network.Incidents.RefusesReads = true;
+
+        Assert.Contains("avery.quinn@contoso.example", await who.Content.ReadAsStringAsync());
+        Assert.AreEqual(HttpStatusCode.Forbidden, change.StatusCode);
+        await Assert.ThrowsExactlyAsync<ApiException>(() => Reader.ReadAsync("4121", CancellationToken.None));
+        Assert.IsEmpty(network.Incidents.Changes);
+    }
+
+    private async Task<HttpResponseMessage> Send(HttpMethod method, string path, string body)
+    {
+        using HttpRequestMessage request = new(method, $"https://graph.microsoft.com/v1.0/security/incidents/{path}") { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+        return await network.GetInvoker().SendAsync(request, CancellationToken.None);
+    }
+
+    [TestMethod]
     public async Task A_filter_the_app_never_writes_is_refused_as_graph_refuses_one_it_cannot_read()
     {
         using HttpRequestMessage request = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/security/incidents?$filter=assignedTo%20eq%20'x'");

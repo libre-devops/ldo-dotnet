@@ -7,7 +7,8 @@ namespace LibreDevOps.Ldo.Demo.Network;
 /// The made-up tenant's incident queue: eight incidents from the last week, six still open, from
 /// Defender's own services and from Sentinel, each with its alerts and the devices and people
 /// they name. Graph's filter on the window, the status and the severity is honoured, as far as
-/// the app writes one; anything else is refused, as Graph refuses a filter it cannot read.
+/// the app writes one; anything else is refused, as Graph refuses a filter it cannot read. A
+/// change (a PATCH of the fields Graph takes, or a comment) is kept, and read back after.
 /// </summary>
 public sealed class DemoIncidents
 {
@@ -15,11 +16,15 @@ public sealed class DemoIncidents
     private const string List = "/v1.0/security/incidents";
     private const string Endpoint = "microsoftDefenderForEndpoint";
 
+    private static readonly string[] Changeable = ["assignedTo", "status", "classification", "determination", "resolvingComment", "customTags"];
     private readonly Lock gate = new();
     private readonly List<JsonObject> incidents;
+    private readonly List<string> changes = [];
+    private readonly TimeProvider clock;
 
     internal DemoIncidents(TimeProvider clock)
     {
+        this.clock = clock;
         DateTimeOffset now = clock.GetUtcNow();
         incidents =
         [
@@ -58,18 +63,59 @@ public sealed class DemoIncidents
         }
     }
 
+    /// <summary>Whether a read is refused with 403, as Graph refuses one from a sign-in without the permission.</summary>
+    public bool RefusesReads { get; set; }
+
+    /// <summary>Whether a change is refused with 403, as Graph refuses one from a sign-in without the permission.</summary>
+    public bool RefusesChanges { get; set; }
+
+    /// <summary>The changes sent, in order: each PATCH's fields, and each comment.</summary>
+    public IReadOnlyList<string> Changes
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. changes];
+            }
+        }
+    }
+
     /// <summary>Answers a request, or gives null when it is not one of these.</summary>
-    internal DemoAnswer? Answer(HttpMethod method, Uri url)
+    internal DemoAnswer? Answer(HttpMethod method, Uri url, string? body)
     {
         string path = Uri.UnescapeDataString(url.AbsolutePath);
-        if (method != HttpMethod.Get || url.Host != Graph || !path.StartsWith(List, StringComparison.Ordinal))
+        if (url.Host != Graph)
         {
             return null;
         }
 
+        if (method == HttpMethod.Get && path == "/v1.0/me")
+        {
+            return new DemoAnswer(200, new JsonObject { ["displayName"] = "Avery Quinn", ["userPrincipalName"] = "avery.quinn@contoso.example" }.ToJsonString());
+        }
+
+        if (!path.StartsWith(List, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        string[] parts = path[List.Length..].Trim('/').Split('/');
+        if (method == HttpMethod.Get ? RefusesReads : RefusesChanges)
+        {
+            return new DemoAnswer(403, Error("Forbidden", "Missing role permissions on the request."));
+        }
+
         lock (gate)
         {
-            return path == List ? Listed(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty) : One(path[List.Length..].TrimStart('/'));
+            return (method.Method, parts) switch
+            {
+                ("GET", [""]) => Listed(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty),
+                ("GET", [{ } id]) => One(id),
+                ("PATCH", [{ } id]) => Change(id, body),
+                ("POST", [{ } id, "comments"]) => Comment(id, body),
+                _ => null,
+            };
         }
     }
 
@@ -91,9 +137,53 @@ public sealed class DemoIncidents
     }
 
     private DemoAnswer One(string id) =>
-        incidents.FirstOrDefault(incident => FixtureReplies.Text(incident, "id") == id) is { } incident
+        Find(id) is { } incident
             ? new DemoAnswer(200, incident.ToJsonString())
             : new DemoAnswer(404, Error("NotFound", $"Incident {id} was not found."));
+
+    private JsonObject? Find(string id) => incidents.FirstOrDefault(incident => FixtureReplies.Text(incident, "id") == id);
+
+    // Only the fields Graph's update takes, and Graph's answer: the incident as it now is.
+    private DemoAnswer Change(string id, string? body)
+    {
+        if (Find(id) is not { } incident)
+        {
+            return new DemoAnswer(404, Error("NotFound", $"Incident {id} was not found."));
+        }
+
+        if (JsonNode.Parse(body ?? "null") is not JsonObject sent || sent.Count == 0 || sent.Any(field => !Changeable.Contains(field.Key)))
+        {
+            return new DemoAnswer(400, Error("BadRequest", "The update holds a property that cannot be changed."));
+        }
+
+        foreach (KeyValuePair<string, JsonNode?> field in sent)
+        {
+            incident[field.Key] = field.Value?.DeepClone();
+        }
+
+        incident["lastUpdateDateTime"] = Time(clock.GetUtcNow());
+        changes.Add($"{id} {sent.ToJsonString()}");
+        return new DemoAnswer(200, incident.ToJsonString());
+    }
+
+    private DemoAnswer Comment(string id, string? body)
+    {
+        if (Find(id) is not { } incident)
+        {
+            return new DemoAnswer(404, Error("NotFound", $"Incident {id} was not found."));
+        }
+
+        if (JsonNode.Parse(body ?? "null") is not JsonObject sent || FixtureReplies.Text(sent, "@odata.type") != "microsoft.graph.security.alertComment" || FixtureReplies.Text(sent, "comment").Length == 0)
+        {
+            return new DemoAnswer(400, Error("BadRequest", "A comment is an alertComment with its text."));
+        }
+
+        JsonArray comments = incident["comments"] as JsonArray ?? [];
+        comments.Add(new JsonObject { ["comment"] = FixtureReplies.Text(sent, "comment"), ["createdByDisplayName"] = "Avery Quinn", ["createdDateTime"] = Time(clock.GetUtcNow()) });
+        incident["comments"] = comments;
+        changes.Add($"{id} comment {FixtureReplies.Text(sent, "comment")}");
+        return new DemoAnswer(200, new JsonObject { ["value"] = comments.DeepClone() }.ToJsonString());
+    }
 
     // The terms the app writes: a time from which, or one value of several.
     private static Func<JsonObject, bool>? Test(string term)

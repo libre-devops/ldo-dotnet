@@ -6,6 +6,11 @@
   last 30 days, 7 days or 24 hours, open ones or all, most severe first. Severity chips and a
   filter narrow it; an incident chosen shows its alerts, the devices and users they name, its
   comments, and a link to the portal. It needs `SecurityIncident.Read.All`, and only reads.
+- Incidents can be changed: **Change** on one, or tick several. One form gives an owner (me,
+  nobody or someone named), a status, a classification with its determination, why it was
+  resolved, tags to add and take away, and a comment. Review reads each incident first and plans
+  only what differs, so a second run sends nothing; each change is sent once, at most 20 in one go,
+  and a refusal stops the rest. It needs `SecurityIncident.ReadWrite.All`.
 - An `incidents` runbook step reads the queue over a window, open incidents or all, from a
   severity up, and like a hunt can expect none or some. The demo's daily checks now read the
   day's open high incidents beside the hunts, expecting none.

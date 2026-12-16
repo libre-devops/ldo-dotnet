@@ -78,7 +78,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
             DemoAnswer answer = Hunt(request.Method, url, body)
                 ?? jira.Answer(request.Method, url, request.Headers.Authorization?.ToString(), body)
                 ?? approvals.Answer(request.Method, url, body)
-                ?? incidents.Answer(request.Method, url)
+                ?? incidents.Answer(request.Method, url, body)
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

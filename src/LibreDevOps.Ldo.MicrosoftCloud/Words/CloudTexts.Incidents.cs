@@ -50,6 +50,42 @@ public static partial class CloudTexts
     /// <summary>A step that found none where it expected some.</summary>
     public static readonly TextEntry IncidentStepMissing = new("incident.step.missing", "No incidents, where some were expected.");
 
+    /// <summary>Changing an incident refused for want of a permission.</summary>
+    public static readonly TextEntry IncidentHintWrite = new("incident.hint.write", "Changing an incident needs SecurityIncident.ReadWrite.All on the sign-in, which the Azure CLI's sign-in never carries: use a profile that signs in in a browser with an app that has it. The account also needs a role that may manage incidents, such as Security Operator.");
+
+    /// <summary>A plan's row for an incident.</summary>
+    public static readonly TextEntry IncidentRowName = new("incident.row.name", "{id} {title}");
+
+    /// <summary>An incident merged into another, which is left alone.</summary>
+    public static readonly TextEntry IncidentMerged = new("incident.merged", "Incident {id} was merged into {into}: change that one instead.");
+
+    /// <summary>A profile that signs in as an app, asked to assign to "me".</summary>
+    public static readonly TextEntry IncidentNoMe = new("incident.no.me", "This profile signs in as an app, which is nobody to give an incident to. Name the owner instead.");
+
+    /// <summary>An ask of nothing.</summary>
+    public static readonly TextEntry IncidentAskNothing = new("incident.ask.nothing", "Choose something to change: an owner, a status, a classification, tags or a comment.");
+
+    /// <summary>A status a person may not give.</summary>
+    public static readonly TextEntry IncidentAskStatus = new("incident.ask.status", "'{status}' is not a status you can give: use active, in progress or resolved.");
+
+    /// <summary>A classification not known.</summary>
+    public static readonly TextEntry IncidentAskClassification = new("incident.ask.classification", "'{classification}' is not a classification.");
+
+    /// <summary>A determination that does not go with the classification.</summary>
+    public static readonly TextEntry IncidentAskDetermination = new("incident.ask.determination", "Choose a determination that goes with the classification.");
+
+    /// <summary>A determination with no classification.</summary>
+    public static readonly TextEntry IncidentAskDeterminationAlone = new("incident.ask.determination.alone", "A determination is given with its classification.");
+
+    /// <summary>A resolving comment without resolving.</summary>
+    public static readonly TextEntry IncidentAskResolvingOnly = new("incident.ask.resolving.only", "Why it was resolved is given only when resolving it.");
+
+    /// <summary>An owner or tag over more than one line.</summary>
+    public static readonly TextEntry IncidentAskOneLine = new("incident.ask.one.line", "An owner and each tag are one line of text, and a tag is not empty.");
+
+    /// <summary>A tag both added and taken away.</summary>
+    public static readonly TextEntry IncidentAskTagBoth = new("incident.ask.tag.both", "The tag '{tag}' is both added and taken away.");
+
     /// <summary>No incident with an id.</summary>
     public static readonly TextEntry IncidentNotFound = new("incident.not.found", "There is no incident {id}.");
 

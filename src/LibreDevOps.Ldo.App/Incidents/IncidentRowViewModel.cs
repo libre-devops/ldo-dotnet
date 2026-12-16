@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
@@ -7,7 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 namespace LibreDevOps.Ldo.App.Incidents;
 
 /// <summary>One incident in the queue, and everything the details panel shows of it.</summary>
-public sealed class IncidentRowViewModel
+public sealed partial class IncidentRowViewModel : ObservableObject
 {
     private const string Dash = "-";
 
@@ -77,6 +78,10 @@ public sealed class IncidentRowViewModel
 
     /// <summary>Whether it is still open.</summary>
     public bool IsOpen => Incident.IsOpen;
+
+    /// <summary>Whether it is ticked, to change with others.</summary>
+    [ObservableProperty]
+    public partial bool IsTicked { get; set; }
 
     /// <summary>Everything about it, for the details panel.</summary>
     public IReadOnlyList<DetailFact> Facts { get; }

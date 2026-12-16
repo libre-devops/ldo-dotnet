@@ -4,8 +4,9 @@ The Incidents page is Defender XDR's incident queue, Sentinel's incidents includ
 queue as `ldo xdr incidents`. It reads it from Microsoft Graph
 (`GET /v1.0/security/incidents?$expand=alerts`), which needs `SecurityIncident.Read.All` on the
 sign-in and a Defender XDR role such as Security Reader. The Azure CLI's sign-in never carries
-that permission, so use a profile that signs in in a browser with an app that has it. The page
-only reads: nothing in the tenant changes.
+that permission, so use a profile that signs in in a browser with an app that has it. Reading
+changes nothing; changing incidents is a form of its own, reviewed before anything is sent (see
+[Changing incidents](#changing-incidents)).
 
 ## What it shows
 
@@ -38,9 +39,43 @@ Choose an incident to see:
 - its alerts, oldest first: each one's title, the service that raised it, its severity and when,
   and the devices and users its evidence names;
 - its comments;
+- **Change**, which opens the change form for it;
 - **Copy portal link**, which copies its page in the Defender portal.
 
 A second click on the incident closes it.
+
+## Changing incidents
+
+**Change** on an incident, or tick several and press **Change n ticked**, opens a form like
+`ldo xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag` in one. Each field
+is left as it is unless a chip says otherwise:
+
+- **Owner**: me (whoever is signed in, read from Graph when the plan is made), nobody, or someone
+  else by their sign-in name;
+- **Status**: active, in progress or resolved, and when resolved, why;
+- **Classification**: true positive, informational expected activity or false positive, each with
+  the determinations that go with it;
+- **Tags** to add and to take away, with commas between;
+- a **Comment**, added to each incident.
+
+**Review** reads each incident first and plans only what differs from what was asked: an owner,
+status or classification it has already is left alone, tags it has are not added again, and a
+comment it already holds is not added a second time. An incident merged into another is left
+alone, and says which one to change instead. So reviewing the same change twice sends nothing
+the second time.
+
+The plan says what will change on each incident, and any can be left out. A field change is one
+`PATCH /v1.0/security/incidents/{id}` holding only the fields that change, and a comment is a
+`POST` of its own after it, so a comment counts as a change of its own: at most 20 are sent in one
+go. Each is sent once, and never again if no answer comes back; a refusal stops the rest, and the
+queue is read again afterwards. An incident changed is unticked; one refused stays ticked, to try
+again.
+
+![Changing two incidents: the plan, with what will change on each](images/triage-plan.png)
+
+Changing an incident needs `SecurityIncident.ReadWrite.All` on the sign-in, and a role that may
+manage incidents, such as Security Operator. A refusal for want of either says so. While the form
+is open the profile cannot be switched.
 
 ## In a runbook
 

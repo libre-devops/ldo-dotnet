@@ -27,6 +27,8 @@ public sealed class ProfileSession : IDisposable
         ResourceManager = new ApiClient(ResourceManagerApi.Options(profile.Cloud.ResourceManager, parts.UserAgent) with { Limits = parts.Http }, parts.Transport, tokens.For(profile.Cloud.ResourceManagerScope), parts.Clock);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Incidents = new IncidentReader(Graph);
+        IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
+        IncidentChanges = new IncidentSender(Graph);
         Pim = new PimReader(ResourceManager, Graph, parts.Clock);
         PimPlans = new PimPlanner(Pim, new TokenPrincipals(tokens.For(profile.Cloud.ResourceManagerScope), tokens.For(profile.Cloud.GraphScope)), ResourceManager, Graph, parts.Clock, parts.Pim);
         PimChanges = new PimSender(ResourceManager, Graph, parts.Clock);
@@ -66,6 +68,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }
+
+    /// <summary>Plans changes to its incidents, reading each first.</summary>
+    public IncidentPlanner IncidentPlans { get; }
+
+    /// <summary>Sends planned changes to its incidents.</summary>
+    public IncidentSender IncidentChanges { get; }
 
     /// <summary>Forgets its tokens.</summary>
     public void Dispose()

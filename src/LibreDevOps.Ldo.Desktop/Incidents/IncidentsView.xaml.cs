@@ -1,5 +1,7 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace LibreDevOps.Ldo.Desktop.Incidents;
 
@@ -14,6 +16,15 @@ public sealed partial class IncidentsView : UserControl
     {
         FilterBox.Focus();
         FilterBox.SelectAll();
+    }
+
+    // The change overlay takes the keyboard when it opens, so Tab stays in it and Esc closes it.
+    private void OnTriageShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+        {
+            _ = Dispatcher.BeginInvoke(() => TriageLayer.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), DispatcherPriority.Input);
+        }
     }
 
     private void OnFilterKey(object sender, KeyEventArgs e)

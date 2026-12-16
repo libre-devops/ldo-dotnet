@@ -67,5 +67,12 @@ person who knows the other tools is not surprised.
 - **One page instead of `top`, `latest`, `list` and `summary`.** The page reads a window (open
   incidents, or all of them) and sorts it most severe first; the severity chips give the
   summary's counts, and the filter and chips narrow it without reading again.
+- **One form instead of `assign`, `status`, `classify`, `close`, `comment` and `tag`.** Any of
+  them can be asked at once, of one incident or several ticked, and the plan is reviewed first,
+  as the CLI's dry run is.
+- **A comment counts as a change of its own.** The CLI counts incidents towards
+  `--max-changes`; the app counts requests, so an incident whose fields change and that gets a
+  comment is two of its 20. Each request gets its own permit, sent once, and a refused field
+  change leaves its comment unsent.
 - **No 2,000-incident cap.** `ldo` stops at 2,000 and says the list was cut short. The app's
   windows stop at 30 days, so it reads the whole window, up to the page limit every list has.

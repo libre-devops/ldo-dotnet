@@ -214,6 +214,52 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void Changing_incidents_draws_the_form_the_plan_and_what_became_of_each() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        IncidentsPageViewModel incidents = app.Shell.Pages.OfType<IncidentsPageViewModel>().Single();
+        app.Start();
+        UiThreadHost.Until(() => incidents.HasRows && !incidents.IsLoading);
+        app.Shell.CurrentPage = incidents;
+
+        // Two ticked: the bar offers one change to both.
+        incidents.Rows[0].IsTicked = true;
+        incidents.Rows[1].IsTicked = true;
+        incidents.ChooseCommand.Execute(incidents.Rows[0]);
+        Picture ticked = Draw(app.Shell, "incidents-ticked");
+
+        // The form, filled in: taken, in progress, tagged, with a comment.
+        incidents.ChangeTickedCommand.Execute(null);
+        TriageViewModel triage = incidents.Triage!;
+        Choose(triage, triage.Owners, "Me");
+        Choose(triage, triage.Statuses, "In progress");
+        Choose(triage, triage.Classifications, "True positive");
+        Choose(triage, triage.Determinations, "Compromised account");
+        triage.AddTags = "Spray";
+        triage.Comment = "Taken: resetting the accounts the spray reached.";
+        Picture form = Draw(app.Shell, "triage-form");
+
+        // The plan: each incident read first, and only what differs.
+        triage.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => triage.IsPlanned);
+        Picture planned = Draw(app.Shell, "triage-plan");
+
+        // Sent, and the queue read again.
+        triage.SendCommand.Execute(null);
+        UiThreadHost.Until(() => triage.IsSent && !incidents.IsLoading);
+        Picture sent = Draw(app.Shell, "triage-sent");
+
+        Assert.AreEqual("Sent 4 changes.", triage.Said);
+        Assert.AreEqual(AppTexts.ProfilesBusyTriage.Format(), app.Busy());
+        AssertDrawn(ticked);
+        AssertDrawnUnderRequest(form);
+        AssertDrawnUnderRequest(planned);
+        AssertDrawnUnderRequest(sent);
+        incidents.CloseTriageCommand.Execute(null);
+        Assert.IsNull(app.Busy());
+    });
+
+    [TestMethod]
     public void A_decision_opens_over_the_approvals_page_with_its_plan_and_holds_the_profile_until_closed() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
@@ -630,6 +676,9 @@ public sealed class ScreenTests
     });
 
     private static FakeTimeProvider Clock() => new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+
+    private static void Choose(TriageViewModel triage, IEnumerable<TriageChoice> row, string text) =>
+        triage.ChooseCommand.Execute(row.Single(choice => choice.Text == text));
 
     private static ComposedApp Compose() => Compose(Clock());
 

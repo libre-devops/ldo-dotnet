@@ -15,7 +15,7 @@ public static partial class AppTexts
     public static readonly TextEntry IncidentsTitle = new("incidents.title", "The incident queue");
 
     /// <summary>What the page is for.</summary>
-    public static readonly TextEntry IncidentsIntro = new("incidents.intro", "Defender XDR's incidents, Sentinel's included, most severe first. Choose one to see its alerts and what they name. Nothing here changes an incident.");
+    public static readonly TextEntry IncidentsIntro = new("incidents.intro", "Defender XDR's incidents, Sentinel's included, most severe first. Choose one to see its alerts, or tick some to change them together.");
 
     /// <summary>Before the queue is read.</summary>
     public static readonly TextEntry IncidentsNotRead = new("incidents.not.read", "Not read yet.");

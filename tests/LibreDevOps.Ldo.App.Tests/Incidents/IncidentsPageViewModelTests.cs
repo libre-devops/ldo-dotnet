@@ -1,14 +1,9 @@
-using System.Net;
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Shell;
-using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
-using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
-using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
-using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Incidents;
@@ -144,18 +139,17 @@ public sealed class IncidentsPageViewModelTests : IDisposable
     [TestMethod]
     public async Task A_queue_that_cannot_be_read_says_why_and_what_to_do_and_a_later_read_clears_it()
     {
-        using FakeTransport refusing = new();
-        refusing.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""");
-        refusing.Answer(HttpStatusCode.OK, """{"value": []}""");
-        IncidentsPageViewModel page = new(new IncidentReader(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), refusing, new FakeTokens(clock), clock)), clock, Copy);
+        IncidentsPageViewModel page = Page();
+        network.Incidents.RefusesReads = true;
 
         await page.RefreshCommand.ExecuteAsync(null);
         Assert.IsTrue(page.HasWarning);
         Assert.StartsWith("The queue could not be read: ", page.WarningText);
         Assert.Contains("SecurityIncident.Read.All", page.WarningText);
 
+        network.Incidents.RefusesReads = false;
         await page.RefreshCommand.ExecuteAsync(null);
-        Assert.AreEqual((false, "No open incident was raised over the last 7 days.", PageMark.None), (page.HasWarning, page.CountText, page.Mark));
+        Assert.AreEqual((false, true, PageMark.Attention), (page.HasWarning, page.HasRows, page.Mark));
     }
 
     [TestMethod]
@@ -167,7 +161,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         Assert.AreEqual(("Read the incident queue", page.RefreshCommand), (item.Name, item.Action));
     }
 
-    private IncidentsPageViewModel Page() => new(sessions.For(DemoTenant.Profile).Incidents, clock, Copy);
+    private IncidentsPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, Copy);
 
     private bool Copy(string text)
     {
