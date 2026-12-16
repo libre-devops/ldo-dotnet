@@ -15,6 +15,8 @@
              xmlns:runsView="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
              xmlns:welcome="clr-namespace:LibreDevOps.Ldo.App.Welcome;assembly=LibreDevOps.Ldo.App"
              xmlns:welcomeView="clr-namespace:LibreDevOps.Ldo.Desktop.Welcome"
+             xmlns:settings="clr-namespace:LibreDevOps.Ldo.App.Settings;assembly=LibreDevOps.Ldo.App"
+             xmlns:settingsView="clr-namespace:LibreDevOps.Ldo.Desktop.Settings"
              Background="{StaticResource Bg.Base}"
              TextOptions.TextFormattingMode="Display"
              UseLayoutRounding="True">
@@ -40,12 +42,25 @@
     <DataTemplate DataType="{x:Type welcome:WelcomePageViewModel}">
       <welcomeView:WelcomeView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type settings:SettingsPageViewModel}">
+      <settingsView:SettingsView />
+    </DataTemplate>
   </UserControl.Resources>
   <UserControl.InputBindings>
     <KeyBinding Key="K" Command="{Binding Palette.OpenCommand}" Modifiers="Control" />
     <KeyBinding Key="P" Command="{Binding OpenProfilesCommand}" Modifiers="Control" />
+    <KeyBinding Key="OemPlus" Command="{Binding Zoom.ZoomInCommand}" Modifiers="Control" />
+    <KeyBinding Key="Add" Command="{Binding Zoom.ZoomInCommand}" Modifiers="Control" />
+    <KeyBinding Key="OemMinus" Command="{Binding Zoom.ZoomOutCommand}" Modifiers="Control" />
+    <KeyBinding Key="Subtract" Command="{Binding Zoom.ZoomOutCommand}" Modifiers="Control" />
+    <KeyBinding Key="D0" Command="{Binding Zoom.ResetCommand}" Modifiers="Control" />
+    <KeyBinding Key="NumPad0" Command="{Binding Zoom.ResetCommand}" Modifiers="Control" />
   </UserControl.InputBindings>
   <Grid>
+    <!-- The whole window is laid out at the zoom, so text reflows rather than being cut off -->
+    <Grid.LayoutTransform>
+      <ScaleTransform ScaleX="{Binding Zoom.Level}" ScaleY="{Binding Zoom.Level}" />
+    </Grid.LayoutTransform>
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
       <RowDefinition Height="*" />
@@ -54,11 +69,13 @@
 
     <!-- The header band -->
     <Border Background="{StaticResource Bg.Band}" BorderBrush="{StaticResource Border.Default}" BorderThickness="0,0,0,1">
+      <!-- The search box takes the room between the name and the chips, so a narrow or zoomed
+           window shrinks it rather than drawing the chips over it -->
       <Grid Margin="20,0,16,0">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
           <TextBlock FontSize="15" FontWeight="Bold" Style="{StaticResource Text.Mono}" Text="{m:Text shell.name}" />
@@ -66,13 +83,13 @@
           <Border Width="8" Height="16" Background="{StaticResource Accent}" />
           <TextBlock Margin="16,0,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text shell.brand}" />
         </StackPanel>
-        <Button Grid.Column="1" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
+        <Button Grid.Column="1" Margin="24,0" HorizontalAlignment="Stretch" Command="{Binding Palette.OpenCommand}" Cursor="Hand" Focusable="False">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <ContentPresenter />
             </ControlTemplate>
           </Button.Template>
-        <Border Width="380" Height="30" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="15">
+        <Border MaxWidth="380" Height="30" Background="{StaticResource Glass.Fill}" BorderBrush="{StaticResource Glass.Border}" BorderThickness="1" CornerRadius="15">
           <Grid Margin="12,0,5,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -216,6 +233,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="diagnostics">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Diagnostics}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="settings">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Settings}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="welcome">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />

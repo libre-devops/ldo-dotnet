@@ -56,12 +56,12 @@ internal static class Composition
         }
         catch (LdoException error)
         {
-            return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo), reload);
+            return new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, Problem.From(error), openDemo), folders, reload);
         }
 
         return settings.Microsoft.Default is { } profile
             ? new ComposedApp(profile, settings, folders, clock, reload)
-            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo), reload);
+            : new ComposedApp(new WelcomePageViewModel(folders.SettingsFile, null, openDemo), folders, reload);
     }
 }
 
@@ -102,6 +102,9 @@ internal sealed class ComposedApp : IDisposable
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
         runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)];
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+
+        // The demo's zoom lasts as long as it does.
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), Version, null, Copy);
         Open(DemoTenant.Profile);
     }
 
@@ -137,17 +140,23 @@ internal sealed class ComposedApp : IDisposable
         (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
         runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        Settings = SettingsPage(folders);
         Open(profile);
     }
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
     /// <param name="welcome">The welcome page.</param>
+    /// <param name="folders">Where the zoom is kept.</param>
     /// <param name="reload">Reads the settings file again, once the person has written it; null for none.</param>
-    public ComposedApp(WelcomePageViewModel welcome, Func<string?>? reload = null)
+    public ComposedApp(WelcomePageViewModel welcome, AppFolders folders, Func<string?>? reload = null)
     {
         this.reload = reload;
-        Shell = new ShellViewModel([welcome], null, isDemo: false, Version, reload: reload);
+        Settings = SettingsPage(folders);
+        Shell = new ShellViewModel([welcome, Settings], null, isDemo: false, Version, reload: reload, zoom: Settings.Zoom);
     }
+
+    /// <summary>The Settings page, shared by every profile's frame.</summary>
+    public SettingsPageViewModel Settings { get; }
 
     /// <summary>The frame, with its pages.</summary>
     public ShellViewModel Shell { get; private set; }
@@ -307,8 +316,13 @@ internal sealed class ComposedApp : IDisposable
         }
     }
 
-    // The runbooks' pages come first: the day starts there. Diagnostics comes last. Jira and
-    // Diagnostics are the app's, not a profile's, so every profile's frame shows the same ones.
+    // The zoom read from the person's own file, and kept there whenever it changes.
+    private static SettingsPageViewModel SettingsPage(AppFolders folders) =>
+        new(new ZoomViewModel(LookFile.ReadZoom(folders.LookFile), level => _ = LookFile.KeepZoom(folders.LookFile, level)), Version, folders.SettingsFile, Copy);
+
+    // The runbooks' pages come first: the day starts there. Diagnostics and Settings come last.
+    // Jira, Diagnostics and Settings are the app's, not a profile's, so every profile's frame
+    // shows the same ones.
     [MemberNotNull(nameof(Shell), nameof(Pim))]
     private void Open(TenantProfile profile)
     {
@@ -324,8 +338,9 @@ internal sealed class ComposedApp : IDisposable
             }
 
             pages.Add(Diagnostics!);
+            pages.Add(Settings);
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
-            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock), pim);
+            frame = (new ShellViewModel(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, Version, picker, reload, clock, Settings.Zoom), pim);
             opened[profile.Name] = frame;
         }
 

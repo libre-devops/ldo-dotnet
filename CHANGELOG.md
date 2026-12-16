@@ -204,3 +204,8 @@
   reviewing and sending PIM, checking Jira, giving it a token, looking up an issue) is a trace of
   its own on the source `LibreDevOps.Ldo.App`, so the Diagnostics page and a collector say which
   button each request came from.
+- A Settings page at the end of the rail: the zoom (80% to 200%, also on Ctrl and `=`, `-`
+  and `0`), kept for the next start in `look.json`; every key the app answers to; and the
+  version and runtime, copied for a bug report in one click.
+- The search box in the header shrinks in a narrow or zoomed window rather than lying under
+  the profile and Jira chips.

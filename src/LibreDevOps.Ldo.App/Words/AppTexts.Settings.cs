@@ -1,0 +1,91 @@
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Words;
+
+/// <summary>The app's sentences. This part: the Settings page.</summary>
+public static partial class AppTexts
+{
+    /// <summary>The Settings page's name in the list of pages.</summary>
+    public static readonly TextEntry SettingsName = new("settings.name", "Settings");
+
+    /// <summary>The Settings page's prompt line.</summary>
+    public static readonly TextEntry SettingsPrompt = new("settings.prompt", "$ ldo config show", kind: TextKind.Decoration);
+
+    /// <summary>The Settings page's title.</summary>
+    public static readonly TextEntry SettingsTitle = new("settings.title", "Settings");
+
+    /// <summary>What the Settings page holds.</summary>
+    public static readonly TextEntry SettingsIntro = new("settings.intro", "How the app looks, the keys it answers to, and what it is. A change applies at once and is kept for next time.");
+
+    /// <summary>The heading over how the app looks.</summary>
+    public static readonly TextEntry SettingsLook = new("settings.look", "look", kind: TextKind.Label);
+
+    /// <summary>The zoom's label.</summary>
+    public static readonly TextEntry SettingsZoom = new("settings.zoom", "Zoom");
+
+    /// <summary>The zoom, as a percentage.</summary>
+    public static readonly TextEntry SettingsZoomLevel = new("settings.zoom.level", "{percent}%");
+
+    /// <summary>The button that makes everything smaller.</summary>
+    public static readonly TextEntry SettingsZoomOut = new("settings.zoom.out", "Zoom out");
+
+    /// <summary>The button that makes everything larger.</summary>
+    public static readonly TextEntry SettingsZoomIn = new("settings.zoom.in", "Zoom in");
+
+    /// <summary>The button that puts the zoom back to its actual size.</summary>
+    public static readonly TextEntry SettingsZoomReset = new("settings.zoom.reset", "Actual size");
+
+    /// <summary>The heading over the keyboard shortcuts.</summary>
+    public static readonly TextEntry SettingsKeys = new("settings.keys", "keys", kind: TextKind.Label);
+
+    /// <summary>The heading over what the app is.</summary>
+    public static readonly TextEntry SettingsAbout = new("settings.about", "about", kind: TextKind.Label);
+
+    /// <summary>The app's name and version.</summary>
+    public static readonly TextEntry SettingsVersion = new("settings.version", "ldo-dotnet {version}");
+
+    /// <summary>What the app runs on.</summary>
+    public static readonly TextEntry SettingsRuntime = new("settings.runtime", "{runtime} on {os}");
+
+    /// <summary>The label of where the settings file is.</summary>
+    public static readonly TextEntry SettingsFileLabel = new("settings.file", "Settings file");
+
+    /// <summary>Where the settings file is, in the demo.</summary>
+    public static readonly TextEntry SettingsFileNone = new("settings.file.none", "None: the demo reads no settings.");
+
+    /// <summary>The button that copies what the app is, for a bug report.</summary>
+    public static readonly TextEntry SettingsCopyAbout = new("settings.copy.about", "Copy for a bug report");
+
+    /// <summary>Said once it is copied.</summary>
+    public static readonly TextEntry SettingsCopied = new("settings.copied", "Copied.");
+
+    /// <summary>Said when the clipboard was busy.</summary>
+    public static readonly TextEntry SettingsCopyFailed = new("settings.copy.failed", "The clipboard was busy. Try again.");
+
+    /// <summary>A shortcut: the command palette.</summary>
+    public static readonly TextEntry KeysPalette = new("keys.palette", "Search the commands and pages");
+
+    /// <summary>A shortcut: the profile picker.</summary>
+    public static readonly TextEntry KeysProfiles = new("keys.profiles", "Switch to another profile");
+
+    /// <summary>A shortcut: zoom in.</summary>
+    public static readonly TextEntry KeysZoomIn = new("keys.zoom.in", "Zoom in");
+
+    /// <summary>A shortcut: zoom out.</summary>
+    public static readonly TextEntry KeysZoomOut = new("keys.zoom.out", "Zoom out");
+
+    /// <summary>A shortcut: actual size.</summary>
+    public static readonly TextEntry KeysZoomReset = new("keys.zoom.reset", "Back to the actual size");
+
+    /// <summary>A shortcut: run the hunt.</summary>
+    public static readonly TextEntry KeysHuntRun = new("keys.hunt.run", "Hunting: run the query");
+
+    /// <summary>A shortcut: the PIM tabs.</summary>
+    public static readonly TextEntry KeysPimTabs = new("keys.pim.tabs", "PIM: the Eligible, Active and Pending tabs");
+
+    /// <summary>A shortcut: the PIM filter.</summary>
+    public static readonly TextEntry KeysPimFilter = new("keys.pim.filter", "PIM: filter the roles");
+
+    /// <summary>A shortcut: closing and clearing.</summary>
+    public static readonly TextEntry KeysEscape = new("keys.escape", "Close the palette or the profile picker, or clear the PIM filter");
+}

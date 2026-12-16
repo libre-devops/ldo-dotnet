@@ -23,6 +23,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>Where each runbook's last runs are kept.</summary>
     public string Runs => Path.Join(Local, "runs");
 
+    /// <summary>How the app looks for this person, such as its zoom: kept apart from the settings a team shares.</summary>
+    public string LookFile => Path.Join(Local, "look.json");
+
     /// <summary>The folders for the person running the app.</summary>
     /// <returns>The folders.</returns>
     public static AppFolders ForThisUser() => From(

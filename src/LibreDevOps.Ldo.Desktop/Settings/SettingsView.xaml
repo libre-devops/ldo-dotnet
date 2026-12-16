@@ -1,0 +1,79 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Settings.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
+      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text settings.prompt}" />
+      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text settings.title}" />
+      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.intro}" TextWrapping="Wrap" />
+
+      <!-- How large everything is drawn -->
+      <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.look}" />
+      <Border Style="{StaticResource Card}">
+        <Grid Margin="18,14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="160" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="64" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.zoom}" />
+          <Button Grid.Column="1" Command="{Binding Zoom.ZoomOutCommand}" Content="-" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text settings.zoom.out}" AutomationProperties.Name="{m:Text settings.zoom.out}" />
+          <TextBlock Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Zoom.LevelText}" />
+          <Button Grid.Column="3" Command="{Binding Zoom.ZoomInCommand}" Content="+" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text settings.zoom.in}" AutomationProperties.Name="{m:Text settings.zoom.in}" />
+          <Button Grid.Column="4" Margin="12,0,0,0" Command="{Binding Zoom.ResetCommand}" Content="{m:Text settings.zoom.reset}" Style="{StaticResource Button.Quiet}" />
+        </Grid>
+      </Border>
+
+      <!-- The keys the app answers to -->
+      <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys}" />
+      <Border Style="{StaticResource Card}">
+        <ItemsControl Margin="18,10" Focusable="False" ItemsSource="{Binding Shortcuts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="220" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="{StaticResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Keys}" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- What the app is, for a bug report -->
+      <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.about}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Margin="18,14">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding VersionText}" />
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding RuntimeText}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
+              <Button Command="{Binding CopyAboutCommand}" Content="{m:Text settings.copy.about}" Style="{StaticResource Button.Quiet}" />
+            </StackPanel>
+          </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="160" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text settings.file}" />
+            <TextBlock Grid.Column="1" Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFileText}" TextWrapping="Wrap" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

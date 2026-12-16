@@ -36,13 +36,13 @@ public sealed class AppHostTests : IDisposable
         using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
         int changes = 0;
         host.ShellChanged += (_, _) => changes++;
-        Assert.IsInstanceOfType<WelcomePageViewModel>(host.Shell.Pages.Single());
+        Assert.IsInstanceOfType<WelcomePageViewModel>(host.Shell.Pages[0]);
         Assert.IsTrue(host.Shell.CanReload);
 
         Write(folders, TwoProfiles);
         host.Shell.ReloadCommand.Execute(null);
 
-        Assert.AreEqual((1, "runs/evening hunt pim jira diagnostics"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((1, "runs/evening hunt pim jira diagnostics settings"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(("prod", false), (host.Current.ProfileName, host.Current.Started));
         Assert.IsNull(host.Shell.SignIn?.CheckCommand.ExecutionTask);
     }

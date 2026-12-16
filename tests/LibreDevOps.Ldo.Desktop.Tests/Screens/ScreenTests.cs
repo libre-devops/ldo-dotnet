@@ -280,6 +280,25 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_settings_page_draws_the_zoom_the_keys_and_what_the_app_is_and_a_zoom_redraws_the_window_larger() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        app.Shell.CurrentPage = app.Settings;
+
+        Picture picture = Draw(app.Shell, "settings");
+        AssertDrawn(picture);
+
+        app.Shell.Zoom.ZoomInCommand.Execute(null);
+        app.Shell.Zoom.ZoomInCommand.Execute(null);
+        Picture zoomed = Draw(app.Shell, "settings-zoomed");
+
+        // Larger, the rail is drawn wider, and the page no longer fits, so it scrolls.
+        Assert.AreEqual("120%", app.Shell.Zoom.LevelText);
+        Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 400), zoomed.ColourAt(240, 400)));
+        Assert.IsGreaterThan(200, zoomed.Colours);
+    });
+
+    [TestMethod]
     public void Notes_stack_in_the_corner_newest_lowest_with_a_failure_marked() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
@@ -322,8 +341,10 @@ public sealed class ScreenTests
         const string file = @"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json";
         ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => AppSettings.From(SettingsFile.Parse("""{"microsoft":{"profiles":{"contoso":{"tenant_id":"contoso.example"}}}}""", file)));
 
-        using ComposedApp empty = new(new WelcomePageViewModel(file, null, () => { }));
-        using ComposedApp broken = new(new WelcomePageViewModel(file, Problem.From(wrong), () => { }));
+        // Made-up folders too: nothing is zoomed, so nothing is written to them.
+        AppFolders folders = new(@"C:\Users\you\AppData\Roaming\ldo-dotnet", @"C:\Users\you\AppData\Local\ldo-dotnet");
+        using ComposedApp empty = new(new WelcomePageViewModel(file, null, () => { }), folders);
+        using ComposedApp broken = new(new WelcomePageViewModel(file, Problem.From(wrong), () => { }), folders);
 
         AssertDrawn(Draw(empty.Shell, "welcome"));
         AssertDrawn(Draw(broken.Shell, "welcome-problem"));

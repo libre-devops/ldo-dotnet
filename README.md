@@ -27,6 +27,7 @@ just check         # all of the checks
 - [PIM](docs/pim.md): the tabs, the filter and the area chips on the PIM page.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
 - [Telemetry](docs/telemetry.md): sending spans to an OpenTelemetry collector, and what they hold.
+- [The Settings page](docs/settings.md): the zoom, every key the app answers to, and its version.
 - [Where the app differs from ldo and ldo-go](docs/differences.md).
 
 ## Layout

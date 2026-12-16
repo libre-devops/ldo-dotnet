@@ -1,0 +1,46 @@
+using System.Runtime.InteropServices;
+using LibreDevOps.Ldo.App.Settings;
+
+namespace LibreDevOps.Ldo.App.Tests.Settings;
+
+[TestClass]
+public sealed class SettingsPageViewModelTests
+{
+    [TestMethod]
+    public void The_page_says_what_the_app_is_and_copies_it_for_a_bug_report()
+    {
+        List<string> copied = [];
+        bool free = true;
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", @"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json", text =>
+        {
+            if (free)
+            {
+                copied.Add(text);
+            }
+
+            return free;
+        });
+
+        Assert.AreEqual(("settings", "Settings", "ldo-dotnet 1.2.3"), (page.Id, page.Name, page.VersionText));
+        Assert.Contains(RuntimeInformation.FrameworkDescription, page.RuntimeText);
+        Assert.EndsWith("settings.json", page.SettingsFileText);
+
+        page.CopyAboutCommand.Execute(null);
+        Assert.AreEqual($"ldo-dotnet 1.2.3{Environment.NewLine}{page.RuntimeText}", copied.Single());
+        Assert.AreEqual("Copied.", page.CopiedText);
+
+        free = false;
+        page.CopyAboutCommand.Execute(null);
+        Assert.AreEqual("The clipboard was busy. Try again.", page.CopiedText);
+    }
+
+    [TestMethod]
+    public void The_demo_has_no_settings_file_and_every_shortcut_says_what_it_does()
+    {
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true);
+
+        Assert.AreEqual("None: the demo reads no settings.", page.SettingsFileText);
+        Assert.IsTrue(page.Shortcuts.All(shortcut => shortcut.Keys.Length > 0 && shortcut.What.Length > 0));
+        Assert.Contains("Ctrl+K", page.Shortcuts.Select(shortcut => shortcut.Keys));
+    }
+}

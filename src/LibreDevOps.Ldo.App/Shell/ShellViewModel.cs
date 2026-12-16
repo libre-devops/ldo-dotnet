@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Jira;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 
@@ -18,9 +19,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="profiles">The profile picker, or null when there is nothing to switch between.</param>
     /// <param name="reload">Reads the settings file again and opens the app on it: gives null once it has, or why it would not. Null when there is no file to read (the demo).</param>
     /// <param name="clock">Tells the time, for how long a note stays in the corner; the system's when null.</param>
-    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null)
+    /// <param name="zoom">How large the window is drawn, shared by every frame; the actual size when null.</param>
+    public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null, ZoomViewModel? zoom = null)
     {
         Pages = pages;
+        Zoom = zoom ?? new ZoomViewModel();
         Toasts = new ToastsViewModel(clock ?? TimeProvider.System);
         foreach (PageViewModel page in pages)
         {
@@ -44,6 +47,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>The notes in the corner of the window.</summary>
     public ToastsViewModel Toasts { get; }
+
+    /// <summary>How large the window is drawn.</summary>
+    public ZoomViewModel Zoom { get; }
 
     /// <summary>Whether the settings file can be read again.</summary>
     public bool CanReload => reload is not null;
