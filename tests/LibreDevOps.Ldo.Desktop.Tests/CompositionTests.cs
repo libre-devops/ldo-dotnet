@@ -72,7 +72,8 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
         Assert.AreEqual(("prod", SignInState.NotChecked), (app.Shell.SignIn?.ProfileName, app.Shell.SignIn?.State));
@@ -107,12 +108,45 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
+    public void Each_runbook_in_the_settings_file_has_a_page_first_and_nothing_is_asked_of_anyone()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "atlassian":{"profiles":{"work":{"site":"contoso","email":"a.fraser@contoso.example"}}},
+             "runbooks":{
+               "morning":{"name":"Morning checks","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"jira","kind":"jira","after":["sign-in"],"issue":"OPS-1"}]},
+               "evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}
+            """);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        Assert.AreEqual("runs/morning runs/evening hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
+        Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
+    }
+
+    [TestMethod]
+    [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list", DisplayName = "a broken runbooks table")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1"}]}}""", "runbooks.d.steps[1] records in Jira", DisplayName = "a jira step with no atlassian profile")]
+    public void Runbooks_that_cannot_be_used_open_the_help_page_saying_why_and_the_profiles_pages_still_open(string runbooks, string said)
+    {
+        AppFolders folders = Write("{\"microsoft\":{\"profiles\":{\"prod\":{\"tenant_id\":\"TENANT\"}}},\"runbooks\":" + runbooks + "}");
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
+        Assert.AreEqual((true, "runs hunt pim jira"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
+        Assert.Contains(said, help.ProblemText);
+    }
+
+    [TestMethod]
     public void The_demo_opens_on_the_runbook_over_the_made_up_tenant()
     {
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks hunt pim jira", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }

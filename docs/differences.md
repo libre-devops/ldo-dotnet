@@ -52,3 +52,9 @@ person who knows the other tools is not surprised.
 - **The runbook's record is a comment written for it**, a line for each check and its rows, rather
   than text a person passes to `ldo jira comment`. Like the CLI, it reads the issue's comments
   first and leaves alone a comment that says the same already.
+
+## Runbooks
+
+- **Runbooks are the app's own.** The CLI has no `runbooks` table: the app's settings file is laid
+  out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
+  See [Runbooks](runbooks.md).

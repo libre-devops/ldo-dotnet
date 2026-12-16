@@ -127,3 +127,10 @@
   again on a timeout. Each check's rows are listed, twenty at most. In the demo the made-up
   site refuses the first read of comments, as a lapsed token would, so the step fails once and
   works when run again from that step.
+- Runbooks are written in the settings file, under `runbooks`, from four kinds of step
+  (`sign-in`, `pim`, `hunt` and `jira`), each waiting for the steps it names in `after`. Each
+  runbook gets a page of its own, first in the list, so a real profile now has its daily checks
+  as the demo does. With none, or with runbooks that cannot be used, a daily checks page says
+  where the file is, what was wrong (naming the key in full) and what a runbook looks like, and
+  the profile's own pages open either way. See [Runbooks](docs/runbooks.md).
+- A page's name too long for the list of pages ends in an ellipsis, and shows whole on hover.

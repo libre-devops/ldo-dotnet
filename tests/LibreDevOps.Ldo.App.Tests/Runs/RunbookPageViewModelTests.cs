@@ -15,8 +15,7 @@ public sealed class RunbookPageViewModelTests
     {
         RunbookPageViewModel page = Page(FakeStep.Passing("a"), FakeStep.Passing("b", "a"), FakeStep.Passing("c", "a"), FakeStep.Passing("d", "b", "c"));
 
-        Assert.AreEqual("runs", page.Id);
-        Assert.AreEqual(AppTexts.RunsName.Format(), page.Name);
+        Assert.AreEqual(("runs/book", "runs", "A runbook for tests"), (page.Id, page.Kind, page.Name));
         Assert.AreEqual("A runbook for tests", page.Title);
         Assert.AreEqual("A runbook for tests", page.Intro);
         Assert.AreEqual(AppTexts.RunsPrompt.Format(new TextValue("id", "book")), page.PromptText);

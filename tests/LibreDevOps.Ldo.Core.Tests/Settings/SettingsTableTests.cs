@@ -127,12 +127,14 @@ public sealed class SettingsTableTests
     {
         SettingsTable table = SettingsFile.Parse($$"""{"r":{{json}}}""", "s").Table("r")!;
 
-        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(() => _ = read switch
+        Action reading = read switch
         {
-            "TextList" => (object?)table.TextList("k"),
-            "Lines" => table.Lines("k"),
-            _ => table.TableList("k"),
-        });
+            "TextList" => () => _ = table.TextList("k"),
+            "Lines" => () => _ = table.Lines("k"),
+            _ => () => _ = table.TableList("k"),
+        };
+
+        ConfigException wrong = Assert.ThrowsExactly<ConfigException>(reading);
 
         Assert.AreEqual($"In the settings file, r.k should be {shape}.", wrong.Message);
     }

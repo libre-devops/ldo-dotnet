@@ -73,7 +73,7 @@ internal sealed class ComposedApp : IDisposable
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
         Jira = new JiraPageViewModel(jira, null);
         ProfileSession session = sessions.For(DemoTenant.Profile);
-        Open(session, clock, isDemo: true, new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock));
+        Open(session, clock, isDemo: true, [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock)]);
     }
 
     /// <summary>
@@ -81,7 +81,7 @@ internal sealed class ComposedApp : IDisposable
     /// with its token in the person's Credential Manager.
     /// </summary>
     /// <param name="profile">The Microsoft profile.</param>
-    /// <param name="settings">The settings, for the Atlassian profile.</param>
+    /// <param name="settings">The settings, for the Atlassian profile and the runbooks.</param>
     /// <param name="folders">Where the sign-in records are kept.</param>
     /// <param name="clock">Tells the time.</param>
     public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock)
@@ -100,7 +100,8 @@ internal sealed class ComposedApp : IDisposable
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
         Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
-        Open(sessions.For(profile), clock, isDemo: false);
+        ProfileSession session = sessions.For(profile);
+        Open(session, clock, isDemo: false, Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock));
     }
 
     /// <summary>Makes the app with only the welcome page: no profile, so nothing to sign in to.</summary>
@@ -133,14 +134,33 @@ internal sealed class ComposedApp : IDisposable
         network?.Dispose();
     }
 
-    // The demo has the daily checks runbook; a real profile has no runbook yet, until runbooks
-    // can be written down rather than built in code.
+    // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
+    // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.
+    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, string settingsFile, TimeProvider clock)
+    {
+        if (settings.RunbooksProblem is { } problem)
+        {
+            return [new RunbookHelpPageViewModel(settingsFile, problem)];
+        }
+
+        try
+        {
+            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock))];
+            return pages.Count > 0 ? pages : [new RunbookHelpPageViewModel(settingsFile, null)];
+        }
+        catch (ConfigException broken)
+        {
+            return [new RunbookHelpPageViewModel(settingsFile, Problem.From(broken))];
+        }
+    }
+
+    // The runbooks' pages come first: the day starts there.
     [MemberNotNull(nameof(Shell), nameof(Pim))]
-    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, RunbookPageViewModel? runbook = null)
+    private void Open(ProfileSession session, TimeProvider clock, bool isDemo, List<PageViewModel> runbooks)
     {
         Pim = new PimPageViewModel(session, clock);
         HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter);
-        List<PageViewModel> pages = runbook is null ? [hunt, Pim] : [runbook, hunt, Pim];
+        List<PageViewModel> pages = [.. runbooks, hunt, Pim];
         if (Jira is not null)
         {
             pages.Add(Jira);

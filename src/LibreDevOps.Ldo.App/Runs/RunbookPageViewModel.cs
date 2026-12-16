@@ -24,7 +24,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel
     /// <param name="runner">What runs it.</param>
     /// <param name="clock">Tells the time, for how long a run took.</param>
     public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock)
-        : base("runs", AppTexts.RunsName.Format())
+        : base(IdOf(runbook), runbook.Name.ToString())
     {
         this.runbook = runbook;
         this.runner = runner;
@@ -47,6 +47,16 @@ public sealed partial class RunbookPageViewModel : PageViewModel
         Steps = steps;
         SelectedStep = steps[0];
         SummaryText = AppTexts.RunsSummaryIdle.Format();
+    }
+
+    /// <inheritdoc />
+    public override string Kind => "runs";
+
+    // Each runbook has a page of its own, so its id goes in the page's.
+    private static string IdOf(Runbook runbook)
+    {
+        ArgumentNullException.ThrowIfNull(runbook);
+        return $"runs/{runbook.Id}";
     }
 
     /// <summary>The runbook's name.</summary>

@@ -1,0 +1,51 @@
+# Runbooks
+
+A runbook is a day's checks written down once: sign in, activate a role, run the hunts, and
+record what they found in Jira. Each runbook in the settings file has a page of its own, first
+in the list, which draws its steps as a diagram and runs them on a click. A step that fails
+keeps the rest: put right what failed, then run again from that step.
+
+Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, or under
+`LDO_DOTNET_HOME`), beside the profiles, under `runbooks`. A runbook's key is its id, in
+lower-case letters, digits and hyphens:
+
+```json
+{
+  "runbooks": {
+    "windows-11-daily-checks": {
+      "name": "Windows 11 daily checks",
+      "purpose": "Checks the Windows 11 estate and records what it found.",
+      "steps": [
+        { "id": "sign-in", "kind": "sign-in" },
+        { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "entra",
+          "role": "Security Reader", "reason": "Daily checks", "duration": "1h" },
+        { "id": "devices", "kind": "hunt", "after": ["pim"], "name": "Devices not seen today",
+          "query": ["DeviceInfo", "| summarize Last = max(Timestamp) by DeviceName",
+                    "| where Last < ago(1d)"] },
+        { "id": "jira", "kind": "jira", "after": ["devices"], "issue": "OPS-123" }
+      ]
+    }
+  }
+}
+```
+
+A runbook has a `name`, an optional `purpose`, and its `steps` in order. Every step has an `id`
+and a `kind`, and may have a `name` and a `purpose` (each kind has its own words otherwise), and
+`after`: the steps it waits for, which must come before it. Steps that wait for the same ones
+run side by side.
+
+| kind      | keys                                                         | what it does |
+|-----------|--------------------------------------------------------------|--------------|
+| `sign-in` | none (it waits for nothing)                                  | checks the Microsoft profile's sign-in before anything else starts |
+| `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already |
+| `hunt`    | `query`: KQL, as one string or a list of lines               | runs the query through Microsoft Graph's advanced hunting |
+| `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
+
+The `jira` step follows the rules every change in the app follows: it reads the issue's comments
+first, and a comment that says the same already (the same day, the same findings) is left alone,
+so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
+It needs an Atlassian profile, as the Jira page shows.
+
+Everything is checked as the file is read, and a problem names the key in full, such as
+`runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
+daily checks page with what was wrong; the profiles' own pages open either way.

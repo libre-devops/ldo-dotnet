@@ -43,4 +43,19 @@ public static partial class AppTexts
 
     /// <summary>A Jira step's own purpose.</summary>
     public static readonly TextEntry StepJiraPurpose = new("runbook.step.jira.purpose", "Adds what the steps before it found to {issue} as a comment, unless one says the same already.");
+
+    /// <summary>The prompt line above the help page's title.</summary>
+    public static readonly TextEntry RunsHelpPrompt = new("runs.help.prompt", "$ ldo run", kind: TextKind.Decoration);
+
+    /// <summary>The help page's opening words.</summary>
+    public static readonly TextEntry RunsHelpIntro = new("runs.help.intro", "A runbook is a day's checks written down once: sign in, activate a role, run the hunts, and record what they found in Jira. Each runbook in the settings file has a page of its own here.");
+
+    /// <summary>Label: the settings file.</summary>
+    public static readonly TextEntry RunsHelpFile = new("runs.help.file", "settings file", kind: TextKind.Label);
+
+    /// <summary>Label: the example.</summary>
+    public static readonly TextEntry RunsHelpExample = new("runs.help.example", "a runbook, beside the profiles", kind: TextKind.Label);
+
+    /// <summary>What a step can be.</summary>
+    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "A step is sign-in, pim, hunt or jira. Each waits for the steps it names in after, which come before it; steps that wait for the same ones run side by side. A jira step records what the steps it waits for found, as one comment a day.");
 }

@@ -22,6 +22,9 @@
     <DataTemplate DataType="{x:Type pim:PimPageViewModel}">
       <pimView:PimView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type runs:RunbookHelpPageViewModel}">
+      <runsView:RunbookHelpView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type runs:RunbookPageViewModel}">
       <runsView:RunbookView />
     </DataTemplate>
@@ -157,21 +160,25 @@
           <ListBox ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage}" Style="{StaticResource List.Bare}">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <StackPanel Orientation="Horizontal">
+                <Grid ToolTip="{Binding Name}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
                   <Path x:Name="Mark" Data="{StaticResource Icon.Hunt}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource Icon}" />
-                  <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Name}" />
-                </StackPanel>
+                  <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </Grid>
                 <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding Id}" Value="pim">
+                  <DataTrigger Binding="{Binding Kind}" Value="pim">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pim}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Id}" Value="runs">
+                  <DataTrigger Binding="{Binding Kind}" Value="runs">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Runs}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Id}" Value="jira">
+                  <DataTrigger Binding="{Binding Kind}" Value="jira">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Record}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding Id}" Value="welcome">
+                  <DataTrigger Binding="{Binding Kind}" Value="welcome">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />
                   </DataTrigger>
                 </DataTemplate.Triggers>

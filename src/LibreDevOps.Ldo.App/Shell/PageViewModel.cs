@@ -12,4 +12,7 @@ public abstract class PageViewModel(string id, string name) : ObservableObject
 
     /// <summary>The page's name in the list of pages.</summary>
     public string Name { get; } = name;
+
+    /// <summary>What sort of page it is, which picks its mark in the list of pages: its id, unless several pages are of one sort.</summary>
+    public virtual string Kind => Id;
 }

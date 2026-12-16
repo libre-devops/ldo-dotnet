@@ -1,0 +1,40 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Runs.RunbookHelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:runs="clr-namespace:LibreDevOps.Ldo.App.Runs;assembly=LibreDevOps.Ldo.App">
+  <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,24" MaxWidth="880" HorizontalAlignment="Left">
+      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text runs.help.prompt}" />
+      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text runs.name}" />
+      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text runs.help.intro}" TextWrapping="Wrap" />
+
+      <!-- What was wrong with the runbooks, when they could not be used -->
+      <Border Margin="0,20,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{StaticResource Warning.Text}" Style="{StaticResource Icon}" />
+          <StackPanel Grid.Column="1" Margin="10,0,0,0">
+            <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ProblemHint}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Margin="0,20,0,0" Style="{StaticResource Card}">
+        <StackPanel Margin="18,14">
+          <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.help.file}" />
+          <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
+          <TextBlock Margin="0,16,0,0" Style="{StaticResource Text.Label}" Text="{m:Text runs.help.example}" />
+          <Border Margin="0,6,0,0" Padding="14,10" Background="{StaticResource Bg.Base}" CornerRadius="6">
+            <TextBlock Foreground="{StaticResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{x:Static runs:RunbookHelpPageViewModel.Example}" />
+          </Border>
+          <TextBlock Margin="0,12,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text runs.help.kinds}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

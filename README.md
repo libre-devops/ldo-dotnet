@@ -21,6 +21,11 @@ just run           # build the app and open its window
 just check         # all of the checks
 ```
 
+## Docs
+
+- [Runbooks](docs/runbooks.md): the day's checks, written in the settings file.
+- [Where the app differs from ldo and ldo-go](docs/differences.md).
+
 ## Layout
 
 ```text

@@ -6,10 +6,12 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Welcome;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
@@ -170,6 +172,17 @@ public sealed class ScreenTests
         Picture picture = Draw(app.Shell, "jira");
 
         AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
+    {
+        Problem problem = Problem.Of(
+            AppTexts.SettingsStepNoJira.With(new TextValue("key", "runbooks.windows-11-daily-checks.steps[3]")),
+            AppTexts.SettingsStepNoJiraHint.With());
+        ShellViewModel shell = new([new RunbookHelpPageViewModel(@"C:\Users\you\AppData\Roaming\ldo-dotnet\settings.json", problem)], null, isDemo: false, "0.1.0");
+
+        AssertDrawn(Draw(shell, "runs-help"));
     });
 
     [TestMethod]
