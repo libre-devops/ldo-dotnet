@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -25,8 +26,10 @@ public sealed class RunbookPageViewModelTests : IDisposable
         int tries = 0;
         FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
         RunbookPageViewModel page = Page(FakeStep.Passing("a"), flaky);
+        Assert.AreEqual((PageMark.None, string.Empty), (page.Mark, page.MarkText));
 
         await page.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual((PageMark.Problem, page.SummaryText), (page.Mark, page.MarkText));
         clock.Advance(TimeSpan.FromMinutes(5));
         await page.RunAgainCommand.ExecuteAsync(null);
 
@@ -41,6 +44,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         await later.LoadHistoryCommand.ExecuteAsync(null);
 
         Assert.IsTrue(later.HasHistory);
+        Assert.AreEqual((PageMark.Good, later.SummaryText), (later.Mark, later.MarkText));
         Assert.AreEqual(AppTexts.RunsSummaryToday.Format(new TextValue("time", "07:35"), new TextValue("done", 2), new TextValue("count", 2)), later.SummaryText);
     }
 
@@ -54,6 +58,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
         Assert.AreEqual(AppTexts.RunsSummaryNotToday.Format(new TextValue("when", AppTexts.RunsWhenYesterday.Format(new TextValue("time", "07:30"))), new TextValue("done", 1), new TextValue("count", 1)), page.SummaryText);
         Assert.AreEqual(AppTexts.RunsHistoryTook.Format(new TextValue("seconds", 3.0)), page.History.Single().TookText);
+        Assert.AreEqual((PageMark.None, string.Empty), (page.Mark, page.MarkText));
     }
 
     [TestMethod]
@@ -134,6 +139,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual((AppTexts.RunsStateStopped.Format(), AppTexts.RunsWhyStopped.Format()), (page.Steps[1].StatusLine, page.Steps[1].Summary));
         Assert.AreEqual(AppTexts.RunsSummaryHalted.Format(new TextValue("done", 1), new TextValue("count", 3)), page.SummaryText);
         Assert.AreEqual((false, true), (page.StopCommand.CanExecute(null), page.RunAgainCommand.CanExecute(null)));
+        Assert.AreEqual(PageMark.Attention, page.Mark);
         Assert.AreEqual((true, AppTexts.RunsHistoryStopped.Format(), false), (page.History.Single().IsStopped, page.History.Single().StoppedText, page.History.Single().HasFailure));
 
         Task again = page.RunAgainCommand.ExecuteAsync(null);
@@ -142,6 +148,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
         Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
         Assert.AreEqual((1, false, string.Empty), (last.Runs, page.History[0].IsStopped, page.History[0].StoppedText));
+        Assert.AreEqual(PageMark.Good, page.Mark);
     }
 
     [TestMethod]
@@ -157,6 +164,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Task run = page.RunCommand.ExecuteAsync(null);
 
         Assert.IsTrue(page.IsRunning);
+        Assert.AreEqual(PageMark.Busy, page.Mark);
         Assert.IsFalse(page.RunCommand.CanExecute(null));
         Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
         Assert.AreEqual(AppTexts.RunsSummaryRunning.Format(new TextValue("done", 1), new TextValue("count", 2)), page.SummaryText);

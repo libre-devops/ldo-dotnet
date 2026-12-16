@@ -144,6 +144,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => runs.History.Count == 1);
         Picture failed = Draw(shell, "runs-failed");
         Assert.AreEqual("jira", runs.SelectedStep.Id);
+        Assert.AreEqual(PageMark.Problem, runs.Mark);
         Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));
 
         // Again from that step: only it runs, and it reads what the hunts gave.
@@ -153,6 +154,7 @@ public sealed class ScreenTests
         Picture recorded = Draw(shell, "runs-recorded");
         Assert.AreEqual("True:True False:False", string.Join(' ', runs.History.Select(row => $"{row.AllDone}:{row.IsAgain}")));
         Assert.IsTrue(runs.History[1].HasFailure);
+        Assert.AreEqual(PageMark.Good, runs.Mark);
 
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
         Picture done = Draw(shell, "runs-done");

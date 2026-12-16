@@ -257,6 +257,31 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             SummaryText = AppTexts.RunsSummaryStopped.Format(doneValue, count);
         }
+
+        MarkToday();
+    }
+
+    // The rail's dot speaks for today only: a run from yesterday says nothing about today's checks.
+    private void MarkToday()
+    {
+        RunHistoryRowViewModel? today = History.Count > 0 && History[0].IsToday ? History[0] : null;
+        Mark = IsRunning ? PageMark.Busy : Of(today);
+        MarkText = Mark == PageMark.None ? string.Empty : SummaryText;
+    }
+
+    private static PageMark Of(RunHistoryRowViewModel? today)
+    {
+        if (today is null)
+        {
+            return PageMark.None;
+        }
+
+        if (today.HasFailure)
+        {
+            return PageMark.Problem;
+        }
+
+        return today.IsStopped ? PageMark.Attention : PageMark.Good;
     }
 
     // Before a run this session, the summary says whether today's checks have run.

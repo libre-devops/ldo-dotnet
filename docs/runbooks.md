@@ -66,6 +66,10 @@ steps succeeded, how long it took, whether it ran again only what was left over,
 step that failed and why. Before a run, the line by the button says whether the checks have run
 today.
 
+A dot beside each runbook in the list of pages says how today's checks went, from the last
+run kept today: green when every step finished, red when a step failed, amber when it was
+stopped, violet while a run is under way, and no dot when the checks have not run today.
+
 A run keeps each step's summary and, for a step that failed, the problem's text: never a token
 and never a raw error message. A file that cannot be read counts as no runs, and a run that
 cannot be kept is still shown, with a line saying it was not kept. The demo keeps its runs in

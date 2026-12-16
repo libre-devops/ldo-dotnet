@@ -10,6 +10,7 @@
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:pim="clr-namespace:LibreDevOps.Ldo.App.Pim;assembly=LibreDevOps.Ldo.App"
              xmlns:pimView="clr-namespace:LibreDevOps.Ldo.Desktop.Pim"
+             xmlns:shell="clr-namespace:LibreDevOps.Ldo.App.Shell;assembly=LibreDevOps.Ldo.App"
              xmlns:runs="clr-namespace:LibreDevOps.Ldo.App.Runs;assembly=LibreDevOps.Ldo.App"
              xmlns:runsView="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
              xmlns:welcome="clr-namespace:LibreDevOps.Ldo.App.Welcome;assembly=LibreDevOps.Ldo.App"
@@ -179,11 +180,29 @@
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <Path x:Name="Mark" Data="{StaticResource Icon.Hunt}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource Icon}" />
                   <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Font.Text}" FontSize="14" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <Ellipse x:Name="Dot" Grid.Column="2" Width="7" Height="7" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding MarkText}" Visibility="Collapsed" />
                 </Grid>
                 <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Busy}">
+                    <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Accent}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Good}">
+                    <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Attention}">
+                    <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Mark}" Value="{x:Static shell:PageMark.Problem}">
+                    <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger.Text}" />
+                  </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="pim">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pim}" />
                   </DataTrigger>
