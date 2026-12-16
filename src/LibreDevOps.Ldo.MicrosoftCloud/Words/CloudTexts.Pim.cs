@@ -145,4 +145,61 @@ public static partial class CloudTexts
 
     /// <summary>Where a preview's start time goes.</summary>
     public static readonly TextEntry PimSetWhenSent = new("pim.set.when.sent", "(set when sent)");
+
+    /// <summary>A runbook step's label for a role.</summary>
+    public static readonly TextEntry StepRole = new("step.role", "role", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for where a role is.</summary>
+    public static readonly TextEntry StepArea = new("step.area", "area", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for a role's scope.</summary>
+    public static readonly TextEntry StepScope = new("step.scope", "scope", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for how long an activation lasts.</summary>
+    public static readonly TextEntry StepLasts = new("step.lasts", "lasts", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for the reason.</summary>
+    public static readonly TextEntry StepReason = new("step.reason", "reason", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for when an activation ends.</summary>
+    public static readonly TextEntry StepEnds = new("step.ends", "ends", kind: TextKind.Label);
+
+    /// <summary>How long, when no time was given.</summary>
+    public static readonly TextEntry StepLongest = new("step.longest", "the longest it allows", kind: TextKind.Label);
+
+    /// <summary>When an active role has no end.</summary>
+    public static readonly TextEntry StepNoEnd = new("step.no.end", "no end", kind: TextKind.Label);
+
+    /// <summary>The PIM step, when what it asks is wrong.</summary>
+    public static readonly TextEntry StepPimAsk = new("step.pim.ask", "The step asks for something PIM will not take: {problem}");
+
+    /// <summary>The PIM step, when the area could not be read.</summary>
+    public static readonly TextEntry StepPimUnread = new("step.pim.unread", "Your {area} roles could not be read: {problem}");
+
+    /// <summary>The PIM step, when the person has no such role.</summary>
+    public static readonly TextEntry StepPimNoRole = new("step.pim.no.role", "You have no role named {role} in {area} to activate.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepPimNoRoleHint = new("step.pim.no.role.hint", "The PIM page lists the roles you hold. Ask for the role, or change the runbook.");
+
+    /// <summary>The PIM step, when the name matches more than one role.</summary>
+    public static readonly TextEntry StepPimSeveral = new("step.pim.several", "{count} of your roles are named {role}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepPimSeveralHint = new("step.pim.several.hint", "Give the runbook the role's scope as well.");
+
+    /// <summary>The PIM step, when the role was active already.</summary>
+    public static readonly TextEntry StepPimAlready = new("step.pim.already", "{role} is active already, so nothing was sent.");
+
+    /// <summary>The PIM step, when the role was activated.</summary>
+    public static readonly TextEntry StepPimActivated = new("step.pim.activated", "Activated {role} for {lasts}.");
+
+    /// <summary>The PIM step, when the role waits for approval.</summary>
+    public static readonly TextEntry StepPimWaits = new("step.pim.waits", "{role} waits for approval.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepPimWaitsHint = new("step.pim.waits.hint", "Run again from this step once it is approved. Nothing more is sent until then.");
+
+    /// <summary>The PIM step, when PIM refused.</summary>
+    public static readonly TextEntry StepPimRefused = new("step.pim.refused", "{role} was not activated: {problem}");
 }

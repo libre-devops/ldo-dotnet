@@ -1,16 +1,18 @@
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
-using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Words;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
 namespace LibreDevOps.Ldo.Demo.Runbooks;
 
 /// <summary>The runbooks of the made-up tenant. Every name in them is invented, and nothing is sent.</summary>
 public static class DemoRunbooks
 {
-    private const string Account = "a.fraser@contoso.example";
+    private static readonly PimStepRole SecurityReader = new(PimArea.Entra, "Security Reader", null, "Windows 11 daily checks", "1h");
 
     private const string UpdatesQuery = """
         DeviceTvmSoftwareVulnerabilities
@@ -38,54 +40,25 @@ public static class DemoRunbooks
 
     /// <summary>
     /// A threat hunter's morning as one runbook: sign in, activate a role, run three hunts side by
-    /// side, record the findings. The record step fails on its first try, as an expired sign-in
-    /// would, to show that the rest of a run stands and one step can be run again.
+    /// side, record the findings. Every step but the last runs the real engine on the session given;
+    /// the record step is still made up, and fails on its first try, as an expired sign-in would, to
+    /// show that the rest of a run stands and one step can be run again.
     /// </summary>
+    /// <param name="session">The session the steps run on.</param>
     /// <param name="clock">Tells the time, for how long each step takes.</param>
     /// <returns>The runbook.</returns>
-    public static Runbook Windows11DailyChecks(TimeProvider clock) => new(
+    public static Runbook Windows11DailyChecks(ProfileSession session, TimeProvider clock) => new(
         "windows-11-daily-checks",
         DemoTexts.DailyName.With(),
         DemoTexts.DailyPurpose.With(),
         [
-            SignIn(clock),
-            Pim(clock),
-            new HuntStep("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, new DemoHuntRunner(clock, TimeSpan.FromSeconds(0.8)), ["pim"]),
-            new HuntStep("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, new DemoHuntRunner(clock, TimeSpan.FromSeconds(1.2)), ["pim"]),
-            new HuntStep("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, new DemoHuntRunner(clock, TimeSpan.FromSeconds(0.6)), ["pim"]),
+            new SignInStep("sign-in", DemoTexts.SignInName.With(), DemoTexts.SignInPurpose.With(), session),
+            new PimActivateStep("pim", DemoTexts.PimName.With(), DemoTexts.PimPurpose.With(), ["sign-in"], SecurityReader, session, clock),
+            new HuntStep("updates", DemoTexts.UpdatesName.With(), DemoTexts.UpdatesPurpose.With(), UpdatesQuery, session.Hunts, ["pim"]),
+            new HuntStep("protection", DemoTexts.ProtectionName.With(), DemoTexts.ProtectionPurpose.With(), ProtectionQuery, session.Hunts, ["pim"]),
+            new HuntStep("admins", DemoTexts.AdminsName.With(), DemoTexts.AdminsPurpose.With(), AdminsQuery, session.Hunts, ["pim"]),
             Jira(clock),
         ]);
-
-    private static DemoStep SignIn(TimeProvider clock) => new(
-        "sign-in",
-        StepKind.SignIn,
-        DemoTexts.SignInName.With(),
-        DemoTexts.SignInPurpose.With(),
-        [],
-        [new StepFact(DemoTexts.LabelTenant.With(), "Contoso (contoso.example)")],
-        clock,
-        TimeSpan.FromSeconds(0.3),
-        (_, _) => new StepOutcome(
-            DemoTexts.SignInDone.With(new TextValue("account", Account)),
-            [new StepFact(DemoTexts.LabelAccount.With(), Account)]));
-
-    private static DemoStep Pim(TimeProvider clock) => new(
-        "pim",
-        StepKind.Elevate,
-        DemoTexts.PimName.With(),
-        DemoTexts.PimPurpose.With(),
-        ["sign-in"],
-        [
-            new StepFact(DemoTexts.LabelRole.With(), "Security Reader"),
-            new StepFact(DemoTexts.LabelScope.With(), "Directory"),
-            new StepFact(DemoTexts.LabelLasts.With(), "1 hour"),
-            new StepFact(DemoTexts.LabelReason.With(), "Windows 11 daily checks"),
-        ],
-        clock,
-        TimeSpan.FromSeconds(0.9),
-        (_, _) => new StepOutcome(
-            DemoTexts.PimDone.With(),
-            [new StepFact(DemoTexts.LabelEnds.With(), clock.GetUtcNow().AddHours(1).ToString("HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture))]));
 
     private static DemoStep Jira(TimeProvider clock) => new(
         "jira",

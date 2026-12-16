@@ -117,31 +117,29 @@ public sealed class ScreenTests
     [TestMethod]
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>
     {
+        // Each answer from the made-up tenant takes a second, so the run can be caught part way.
         FakeTimeProvider clock = Clock();
-        using ComposedApp app = Compose(clock);
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
         ShellViewModel shell = app.Shell;
         RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().Single();
         shell.CurrentPage = runs;
 
-        // Part of the way: signed in, the role active, one hunt back and two still out.
+        // Part of the way: signed in, the role found active, the three hunts out side by side.
         runs.RunCommand.Execute(null);
-        Pass(clock, seconds: 1.9);
-        runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
+        PassUntil(clock, runs, "Succeeded Succeeded Running Running Running Waiting");
+        runs.SelectedStep = runs.Steps.Single(step => step.Id == "pim");
         Picture during = Draw(shell, "runs-running");
-        Assert.AreEqual("Succeeded Succeeded Running Running Succeeded Waiting", States(runs));
 
         // To the end: the record step fails, as an expired sign-in would, and is chosen.
-        Pass(clock, seconds: 3);
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
         Picture failed = Draw(shell, "runs-failed");
-        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Failed", States(runs));
         Assert.AreEqual("jira", runs.SelectedStep.Id);
         Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));
 
         // Again from that step: only it runs, and it reads what the hunts gave.
         runs.RunAgainCommand.Execute(null);
-        Pass(clock, seconds: 2);
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded");
         Picture recorded = Draw(shell, "runs-recorded");
-        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded", States(runs));
 
         runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
         Picture done = Draw(shell, "runs-done");
@@ -157,9 +155,9 @@ public sealed class ScreenTests
     private static ComposedApp Compose() => Compose(Clock());
 
     // The app looks at its sign-in as it opens: every picture shows the header once it has.
-    private static ComposedApp Compose(FakeTimeProvider clock)
+    private static ComposedApp Compose(FakeTimeProvider clock, TimeSpan latency = default)
     {
-        ComposedApp app = Composition.Demo(clock);
+        ComposedApp app = Composition.Demo(clock, latency);
         UiThreadHost.Until(() => app.Shell.SignIn.State == SignInState.SignedIn);
         return app;
     }
@@ -183,13 +181,28 @@ public sealed class ScreenTests
         return request;
     }
 
-    // Time goes by in small steps, as it would, and the page catches up after each.
-    private static void Pass(FakeTimeProvider clock, double seconds)
+    // Time goes by in small steps until the steps stand as wanted. The engine works on the thread
+    // pool, so after each step of the clock the page is given a moment to catch up; the clock
+    // stops as soon as the states match, and nothing waiting on it moves until it goes on.
+    private static void PassUntil(FakeTimeProvider clock, RunbookPageViewModel runs, string states)
     {
-        for (double gone = 0; gone < seconds - 0.001; gone += 0.1)
+        for (int tick = 0; tick < 600; tick++)
         {
+            for (int look = 0; look < 10; look++)
+            {
+                UiThreadHost.Settle();
+                if (States(runs) == states)
+                {
+                    return;
+                }
+
+                Thread.Sleep(2);
+            }
+
             UiThreadHost.Advance(clock, TimeSpan.FromSeconds(0.1));
         }
+
+        Assert.AreEqual(states, States(runs));
     }
 
     private static string States(RunbookPageViewModel runs) => string.Join(' ', runs.Steps.Select(step => step.State));

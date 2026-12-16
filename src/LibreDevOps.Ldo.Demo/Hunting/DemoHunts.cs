@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 
 namespace LibreDevOps.Ldo.Demo.Hunting;
@@ -13,6 +11,16 @@ namespace LibreDevOps.Ldo.Demo.Hunting;
 /// </summary>
 internal static class DemoHunts
 {
+    /// <summary>A query to start the editor with. The answer's columns are the ones it asks for.</summary>
+    public const string SampleQuery = """
+        // Who signed in to the most devices in the last day?
+        DeviceLogonEvents
+        | where Timestamp > ago(1d)
+        | where ActionType == "LogonSuccess"
+        | summarize Logons = count(), Devices = dcount(DeviceName), LastSeen = max(Timestamp) by AccountName
+        | top 10 by Logons desc
+        """;
+
     private static readonly Column[] LogonColumns = [new("AccountName", "String"), new("Logons", "Int64"), new("Devices", "Int64"), new("LastSeen", "DateTime")];
 
     /// <summary>The answer as Graph would send it: the columns and their types, then the rows.</summary>
@@ -41,17 +49,6 @@ internal static class DemoHunts
         }
 
         return new JsonObject { ["schema"] = schema, ["results"] = results };
-    }
-
-    /// <summary>The answer as a table, its cells written as Graph's would be read.</summary>
-    /// <param name="query">The query.</param>
-    /// <param name="now">When it is asked.</param>
-    /// <returns>The table.</returns>
-    public static HuntResult Result(string query, DateTimeOffset now)
-    {
-        (Column[] columns, object[][] rows) = Table(FirstName(query), now);
-        List<IReadOnlyList<string>> cells = [.. rows.Select(row => (IReadOnlyList<string>)[.. row.Select(Text)])];
-        return new HuntResult([.. columns.Select(column => column.Name)], cells, TimeSpan.Zero);
     }
 
     private static string FirstName(string query)
@@ -89,13 +86,6 @@ internal static class DemoHunts
         DateTimeOffset moment => JsonValue.Create(Stamp(moment)),
         _ => JsonValue.Create(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty),
     };
-
-    // As the Graph runner reads a cell: a string as it is, a number as it was written.
-    private static string Text(object value)
-    {
-        JsonValue cell = Value(value);
-        return cell.GetValueKind() == JsonValueKind.String ? cell.GetValue<string>() : cell.ToJsonString();
-    }
 
     private static string Stamp(DateTimeOffset moment) => moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 

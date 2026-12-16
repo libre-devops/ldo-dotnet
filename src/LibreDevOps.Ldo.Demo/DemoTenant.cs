@@ -1,3 +1,4 @@
+using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -14,6 +15,9 @@ public static class DemoTenant
 
     /// <summary>The made-up tenant's id.</summary>
     public const string TenantId = "aaaaaaaa-0000-0000-0000-000000000001";
+
+    /// <summary>A hunting query to start the editor with: the made-up tenant answers it with the columns it asks for.</summary>
+    public const string SampleHunt = DemoHunts.SampleQuery;
 
     /// <summary>The profile demo mode signs in with. Nothing in it is real.</summary>
     public static TenantProfile Profile { get; } = new(ProfileName, TenantId, SignInMethod.Interactive, Cloud.Public)

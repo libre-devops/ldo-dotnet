@@ -94,3 +94,8 @@
 - The header shows the profile's sign-in as the engine sees it: who is signed in, or that the
   person must sign in (with a Sign in button), or why signing in cannot work. Clicking it looks
   again. The app looks once as it opens, and never signs in unless asked.
+- The Windows 11 daily checks runbook runs the real engine for every step but the Jira record:
+  a sign-in step that looks at the sign-in and never starts one, a PIM step that activates
+  your own role by its name (it reads first, leaves an active role alone, sends once, and
+  fails while the role waits for approval), and the three hunts through Graph. In demo mode
+  the made-up tenant answers, each answer taking a moment so the run can be watched.

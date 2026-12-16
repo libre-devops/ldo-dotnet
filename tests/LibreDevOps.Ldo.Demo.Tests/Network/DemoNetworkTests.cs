@@ -1,6 +1,5 @@
 using System.Net;
 using LibreDevOps.Ldo.Core.Changes;
-using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -46,7 +45,7 @@ public sealed class DemoNetworkTests : IDisposable
     [TestMethod]
     public async Task The_real_graph_runner_hunts_in_the_made_up_tenant()
     {
-        HuntResult answer = await Session.Hunts.RunAsync(DemoHuntRunner.SampleQuery, CancellationToken.None);
+        HuntResult answer = await Session.Hunts.RunAsync(DemoTenant.SampleHunt, CancellationToken.None);
 
         Assert.AreEqual("AccountName Logons Devices LastSeen", string.Join(' ', answer.Columns));
         Assert.AreEqual("a.fraser 41 3 2026-12-15T09:14:00Z", string.Join(' ', answer.Rows[0]));

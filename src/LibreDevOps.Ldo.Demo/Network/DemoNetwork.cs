@@ -17,13 +17,14 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
     /// <summary>Makes the network over a fresh copy of the made-up tenant.</summary>
     /// <param name="clock">Tells the time: the tenant's dates move to its day.</param>
     /// <param name="strict">Whether a request the tenant has no answer for throws, as the tests want, rather than answering 404.</param>
-    public DemoNetwork(TimeProvider clock, bool strict)
+    /// <param name="latency">How long each answer takes, so that the app can be watched at work; zero answers at once.</param>
+    public DemoNetwork(TimeProvider clock, bool strict, TimeSpan latency = default)
     {
         ArgumentNullException.ThrowIfNull(clock);
         (IReadOnlyList<FixtureReply> replies, string me) = FixtureReplies.Load(clock);
         Me = me;
         DemoPimTenant tenant = new(replies, clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, clock, strict), disposeHandler: true));
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, clock, strict, latency), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
@@ -41,13 +42,18 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, TimeProvider clock, bool strict) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
     {
         private const string Hunting = "/v1.0/security/runHuntingQuery";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uri url = request.RequestUri ?? throw new InvalidOperationException("A request without an address.");
+            if (latency > TimeSpan.Zero)
+            {
+                await Task.Delay(latency, clock, cancellationToken).ConfigureAwait(false);
+            }
+
             string? body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             DemoAnswer answer = Hunt(request.Method, url, body)
                 ?? tenant.Answer(request.Method, url, body)

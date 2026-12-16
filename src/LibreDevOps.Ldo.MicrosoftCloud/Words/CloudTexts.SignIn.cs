@@ -103,4 +103,22 @@ public static partial class CloudTexts
 
     /// <summary>Why a sign-in lapsed: it expired.</summary>
     public static readonly TextEntry LapseExpired = new("lapse.expired", "the sign-in expired");
+
+    /// <summary>A runbook step's label for the profile it signs in with.</summary>
+    public static readonly TextEntry StepProfile = new("step.profile", "profile", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for the tenant.</summary>
+    public static readonly TextEntry StepTenant = new("step.tenant", "tenant", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for who is signed in.</summary>
+    public static readonly TextEntry StepAccount = new("step.account", "account", kind: TextKind.Label);
+
+    /// <summary>What the sign-in step gives.</summary>
+    public static readonly TextEntry StepSignedIn = new("step.signed.in", "Signed in as {account}.");
+
+    /// <summary>The sign-in step, when the sign-in is not ready.</summary>
+    public static readonly TextEntry StepSignInNotReady = new("step.sign.in.not.ready", "The sign-in is not ready: {problem}");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepSignInNotReadyHint = new("step.sign.in.not.ready.hint", "Sign in from the header, then run again from this step.");
 }

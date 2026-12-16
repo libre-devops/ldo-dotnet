@@ -4,7 +4,6 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
-using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -16,10 +15,11 @@ internal static class Composition
 {
     /// <summary>Makes the app over the made-up tenant and starts it looking. The real engine runs, over the made-up tenant's network: nothing leaves the machine.</summary>
     /// <param name="clock">Tells the time.</param>
+    /// <param name="latency">How long each of the made-up tenant's answers takes, so a run can be watched.</param>
     /// <returns>The frame with its pages, and what it runs on.</returns>
-    public static ComposedApp Demo(TimeProvider clock)
+    public static ComposedApp Demo(TimeProvider clock, TimeSpan latency)
     {
-        ComposedApp app = new(clock);
+        ComposedApp app = new(clock, latency);
         app.Start();
         return app;
     }
@@ -33,14 +33,15 @@ internal sealed class ComposedApp : IDisposable
 
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
-    public ComposedApp(TimeProvider clock)
+    /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
+    public ComposedApp(TimeProvider clock, TimeSpan latency)
     {
-        network = new DemoNetwork(clock, strict: false);
+        network = new DemoNetwork(clock, strict: false, latency);
         sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
         ProfileSession session = sessions.For(DemoTenant.Profile);
         Pim = new PimPageViewModel(session, clock);
-        RunbookPageViewModel runs = new(DemoRunbooks.Windows11DailyChecks(clock), new RunbookRunner(clock), clock);
-        HuntPageViewModel hunt = new(session.Hunts, DemoHuntRunner.SampleQuery);
+        RunbookPageViewModel runs = new(DemoRunbooks.Windows11DailyChecks(session, clock), new RunbookRunner(clock), clock);
+        HuntPageViewModel hunt = new(session.Hunts, DemoTenant.SampleHunt);
         string version = typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         Shell = new ShellViewModel([runs, hunt, Pim], new SignInViewModel(session.SignIn, DemoTenant.ProfileName), isDemo: true, version);
     }
