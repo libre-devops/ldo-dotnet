@@ -23,32 +23,27 @@ public static class CoreMetrics
     /// <summary>Each change sent, by how it ended.</summary>
     internal static readonly Counter<long> ChangesSent = Meter.CreateCounter<long>("ldo.changes.sent", "{change}", "Changes sent, by how each ended.");
 
-    /// <summary>Records one attempt at a request.</summary>
-    /// <param name="api">The service's name.</param>
-    /// <param name="method">The HTTP method.</param>
-    /// <param name="host">The host it went to: never the path, which can hold ids.</param>
-    /// <param name="status">The status it was answered with, or null when there was no answer.</param>
-    /// <param name="failure">What sort of failure it was, or null for none.</param>
-    /// <param name="took">How long it took.</param>
-    internal static void Request(string api, string method, string host, int? status, string? failure, TimeSpan took)
+    /// <summary>Records one attempt at a request: its host, never its path, which can hold ids.</summary>
+    /// <param name="attempt">The attempt.</param>
+    internal static void Request(HttpExchange attempt)
     {
         TagList tags = new()
         {
-            { SpanTags.Api, api },
-            { SpanTags.HttpMethod, method },
-            { SpanTags.ServerAddress, host },
+            { SpanTags.Api, attempt.Api },
+            { SpanTags.HttpMethod, attempt.Method },
+            { SpanTags.ServerAddress, attempt.Url.Host },
         };
-        if (status is { } code)
+        if (attempt.Status is { } code)
         {
             tags.Add(SpanTags.StatusCode, code);
         }
 
-        if (failure is not null)
+        if (attempt.Failure is not null)
         {
-            tags.Add(SpanTags.ErrorType, failure);
+            tags.Add(SpanTags.ErrorType, attempt.Failure);
         }
 
-        RequestDuration.Record(took.TotalSeconds, tags);
+        RequestDuration.Record(attempt.Took.TotalSeconds, tags);
     }
 
     /// <summary>Records one runbook step.</summary>

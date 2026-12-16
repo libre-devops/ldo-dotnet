@@ -149,16 +149,21 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
         long started = clock.GetTimestamp();
 
-        // What the attempt is measured as, unless it ends another way: stopped by the caller.
-        int? answered = null;
-        string? failure = "cancelled";
+        // What the attempt is recorded as, unless it ends another way: stopped by the caller.
+        HttpExchange exchange = Exchange(sending, address, send, message) with { Failure = "cancelled" };
         try
         {
             using HttpResponseMessage response = await transport.GetInvoker().SendAsync(message, both.Token).ConfigureAwait(false);
             byte[] body = await response.Content.ReadAsByteArrayAsync(both.Token).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             SpanTags.Answered(span, status);
-            (answered, failure) = (status, status >= 400 ? status.ToString(CultureInfo.InvariantCulture) : null);
+            exchange = exchange with
+            {
+                Status = status,
+                Reason = response.ReasonPhrase,
+                RequestId = RequestIdOf(response),
+                Failure = status >= 400 ? status.ToString(CultureInfo.InvariantCulture) : null,
+            };
             ClaimsChallenge? challenge = ChallengeOf(response, status);
             return new Answer(
                 AttemptResult.Answered(status, challenge is not null, RetryAfterOf(response)),
@@ -172,32 +177,52 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             // Only the attempt's own time limit was reached: the caller did not stop it.
-            failure = "timeout";
-            SpanTags.Failed(span, failure);
+            exchange = exchange with { Failure = "timeout" };
+            SpanTags.Failed(span, exchange.Failure);
             return Answer.None(AttemptResult.NoAnswer, CoreTexts.HttpWhyTimedOut.With());
         }
         catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.SecureConnectionError)
         {
-            failure = nameof(HttpRequestError.SecureConnectionError);
-            SpanTags.Failed(span, failure);
+            exchange = exchange with { Failure = nameof(HttpRequestError.SecureConnectionError) };
+            SpanTags.Failed(span, exchange.Failure);
             return Answer.None(AttemptResult.CertificateFailure, CoreTexts.HttpWhyOther.With(new TextValue("error", error.HttpRequestError)));
         }
         catch (HttpRequestException error)
         {
-            failure = error.HttpRequestError.ToString();
-            SpanTags.Failed(span, failure);
+            exchange = exchange with { Failure = error.HttpRequestError.ToString() };
+            SpanTags.Failed(span, exchange.Failure);
             return Answer.None(AttemptResult.NoAnswer, Why(error.HttpRequestError));
         }
         catch (HttpIOException error)
         {
-            failure = error.HttpRequestError.ToString();
-            SpanTags.Failed(span, failure);
+            exchange = exchange with { Failure = error.HttpRequestError.ToString() };
+            SpanTags.Failed(span, exchange.Failure);
             return Answer.None(AttemptResult.NoAnswer, Why(error.HttpRequestError));
         }
         finally
         {
-            CoreMetrics.Request(options.Name, sending.Method.Method, address.Host, answered, failure, clock.GetElapsedTime(started));
+            exchange = exchange with { Took = clock.GetElapsedTime(started) };
+            CoreMetrics.Request(exchange);
+            exchange.AttachTo(span);
         }
+    }
+
+    // What the diagnostics pane may see of an attempt: the header's scheme, never its value.
+    private HttpExchange Exchange(Sending sending, Uri address, int send, HttpRequestMessage message)
+    {
+        (string? json, bool cut) = sending.Method == HttpMethod.Get ? (null, false) : HttpExchange.Body(sending.Json);
+        return new HttpExchange
+        {
+            Api = options.Name,
+            Method = sending.Method.Method,
+            Url = address,
+            Send = send,
+            SentOnce = sending.Mode == Resend.OnlyWhenRefused,
+            At = clock.GetUtcNow(),
+            AuthScheme = message.Headers.Authorization?.Scheme,
+            RequestJson = json,
+            RequestJsonCut = cut,
+        };
     }
 
     // A new message for every attempt: one cannot be sent twice. Anything but a GET carries a

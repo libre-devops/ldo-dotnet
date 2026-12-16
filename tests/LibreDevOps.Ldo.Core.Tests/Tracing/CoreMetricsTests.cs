@@ -11,9 +11,10 @@ public sealed class CoreMetricsTests
     {
         using MetricCollector<double> requests = new(CoreMetrics.RequestDuration);
 
-        CoreMetrics.Request("graph", "GET", "graph.example", 404, "404", TimeSpan.FromMilliseconds(250));
-        CoreMetrics.Request("graph", "GET", "graph.example", null, "timeout", TimeSpan.FromSeconds(30));
-        CoreMetrics.Request("graph", "GET", "graph.example", 200, null, TimeSpan.FromSeconds(1));
+        HttpExchange attempt = new() { Api = "graph", Method = "GET", Url = new Uri("https://graph.example/v1.0/things/abc?secret=x"), Send = 1, SentOnce = false, At = DateTimeOffset.UnixEpoch };
+        CoreMetrics.Request(attempt with { Status = 404, Failure = "404", Took = TimeSpan.FromMilliseconds(250) });
+        CoreMetrics.Request(attempt with { Failure = "timeout", Took = TimeSpan.FromSeconds(30) });
+        CoreMetrics.Request(attempt with { Status = 200, Took = TimeSpan.FromSeconds(1) });
 
         IReadOnlyList<CollectedMeasurement<double>> measured = requests.GetMeasurementSnapshot();
         Assert.AreEqual("0.25 30 1", string.Join(' ', measured.Select(one => one.Value)));
@@ -21,6 +22,7 @@ public sealed class CoreMetricsTests
         Assert.IsFalse(measured[1].Tags.ContainsKey(SpanTags.StatusCode));
         Assert.IsFalse(measured[2].Tags.ContainsKey(SpanTags.ErrorType));
         Assert.IsTrue(measured.SelectMany(one => one.Tags.Keys).All(SpanTags.Allowed.Contains));
+        Assert.IsFalse(measured.SelectMany(one => one.Tags.Values).Any(value => $"{value}".Contains("abc", StringComparison.Ordinal) || $"{value}".Contains("secret", StringComparison.Ordinal)));
     }
 
     [TestMethod]

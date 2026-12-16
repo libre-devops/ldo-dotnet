@@ -460,6 +460,23 @@ public sealed class ApiClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task An_attempt_carries_for_the_pane_its_whole_address_and_a_writes_body_but_never_its_token()
+    {
+        using DiagnosticsRecorder recorder = new([ApiClient.SourceName]);
+        network.Answer(HttpStatusCode.OK, "{}").Answer(HttpStatusCode.Created, "{}", response => response.Headers.Add("request-id", "rid-9"));
+
+        _ = await client.GetAsync(new ReadRequest("/v1.0/things/{id}", "/v1.0/things/abc", [new("$select", "id")]), CancellationToken.None);
+        _ = await client.WriteAsync(Write(), Permit());
+
+        HttpExchange write = recorder.Exchanges[0].Exchange;
+        HttpExchange read = recorder.Exchanges[1].Exchange;
+        Assert.AreEqual(("GET", "https://graph.example/v1.0/things/abc?%24select=id", null, false), (read.Method, read.Url.AbsoluteUri, read.RequestJson, read.SentOnce));
+        Assert.AreEqual(("POST", 201, "rid-9", null, true), (write.Method, write.Status, write.RequestId, write.Failure, write.SentOnce));
+        Assert.AreEqual(("""{"action": "selfActivate"}""", "Bearer", 1), (write.RequestJson, write.AuthScheme, write.Send));
+        Assert.DoesNotContain("token-", write.ToString() + read.ToString());
+    }
+
+    [TestMethod]
     public async Task No_token_reaches_an_error_a_span_or_a_message()
     {
         List<Activity> spans = [];

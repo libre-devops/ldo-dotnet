@@ -156,3 +156,8 @@
   runbook step took (`ldo.runbook.step.duration`) and each change sent (`ldo.changes.sent`), by
   how it ended. The collector's address is now its base, as `OTEL_EXPORTER_OTLP_ENDPOINT` is:
   `/v1/traces` and `/v1/metrics` are added to it.
+- Each attempt at a request carries, for a diagnostics pane and never for an exporter, what the
+  person at the machine may see of it: the whole address, the status, how long it took, the
+  service's request id, the Authorization header's scheme (never its value) and a request's body
+  to 16 KB. `DiagnosticsRecorder` keeps the last 200 in memory, each with the spans that led to
+  it, from the runbook or change run down.
