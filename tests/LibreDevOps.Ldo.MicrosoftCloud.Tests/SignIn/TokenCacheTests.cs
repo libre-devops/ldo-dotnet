@@ -181,6 +181,10 @@ public sealed class TokenCacheTests : IDisposable
 
         public void Release() => held?.SetResult();
 
+        public Task SignInAsync(string scope, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public async Task<BearerToken> GetTokenAsync(string scope, CancellationToken cancellationToken)
         {
             lock (gate)

@@ -41,3 +41,9 @@
   in flight for a resource and every caller waiting gets its outcome, two fetches never run at
   once, and a sign-in that needs a person is remembered until the person signs in. Tokens are
   kept in memory only.
+- Signing in, over Azure.Identity: with the Azure CLI's own sign-in (the app never runs
+  az login), or in a browser through an app registered in the tenant. A browser never opens by
+  itself: a sign-in that needs the person says so, and the person starts it. A lapsed sign-in
+  says why, from Entra ID's code (as the other ldo tools do), and a refused one says what to fix
+  on the app. Which account a browser profile signed in as is kept, without its tokens, so the
+  next start needs no browser.

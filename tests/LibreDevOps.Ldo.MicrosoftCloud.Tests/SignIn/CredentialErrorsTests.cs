@@ -1,0 +1,150 @@
+using Azure.Core;
+using Azure.Identity;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.SignIn;
+
+[TestClass]
+public sealed class CredentialErrorsTests
+{
+    private const string Tenant = "11111111-2222-3333-4444-555555555555";
+    private const string Scope = "https://graph.microsoft.com/.default";
+    private static readonly TenantProfile Profile = new("contoso", Tenant, SignInMethod.AzureCli, Cloud.Public);
+    private static readonly TimeSpan CliLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan BrowserLimit = TimeSpan.FromMinutes(5);
+
+    [TestMethod]
+    public void No_azure_cli_is_a_profile_problem_with_where_to_get_it()
+    {
+        LdoException error = CredentialErrors.FromCli(new CredentialUnavailableException("Azure CLI not installed"), Profile, Scope, CliLimit);
+
+        Assert.IsInstanceOfType<ConfigException>(error);
+        Assert.AreEqual("The Azure CLI is not installed, or not on the PATH.", error.Message);
+        Assert.Contains("install-azure-cli", error.Hint?.ToString() ?? string.Empty);
+    }
+
+    [TestMethod]
+    public void No_azure_cli_sign_in_is_a_sign_in_the_person_does_in_a_terminal()
+    {
+        SignInNeededException error = AsNeeded(CredentialErrors.FromCli(new CredentialUnavailableException("Please run 'az login' to set up account"), Profile, Scope, CliLimit));
+
+        Assert.AreEqual($"The Azure CLI's sign-in to tenant {Tenant} has lapsed: the Azure CLI has no usable sign-in for this tenant.", error.Message);
+        Assert.AreEqual($"Run az login --tenant {Tenant}, then check again.", error.Hint?.ToString());
+        Assert.IsFalse(error.CanSignInHere);
+        Assert.AreEqual(Scope, error.Scope);
+        Assert.AreEqual(Tenant, error.TenantId);
+        Assert.IsNull(error.EntraCode);
+    }
+
+    [TestMethod]
+    public void A_lapse_reported_by_the_azure_cli_gives_its_reason_and_code()
+    {
+        AuthenticationFailedException failed = new("Azure CLI authentication failed due to an unknown error. ERROR: AADSTS700082: The refresh token has expired due to inactivity.");
+
+        SignInNeededException error = AsNeeded(CredentialErrors.FromCli(failed, Profile, Scope, CliLimit));
+
+        Assert.EndsWith("has lapsed: the session went unused for too long, so its refresh token expired.", error.Message);
+        Assert.AreEqual("AADSTS700082", error.EntraCode);
+    }
+
+    [TestMethod]
+    public void An_azure_cli_that_cannot_log_in_any_more_has_lapsed() =>
+        Assert.EndsWith(
+            "has lapsed: the sign-in expired.",
+            AsNeeded(CredentialErrors.FromCli(new CredentialUnavailableException("Azure CLI could not login. Interactive login is required."), Profile, Scope, CliLimit)).Message);
+
+    [TestMethod]
+    public void A_slow_azure_cli_says_how_long_it_was_given()
+    {
+        LdoException timedOut = CredentialErrors.FromCli(new AuthenticationFailedException("Azure CLI authentication timed out."), Profile, Scope, CliLimit);
+        LdoException cancelled = CredentialErrors.FromCli(new OperationCanceledException(), Profile, Scope, CliLimit);
+
+        Assert.AreEqual("The Azure CLI did not answer within 30 seconds.", timedOut.Message);
+        Assert.AreEqual(timedOut.Message, cancelled.Message);
+        Assert.IsInstanceOfType<AuthException>(timedOut);
+    }
+
+    [TestMethod]
+    public void Any_other_azure_cli_failure_names_the_code_and_never_repeats_what_the_cli_printed()
+    {
+        AuthenticationFailedException withCode = new("Azure CLI authentication failed due to an unknown error. ERROR: AADSTS90002: Tenant 'secret-name' not found.");
+        AuthenticationFailedException withoutCode = new("Azure CLI authentication failed due to an unknown error. Traceback: secret-name");
+
+        LdoException coded = CredentialErrors.FromCli(withCode, Profile, Scope, CliLimit);
+        LdoException uncoded = CredentialErrors.FromCli(withoutCode, Profile, Scope, CliLimit);
+
+        Assert.AreEqual($"The Azure CLI could not get a token for tenant {Tenant} (AADSTS90002).", coded.Message);
+        Assert.AreEqual($"The Azure CLI could not get a token for tenant {Tenant} (AuthenticationFailedException).", uncoded.Message);
+        Assert.DoesNotContain("secret-name", coded.Message + uncoded.Message);
+    }
+
+    [TestMethod]
+    public void A_browser_profile_that_needs_the_person_offers_a_sign_in_here()
+    {
+        AuthenticationRequiredException required = new("Interactive authentication is needed to acquire token. Call Authenticate to interactively authenticate.", new TokenRequestContext([Scope]));
+
+        SignInNeededException error = AsNeeded(CredentialErrors.FromInteractive(required, Profile, Scope, BrowserLimit));
+
+        Assert.AreEqual($"Sign in to tenant {Tenant} to go on.", error.Message);
+        Assert.IsTrue(error.CanSignInHere);
+    }
+
+    [TestMethod]
+    public void A_kept_browser_sign_in_that_lapsed_says_why_and_offers_a_sign_in_here()
+    {
+        AuthenticationFailedException failed = new("InteractiveBrowserCredential authentication failed.", new InvalidOperationException("AADSTS50173: The provided grant has expired due to it being revoked."));
+
+        SignInNeededException error = AsNeeded(CredentialErrors.FromInteractive(failed, Profile, Scope, BrowserLimit));
+
+        Assert.AreEqual($"The sign-in to tenant {Tenant} has lapsed: the session was revoked (by an administrator, or by signing out everywhere). Sign in again to go on.", error.Message);
+        Assert.AreEqual("AADSTS50173", error.EntraCode);
+        Assert.IsTrue(error.CanSignInHere);
+    }
+
+    [TestMethod]
+    public void An_invalid_grant_without_a_known_code_has_expired() =>
+        Assert.Contains(
+            "has lapsed: the sign-in expired.",
+            AsNeeded(CredentialErrors.FromInteractive(new AuthenticationFailedException("failed", new InvalidOperationException("invalid_grant")), Profile, Scope, BrowserLimit)).Message);
+
+    [TestMethod]
+    public void A_browser_sign_in_left_unfinished_says_how_long_it_was_given()
+    {
+        LdoException error = CredentialErrors.FromInteractive(new OperationCanceledException(), Profile, Scope, BrowserLimit);
+
+        Assert.AreEqual("The sign-in was not finished within 5 minutes.", error.Message);
+        Assert.IsNotNull(error.Hint);
+    }
+
+    [TestMethod]
+    [DataRow("AADSTS65001: The user or administrator has not consented to use the application.", "The app needs consent")]
+    [DataRow("The app needs Consent first.", "The app needs consent")]
+    [DataRow("AADSTS700016: Application with identifier 'x' was not found in the directory.", "No app with this client id")]
+    [DataRow("AADSTS7000218: The request body must contain client_assertion or client_secret.", "allow public client flows")]
+    [DataRow("AADSTS50011: The redirect URI specified in the request does not match.", "Add http://localhost")]
+    public void A_refused_browser_sign_in_says_what_to_fix_on_the_app(string inner, string hint)
+    {
+        LdoException error = CredentialErrors.FromInteractive(new AuthenticationFailedException("failed", new InvalidOperationException(inner)), Profile, Scope, BrowserLimit);
+
+        Assert.StartsWith($"The sign-in to tenant {Tenant} was refused (", error.Message);
+        Assert.Contains(hint, error.Hint?.ToString() ?? string.Empty);
+    }
+
+    [TestMethod]
+    public void A_refusal_with_no_code_or_known_text_has_no_hint()
+    {
+        LdoException error = CredentialErrors.FromInteractive(new CredentialUnavailableException("The platform cannot protect the cache."), Profile, Scope, BrowserLimit);
+
+        Assert.AreEqual($"The sign-in to tenant {Tenant} was refused (CredentialUnavailableException).", error.Message);
+        Assert.IsNull(error.Hint);
+    }
+
+    private static SignInNeededException AsNeeded(LdoException error)
+    {
+        Assert.IsInstanceOfType<SignInNeededException>(error);
+        return (SignInNeededException)error;
+    }
+}
