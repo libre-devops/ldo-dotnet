@@ -77,6 +77,30 @@ function Get-RowNames([Windows.Automation.AutomationElement] $rail, [string] $id
     @($rail.FindAll($S::Descendants, (New-Condition $A::AutomationIdProperty $id)) | ForEach-Object { $_.Current.Name } | Select-Object -Unique)
 }
 
+# What has the keyboard, the folders, and every folder name box, so a failure says which it was.
+function Show-Focus([string] $step) {
+    $focused = $A::FocusedElement
+    $groups = (Get-RowNames $rail 'RailGroup') -join ', '
+    $boxes = @($rail.FindAll($S::Descendants, (New-Condition $A::AutomationIdProperty 'RailFolderName')) | ForEach-Object {
+            $value = $_.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+            "'$value' (keyboard $($_.Current.HasKeyboardFocus), off screen $($_.Current.IsOffscreen))"
+        }) -join '; '
+    Write-Host "At ${step}: the keyboard is with $($focused.Current.ControlType.ProgrammaticName) '$($focused.Current.Name)' ($($focused.Current.AutomationId)) of process $($focused.Current.ProcessId); the demo is $($demo.Id). Folders: $groups. Name boxes: $boxes"
+}
+
+# Waits for the element with an automation id to have the keyboard, as a person would type into it.
+function Wait-Keyboard([string] $id, [string] $step) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Assert-Running $step
+        $focused = $A::FocusedElement
+        if ($focused -and $focused.Current.ProcessId -eq $demo.Id -and $focused.Current.AutomationId -eq $id) { return $focused }
+        Start-Sleep -Milliseconds 250
+    } while ($watch.Elapsed.TotalSeconds -lt 10)
+    Show-Focus $step
+    throw "The $id box never took the keyboard, at: $step"
+}
+
 # Its own home, so nothing of the runner's is read and nothing is left behind.
 $env:LDO_DOTNET_HOME = Join-Path ([IO.Path]::GetTempPath()) "ldo-demo-$([guid]::NewGuid())"
 $errors = Join-Path ([IO.Path]::GetTempPath()) "ldo-demo-$([guid]::NewGuid()).txt"
@@ -97,9 +121,10 @@ try {
     Invoke-MenuItem 'Friday handover' 'Unpin' 'unpinning it, which its menu now offers'
 
     Invoke-MenuItem 'Windows 11 daily checks' 'Move to a new folder' 'moving a runbook to a new folder'
-    $null = Find-Element (New-Condition $A::AutomationIdProperty 'RailFolderName') 'box for the folder name' 'naming the folder'
+    $null = Wait-Keyboard 'RailFolderName' 'the new folder name box taking the keyboard'
     [Windows.Forms.SendKeys]::SendWait('Smoke{ENTER}')
-    $null = Find-Row 'RailGroup' 'Smoke' 'the folder named by typing'
+    try { $null = Find-Row 'RailGroup' 'Smoke' 'the folder named by typing' }
+    catch { Show-Focus 'the folder named by typing'; throw }
 
     $step = 'opening and closing the palette'
     (Find-Row 'RailPage' 'Incidents' $step).SetFocus()

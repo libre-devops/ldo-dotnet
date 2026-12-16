@@ -31,15 +31,16 @@ public sealed partial class ShellView : UserControl
     {
         if (e.NewValue is true && sender is TextBox box)
         {
-            // Once the menu that asked for the folder has closed and given focus back to where it
-            // was, or the box would lose it at once, and keep "New folder" before a key is typed.
+            // Once everything else is done (the menu that asked for the folder closed and focus given
+            // back, the rail's new lines laid out and loaded), or the box would lose the keyboard at
+            // once, keeping "New folder" before a key is typed.
             _ = box.Dispatcher.InvokeAsync(
                 () =>
                 {
                     _ = box.Focus();
                     box.SelectAll();
                 },
-                DispatcherPriority.Input);
+                DispatcherPriority.ContextIdle);
         }
     }
 
