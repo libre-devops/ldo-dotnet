@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
@@ -83,6 +85,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
             DevicesStepSettings devices => new DevicesStepViewModel(basics.Id, devices, basics.Purpose),
+            IngestionStepSettings ingestion => new IngestionStepViewModel(basics.Id, ingestion, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
             _ => new PlainStepViewModel(StepBlock.Of(RunbookJson.KindOf(step)), basics.Id, basics.Name, basics.Purpose),
         };
@@ -101,6 +104,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "hunt" => new HuntStepViewModel(id),
             "incidents" => new IncidentsStepViewModel(id),
             "devices" => new DevicesStepViewModel(id),
+            "ingestion" => new IngestionStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),
             _ => new PlainStepViewModel(block, id),
         };
@@ -177,6 +181,26 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         "some" => AppTexts.BuilderExpectsSome.Format(),
         _ => null,
     };
+
+    /// <summary>A workspace as typed, or null when none is or it names none: the step's problem says which.</summary>
+    /// <param name="text">What was typed.</param>
+    /// <returns>The workspace, or null.</returns>
+    protected static WorkspaceRef? WorkspaceFrom(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        try
+        {
+            return WorkspaceRef.Parse(text);
+        }
+        catch (InputException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>A summary's parts, the empty left out, with a dot between.</summary>
     /// <param name="parts">The parts.</param>

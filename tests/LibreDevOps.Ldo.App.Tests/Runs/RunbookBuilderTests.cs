@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
@@ -8,6 +9,7 @@ using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
@@ -74,6 +76,34 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.Contains($"POST api.loganalytics.io/v1/workspaces/{DemoTenant.WorkspaceId}/query", network.Asked);
         Assert.IsNotNull(outcome.Table);
         Assert.DoesNotContain("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked);
+    }
+
+    [TestMethod]
+    public async Task An_ingestion_step_reads_usage_in_the_profiles_workspace_unless_it_names_another()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"tables","kind":"ingestion","window":"7d"},{"id":"elsewhere","kind":"ingestion","workspace":"bbbbbbbb-0000-0000-0000-00000000b002"}]}}""", null);
+        IngestionStep step = (IngestionStep)runbook.Steps[0];
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual("Tables gone quiet", step.Name.ToString());
+        Assert.Contains($"POST api.loganalytics.io/v1/workspaces/{DemoTenant.WorkspaceId}/query", network.Asked);
+        Assert.AreEqual("CommonSecurityLog", outcome.Table!.Rows[0][0]);
+        Assert.IsTrue(outcome.NeedsAttention);
+        Assert.AreEqual((7, 24), (step.Days, step.QuietHours));
+        Assert.AreEqual("workspace bbbbbbbb-0000-0000-0000-00000000b002", $"{runbook.Steps[1].Plan[0].Label} {runbook.Steps[1].Plan[0].Value}");
+    }
+
+    [TestMethod]
+    public async Task An_ingestion_step_with_no_workspace_anywhere_says_where_to_give_one()
+    {
+        Runbook runbook = new RunbookBuilder(sessions.For(DemoTenant.Profile with { Workspace = null }), null, clock)
+            .Build(RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"tables","kind":"ingestion"}]}}""")).Single());
+
+        ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => runbook.Steps.Single().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
+
+        Assert.AreEqual("ingestion.no.workspace", error.Code);
+        Assert.IsFalse(runbook.Steps.Single().Plan.Any(fact => fact.Label.Code == "logs.workspace"));
     }
 
     [TestMethod]

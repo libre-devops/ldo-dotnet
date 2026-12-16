@@ -41,6 +41,12 @@ public static partial class AppTexts
     /// <summary>A devices step's purpose, when the settings file gives none.</summary>
     public static readonly TextEntry StepDevicesPurpose = new("step.devices.purpose", "Lists the devices Defender for Endpoint has not seen for a while, changing nothing.");
 
+    /// <summary>The ingestion step's name, unless the runbook gives one.</summary>
+    public static readonly TextEntry StepIngestionName = new("step.ingestion.name", "Tables gone quiet");
+
+    /// <summary>What it does.</summary>
+    public static readonly TextEntry StepIngestionPurpose = new("step.ingestion.purpose", "Reads which tables the Log Analytics workspace is receiving, from its Usage table, and finds any gone quiet, changing nothing.");
+
     /// <summary>A sign-in step's own name.</summary>
     public static readonly TextEntry StepSignInName = new("runbook.step.sign.in.name", "Sign in to Azure");
 

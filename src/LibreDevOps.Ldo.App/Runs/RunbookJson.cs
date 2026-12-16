@@ -58,6 +58,7 @@ public static class RunbookJson
         HuntStepSettings => "hunt",
         IncidentsStepSettings => "incidents",
         DevicesStepSettings => "devices",
+        IngestionStepSettings => "ingestion",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
         _ => throw new ArgumentException($"The step {step.Basics.Id} is of a kind the settings file does not know.", nameof(step)),
@@ -131,6 +132,11 @@ public static class RunbookJson
             case DevicesStepSettings devices:
                 json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");
                 Optional(json, "expect", ExpectName(devices.Expect));
+                break;
+            case IngestionStepSettings ingestion:
+                Optional(json, "workspace", ingestion.Workspace?.Value);
+                json.WriteString("window", $"{ingestion.Days.ToString(CultureInfo.InvariantCulture)}d");
+                json.WriteString("quiet_after", $"{ingestion.QuietHours.ToString(CultureInfo.InvariantCulture)}h");
                 break;
             case JiraStepSettings jira:
                 json.WriteString("issue", jira.Issue);

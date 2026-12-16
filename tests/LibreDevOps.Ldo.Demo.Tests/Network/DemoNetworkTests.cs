@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
 
@@ -60,7 +61,7 @@ public sealed class DemoNetworkTests : IDisposable
     [TestMethod]
     public async Task The_real_log_analytics_runner_queries_the_made_up_sentinel_workspace_in_the_profile()
     {
-        IHuntRunner workspace = Session.HuntsIn(DemoTenant.Profile.Workspace!);
+        LogAnalyticsHuntRunner workspace = Session.HuntsIn(DemoTenant.Profile.Workspace!);
 
         HuntResult month = await workspace.RunAsync(DemoTenant.SampleHunt, HuntWindow.LastMonth, CancellationToken.None);
         HuntResult lastHour = await workspace.RunAsync(DemoHunts.ProcessQuery, HuntWindow.LastHour, CancellationToken.None);

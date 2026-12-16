@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -81,6 +82,15 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 basics.After,
                 devices.Days,
                 devices.Expect),
+            IngestionStepSettings ingestion => new IngestionStep(
+                basics.Id,
+                Named(basics, AppTexts.StepIngestionName.With()),
+                Meant(basics, AppTexts.StepIngestionPurpose.With()),
+                (ingestion.Workspace ?? session.Profile.Workspace) is { } workspace ? session.HuntsIn(workspace) : null,
+                basics.After,
+                clock,
+                ingestion.Days,
+                ingestion.QuietHours),
             JiraStepSettings record => Jira(record, runbook, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };

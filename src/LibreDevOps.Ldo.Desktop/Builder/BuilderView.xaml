@@ -27,6 +27,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="devices">
           <Setter Property="Data" Value="{StaticResource Icon.Devices}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="ingestion">
+          <Setter Property="Data" Value="{StaticResource Icon.Timeline}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="jira-check">
           <Setter Property="Data" Value="{StaticResource Icon.Record}" />
         </DataTrigger>
@@ -227,6 +230,35 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
           <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:IngestionStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderIngestionWorkspace" AutomationProperties.Name="{m:Text builder.workspace}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ingestion.workspace.hint}" Text="{Binding Workspace, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.looks.back}" />
+          <ContentControl Grid.Column="1" Content="{Binding Days}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.quiet.after}" />
+          <ContentControl Grid.Column="1" Content="{Binding QuietAfter}" Focusable="False" />
         </Grid>
       </StackPanel>
     </DataTemplate>

@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text.Json;
+using System.Xml;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
@@ -20,21 +21,28 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 /// <param name="workspace">The workspace, as named.</param>
 /// <param name="finder">Looks its Workspace ID up from another name.</param>
 /// <param name="clock">Tells the time, to say how long a query took.</param>
-public sealed class LogAnalyticsHuntRunner(ApiClient logs, WorkspaceRef workspace, WorkspaceFinder finder, TimeProvider clock) : IHuntRunner
+public sealed class LogAnalyticsHuntRunner(ApiClient logs, WorkspaceRef workspace, WorkspaceFinder finder, TimeProvider clock) : IHuntRunner, IWorkspaceQuery
 {
     private const string Template = "/v1/workspaces/{id}/query";
 
     // Looked up once; a failed look-up is tried again on the next run.
     private string? workspaceId = workspace.Kind == WorkspaceNaming.WorkspaceId ? workspace.Value : null;
 
-    /// <summary>The workspace, as named.</summary>
+    /// <inheritdoc />
     public WorkspaceRef Workspace => workspace;
 
     /// <inheritdoc />
     /// <exception cref="InputException">The query is empty, or the name is used by more than one workspace.</exception>
     /// <exception cref="NotFoundException">No workspace has the name or resource id, or none the person can read.</exception>
     /// <exception cref="ApiException">The service refused it, or did not answer.</exception>
-    public async Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken)
+    public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
+        QueryAsync(query, HuntWindows.Length(window), cancellationToken);
+
+    /// <inheritdoc />
+    /// <exception cref="InputException">The query is empty, or the name is used by more than one workspace.</exception>
+    /// <exception cref="NotFoundException">No workspace has the name or resource id, or none the person can read.</exception>
+    /// <exception cref="ApiException">The service refused it, or did not answer.</exception>
+    public async Task<HuntResult> QueryAsync(string query, TimeSpan span, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -46,7 +54,7 @@ public sealed class LogAnalyticsHuntRunner(ApiClient logs, WorkspaceRef workspac
         ApiResponse answer;
         try
         {
-            answer = await logs.GetAsync(ReadRequest.Post(Template, $"/v1/workspaces/{id}/query", Body(query, window)), cancellationToken).ConfigureAwait(false);
+            answer = await logs.GetAsync(ReadRequest.Post(Template, $"/v1/workspaces/{id}/query", Body(query, span)), cancellationToken).ConfigureAwait(false);
         }
         catch (ApiException error) when (error.Status is 401 or 403 or 404 && error.Challenge is null)
         {
@@ -120,15 +128,16 @@ public sealed class LogAnalyticsHuntRunner(ApiClient logs, WorkspaceRef workspac
         return cells;
     }
 
-    // The window is always sent: unlike Graph, the query API has no default of its own to rely on.
-    private static byte[] Body(string query, HuntWindow window)
+    // The span is always sent: unlike Graph, the query API has no default of its own to rely on.
+    // XmlConvert writes it as ISO 8601 asks: P30D, PT1H.
+    private static byte[] Body(string query, TimeSpan span)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
         {
             writer.WriteStartObject();
             writer.WriteString("query", query);
-            writer.WriteString("timespan", HuntWindows.Timespan(window) ?? "P30D");
+            writer.WriteString("timespan", XmlConvert.ToString(span));
             writer.WriteEndObject();
         }
 

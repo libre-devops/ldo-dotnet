@@ -126,6 +126,16 @@ public sealed class LogAnalyticsHuntRunnerTests : IDisposable
         Assert.IsEmpty(network.Sent);
     }
 
+    [TestMethod]
+    public async Task A_query_can_look_back_over_any_span_which_is_sent_as_the_timespan()
+    {
+        network.Answer(HttpStatusCode.OK, """{"tables": [{"name": "PrimaryResult", "columns": [], "rows": []}]}""");
+
+        _ = await Runner(WorkspaceRef.Parse(WorkspaceId)).QueryAsync("Usage", TimeSpan.FromDays(90), CancellationToken.None);
+
+        Assert.AreEqual("P90D", JsonDocument.Parse(network.Sent.Single().BodyText!).RootElement.GetProperty("timespan").GetString());
+    }
+
     private LogAnalyticsHuntRunner Runner(WorkspaceRef workspace)
     {
         FakeTokens tokens = new(clock);

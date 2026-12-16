@@ -89,13 +89,20 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, devices, jira or jira-check.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, devices, ingestion, jira or jira-check.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"azure","role":"R"}]}}""", "runbooks.d.steps[0] has no reason.", DisplayName = "no reason")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt"}]}}""", "runbooks.d.steps[0] has no query.", DisplayName = "no query")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect should be none or some.", DisplayName = "an expectation it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"0d"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window of no days")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"731d"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window past two years")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"2w"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window in weeks")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"7d","quiet_after":"7d"}]}}""", "runbooks.d.steps[0].quiet_after should be a number of hours or days shorter than the window, such as 24h or 2d.", DisplayName = "a quiet time as long as the window")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","quiet_after":"0h"}]}}""", "runbooks.d.steps[0].quiet_after should be a number of hours or days shorter than the window, such as 24h or 2d.", DisplayName = "a quiet time of nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","quiet_after":"1 day"}]}}""", "runbooks.d.steps[0].quiet_after should be a number of hours or days shorter than the window, such as 24h or 2d.", DisplayName = "a quiet time in words")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","workspace":"law soc"}]}}""", "runbooks.d.steps[0].workspace should be a Log Analytics workspace's Workspace ID, resource id or name.", DisplayName = "an ingestion workspace that names none")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","workspace":"law soc"}]}}""", "runbooks.d.steps[0].workspace should be a Log Analytics workspace's Workspace ID, resource id or name.", DisplayName = "a workspace that names none")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","status":"closed"}]}}""", "runbooks.d.steps[0].status should be open or any.", DisplayName = "an incidents status it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","severity":"critical"}]}}""", "runbooks.d.steps[0].severity should be high, medium, low or informational.", DisplayName = "a severity it does not know")]
@@ -120,6 +127,17 @@ public sealed class RunbookSettingsTests
 
         Assert.AreEqual("aaaaaaaa-0000-0000-0000-00000000a001", ((HuntStepSettings)runbook.Steps[0]).Workspace?.Value);
         Assert.IsNull(((HuntStepSettings)runbook.Steps[1]).Workspace);
+    }
+
+    [TestMethod]
+    public void An_ingestion_step_reads_its_window_and_quiet_time_in_hours_or_days_and_has_the_cli_defaults()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","workspace":"law-soc","window":"7d","quiet_after":"2d"},{"id":"b","kind":"ingestion"}]}}""")).Single();
+        IngestionStepSettings given = (IngestionStepSettings)runbook.Steps[0];
+        IngestionStepSettings plain = (IngestionStepSettings)runbook.Steps[1];
+
+        Assert.AreEqual(("law-soc", 7, 48), (given.Workspace?.Value, given.Days, given.QuietHours));
+        Assert.AreEqual((null, 30, 24), (plain.Workspace, plain.Days, plain.QuietHours));
     }
 
     internal static SettingsTable File(string runbooks) => SettingsFile.Parse($$"""{"runbooks":{{runbooks}}}""", "settings.json");

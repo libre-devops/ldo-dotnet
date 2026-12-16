@@ -7,7 +7,6 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
-using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Builder;
@@ -165,30 +164,12 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     public override string? Problem() =>
         Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
         : Query.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemQuery)
-        : Workspace.Trim().Length > 0 && WorkspaceOrNull() is null ? Numbered(AppTexts.BuilderProblemWorkspace)
+        : Workspace.Trim().Length > 0 && WorkspaceFrom(Workspace) is null ? Numbered(AppTexts.BuilderProblemWorkspace)
         : null;
 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) =>
-        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceOrNull());
-
-    // The workspace as typed, or null when none is or it names none: the problem says which.
-    private WorkspaceRef? WorkspaceOrNull()
-    {
-        if (Workspace.Trim().Length == 0)
-        {
-            return null;
-        }
-
-        try
-        {
-            return WorkspaceRef.Parse(Workspace);
-        }
-        catch (InputException)
-        {
-            return null;
-        }
-    }
+        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceFrom(Workspace));
 
     partial void OnQueryChanged(string value) => Touch();
 
@@ -290,6 +271,60 @@ public sealed class DevicesStepViewModel : BuilderStepViewModel
         new DevicesStepSettings(basics, int.Parse(Days.Value, CultureInfo.InvariantCulture), ExpectOf(Expect.Value));
 
     private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+}
+
+/// <summary>A step that finds Log Analytics tables that have received nothing lately.</summary>
+public sealed partial class IngestionStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one looks back 30 days for tables quiet for 24 hours, in the profile's workspace.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="ingestion">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public IngestionStepViewModel(string id, IngestionStepSettings? ingestion = null, string? purpose = null)
+        : base(StepBlock.Of("ingestion"), id, ingestion?.Basics.Name, purpose)
+    {
+        Days = Watched(new ChoiceRow(
+            [DaysChip(7), DaysChip(30), DaysChip(90)],
+            (ingestion?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
+        QuietAfter = Watched(new ChoiceRow(
+            [HoursChip(6), HoursChip(24), HoursChip(48)],
+            (ingestion?.QuietHours ?? 24).ToString(CultureInfo.InvariantCulture)));
+        Workspace = ingestion?.Workspace?.Value ?? string.Empty;
+    }
+
+    /// <summary>The workspace by any of its names; empty for the profile's.</summary>
+    [ObservableProperty]
+    public partial string Workspace { get; set; }
+
+    /// <summary>How many days back it looks.</summary>
+    public ChoiceRow Days { get; }
+
+    /// <summary>How many hours without data makes a table quiet.</summary>
+    public ChoiceRow QuietAfter { get; }
+
+    /// <inheritdoc />
+    public override string Summary => Joined(
+        AppTexts.BuilderIngestionSummary.Format(new TextValue("hours", QuietAfter.Value), new TextValue("days", Days.Value)),
+        Workspace.Trim().Length > 0 ? AppTexts.BuilderInWorkspace.Format(new TextValue("workspace", Workspace.Trim())) : null);
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        Workspace.Trim().Length > 0 && WorkspaceFrom(Workspace) is null ? Numbered(AppTexts.BuilderProblemIngestionWorkspace) : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        // A quiet time as long as the window could never be met: keep it an hour under.
+        int days = int.Parse(Days.Value, CultureInfo.InvariantCulture);
+        int hours = Math.Min(int.Parse(QuietAfter.Value, CultureInfo.InvariantCulture), (days * 24) - 1);
+        return new IngestionStepSettings(basics, WorkspaceFrom(Workspace), days, hours);
+    }
+
+    private static BuilderChoice DaysChip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+
+    private static BuilderChoice HoursChip(int hours) => new(hours.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderHoursChip.Format(new TextValue("hours", hours)));
+
+    partial void OnWorkspaceChanged(string value) => Touch();
 }
 
 /// <summary>A step that comments what the checks before it found on a Jira issue.</summary>

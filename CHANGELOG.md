@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tables gone quiet: a runbook's `ingestion` step reads a Log Analytics or Sentinel workspace's
+  Usage table, as `ldo logs ingestion` does, and needs a look when a table has received nothing
+  for longer than its `quiet_after` (24 hours unless given), over a window of 30 days unless
+  given. It reads the profile's `workspace` unless it names one, and the builder has a block for
+  it. The demo's Friday handover has one, with a firewall's table gone quiet.
 - Log Analytics and Microsoft Sentinel workspaces. The Hunting page runs a query in Defender XDR
   or in a workspace, named by its Workspace ID, resource id or name (looked up in Resource
   Manager once), as `ldo logs query --workspace` takes it. A profile's `workspace` key (or the

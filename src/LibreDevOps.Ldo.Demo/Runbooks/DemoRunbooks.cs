@@ -111,7 +111,8 @@ public static class DemoRunbooks
         ["steps"] = new JsonArray(
             Step("sign-in", "sign-in", DemoTexts.SignInName, DemoTexts.SignInPurpose, []),
             With(Step("incidents", "incidents", DemoTexts.WeekIncidentsName, DemoTexts.WeekIncidentsPurpose, ["sign-in"]), ("window", "7d"), ("status", "open")),
-            Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null, "sign-in")),
+            Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null, "sign-in"),
+            With(Step("sentinel", "ingestion", DemoTexts.IngestionName, DemoTexts.IngestionPurpose, ["sign-in"]), ("window", "7d"), ("quiet_after", "24h"))),
     };
 
     private static JsonObject Step(string id, string kind, TextEntry name, TextEntry purpose, string[] after)

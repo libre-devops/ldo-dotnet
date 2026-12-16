@@ -5,6 +5,39 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Words;
 /// <summary>The Microsoft layer's sentences. This part: Log Analytics and Sentinel workspaces.</summary>
 public static partial class CloudTexts
 {
+    /// <summary>An ingestion step's fact: how far back it looks.</summary>
+    public static readonly TextEntry IngestionLooksBack = new("ingestion.looks.back", "looks back", kind: TextKind.Label);
+
+    /// <summary>A number of days.</summary>
+    public static readonly TextEntry IngestionDays = new("ingestion.days", "{days} days");
+
+    /// <summary>An ingestion step's fact: how long without data makes a table quiet.</summary>
+    public static readonly TextEntry IngestionQuietAfter = new("ingestion.quiet.after", "quiet after", kind: TextKind.Label);
+
+    /// <summary>A number of hours.</summary>
+    public static readonly TextEntry IngestionHours = new("ingestion.hours", "{hours} hours");
+
+    /// <summary>What the service said beside a partial result.</summary>
+    public static readonly TextEntry IngestionWarning = new("ingestion.warning", "the service said", kind: TextKind.Label);
+
+    /// <summary>An ingestion step with no workspace to read.</summary>
+    public static readonly TextEntry IngestionNoWorkspace = new("ingestion.no.workspace", "This step names no Log Analytics workspace, and the profile has none.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry IngestionNoWorkspaceHint = new("ingestion.no.workspace.hint", "Give the step a workspace in the builder, or set workspace on the profile.");
+
+    /// <summary>Every table has had data lately.</summary>
+    public static readonly TextEntry IngestionFine = new("ingestion.fine", "All {count} tables that received data in the last {days} days have had some in the last {hours} hours: {gigabytes} GB, {billable} GB billable.");
+
+    /// <summary>One table gone quiet.</summary>
+    public static readonly TextEntry IngestionQuietOne = new("ingestion.quiet.one", "1 table of {count} has received nothing for over {hours} hours.");
+
+    /// <summary>Some tables gone quiet.</summary>
+    public static readonly TextEntry IngestionQuietMany = new("ingestion.quiet.many", "{quiet} tables of {count} have received nothing for over {hours} hours.");
+
+    /// <summary>A workspace where nothing arrived.</summary>
+    public static readonly TextEntry IngestionEmpty = new("ingestion.empty", "No table received data in the last {days} days. Check this is the workspace you meant.");
+
     /// <summary>How a workspace can be named, as a hint.</summary>
     public static readonly TextEntry WorkspaceHint = new("workspace.hint", "Give the workspace's Workspace ID (a GUID, on its Overview page), its resource id (/subscriptions/.../providers/Microsoft.OperationalInsights/workspaces/NAME), or its name.");
 

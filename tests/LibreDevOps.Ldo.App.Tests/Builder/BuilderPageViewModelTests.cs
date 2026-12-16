@@ -283,7 +283,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
-        Assert.HasCount(8, page.Blocks);
+        Assert.HasCount(9, page.Blocks);
     }
 
     [TestMethod]
@@ -313,6 +313,42 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("", "7 days"), (page.ProblemText, devices.Days.Choices[0].Text));
         Assert.Contains("\"older_than\": \"7d\"", page.CodeText);
         Assert.Contains("\"after\": [\n            \"devices\"\n          ]", page.CodeText.ReplaceLineEndings("\n"));
+    }
+
+    [TestMethod]
+    public void An_ingestion_check_reads_the_profiles_workspace_unless_given_one_and_keeps_its_quiet_time_inside_its_window()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Sentinel";
+        page.AddCommand.Execute(Block("ingestion"));
+        IngestionStepViewModel ingestion = (IngestionStepViewModel)page.Selected!;
+        Assert.AreEqual("Quiet for 24 hours, over 30 days", ingestion.Summary);
+        Assert.Contains("\"quiet_after\": \"24h\"", page.CodeText);
+        Assert.DoesNotContain("\"workspace\"", page.CodeText);
+
+        ingestion.Workspace = "law soc";
+        Assert.AreEqual(("Step 1: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to read the profile's workspace.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+
+        ingestion.Workspace = "law-soc";
+        ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[0]);
+        ingestion.QuietAfter.ChooseCommand.Execute(ingestion.QuietAfter.Choices[2]);
+
+        Assert.AreEqual(("", "Quiet for 48 hours, over 7 days · in law-soc"), (page.ProblemText, ingestion.Summary));
+        Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
+        Assert.Contains("\"window\": \"7d\"", page.CodeText);
+    }
+
+    [TestMethod]
+    public void A_quiet_time_written_by_hand_as_long_as_a_shorter_window_chosen_is_kept_an_hour_under_it()
+    {
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"tables","kind":"ingestion","window":"30d","quiet_after":"200h"}]}}""")).Single();
+        IngestionStepViewModel ingestion = (IngestionStepViewModel)BuilderStepViewModel.From(saved.Steps.Single());
+        Assert.AreEqual("6 hours 24 hours 48 hours 200", string.Join(' ', ingestion.QuietAfter.Choices.Select(choice => choice.Text)));
+
+        ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[0]);
+        IngestionStepSettings written = (IngestionStepSettings)ingestion.ToSettings([], "runbooks.d.steps[0]");
+
+        Assert.AreEqual((7, 167), (written.Days, written.QuietHours));
     }
 
     [TestMethod]

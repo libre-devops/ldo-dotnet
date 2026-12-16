@@ -60,6 +60,16 @@ public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSet
 /// <param name="Expect">What it expects.</param>
 public sealed record DevicesStepSettings(StepBasics Basics, int Days = 30, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
 
+/// <summary>
+/// A step that reads which tables a Log Analytics workspace is receiving, and finds those gone
+/// quiet, as <c>ldo logs ingestion</c> does.
+/// </summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Workspace">The workspace, or null for the profile's.</param>
+/// <param name="Days">How many days back to look.</param>
+/// <param name="QuietHours">How many hours without data makes a table quiet.</param>
+public sealed record IngestionStepSettings(StepBasics Basics, WorkspaceRef? Workspace = null, int Days = 30, int QuietHours = 24) : StepSettings(Basics);
+
 /// <summary>A step that reads the person's PIM roles in every area, changing nothing.</summary>
 /// <param name="Basics">What every step has.</param>
 public sealed record PimReadStepSettings(StepBasics Basics) : StepSettings(Basics);
@@ -85,7 +95,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "ingestion", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -95,6 +105,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "older_than", "expect"];
+    private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "workspace", "window", "quiet_after"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
     /// <param name="root">The settings file's top level.</param>
@@ -143,6 +154,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "hunt" => Hunt(table, basics),
             "incidents" => Incidents(table, basics),
             "devices" => Devices(table, basics),
+            "ingestion" => Ingestion(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             _ => Jira(table, basics),
         };
@@ -204,7 +216,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window, expect, WorkspaceOf(table));
     }
 
-    // A workspace by any of its three names; none runs the hunt in Defender XDR.
+    // A workspace by any of its three names; none runs a hunt in Defender XDR, and reads the
+    // profile's workspace for an ingestion step.
     private static WorkspaceRef? WorkspaceOf(SettingsTable table)
     {
         if (table.Text("workspace") is not { } text)
@@ -250,6 +263,29 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         return new DevicesStepSettings(basics, days, HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
     }
 
+    // As the CLI's logs ingestion takes them: a window of whole days, up to the two years Usage
+    // can keep, and a quiet time in hours or days that is shorter than the window, or no table
+    // could ever be quiet.
+    private static IngestionStepSettings Ingestion(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(IngestionKeys);
+        Match window = DaysShape().Match(table.Text("window") ?? "30d");
+        int days = window.Success ? int.Parse(window.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        if (days is < 1 or > 730)
+        {
+            throw table.Wrong("window", "a number of days from 1d to 730d, such as 30d");
+        }
+
+        Match quiet = QuietShape().Match(table.Text("quiet_after") ?? "24h");
+        int hours = quiet.Success ? int.Parse(quiet.Groups[1].Value, CultureInfo.InvariantCulture) * (quiet.Groups[2].Value == "d" ? 24 : 1) : 0;
+        if (hours < 1 || hours >= days * 24)
+        {
+            throw table.Wrong("quiet_after", "a number of hours or days shorter than the window, such as 24h or 2d");
+        }
+
+        return new IngestionStepSettings(basics, WorkspaceOf(table), days, hours);
+    }
+
     private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)
     {
         table.AllowOnly(JiraKeys);
@@ -274,4 +310,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
 
     [GeneratedRegex("^([0-9]{1,3})d\\z")]
     private static partial Regex DaysShape();
+
+    [GeneratedRegex("^([0-9]{1,5})([hd])\\z")]
+    private static partial Regex QuietShape();
 }

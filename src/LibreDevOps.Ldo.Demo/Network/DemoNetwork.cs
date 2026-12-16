@@ -136,6 +136,11 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 return new DemoAnswer(400, new JsonObject { ["error"] = new JsonObject { ["code"] = "BadArgumentError", ["message"] = "The request had some invalid properties." } }.ToJsonString());
             }
 
+            if (DemoIngestion.Asks(query))
+            {
+                return new DemoAnswer(200, DemoIngestion.Answer(clock.GetUtcNow()).ToJsonString());
+            }
+
             JsonObject graph = DemoHunts.Answer(query, clock.GetUtcNow(), timespan);
             JsonArray columns = [];
             List<string> names = [];

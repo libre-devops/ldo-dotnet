@@ -106,6 +106,30 @@ public static partial class AppTexts
     /// <summary>A devices step's summary.</summary>
     public static readonly TextEntry BuilderDevicesSummary = new("builder.devices.summary", "Not seen for {days} days");
 
+    /// <summary>The ingestion block.</summary>
+    public static readonly TextEntry BlockIngestionName = new("block.ingestion.name", "Tables gone quiet");
+
+    /// <summary>What it does.</summary>
+    public static readonly TextEntry BlockIngestionPurpose = new("block.ingestion.purpose", "Finds Log Analytics or Sentinel tables that have received nothing lately, from the workspace's Usage table.");
+
+    /// <summary>The ingestion step's window label.</summary>
+    public static readonly TextEntry BuilderLooksBack = new("builder.looks.back", "Looks back", kind: TextKind.Label);
+
+    /// <summary>The ingestion step's quiet label.</summary>
+    public static readonly TextEntry BuilderQuietAfter = new("builder.quiet.after", "Quiet after", kind: TextKind.Label);
+
+    /// <summary>A number of hours, on a chip.</summary>
+    public static readonly TextEntry BuilderHoursChip = new("builder.hours.chip", "{hours} hours");
+
+    /// <summary>An ingestion step's summary.</summary>
+    public static readonly TextEntry BuilderIngestionSummary = new("builder.ingestion.summary", "Quiet for {hours} hours, over {days} days");
+
+    /// <summary>An ingestion step's workspace hint.</summary>
+    public static readonly TextEntry BuilderIngestionWorkspaceHint = new("builder.ingestion.workspace.hint", "Empty for the profile's workspace");
+
+    /// <summary>An ingestion step's workspace that names none.</summary>
+    public static readonly TextEntry BuilderProblemIngestionWorkspace = new("builder.problem.ingestion.workspace", "Step {number}: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to read the profile's workspace.");
+
     /// <summary>A hunt step.</summary>
     public static readonly TextEntry BlockHuntName = new("block.hunt.name", "Hunt");
 

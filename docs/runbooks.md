@@ -43,6 +43,7 @@ run side by side.
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
+| `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
@@ -67,6 +68,19 @@ the change up without closing the app.
 Everything is checked as the file is read, and a problem names the key in full, such as
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
+
+## Tables gone quiet
+
+An `ingestion` step asks the workspace's `Usage` table, which holds one record for each table for
+each hour something arrived, so it is cheap and never reads the tables themselves. That has two
+consequences, the same as for `ldo logs ingestion`. A table that received nothing in the whole
+window is not listed, since nothing says it exists: the window is 30 days unless you say
+otherwise, long enough for a table that went quiet last week to show, as quiet. And `Usage` itself
+arrives up to an hour or so behind, so a table quiet for less than a couple of hours is no sign of
+anything. Each table's row says when it last received data (to the hour), how long it has been
+quiet, how much it received (in GB of 1000 MB) and how much of that is billable, and which
+solutions send it. It needs Log Analytics Reader on the workspace, as a hunt there does. A step
+with no workspace, on a profile with none, fails saying where to give one.
 
 ## Checking access first, and turning a step off
 

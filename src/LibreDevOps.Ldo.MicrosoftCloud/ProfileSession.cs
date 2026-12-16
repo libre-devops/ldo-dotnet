@@ -105,7 +105,7 @@ public sealed class ProfileSession : IDisposable
     /// <summary>Runs KQL in a Log Analytics (or Sentinel) workspace.</summary>
     /// <param name="workspace">The workspace, named any of its three ways.</param>
     /// <returns>What runs queries there.</returns>
-    public IHuntRunner HuntsIn(WorkspaceRef workspace) => new LogAnalyticsHuntRunner(Logs, workspace, Workspaces, clock);
+    public LogAnalyticsHuntRunner HuntsIn(WorkspaceRef workspace) => new(Logs, workspace, Workspaces, clock);
 
     /// <summary>Defender for Endpoint's API, or null where its cloud has none.</summary>
     public ApiClient? Defender { get; }
