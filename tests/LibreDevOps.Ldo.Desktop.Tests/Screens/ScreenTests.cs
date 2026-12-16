@@ -1,5 +1,6 @@
 using System.IO;
 using LibreDevOps.Ldo.App.Alerts;
+using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
@@ -333,6 +334,19 @@ public sealed class ScreenTests
 
         Assert.AreSame(timeline, app.Shell.CurrentPage, "The Devices page's Timeline button opens the Timeline page.");
         Assert.AreEqual("14 events on lt-con-0142.contoso.example in the last 24 hours. 14 shown.", timeline.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_analyzer_page_draws_each_devices_findings_and_one_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        AnalyzerPageViewModel analyzer = app.Shell.Pages.OfType<AnalyzerPageViewModel>().Single();
+        app.Shell.CurrentPage = analyzer;
+        analyzer.ChooseCommand.Execute(analyzer.FindingRows[0]);
+        Picture drawn = Draw(app.Shell, "analyzer");
+
+        Assert.AreEqual("3 devices: 2 errors, 3 warnings. 11 shown.", analyzer.CountText);
         AssertDrawn(drawn);
     });
 

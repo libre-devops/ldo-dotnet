@@ -51,14 +51,12 @@ public static partial class PivotIndicators
     {
         ArgumentNullException.ThrowIfNull(values);
         Dictionary<string, PivotIndicator> found = new(StringComparer.Ordinal);
-        foreach (string text in values.Select(value => (value ?? string.Empty).Trim()).Where(text => text.Length > 0))
+        IEnumerable<PivotIndicator> given = values
+            .Select(value => (value ?? string.Empty).Trim())
+            .Where(text => text.Length > 0)
+            .Select(text => Checked(kind, text));
+        foreach (PivotIndicator indicator in given)
         {
-            PivotIndicator indicator = kind switch
-            {
-                PivotKind.Ip => Ip(text),
-                PivotKind.Hash => Hash(text),
-                PivotKind.User or _ => User(text),
-            };
             found.TryAdd(indicator.Searched[0], indicator);
         }
 
@@ -98,6 +96,14 @@ public static partial class PivotIndicators
 
         return lower.ToString();
     }
+
+    // One value checked as the kind.
+    private static PivotIndicator Checked(PivotKind kind, string text) => kind switch
+    {
+        PivotKind.Ip => Ip(text),
+        PivotKind.Hash => Hash(text),
+        PivotKind.User or _ => User(text),
+    };
 
     // An address: IPv4 as itself and as IPv6 writes it (::ffff:203.0.113.7, which device events
     // hold), IPv6 in its short form.

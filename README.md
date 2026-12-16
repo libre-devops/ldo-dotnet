@@ -50,6 +50,7 @@ edges in a real one.
 | Indicators | The tenant's custom indicators in Defender for Endpoint, newest first: what each blocks, allows, warns on or audits, by type and words typed, with those expired or expiring within a week marked, and the one chosen with its device groups, maker and value to copy. |
 | Devices | Devices in Defender for Endpoint, looked up by name (one or a pasted list) or listed when not seen for 7, 30 or 90 days, with every record a name has, and for the one chosen what looks wrong across Defender, Entra and Intune, its open alerts and vulnerabilities, its Entra objects and groups, and its Intune records. |
 | Device checks | A list of devices checked against what you expect of them in Entra, Defender and Intune (in Entra, onboarded, active, tags, device groups, Entra groups, enrolled, compliant, antivirus up to date, a signature version), once or watched every few minutes until every one is right, a column a check, copied as CSV. |
+| Client analyzer | What MDE Client Analyzer results found, device by device: the zips the analyzer writes on Windows, Linux or macOS, opened or dropped on the page and read on this computer. Each device's findings errors first, narrowed by severity, device or words, with what to do about each and a copy for a ticket, or its facts. |
 | Timeline | One device's events from Advanced Hunting, newest first: processes, network, files, registry, logons, image loads, other events and alerts, over the last hour, day, week or month, narrowed by kind and words typed, and the one chosen with its IDs. Opened from the Devices page too. |
 | Pivot | Where IP addresses, file hashes or users were seen: one hunt over every Defender XDR table with a column for them, each table and column with how many events and when, which indicators were seen nowhere and what the tenant has not got to search, and a hunt of each sighting's events to copy or open. |
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
@@ -79,6 +80,8 @@ Open it with `--demo` to look round a made-up tenant (Contoso) without signing i
 ![The indicators page: each custom indicator with what it does and when it expires, and one chosen](docs/images/indicators.png)
 
 ![The timeline page: a device's events of the last day, newest first, with each kind's count and one alert chosen](docs/images/timeline.png)
+
+![The client analyzer page: three devices' results, their findings errors first, and one chosen with what to do about it](docs/images/analyzer.png)
 
 ![The pivot page: where four addresses were seen, by table and column, with a hunt of one sighting's events](docs/images/pivot.png)
 
@@ -167,6 +170,8 @@ just screens       # draw every page off screen, with no window, and list the pi
 - [Devices](docs/devices.md): looking devices up in Defender for Endpoint, those not seen
   lately, a device across Defender, Entra and Intune, checking a list of devices against what is
   expected of them, and what reading them needs.
+- [Client analyzer](docs/analyzer.md): what MDE Client Analyzer results found, opened or dropped
+  on the page and read on this computer.
 - [Timeline](docs/timeline.md): one device's events from Advanced Hunting, the kinds asked for,
   and what the portal's own timeline has that this cannot.
 - [Pivot](docs/pivot.md): where addresses, hashes or users were seen, which tables and columns

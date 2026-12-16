@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A Client analyzer page shows what MDE Client Analyzer results found, as `ldo xdr analyzer`
+  does: the zips the analyzer writes on Windows, Linux or macOS, their folders or their XML,
+  opened or dropped on the page and read on this computer, with nothing sent. Each device's
+  findings come errors first, narrowed by severity, device or words, with what to do about each
+  and a copy to paste into a ticket, or its facts. A result too large, or XML declaring a
+  document type, is refused.
 - A Pivot page finds where IP addresses, file hashes or users were seen, as `ldo xdr pivot`
   does: one hunt over every Defender XDR table with a column for them, with the CLI's query. It
   shows each table and column with how many events and when, says which indicators were seen

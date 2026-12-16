@@ -63,7 +63,7 @@ pictures: test-windows
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p docs/images
-    for name in runs-recorded builder incidents triage-plan alerts indicators devices device-checks timeline pivot hunt pim approvals-decision; do
+    for name in runs-recorded builder incidents triage-plan alerts indicators devices device-checks analyzer timeline pivot hunt pim approvals-decision; do
         cp "{{ out }}/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/$name.png" "docs/images/$name.png"
     done
     ls -1 docs/images

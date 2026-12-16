@@ -31,6 +31,8 @@
              xmlns:timelineView="clr-namespace:LibreDevOps.Ldo.Desktop.Timeline"
              xmlns:pivot="clr-namespace:LibreDevOps.Ldo.App.Pivot;assembly=LibreDevOps.Ldo.App"
              xmlns:pivotView="clr-namespace:LibreDevOps.Ldo.Desktop.Pivot"
+             xmlns:analyzer="clr-namespace:LibreDevOps.Ldo.App.Analyzer;assembly=LibreDevOps.Ldo.App"
+             xmlns:analyzerView="clr-namespace:LibreDevOps.Ldo.Desktop.Analyzer"
              xmlns:builder="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
              xmlns:builderView="clr-namespace:LibreDevOps.Ldo.Desktop.Builder"
              Background="{StaticResource Bg.Base}"
@@ -63,6 +65,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type pivot:PivotPageViewModel}">
       <pivotView:PivotView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type analyzer:AnalyzerPageViewModel}">
+      <analyzerView:AnalyzerView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type builder:BuilderPageViewModel}">
       <builderView:BuilderView />
@@ -285,6 +290,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="timeline">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="analyzer">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Analyzer}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="pivot">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Pivot}" />

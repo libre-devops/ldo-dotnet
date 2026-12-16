@@ -288,4 +288,28 @@ public static partial class CloudTexts
 
     /// <summary>What one looks like.</summary>
     public static readonly TextEntry PivotNotUserHint = new("pivot.not.user.hint", "Give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @.");
+
+    /// <summary>A result that cannot be read.</summary>
+    public static readonly TextEntry AnalyzerUnreadable = new("analyzer.unreadable", "{source} cannot be read: {reason}");
+
+    /// <summary>XML that is not an analyzer result.</summary>
+    public static readonly TextEntry AnalyzerNotResult = new("analyzer.not.result", "{source} is not an MDE Client Analyzer result: its XML is <{root}>.");
+
+    /// <summary>What to give.</summary>
+    public static readonly TextEntry AnalyzerNotResultHint = new("analyzer.not.result.hint", "Give the result zip, its folder, or MDEClientAnalyzer.xml or mde.xml.");
+
+    /// <summary>A zip or folder holding no result.</summary>
+    public static readonly TextEntry AnalyzerNoResult = new("analyzer.no.result", "{source} holds no MDE Client Analyzer result.");
+
+    /// <summary>What it should hold.</summary>
+    public static readonly TextEntry AnalyzerNoResultHint = new("analyzer.no.result.hint", "It should hold SystemInfoLogs\\MDEClientAnalyzer.xml (Windows) or mde.xml (Linux, macOS).");
+
+    /// <summary>A result too large.</summary>
+    public static readonly TextEntry AnalyzerTooLarge = new("analyzer.too.large", "{source}: the result is larger than {most} MB.");
+
+    /// <summary>XML declaring a document type.</summary>
+    public static readonly TextEntry AnalyzerDocumentType = new("analyzer.document.type", "{source}: refusing XML that declares a document type.");
+
+    /// <summary>Not XML.</summary>
+    public static readonly TextEntry AnalyzerNotXml = new("analyzer.not.xml", "{source} cannot be read as XML: {reason}");
 }

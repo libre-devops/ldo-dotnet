@@ -123,6 +123,14 @@ person who knows the other tools is not surprised.
   after a read they and a filter narrow what is shown without reading again; each kind's count, a
   chosen event's details, and the Devices page's **Timeline** button are the app's own.
 
+## Client analyzer
+
+- **`xdr analyzer` is the Client analyzer page.** It reads the same files the same way, from a
+  port of the CLI's reader tested on the CLI's own cases. `--severity` is the severity chips,
+  `--facts` the Facts view, and `--guidance` is each finding's details. Results are opened with
+  Windows' dialog or dropped on the page; the page keeps them open until cleared, and choosing a
+  device narrows the rows to it.
+
 ## Pivot
 
 - **`xdr pivot` is the Pivot page.** It sends the CLI's query, from the same copy of the tables

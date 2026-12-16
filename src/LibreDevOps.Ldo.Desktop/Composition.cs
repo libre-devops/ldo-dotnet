@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using LibreDevOps.Ldo.App.Alerts;
+using LibreDevOps.Ldo.App.Analyzer;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
@@ -26,6 +27,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Analyzer;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Files;
@@ -411,6 +413,18 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     }
 
     // The clipboard can be held by another program for a moment: that is said, not thrown.
+    // The Analyzer page, with the made-up tenant's results open in the demo.
+    private AnalyzerPageViewModel Analyzer()
+    {
+        AnalyzerPageViewModel analyzer = new(new FilePicker(), Copy);
+        if (isDemo)
+        {
+            analyzer.Add(DemoAnalyzer.Reports());
+        }
+
+        return analyzer;
+    }
+
     private static bool Copy(string text)
     {
         try
@@ -458,7 +472,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
             PivotPageViewModel pivot = new(session, clock!, Copy, ShowHunt);
 
-            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), timeline, pivot, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
+            List<PageViewModel> pages = [.. runbooksFor!(session), new IncidentsPageViewModel(session, clock!, Copy), new AlertsPageViewModel(session, clock!, Copy), new IndicatorsPageViewModel(session, clock!, Copy), new DevicesPageViewModel(session, clock!, Copy, ShowTimelineAsync), new DeviceChecksPageViewModel(session, clock!, Copy), Analyzer(), timeline, pivot, hunt, pim, new ApprovalsPageViewModel(session, clock!)];
             if (Jira is not null)
             {
                 pages.Add(Jira);
