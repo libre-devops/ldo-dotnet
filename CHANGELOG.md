@@ -36,3 +36,8 @@
   and reads the answer into the same table the hunting page and the runbook steps show. A
   refused sign-in says hunting needs ThreatHunting.Read.All. Nothing signs in yet, so the
   app still runs the made-up tenant's hunts.
+- The clouds (public, US Government, China) and a tenant profile, and the token cache a
+  profile's clients share: a token is kept until five minutes before it expires, one fetch is
+  in flight for a resource and every caller waiting gets its outcome, two fetches never run at
+  once, and a sign-in that needs a person is remembered until the person signs in. Tokens are
+  kept in memory only.

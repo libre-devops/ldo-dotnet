@@ -1,0 +1,37 @@
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.Clouds;
+
+[TestClass]
+public sealed class CloudTests
+{
+    [TestMethod]
+    [DataRow("public", "https://graph.microsoft.com/.default", "https://management.azure.com/.default")]
+    [DataRow(" USGov ", "https://graph.microsoft.us/.default", "https://management.usgovcloudapi.net/.default")]
+    [DataRow("china", "https://microsoftgraph.chinacloudapi.cn/.default", "https://management.chinacloudapi.cn/.default")]
+    public void Each_cloud_is_found_by_name_and_gives_its_scopes(string name, string graph, string resourceManager)
+    {
+        Cloud cloud = Cloud.Parse(name);
+
+        Assert.AreEqual(graph, cloud.GraphScope);
+        Assert.AreEqual(resourceManager, cloud.ResourceManagerScope);
+    }
+
+    [TestMethod]
+    public void Every_address_is_https_and_only_the_public_cloud_has_been_tried()
+    {
+        Assert.HasCount(3, Cloud.All);
+        Assert.IsTrue(Cloud.All.SelectMany(cloud => new[] { cloud.Login, cloud.Graph, cloud.ResourceManager }).All(address => address.Scheme == Uri.UriSchemeHttps));
+        Assert.AreEqual("public", string.Join(' ', Cloud.All.Where(cloud => cloud.Tried).Select(cloud => cloud.Name)));
+    }
+
+    [TestMethod]
+    public void An_unknown_cloud_is_refused_with_the_names_that_work()
+    {
+        ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));
+
+        Assert.AreEqual("'moon' is not a cloud the app knows.", error.Message);
+        Assert.AreEqual("Use one of public, usgov or china.", error.Hint?.ToString());
+    }
+}

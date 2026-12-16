@@ -1,0 +1,43 @@
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+
+/// <summary>One of Microsoft's clouds, and the addresses the app signs in at and calls.</summary>
+/// <param name="Name">Its short name, as a profile names it.</param>
+/// <param name="Description">What it is, as a person reads it.</param>
+/// <param name="Login">Where sign-in happens.</param>
+/// <param name="Graph">Microsoft Graph's address.</param>
+/// <param name="ResourceManager">Azure Resource Manager's address.</param>
+/// <param name="Tried">Whether the app has been tried in it. Only the public cloud has.</param>
+public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph, Uri ResourceManager, bool Tried)
+{
+    /// <summary>The Azure public cloud.</summary>
+    public static Cloud Public { get; } = new("public", "Azure public cloud", new("https://login.microsoftonline.com"), new("https://graph.microsoft.com"), new("https://management.azure.com"), true);
+
+    /// <summary>Azure US Government (GCC High).</summary>
+    public static Cloud UsGov { get; } = new("usgov", "Azure US Government (GCC High)", new("https://login.microsoftonline.us"), new("https://graph.microsoft.us"), new("https://management.usgovcloudapi.net"), false);
+
+    /// <summary>Azure operated by 21Vianet.</summary>
+    public static Cloud China { get; } = new("china", "Azure operated by 21Vianet", new("https://login.chinacloudapi.cn"), new("https://microsoftgraph.chinacloudapi.cn"), new("https://management.chinacloudapi.cn"), false);
+
+    /// <summary>Every cloud, public first.</summary>
+    public static IReadOnlyList<Cloud> All { get; } = [Public, UsGov, China];
+
+    /// <summary>The scope a token for Graph is asked for.</summary>
+    public string GraphScope => Scope(Graph);
+
+    /// <summary>The scope a token for Resource Manager is asked for. One slash before .default, as the other ldo tools ask.</summary>
+    public string ResourceManagerScope => Scope(ResourceManager);
+
+    /// <summary>Finds a cloud by its name, ignoring case and white space around it.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The cloud.</returns>
+    /// <exception cref="ConfigException">No cloud has that name.</exception>
+    public static Cloud Parse(string name) =>
+        All.FirstOrDefault(cloud => string.Equals(cloud.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+        ?? throw new ConfigException(CloudTexts.CloudUnknown.With(new TextValue("name", name)), CloudTexts.CloudUnknownHint.With());
+
+    private static string Scope(Uri resource) => resource.AbsoluteUri.TrimEnd('/') + "/.default";
+}
