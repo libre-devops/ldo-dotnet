@@ -125,7 +125,7 @@ public sealed class DemoDefender
     }
 
     // 'text' with any quote inside doubled, or null when it is not one literal.
-    private static string? Literal(string text)
+    internal static string? Literal(string text)
     {
         if (text.Length < 2 || text[0] != '\'' || text[^1] != '\'')
         {

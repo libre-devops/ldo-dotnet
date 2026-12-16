@@ -70,6 +70,11 @@ person who knows the other tools is not surprised.
 - **The operating system's version is called that.** Defender's `version` field is the
   operating system's version (24H2, 22.04); `ldo xdr machines` shows it as the agent version. The
   app shows it beside the platform, as Windows 11 24H2.
+- **`devices show` is a device's details.** Choosing a device reads it in Entra and Intune
+  beside Defender, with the same notes on what looks wrong. Entra is not required: a name not in
+  Entra still shows the rest, where the CLI starts from Entra. The groups are read without
+  Graph's advanced queries (the list of what a device is in, keeping the groups), with the same
+  result. `devices check`, `watch` and `av-signature` are not in the app yet.
 - **A device's alerts and vulnerabilities are in its details.** `alerts --device` and `vulns` are
   read when a device is chosen. Its alerts are every open one, of any age, with resolved ones
   counted, where the CLI reads the last seven days (`--since`) and lists resolved ones only with

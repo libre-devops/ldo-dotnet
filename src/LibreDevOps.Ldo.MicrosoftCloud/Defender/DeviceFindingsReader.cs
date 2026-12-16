@@ -55,11 +55,11 @@ public sealed class DeviceFindingsReader(ApiClient? defender, string cloud)
         catch (ApiException error) when (error.Status == 413)
         {
             // Too many vulnerabilities to send at once: Microsoft points to its export instead.
-            throw DefenderErrors.Explained(error, CloudTexts.VulnerabilityHintTooMany.With());
+            throw Refusals.Explained(error, CloudTexts.VulnerabilityHintTooMany.With());
         }
-        catch (ApiException error) when (DefenderErrors.NeedsScopeHint(error))
+        catch (ApiException error) when (Refusals.NeedsScopeHint(error))
         {
-            throw DefenderErrors.Explained(error, scopeHint);
+            throw Refusals.Explained(error, scopeHint);
         }
     }
 }

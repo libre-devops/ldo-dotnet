@@ -1,7 +1,8 @@
 # Devices
 
 The Devices page looks devices up in Defender for Endpoint, as `ldo xdr machines` does, lists
-those not seen lately, and shows what Defender has found on the one chosen, as `ldo xdr alerts
+those not seen lately, and shows the one chosen across Defender, Entra ID and Intune with what
+looks wrong, as `ldo devices show` does, and what Defender has found on it, as `ldo xdr alerts
 --device` and `ldo xdr vulns` do. It reads Defender for Endpoint's own API
 (`https://api.securitycenter.microsoft.com/api/machines`), not Graph, and only reads: nothing on
 the page changes a device.
@@ -14,7 +15,14 @@ Security Reader, and sees only the device groups that role covers. An app needs
 `Alert.ReadWrite.All`) for an app, and a role that can view data for a person; its vulnerabilities
 need `Vulnerability.Read.All` for an app, or `Vulnerability.Read` and a role that can view
 vulnerability management data for a person. Each is read on its own, so one refused leaves the
-other shown, with what it needs. Defender for Endpoint has an API in the public
+other shown, with what it needs.
+
+Its Entra objects and their groups are read through Graph with `Device.Read.All` (the Azure CLI's
+sign-in can, with a role that may read the directory). Intune needs
+`DeviceManagementManagedDevices.Read.All`, which the Azure CLI's sign-in never carries, so with it
+Intune is said to be refused and the rest still shows; a profile that signs in with an app that has
+it reads Intune too. Intune is read by `deviceName`, as the CLI does: Microsoft's reference does
+not list that filter, though Intune takes it. Defender for Endpoint has an API in the public
 and US Government clouds; a profile in the China cloud is told so before anything is sent.
 
 Defender allows 100 calls a minute and 1,500 an hour. Looking up a name takes one to three calls
@@ -48,8 +56,18 @@ rail is marked while any are listed. **List devices not seen lately** in the com
 
 ## A device's details
 
-Choose a device to see what Defender has found on it, then its record. Its findings are read when
-it is first chosen (two calls), and again only once the list is read again:
+Choose a device to see it across the three services, and what Defender has found on it. All of
+it is read when the device is first chosen, side by side, and again only once the list is read
+again. A name not in Defender can be chosen too: Entra and Intune may still have it.
+
+- **Worth a look**: what looks wrong, as `ldo devices show` says it. Several Entra objects with
+  the name (stale registrations), one disabled; several Defender records, a sensor not onboarded,
+  not active, or not seen for over seven days, or linked to an Entra device that is not one of
+  those with the name; several Intune records, the newest not compliant, or linked elsewhere.
+  Grey notes are worth knowing (not in Intune, no Entra link in Defender); with no amber note it
+  says its records look right. That is about its records only: its alerts and vulnerabilities
+  follow. A service that could not be read is said first, so the device is never called fine
+  while part of it is missing.
 
 - **Open alerts**, the newest first, each with its severity, when it was raised, its status and
   the incident it is in. Resolved ones are counted, not listed.
@@ -57,8 +75,13 @@ it is first chosen (two calls), and again only once the list is read again:
   severity, each with its CVE, CVSS score, Defender's description and whether an exploit is
   verified or public. The first 25 are listed and the rest counted. A device with more than
   Defender sends at once is told to use its export of software vulnerabilities per device.
+- **In Entra**: each object with the name, the most recently signed in first: how it is joined
+  (Entra joined, hybrid joined or registered), whether it is enabled, its operating system, when
+  it last signed in, and the groups it is in, nested ones included, dynamic ones marked.
+- **In Intune**: each record, the most recently synced first: its compliance, what manages it,
+  when it last synced, who owns it, its primary user and its serial number.
 
-Its record is its Defender ID, health, when it was last and first seen, its
+Its Defender record is its Defender ID, health, when it was last and first seen, its
 operating system with its build, its risk, exposure and value, its device group and tags, its
 last address and the address it was last seen from, and its Entra device ID. **Copy Defender ID**
 puts the ID on the clipboard, for the CLI or the portal. Choosing it again closes the details.

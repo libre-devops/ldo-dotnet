@@ -122,6 +122,49 @@
         </StackPanel>
       </Grid>
     </DataTemplate>
+    <!-- A note on the device: amber worth a look, grey worth knowing, green nothing wrong -->
+    <DataTemplate x:Key="NoteLine">
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,6,0,0" VerticalAlignment="Top" Fill="{StaticResource Text.Muted}" />
+        <TextBlock Grid.Column="1" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Text}" TextWrapping="Wrap" />
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Level}" Value="Warning">
+          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Level}" Value="Fine">
+          <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="EntraLine">
+      <StackPanel Margin="0,4">
+        <TextBlock x:Name="Title" FontSize="13" Foreground="{StaticResource Text.Primary}" Text="{Binding Title}" />
+        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding GroupsText}" TextWrapping="Wrap" Visibility="{Binding HasGroupsText, Converter={StaticResource Show.WhenTrue}}" />
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsDisabled}" Value="True">
+          <Setter TargetName="Title" Property="Foreground" Value="{StaticResource Warning.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="IntuneLine">
+      <StackPanel Margin="0,4">
+        <TextBlock x:Name="Compliance" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Warning.Text}" Text="{Binding ComplianceText}" />
+        <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Caption}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding UserText}" TextWrapping="Wrap" />
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsCompliant}" Value="True">
+          <Setter TargetName="Compliance" Property="Foreground" Value="{StaticResource Success.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
   </UserControl.Resources>
   <Grid Margin="32,24,32,24">
     <Grid.RowDefinitions>
@@ -272,10 +315,15 @@
             </Border>
             <TextBlock Margin="0,8,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
             <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
+            <!-- What looks wrong across Entra, Defender and Intune -->
+            <StackPanel DataContext="{Binding Records}">
+              <TextBlock Margin="0,14,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+              <TextBlock Margin="0,16,0,4" Style="{StaticResource Text.Label}" Text="{m:Text devices.notes}" />
+              <ItemsControl Focusable="False" ItemTemplate="{StaticResource NoteLine}" ItemsSource="{Binding Notes}" />
+            </StackPanel>
             <!-- What Defender has found on it, read when it is chosen -->
             <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
               <StackPanel DataContext="{Binding Findings}">
-                <TextBlock Margin="0,14,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
                 <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.alerts}" />
                 <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding AlertsText}" />
                 <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
@@ -286,6 +334,19 @@
                 <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource VulnerabilityLine}" ItemsSource="{Binding Vulnerabilities}" />
                 <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
               </StackPanel>
+            </StackPanel>
+            <!-- The device in Entra and Intune -->
+            <StackPanel DataContext="{Binding Records}">
+              <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.entra}" />
+              <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding EntraText}" />
+              <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding EntraProblem}" TextWrapping="Wrap" Visibility="{Binding HasEntraProblem, Converter={StaticResource Show.WhenTrue}}" />
+              <ItemsControl Focusable="False" ItemTemplate="{StaticResource EntraLine}" ItemsSource="{Binding EntraLines}" />
+              <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.intune}" />
+              <TextBlock FontSize="13" Foreground="{StaticResource Text.Secondary}" Text="{Binding IntuneText}" />
+              <TextBlock FontSize="13" Foreground="{StaticResource Warning.Text}" Text="{Binding IntuneProblem}" TextWrapping="Wrap" Visibility="{Binding HasIntuneProblem, Converter={StaticResource Show.WhenTrue}}" />
+              <ItemsControl Focusable="False" ItemTemplate="{StaticResource IntuneLine}" ItemsSource="{Binding IntuneLines}" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.record}" />
               <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
             </StackPanel>

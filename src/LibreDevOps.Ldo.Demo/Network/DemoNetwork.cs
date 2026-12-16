@@ -32,7 +32,8 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         Approvals = new DemoApprovals(clock);
         Incidents = new DemoIncidents(clock);
         Defender = new DemoDefender(clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, Approvals, Incidents, Defender, asked, clock, strict, latency), disposeHandler: true));
+        DeviceRecords = new DemoDeviceRecords(clock);
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, Approvals, Incidents, Defender, DeviceRecords, asked, clock, strict, latency), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
@@ -50,6 +51,9 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
     /// <summary>The made-up tenant's devices in Defender for Endpoint.</summary>
     public DemoDefender Defender { get; }
 
+    /// <summary>The made-up tenant's devices in Entra ID and Intune.</summary>
+    public DemoDeviceRecords DeviceRecords { get; }
+
     /// <summary>Every request made, in order, as its method and address: for a test to see what was asked, and how often.</summary>
     public IReadOnlyList<string> Asked => [.. asked];
 
@@ -65,7 +69,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, DemoApprovals approvals, DemoIncidents incidents, DemoDefender defender, ConcurrentQueue<string> asked, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, DemoApprovals approvals, DemoIncidents incidents, DemoDefender defender, DemoDeviceRecords deviceRecords, ConcurrentQueue<string> asked, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
     {
         private const string Hunting = "/v1.0/security/runHuntingQuery";
 
@@ -84,6 +88,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 ?? approvals.Answer(request.Method, url, body)
                 ?? incidents.Answer(request.Method, url, body)
                 ?? defender.Answer(request.Method, url)
+                ?? deviceRecords.Answer(request.Method, url)
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

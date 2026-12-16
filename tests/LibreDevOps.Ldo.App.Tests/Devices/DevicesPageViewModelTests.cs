@@ -148,6 +148,64 @@ public sealed class DevicesPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_device_chosen_is_shown_as_entra_and_intune_hold_it_with_what_looks_wrong_across_the_three()
+    {
+        DevicesPageViewModel page = Page();
+        page.NamesText = "lt-con-0142 lt-con-0087 lt-con-0200";
+        await page.LookUpCommand.ExecuteAsync(null);
+
+        page.ChooseCommand.Execute(page.Rows[0]);
+        await page.FindingsRead;
+        DeviceRecordsViewModel laptop = page.Rows[0].Records!;
+        page.ChooseCommand.Execute(page.Rows[1]);
+        await page.FindingsRead;
+        DeviceRecordsViewModel twice = page.Rows[1].Records!;
+        page.ChooseCommand.Execute(page.Rows[2]);
+        await page.FindingsRead;
+        DeviceRecordsViewModel missing = page.Rows[2].Records!;
+
+        Assert.AreEqual("Fine Its records in Defender, Entra and Intune look right.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
+        EntraLineViewModel joined = laptop.EntraLines.Single();
+        Assert.AreEqual(("Entra joined · enabled", "Windows 10.0.26100.2605 · signed in 2 h 0 min ago"), (joined.Title, joined.Caption));
+        Assert.AreEqual("Groups: All Windows devices (dynamic), Defender pilot ring, Finance laptops", joined.GroupsText);
+        IntuneLineViewModel managed = laptop.IntuneLines.Single();
+        Assert.AreEqual(("Compliant", true, "MDM · synced 2 h 0 min ago · Company", "morgan.lee@contoso.example · serial PF4K2X01"), (managed.ComplianceText, managed.IsCompliant, managed.Caption, managed.UserText));
+
+        Assert.AreEqual(
+            "2 Entra objects share this name: the older ones are likely stale registrations.|Entra object 0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a03 is disabled.|Intune's compliance state is noncompliant.",
+            string.Join('|', twice.Notes.Select(note => note.Text)));
+        Assert.AreEqual("Entra joined · enabled|Entra joined · disabled", string.Join('|', twice.EntraLines.Select(line => line.Title)));
+        Assert.AreEqual(("In no groups.", true), (twice.EntraLines[1].GroupsText, twice.EntraLines[1].IsDisabled));
+        Assert.AreEqual("Not compliant", twice.IntuneLines.Single().ComplianceText);
+
+        Assert.AreEqual("Warning No Defender record.", string.Join('|', missing.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.HasCount(1, missing.EntraLines);
+        Assert.AreEqual(string.Empty, missing.IntuneText);
+    }
+
+    [TestMethod]
+    public async Task Intune_refused_says_what_it_needs_and_nothing_is_said_to_look_fine()
+    {
+        DevicesPageViewModel page = Page();
+        network.DeviceRecords.RefusesIntune = true;
+        page.NamesText = "lt-con-0142 web01";
+        await page.LookUpCommand.ExecuteAsync(null);
+
+        page.ChooseCommand.Execute(page.Rows[0]);
+        await page.FindingsRead;
+        DeviceRecordsViewModel laptop = page.Rows[0].Records!;
+        page.ChooseCommand.Execute(page.Rows[1]);
+        await page.FindingsRead;
+        DeviceRecordsViewModel server = page.Rows[1].Records!;
+
+        Assert.AreEqual("Warning Intune could not be read: see below.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.IsTrue(laptop.HasIntuneProblem);
+        Assert.Contains("DeviceManagementManagedDevices.Read.All", laptop.IntuneProblem);
+        Assert.HasCount(1, laptop.EntraLines);
+        Assert.AreEqual(("No device object has this name.", "Not in Entra.|2 Defender records: the newest is shown.|Defender has no Entra device ID for it: it is not Entra joined or registered."), (server.EntraText, string.Join('|', server.Notes.Skip(1).Select(note => note.Text))));
+    }
+
+    [TestMethod]
     public async Task Vulnerabilities_refused_say_what_they_need_and_leave_the_alerts_shown()
     {
         DevicesPageViewModel page = Page();

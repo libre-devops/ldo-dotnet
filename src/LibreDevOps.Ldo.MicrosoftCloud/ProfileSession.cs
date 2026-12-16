@@ -1,8 +1,10 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.Intune;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.ResourceManager;
@@ -31,6 +33,8 @@ public sealed class ProfileSession : IDisposable
             : null;
         Machines = new MachineReader(Defender, profile.Cloud.Name, parts.Clock);
         DeviceFindings = new DeviceFindingsReader(Defender, profile.Cloud.Name);
+        EntraDevices = new EntraDeviceReader(Graph);
+        ManagedDevices = new ManagedDeviceReader(Graph);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Incidents = new IncidentReader(Graph);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
@@ -80,6 +84,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads what Defender for Endpoint has found on a device: its alerts and vulnerabilities.</summary>
     public DeviceFindingsReader DeviceFindings { get; }
+
+    /// <summary>Reads its tenant's devices in Entra ID, and the groups they are in.</summary>
+    public EntraDeviceReader EntraDevices { get; }
+
+    /// <summary>Reads the devices Intune manages in its tenant.</summary>
+    public ManagedDeviceReader ManagedDevices { get; }
 
     /// <summary>Reads its tenant's incidents.</summary>
     public IncidentReader Incidents { get; }

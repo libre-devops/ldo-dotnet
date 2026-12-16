@@ -14,7 +14,7 @@ public static partial class AppTexts
     public static readonly TextEntry DevicesTitle = new("devices.title", "Devices in Defender");
 
     /// <summary>What it is for.</summary>
-    public static readonly TextEntry DevicesIntro = new("devices.intro", "Look devices up in Defender for Endpoint by name, or list those not seen lately. Choose one to see its alerts, vulnerabilities and record. Nothing here changes a device.");
+    public static readonly TextEntry DevicesIntro = new("devices.intro", "Look devices up by name, or list those Defender has not seen lately. Choose one to see it across Defender, Entra and Intune. Nothing here changes a device.");
 
     /// <summary>The look-up label.</summary>
     public static readonly TextEntry DevicesLookUpLabel = new("devices.look.up.label", "Look up", kind: TextKind.Label);
@@ -95,7 +95,7 @@ public static partial class AppTexts
     public static readonly TextEntry DevicesHealthInactive = new("devices.health.inactive", "Inactive");
 
     /// <summary>The details' label for its record.</summary>
-    public static readonly TextEntry DevicesDetailsRecord = new("devices.details.record", "Its record", kind: TextKind.Label);
+    public static readonly TextEntry DevicesDetailsRecord = new("devices.details.record", "Its Defender record", kind: TextKind.Label);
 
     /// <summary>The details' label for its older records.</summary>
     public static readonly TextEntry DevicesDetailsOthers = new("devices.details.others", "Older records, likely stale", kind: TextKind.Label);
@@ -177,4 +177,67 @@ public static partial class AppTexts
 
     /// <summary>Findings being read.</summary>
     public static readonly TextEntry DevicesFindingsReading = new("devices.findings.reading", "Reading what Defender has found...");
+
+    /// <summary>The notes label.</summary>
+    public static readonly TextEntry DevicesNotes = new("devices.notes", "Worth a look", kind: TextKind.Label);
+
+    /// <summary>Entra not read.</summary>
+    public static readonly TextEntry DevicesNoteEntraUnread = new("devices.note.entra.unread", "Entra could not be read: see below.");
+
+    /// <summary>Intune not read.</summary>
+    public static readonly TextEntry DevicesNoteIntuneUnread = new("devices.note.intune.unread", "Intune could not be read: see below.");
+
+    /// <summary>The Entra label.</summary>
+    public static readonly TextEntry DevicesEntra = new("devices.entra", "In Entra", kind: TextKind.Label);
+
+    /// <summary>A device not in Entra.</summary>
+    public static readonly TextEntry DevicesEntraNone = new("devices.entra.none", "No device object has this name.");
+
+    /// <summary>An Entra object enabled.</summary>
+    public static readonly TextEntry DevicesEntraEnabled = new("devices.entra.enabled", "enabled");
+
+    /// <summary>An Entra object disabled.</summary>
+    public static readonly TextEntry DevicesEntraDisabled = new("devices.entra.disabled", "disabled");
+
+    /// <summary>An Entra object's caption.</summary>
+    public static readonly TextEntry DevicesEntraCaption = new("devices.entra.caption", "{os} · signed in {ago}");
+
+    /// <summary>The groups an Entra object is in.</summary>
+    public static readonly TextEntry DevicesEntraGroups = new("devices.entra.groups", "Groups: {groups}");
+
+    /// <summary>An Entra object in no groups.</summary>
+    public static readonly TextEntry DevicesEntraNoGroups = new("devices.entra.no.groups", "In no groups.");
+
+    /// <summary>A dynamic group.</summary>
+    public static readonly TextEntry DevicesEntraDynamic = new("devices.entra.dynamic", "{name} (dynamic)");
+
+    /// <summary>Joined to Entra.</summary>
+    public static readonly TextEntry DevicesTrustJoined = new("devices.trust.joined", "Entra joined");
+
+    /// <summary>Joined to a domain and to Entra.</summary>
+    public static readonly TextEntry DevicesTrustHybrid = new("devices.trust.hybrid", "Hybrid joined");
+
+    /// <summary>Registered in Entra.</summary>
+    public static readonly TextEntry DevicesTrustRegistered = new("devices.trust.registered", "Registered");
+
+    /// <summary>The Intune label.</summary>
+    public static readonly TextEntry DevicesIntune = new("devices.intune", "In Intune", kind: TextKind.Label);
+
+    /// <summary>A device not in Intune.</summary>
+    public static readonly TextEntry DevicesIntuneNone = new("devices.intune.none", "Not enrolled.");
+
+    /// <summary>An Intune record's caption.</summary>
+    public static readonly TextEntry DevicesIntuneCaption = new("devices.intune.caption", "{agent} · synced {ago} · {owner}");
+
+    /// <summary>A serial number.</summary>
+    public static readonly TextEntry DevicesIntuneSerial = new("devices.intune.serial", "serial {serial}");
+
+    /// <summary>Compliant.</summary>
+    public static readonly TextEntry DevicesCompliant = new("devices.compliant", "Compliant");
+
+    /// <summary>Not compliant.</summary>
+    public static readonly TextEntry DevicesNotCompliant = new("devices.not.compliant", "Not compliant");
+
+    /// <summary>In a grace period.</summary>
+    public static readonly TextEntry DevicesGracePeriod = new("devices.grace.period", "In grace period");
 }

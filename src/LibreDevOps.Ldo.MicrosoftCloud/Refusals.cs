@@ -1,10 +1,10 @@
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
 
-namespace LibreDevOps.Ldo.MicrosoftCloud.Defender;
+namespace LibreDevOps.Ldo.MicrosoftCloud;
 
-// What Defender for Endpoint's refusals mean, for each of its readers.
-internal static class DefenderErrors
+// What a refusal means, for each reader: the permission its read needs.
+internal static class Refusals
 {
     // A demand for a stronger sign-in, or a suspended service, says more than the permission.
     public static bool NeedsScopeHint(ApiException error) =>

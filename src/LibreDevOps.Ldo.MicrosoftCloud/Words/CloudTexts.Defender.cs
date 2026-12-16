@@ -66,4 +66,58 @@ public static partial class CloudTexts
 
     /// <summary>A device with more vulnerabilities than Defender sends at once.</summary>
     public static readonly TextEntry VulnerabilityHintTooMany = new("vulnerability.hint.too.many", "Defender has more vulnerabilities for this device than it sends at once: its export of software vulnerabilities per device reads them all.");
+
+    /// <summary>Reading devices in Entra refused for want of a permission.</summary>
+    public static readonly TextEntry EntraDeviceHintScope = new("entra.device.hint.scope", "Reading devices in Entra, and the groups they are in, needs Device.Read.All on the sign-in, with a role that may read the directory, such as Directory Readers or Global Reader.");
+
+    /// <summary>An Entra object that is not there.</summary>
+    public static readonly TextEntry EntraDeviceNotFound = new("entra.device.not.found", "Entra has no object with the id {id}: it may have been deleted.");
+
+    /// <summary>Reading Intune refused for want of a permission or a licence.</summary>
+    public static readonly TextEntry IntuneHintScope = new("intune.hint.scope", "Reading Intune needs DeviceManagementManagedDevices.Read.All on the sign-in, which the Azure CLI's sign-in never carries: use a profile that signs in with an app that has it. The tenant needs an Intune licence too.");
+
+    /// <summary>Nothing looks wrong with a device.</summary>
+    public static readonly TextEntry DeviceNoteFine = new("device.note.fine", "Its records in Defender, Entra and Intune look right.");
+
+    /// <summary>A device not in Entra.</summary>
+    public static readonly TextEntry DeviceNoteNoEntra = new("device.note.no.entra", "Not in Entra.");
+
+    /// <summary>Several Entra objects with the name.</summary>
+    public static readonly TextEntry DeviceNoteEntraMany = new("device.note.entra.many", "{count} Entra objects share this name: the older ones are likely stale registrations.");
+
+    /// <summary>An Entra object disabled.</summary>
+    public static readonly TextEntry DeviceNoteEntraDisabled = new("device.note.entra.disabled", "Entra object {id} is disabled.");
+
+    /// <summary>A device not in Defender.</summary>
+    public static readonly TextEntry DeviceNoteNoDefender = new("device.note.no.defender", "No Defender record.");
+
+    /// <summary>Several Defender records.</summary>
+    public static readonly TextEntry DeviceNoteDefenderMany = new("device.note.defender.many", "{count} Defender records: the newest is shown.");
+
+    /// <summary>Not onboarded to Defender.</summary>
+    public static readonly TextEntry DeviceNoteOnboarding = new("device.note.onboarding", "Defender's onboarding status is {status}.");
+
+    /// <summary>A sensor not active.</summary>
+    public static readonly TextEntry DeviceNoteHealth = new("device.note.health", "Defender's health is {health}.");
+
+    /// <summary>A device Defender has not seen for a while.</summary>
+    public static readonly TextEntry DeviceNoteQuiet = new("device.note.quiet", "Defender last saw it {days} days ago.");
+
+    /// <summary>Defender holds no Entra link.</summary>
+    public static readonly TextEntry DeviceNoteDefenderNoEntra = new("device.note.defender.no.entra", "Defender has no Entra device ID for it: it is not Entra joined or registered.");
+
+    /// <summary>Defender linked to another Entra object.</summary>
+    public static readonly TextEntry DeviceNoteDefenderLinked = new("device.note.defender.linked", "Defender links it to Entra device {id}, which is not one of the Entra objects with this name.");
+
+    /// <summary>A device not in Intune.</summary>
+    public static readonly TextEntry DeviceNoteNoIntune = new("device.note.no.intune", "Not enrolled in Intune.");
+
+    /// <summary>Several Intune records.</summary>
+    public static readonly TextEntry DeviceNoteIntuneMany = new("device.note.intune.many", "{count} Intune records: the most recently synced is shown.");
+
+    /// <summary>A device not compliant.</summary>
+    public static readonly TextEntry DeviceNoteNotCompliant = new("device.note.not.compliant", "Intune's compliance state is {state}.");
+
+    /// <summary>Intune linked to another Entra object.</summary>
+    public static readonly TextEntry DeviceNoteIntuneLinked = new("device.note.intune.linked", "Intune links it to Entra device {id}, which is not one of the Entra objects with this name.");
 }

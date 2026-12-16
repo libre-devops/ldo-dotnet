@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The device chosen on the Devices page is shown across Defender, Entra ID and Intune, as
+  `ldo devices show` does: its Entra objects with how each is joined and the groups it is in, its
+  Intune records with their compliance, and a list of what looks wrong across the three (stale
+  registrations, a disabled object, a sensor quiet or unhealthy, not compliant, a record linked to
+  another Entra device). Intune needs a permission the Azure CLI's sign-in never carries: without
+  it, Intune is said to be refused and the rest still shows.
 - The Devices page shows what Defender for Endpoint has found on the device chosen: its open
   alerts, newest first, with their incidents, and its vulnerabilities, the most severe first, with
   their CVSS scores and any exploit, as `ldo xdr alerts --device` and `ldo xdr vulns` do.

@@ -101,9 +101,9 @@ public sealed partial class MachineReader
         {
             throw new NotFoundException(CloudTexts.MachineNotFound.With(new TextValue("id", checkedId)));
         }
-        catch (ApiException error) when (DefenderErrors.NeedsScopeHint(error))
+        catch (ApiException error) when (Refusals.NeedsScopeHint(error))
         {
-            throw DefenderErrors.Explained(error, CloudTexts.MachineHintScope.With());
+            throw Refusals.Explained(error, CloudTexts.MachineHintScope.With());
         }
     }
 
@@ -153,9 +153,9 @@ public sealed partial class MachineReader
             // Defender answers a list with no recent device in it with 404.
             return [];
         }
-        catch (ApiException error) when (DefenderErrors.NeedsScopeHint(error))
+        catch (ApiException error) when (Refusals.NeedsScopeHint(error))
         {
-            throw DefenderErrors.Explained(error, CloudTexts.MachineHintScope.With());
+            throw Refusals.Explained(error, CloudTexts.MachineHintScope.With());
         }
     }
 
