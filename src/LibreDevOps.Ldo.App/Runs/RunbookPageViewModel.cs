@@ -23,6 +23,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private readonly TimeProvider clock;
     private readonly RunHistory history;
     private readonly Dictionary<string, string> stepNames;
+    private readonly Func<IReadOnlyCollection<string>, bool> keepTurnedOff;
     private IReadOnlyList<StepReport> reports = [];
     private TimeSpan took;
 
@@ -31,7 +32,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <param name="runner">What runs it.</param>
     /// <param name="clock">Tells the time, for how long a run took and whether the last was today.</param>
     /// <param name="history">Where each run is kept.</param>
-    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock, RunHistory history)
+    /// <param name="turnedOff">The ids of the steps the person turned off; none when null.</param>
+    /// <param name="keepTurnedOff">Keeps the steps turned off for next time, saying whether it could; kept for this session only when null.</param>
+    public RunbookPageViewModel(Runbook runbook, RunbookRunner runner, TimeProvider clock, RunHistory history, IReadOnlySet<string>? turnedOff = null, Func<IReadOnlyCollection<string>, bool>? keepTurnedOff = null)
         : base(IdOf(runbook), runbook.Name.ToString())
     {
         this.runbook = runbook;
@@ -54,6 +57,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
 
         Steps = steps;
+        this.keepTurnedOff = keepTurnedOff ?? (_ => true);
+        foreach (RunbookStepViewModel step in steps.Where(step => turnedOff?.Contains(step.Id) == true))
+        {
+            step.TurnOff(true);
+        }
+
         stepNames = steps.ToDictionary(step => step.Id, step => step.Name, StringComparer.Ordinal);
         SelectedStep = steps[0];
         SummaryText = AppTexts.RunsSummaryIdle.Format();
@@ -124,7 +133,29 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     // Anything left over can run again: what failed, what was skipped behind it, what was
     // stopped, and what a stop kept from starting.
-    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State != StepState.Succeeded);
+    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State != StepState.Succeeded && !(step.State == StepState.TurnedOff && step.IsOff));
+
+    private bool CanTurn(RunbookStepViewModel? step) => !IsRunning && step is not null;
+
+    // The person's own choice, kept on this computer: the team's runbook is never changed. A step
+    // turned back on after a run is left over, so a run again runs it.
+    [RelayCommand(CanExecute = nameof(CanTurn))]
+    private void Turn(RunbookStepViewModel? step)
+    {
+        if (step is null || IsRunning)
+        {
+            return;
+        }
+
+        step.TurnOff(!step.IsOff);
+        TextValue name = new("step", step.Name);
+        bool kept = keepTurnedOff([.. Steps.Where(each => each.IsOff).Select(each => each.Id)]);
+        string said = !kept
+            ? AppTexts.RunsOffNotKept.Format(name)
+            : step.IsOff ? AppTexts.RunsTurnedOff.Format(name) : AppTexts.RunsTurnedOn.Format(name);
+        Toast(new ToastEventArgs(said, !kept));
+        RunAgainCommand.NotifyCanExecuteChanged();
+    }
 
     // What is running is told to stop; what finished is kept, and the run is kept as stopped.
     [RelayCommand(CanExecute = nameof(IsRunning))]
@@ -165,7 +196,8 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         TimeSpan thisRun;
         try
         {
-            reports = await runner.RunAsync(runbook, kept, report => Tell(home, report), cancellationToken);
+            HashSet<string> off = [.. Steps.Where(step => step.IsOff).Select(step => step.Id)];
+            reports = await runner.RunAsync(runbook, kept, report => Tell(home, report), off, cancellationToken);
         }
         finally
         {
@@ -241,8 +273,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private void Summarise()
     {
         int done = Steps.Count(step => step.State == StepState.Succeeded);
+        int off = Steps.Count(step => step.State == StepState.TurnedOff);
         TextValue doneValue = new("done", done);
-        TextValue count = new("count", Steps.Count);
+
+        // A step turned off is not one to do: the counts are of the steps that run.
+        TextValue count = new("count", Steps.Count - off);
         if (IsRunning)
         {
             SummaryText = AppTexts.RunsSummaryRunning.Format(doneValue, count);
@@ -251,13 +286,18 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             SummaryText = Idle();
         }
-        else if (done == Steps.Count)
+        else if (done > 0 && done + off == Steps.Count)
         {
             TextValue seconds = new("seconds", Math.Round(took.TotalSeconds, 1));
+            TextValue ran = new("count", done);
             int looks = Steps.Count(step => step.NeedsAttention);
             SummaryText = looks > 0
-                ? AppTexts.RunsSummaryDoneLook.Format(count, seconds, new TextValue("looks", looks))
-                : AppTexts.RunsSummaryDone.Format(count, seconds);
+                ? AppTexts.RunsSummaryDoneLook.Format(ran, seconds, new TextValue("looks", looks))
+                : AppTexts.RunsSummaryDone.Format(ran, seconds);
+            if (off > 0)
+            {
+                SummaryText += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
+            }
         }
         else if (Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting))
         {
@@ -304,7 +344,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         RunHistoryRowViewModel last = History[0];
         TextValue done = new("done", last.Run.Done);
-        TextValue count = new("count", last.Run.Steps.Count);
+        TextValue count = new("count", last.Run.Steps.Count - last.Run.TurnedOff);
         return last.IsToday
             ? AppTexts.RunsSummaryToday.Format(new TextValue("time", last.TimeText), done, count)
             : AppTexts.RunsSummaryNotToday.Format(new TextValue("when", last.WhenText), done, count);

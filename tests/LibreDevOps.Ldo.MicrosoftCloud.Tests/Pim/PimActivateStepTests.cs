@@ -93,11 +93,13 @@ public sealed class PimActivateStepTests : IDisposable
     }
 
     [TestMethod]
-    public async Task A_name_the_person_does_not_hold_is_not_found()
+    public async Task A_role_the_person_does_not_hold_at_all_passes_needing_a_look_and_sends_nothing()
     {
-        NotFoundException missing = await Assert.ThrowsExactlyAsync<NotFoundException>(() => Step(new PimStepRole(PimArea.Entra, "Global Administrator", null, "Hunts", null)).RunAsync(Earlier, CancellationToken.None));
+        StepOutcome outcome = await Step(new PimStepRole(PimArea.Entra, "Global Administrator", null, "Hunts", null)).RunAsync(Earlier, CancellationToken.None);
 
-        Assert.AreEqual(("step.pim.no.role", "step.pim.no.role.hint"), (missing.Code, missing.Hint?.Code));
+        Assert.AreEqual(("step.pim.not.held", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.StartsWith("You hold no Global Administrator in Entra, active or eligible", outcome.Summary.ToString());
+        Assert.IsEmpty(outcome.Facts);
     }
 
     [TestMethod]

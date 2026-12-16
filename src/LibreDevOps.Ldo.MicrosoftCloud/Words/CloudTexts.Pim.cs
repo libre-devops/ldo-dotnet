@@ -176,11 +176,8 @@ public static partial class CloudTexts
     /// <summary>The PIM step, when the area could not be read.</summary>
     public static readonly TextEntry StepPimUnread = new("step.pim.unread", "Your {area} roles could not be read: {problem}");
 
-    /// <summary>The PIM step, when the person has no such role.</summary>
-    public static readonly TextEntry StepPimNoRole = new("step.pim.no.role", "You have no role named {role} in {area} to activate.");
-
-    /// <summary>What to do about it.</summary>
-    public static readonly TextEntry StepPimNoRoleHint = new("step.pim.no.role.hint", "The PIM page lists the roles you hold. Ask for the role, or change the runbook.");
+    /// <summary>A PIM step that passes because the person holds no such role, active or eligible.</summary>
+    public static readonly TextEntry StepPimNotHeld = new("step.pim.not.held", "You hold no {role} in {area}, active or eligible, so nothing was activated. The steps after it run with the access you already have; if you expected the role, check its name in the runbook.");
 
     /// <summary>The PIM step, when the name matches more than one role.</summary>
     public static readonly TextEntry StepPimSeveral = new("step.pim.several", "{count} of your roles are named {role}.");

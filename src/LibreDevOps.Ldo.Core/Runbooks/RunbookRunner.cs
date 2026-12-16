@@ -24,12 +24,31 @@ public sealed class RunbookRunner(TimeProvider clock)
     /// <param name="onChange">Told each time a step starts, finishes or is skipped, on whichever thread that happens.</param>
     /// <param name="cancellationToken">Stops the run: what is running is told to stop, nothing more starts, and what finished is kept.</param>
     /// <returns>Where every step stands at the end, in the order the runbook lists them: a step a stop kept from starting is still waiting.</returns>
+    public Task<IReadOnlyList<StepReport>> RunAsync(
+        Runbook runbook,
+        IReadOnlyList<StepReport> kept,
+        Action<StepReport> onChange,
+        CancellationToken cancellationToken) =>
+        RunAsync(runbook, kept, onChange, new HashSet<string>(StringComparer.Ordinal), cancellationToken);
+
+    /// <summary>Runs every step that has not already succeeded and is not turned off.</summary>
+    /// <param name="runbook">The runbook.</param>
+    /// <param name="kept">The reports of an earlier run. Steps that succeeded in it are not run again.</param>
+    /// <param name="onChange">Told each time a step starts, finishes, is skipped or is turned off, on whichever thread that happens.</param>
+    /// <param name="turnedOff">The ids of the steps the person turned off: they are not run, and the steps after them run as if they had done their part.</param>
+    /// <param name="cancellationToken">Stops the run: what is running is told to stop, nothing more starts, and what finished is kept.</param>
+    /// <returns>Where every step stands at the end, in the order the runbook lists them: a step a stop kept from starting is still waiting.</returns>
     public async Task<IReadOnlyList<StepReport>> RunAsync(
         Runbook runbook,
         IReadOnlyList<StepReport> kept,
         Action<StepReport> onChange,
+        IReadOnlySet<string> turnedOff,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(runbook);
+        ArgumentNullException.ThrowIfNull(kept);
+        ArgumentNullException.ThrowIfNull(onChange);
+        ArgumentNullException.ThrowIfNull(turnedOff);
         Dictionary<string, StepReport> done = [];
         foreach (StepReport report in kept.Where(report => report.State == StepState.Succeeded))
         {
@@ -48,7 +67,13 @@ public sealed class RunbookRunner(TimeProvider clock)
                 List<Task<StepReport>> started = [];
                 foreach (RunbookStep step in stage.Where(step => !done.ContainsKey(step.Id)))
                 {
-                    if (step.DependsOn.All(id => done[id].State == StepState.Succeeded))
+                    if (turnedOff.Contains(step.Id))
+                    {
+                        StepReport off = new(step.Id, StepState.TurnedOff, null, null, TimeSpan.Zero);
+                        done[step.Id] = off;
+                        onChange(off);
+                    }
+                    else if (step.DependsOn.All(id => done[id].State is StepState.Succeeded or StepState.TurnedOff))
                     {
                         started.Add(RunOneAsync(step, Inputs(step, done), onChange, cancellationToken));
                     }

@@ -17,8 +17,10 @@ public sealed record PimStepRole(PimArea Area, string Role, string? Scope, strin
 
 /// <summary>
 /// A runbook step that activates one of the person's own roles, on the change rules: it reads
-/// first, leaves a role that is active already alone, and sends the request once. A role that
-/// waits for approval, or cannot be activated, fails the step, so the steps that need it wait.
+/// first, leaves a role that is active already alone, and sends the request once. A role the
+/// person does not hold at all passes, needing a look, so a person with access of another kind
+/// is not held up. A role that waits for approval, or cannot be activated, fails the step, so the
+/// steps that need it wait.
 /// </summary>
 /// <param name="id">A short fixed name, unique in its runbook.</param>
 /// <param name="name">The step's name, as a person reads it.</param>
@@ -46,7 +48,12 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         }
 
         // The roles read to find this one are the ones the plan goes on: they are not read twice.
-        (Standing standing, AreaRead read) = await FindAsync(cancellationToken).ConfigureAwait(false);
+        (Standing? found, AreaRead read) = await FindAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not { } standing)
+        {
+            return new StepOutcome(CloudTexts.StepPimNotHeld.With(Named(Role.Role), new TextValue("area", Role.Area.ToString())), [], NeedsAttention: true);
+        }
+
         Plan<PimChange> plan = await session.PimPlans.PlanAsync(ask with { Roles = [standing.Key] }, read, new Progress<PlanReadStep>(), cancellationToken).ConfigureAwait(false);
         PimChange change = plan.Rows[0];
         return change.State switch
@@ -59,7 +66,8 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         };
     }
 
-    private async Task<(Standing Standing, AreaRead Read)> FindAsync(CancellationToken cancellationToken)
+    // The role, or null when the person holds no role of that name there at all.
+    private async Task<(Standing? Standing, AreaRead Read)> FindAsync(CancellationToken cancellationToken)
     {
         AreaRead read = await session.Pim.ReadAreaAsync(Role.Area, cancellationToken).ConfigureAwait(false);
         if (read.Warning is { } warning)
@@ -77,7 +85,7 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         return matches switch
         {
             [Standing one] => (one, read),
-            [] => throw new NotFoundException(CloudTexts.StepPimNoRole.With(Named(Role.Role), new TextValue("area", Role.Area.ToString())), CloudTexts.StepPimNoRoleHint.With()),
+            [] => (null, read),
             _ => throw new InputException(CloudTexts.StepPimSeveral.With(new TextValue("count", matches.Count), Named(Role.Role)), CloudTexts.StepPimSeveralHint.With()),
         };
     }

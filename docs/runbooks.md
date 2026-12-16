@@ -37,7 +37,7 @@ run side by side.
 | kind      | keys                                                         | what it does |
 |-----------|--------------------------------------------------------------|--------------|
 | `sign-in` | none (it waits for nothing)                                  | checks the Microsoft profile's sign-in before anything else starts |
-| `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already |
+| `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some` | runs the query through Microsoft Graph's advanced hunting, looking that far back; a step that finds what it did not expect needs a look |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
@@ -61,6 +61,22 @@ the change up without closing the app.
 Everything is checked as the file is read, and a problem names the key in full, such as
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
+
+## Checking access first, and turning a step off
+
+Every step checks where you stand before it does anything. A `pim` step reads your roles first:
+a role active already, whether activated or assigned for good, is left alone and the step
+passes. If you hold no role of that name there at all, active or eligible, nothing is sent and
+the step passes needing a look, so the steps after it run with the access you already have; a
+hunt you cannot run then says so itself.
+
+One runbook serves the whole team, but not everyone needs every step: someone with standing
+access has no use for the PIM step. Right-click a step in the diagram, or use the button beside
+its name, and choose **Turn off here**. A turned-off step is greyed, a run passes over it, and
+the steps after it run as if it had done its part. It is your choice on this computer only, kept
+in `steps-off.json` beside the runs kept; the team's runbook in the settings file is never
+changed. **Turn back on** undoes it, and after a run, a step turned back on is left over, so "Run
+again" runs it. The run's summary and the runs kept say how many steps were turned off.
 
 ## The setup check
 

@@ -13,6 +13,7 @@ public sealed class AppFoldersTests
         Assert.AreEqual(Path.Join("roam", "ldo-dotnet", "settings.json"), folders.SettingsFile);
         Assert.AreEqual(Path.Join("here", "ldo-dotnet", "sign-ins"), folders.SignIns);
         Assert.AreEqual(Path.Join("here", "ldo-dotnet", "look.json"), folders.LookFile);
+        Assert.AreEqual(Path.Join("here", "ldo-dotnet", "steps-off.json"), folders.TurnedOffFile);
     }
 
     [TestMethod]

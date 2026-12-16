@@ -44,6 +44,9 @@ public sealed class RunHistoryTests : IDisposable
         Assert.AreEqual((2, false, 1), (run.Done, run.AllDone, run.ToLookAt));
         Assert.AreEqual("False False False False True", string.Join(' ', run.Steps.Select(step => step.NeedsAttention)));
         Assert.IsFalse(new RunRecord("daily", Morning, TimeSpan.Zero, false, []).AllDone);
+        RunRecord withOff = new("daily", Morning, TimeSpan.Zero, false, [new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero), new StepRecord("hunt", StepState.Succeeded, "Found.", null, TimeSpan.Zero)]);
+        Assert.AreEqual((true, 1, 1), (withOff.AllDone, withOff.Done, withOff.TurnedOff));
+        Assert.IsFalse(new RunRecord("daily", Morning, TimeSpan.Zero, false, [new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero)]).AllDone);
     }
 
     [TestMethod]
@@ -77,6 +80,7 @@ public sealed class RunHistoryTests : IDisposable
             new StepRecord("late", StepState.Waiting, null, null, TimeSpan.Zero),
             new StepRecord("busy", StepState.Running, null, null, TimeSpan.Zero),
             new StepRecord("halted", StepState.Stopped, null, null, TimeSpan.FromSeconds(2)),
+            new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero),
         ]);
         using (RunHistory writer = new(folder))
         {

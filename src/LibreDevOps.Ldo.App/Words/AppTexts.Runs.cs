@@ -155,4 +155,31 @@ public static partial class AppTexts
 
     /// <summary>Heading in a step's detail: what came back.</summary>
     public static readonly TextEntry RunsDetailResult = new("runs.detail.result", "what came back", kind: TextKind.Label);
+
+    /// <summary>A step's state once the person has turned it off.</summary>
+    public static readonly TextEntry RunsStateTurnedOff = new("runs.state.off", "Turned off");
+
+    /// <summary>Why a turned-off step was not run.</summary>
+    public static readonly TextEntry RunsWhyTurnedOff = new("runs.why.off", "Turned off on this computer, so a run passes over it, and the steps after it run with the access you already have. The team's runbook is not changed.");
+
+    /// <summary>The button and menu item that turn a step off.</summary>
+    public static readonly TextEntry RunsTurnOff = new("runs.turn.off", "Turn off here");
+
+    /// <summary>The button and menu item that turn a step back on.</summary>
+    public static readonly TextEntry RunsTurnOn = new("runs.turn.on", "Turn back on");
+
+    /// <summary>The summary's clause for steps turned off.</summary>
+    public static readonly TextEntry RunsSummaryOff = new("runs.summary.off", "{off} turned off here.");
+
+    /// <summary>A kept run's badge when steps were turned off.</summary>
+    public static readonly TextEntry RunsHistoryOff = new("runs.history.off", "{off} turned off");
+
+    /// <summary>Said when the steps turned off could not be kept for next time.</summary>
+    public static readonly TextEntry RunsOffNotKept = new("runs.off.unkept", "{step} is turned off for now, but that could not be kept on this computer for next time.");
+
+    /// <summary>Said when a step is turned off.</summary>
+    public static readonly TextEntry RunsTurnedOff = new("runs.turned.off", "{step} is turned off on this computer. Runs pass over it; the team's runbook is not changed.");
+
+    /// <summary>Said when a step is turned back on.</summary>
+    public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} is turned back on.");
 }

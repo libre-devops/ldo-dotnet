@@ -158,6 +158,64 @@ public sealed class RunbookPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_step_turned_off_is_kept_passed_over_by_a_run_and_turned_back_on_runs_again()
+    {
+        List<IReadOnlyCollection<string>> kept = [];
+        FakeStep pim = FakeStep.Passing("pim");
+        FakeStep hunt = FakeStep.Passing("hunt", "pim");
+        RunbookPageViewModel page = new(FakeStep.Book(pim, hunt), new RunbookRunner(clock), clock, history, keepTurnedOff: off =>
+        {
+            kept.Add(off);
+            return true;
+        });
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        RunbookStepViewModel step = page.Steps[0];
+
+        page.TurnCommand.Execute(step);
+        Assert.AreEqual((true, "pim"), (step.IsOff, string.Join(' ', kept[^1])));
+        Assert.AreEqual((AppTexts.RunsTurnOn.Format(), AppTexts.RunsStateTurnedOff.Format(), AppTexts.RunsWhyTurnedOff.Format()), (step.TurnText, step.StatusLine, step.Summary));
+        Assert.IsFalse(toasts[^1].IsFailure);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((0, 1), (pim.Runs, hunt.Runs));
+        Assert.AreEqual("TurnedOff Succeeded", string.Join(' ', page.Steps.Select(each => each.State)));
+        Assert.AreEqual(AppTexts.RunsSummaryDone.Format(new TextValue("count", 1), new TextValue("seconds", 0.0)) + " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", 1)), page.SummaryText);
+        Assert.AreEqual((PageMark.Good, true, AppTexts.RunsHistoryOff.Format(new TextValue("off", 1))), (page.Mark, page.History[0].AllDone, page.History[0].OffText));
+        Assert.AreEqual(AppTexts.RunsHistoryAllDone.Format(new TextValue("count", 1)), page.History[0].OutcomeText);
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+
+        // Turned back on after the run, it is left over: a run again runs it.
+        page.TurnCommand.Execute(step);
+        Assert.AreEqual((false, string.Empty), (step.IsOff, string.Join(' ', kept[^1])));
+        Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+        await page.RunAgainCommand.ExecuteAsync(null);
+        Assert.AreEqual((1, 1), (pim.Runs, hunt.Runs));
+        Assert.AreEqual("Succeeded Succeeded", string.Join(' ', page.Steps.Select(each => each.State)));
+    }
+
+    [TestMethod]
+    public void Steps_turned_off_before_start_show_so_and_one_that_cannot_be_kept_says_so()
+    {
+        RunbookPageViewModel page = new(FakeStep.Book(FakeStep.Passing("pim"), FakeStep.Passing("hunt", "pim")), new RunbookRunner(clock), clock, history, new HashSet<string>(["pim"]), _ => false);
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        Assert.AreEqual("True False", string.Join(' ', page.Steps.Select(step => step.IsOff)));
+
+        page.TurnCommand.Execute(page.Steps[1]);
+        page.TurnCommand.Execute(null);
+
+        Assert.IsTrue(page.Steps[1].IsOff);
+        Assert.IsTrue(toasts.Single().IsFailure);
+        Assert.AreEqual(AppTexts.RunsOffNotKept.Format(new TextValue("step", page.Steps[1].Name)), toasts[0].Text);
+        page.IsRunning = true;
+        Assert.IsFalse(page.TurnCommand.CanExecute(page.Steps[0]));
+        page.TurnCommand.Execute(page.Steps[0]);
+        Assert.IsTrue(page.Steps[0].IsOff);
+    }
+
+    [TestMethod]
     public async Task Stop_keeps_what_finished_says_the_run_was_stopped_and_a_run_again_finishes_the_rest()
     {
         FakeStep slow = new("slow", ["quick"], async (_, stop) =>

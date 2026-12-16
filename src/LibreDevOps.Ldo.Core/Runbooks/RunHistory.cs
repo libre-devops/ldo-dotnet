@@ -171,6 +171,7 @@ public sealed partial class RunHistory(string? folder) : IDisposable
         StepState.Stopped => "stopped",
         StepState.Running => "running",
         StepState.Waiting => "waiting",
+        StepState.TurnedOff => "turnedoff",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Not a step state."),
     };
 

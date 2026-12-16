@@ -21,10 +21,11 @@ public sealed class RunHistoryRowViewModel
         WhenText = When(run.Started, clock);
         TimeText = Time(run.Started, clock);
         IsToday = Day(run.Started, clock) == Day(clock.GetUtcNow(), clock);
-        TextValue count = new("count", run.Steps.Count);
+        TextValue count = new("count", run.Steps.Count - run.TurnedOff);
         OutcomeText = run.AllDone
             ? AppTexts.RunsHistoryAllDone.Format(count)
             : AppTexts.RunsHistorySomeDone.Format(new TextValue("done", run.Done), count);
+        OffText = run.TurnedOff > 0 ? AppTexts.RunsHistoryOff.Format(new TextValue("off", run.TurnedOff)) : string.Empty;
         TookText = AppTexts.RunsHistoryTook.Format(new TextValue("seconds", Math.Round(run.Took.TotalSeconds, 1)));
         AgainText = run.Again ? AppTexts.RunsHistoryAgain.Format() : string.Empty;
         IsStopped = run.Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting);
@@ -61,6 +62,12 @@ public sealed class RunHistoryRowViewModel
 
     /// <summary>Whether steps found something to look at.</summary>
     public bool HasLook => LookText.Length > 0;
+
+    /// <summary>How many steps were turned off, in words, or empty.</summary>
+    public string OffText { get; }
+
+    /// <summary>Whether steps were turned off.</summary>
+    public bool HasOff => OffText.Length > 0;
 
     /// <summary>How long it took.</summary>
     public string TookText { get; }

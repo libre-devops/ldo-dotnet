@@ -11,8 +11,11 @@ public sealed record RunRecord(string RunbookId, DateTimeOffset Started, TimeSpa
     /// <summary>How many steps succeeded.</summary>
     public int Done => Steps.Count(step => step.State == StepState.Succeeded);
 
-    /// <summary>Whether every step succeeded.</summary>
-    public bool AllDone => Steps.Count > 0 && Done == Steps.Count;
+    /// <summary>How many steps were turned off.</summary>
+    public int TurnedOff => Steps.Count(step => step.State == StepState.TurnedOff);
+
+    /// <summary>Whether every step succeeded, apart from those turned off, and at least one ran.</summary>
+    public bool AllDone => Done > 0 && Done + TurnedOff == Steps.Count;
 
     /// <summary>How many steps succeeded with something someone should look at.</summary>
     public int ToLookAt => Steps.Count(step => step.NeedsAttention);

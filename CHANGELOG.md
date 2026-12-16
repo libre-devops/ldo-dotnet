@@ -21,6 +21,11 @@
   again. The demo tenant reads those lines too.
 - Choose how far back a hunt looks (30 days, 7 days, 24 hours or an hour), sent as Graph's
   `Timespan`; 30 days is Graph's default, so nothing extra is sent for it.
+- Turn a runbook step off for yourself: right-click it, or use the button beside its name. A run
+  passes over it and the steps after it still run. The choice is kept on this computer, and the
+  team's runbook is never changed.
+- A runbook's PIM step for a role you do not hold at all now passes, needing a look, instead of
+  failing and holding up the steps after it.
 - A note ten minutes before a role you activated ends, and another when it has ended, with the
   PIM page's dot amber in between. Nothing is sent.
 - A runbook's hunt step can say what it expects (`"expect": "none"` or `"some"`); one that finds

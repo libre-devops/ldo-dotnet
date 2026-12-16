@@ -373,6 +373,27 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void A_step_turned_off_is_passed_over_and_the_steps_after_it_still_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
+        shell.CurrentPage = runs;
+        RunbookStepViewModel pim = runs.Steps.Single(step => step.Id == "pim");
+
+        runs.TurnCommand.Execute(pim);
+        runs.RunCommand.Execute(null);
+        PassUntil(clock, runs, "Succeeded TurnedOff Succeeded Succeeded Succeeded Failed");
+        UiThreadHost.Until(() => runs.History.Count == 1);
+        runs.SelectedStep = pim;
+        _ = Draw(shell, "runs-off");
+
+        Assert.IsTrue(pim.IsOff);
+        Assert.IsTrue(runs.History[0].HasOff);
+    });
+
+    [TestMethod]
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>
     {
         // Each answer from the made-up tenant takes a second, so the run can be caught part way.

@@ -119,21 +119,10 @@ public sealed class PimEndingWatch : IDisposable
     {
         timer?.Dispose();
         timer = null;
-        DateTimeOffset? next = null;
-        foreach (PimEnding role in endings)
+        List<DateTimeOffset> coming = [.. endings.SelectMany(role => new[] { role.Ends - Notice, role.Ends }).Where(moment => moment > now)];
+        if (coming.Count > 0)
         {
-            foreach (DateTimeOffset moment in new[] { role.Ends - Notice, role.Ends })
-            {
-                if (moment > now && (next is null || moment < next))
-                {
-                    next = moment;
-                }
-            }
-        }
-
-        if (next is { } due)
-        {
-            timer = clock.CreateTimer(_ => ui.Run(Check), null, due - now, Timeout.InfiniteTimeSpan);
+            timer = clock.CreateTimer(_ => ui.Run(Check), null, coming.Min() - now, Timeout.InfiniteTimeSpan);
         }
     }
 }

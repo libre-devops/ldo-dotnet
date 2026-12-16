@@ -20,4 +20,7 @@ public enum StepState
 
     /// <summary>Stopped by the person part way: it may have sent something, so a run again sends it again only if it is safe to.</summary>
     Stopped,
+
+    /// <summary>Not run, because the person turned it off on this computer: the steps after it run as if it had done its part.</summary>
+    TurnedOff,
 }

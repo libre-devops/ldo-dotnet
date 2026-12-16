@@ -35,6 +35,11 @@
               <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
                 <Setter Property="Opacity" Value="0.55" />
               </DataTrigger>
+              <DataTrigger Binding="{Binding IsOff}" Value="True">
+                <Setter Property="Opacity" Value="0.55" />
+                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Border.Strong}" />
+                <Setter TargetName="Card" Property="Background" Value="{StaticResource Bg.Base}" />
+              </DataTrigger>
               <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
                 <Setter TargetName="Card" Property="Background" Value="{StaticResource Warning.Tint}" />
                 <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Warning.Text}" />
@@ -50,7 +55,12 @@
 
     <!-- A step in the diagram: what is on the card. -->
     <DataTemplate x:Key="Run.NodeContent">
-      <Grid>
+      <Grid Background="Transparent" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <Grid.ContextMenu>
+          <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+            <MenuItem Command="{Binding TurnCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{Binding PlacementTarget.DataContext.TurnText, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+          </ContextMenu>
+        </Grid.ContextMenu>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
@@ -96,6 +106,10 @@
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsOff}" Value="True">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource Text.Muted}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
@@ -144,14 +158,22 @@
                 <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
               </Border>
             </StackPanel>
-            <Button HorizontalAlignment="Right"
-                    Command="{Binding DataContext.RunAgainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    Content="{m:Text runs.again}"
-                    Foreground="{StaticResource Text.OnAccent}"
-                    Height="30"
-                    Style="{StaticResource Button.Primary}"
-                    FontSize="13"
-                    Visibility="{Binding IsLeftOver, Converter={StaticResource Show.WhenTrue}}" />
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+              <Button Command="{Binding DataContext.TurnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="{Binding TurnText}"
+                      FontSize="13"
+                      Height="30"
+                      Style="{StaticResource Button.Quiet}" />
+              <Button Margin="8,0,0,0"
+                      Command="{Binding DataContext.RunAgainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Content="{m:Text runs.again}"
+                      Foreground="{StaticResource Text.OnAccent}"
+                      Height="30"
+                      Style="{StaticResource Button.Primary}"
+                      FontSize="13"
+                      Visibility="{Binding IsLeftOver, Converter={StaticResource Show.WhenTrue}}" />
+            </StackPanel>
           </Grid>
         </Border>
         <Grid Grid.Row="1">
@@ -218,7 +240,7 @@
               <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Caption}" Text="{Binding TookText}" />
               <TextBlock FontSize="13" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding WhenText}" />
             </DockPanel>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel Orientation="Horizontal">
               <TextBlock Style="{StaticResource Text.Soft}" FontSize="12" Text="{Binding OutcomeText}" />
               <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding IsAgain, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding AgainText}" />
@@ -226,10 +248,13 @@
               <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding IsStopped, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding StoppedText}" />
               </Border>
-              <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasLook, Converter={StaticResource Show.WhenTrue}}">
+              <Border Margin="8,2,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding HasOff, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding OffText}" />
+              </Border>
+              <Border Margin="8,2,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasLook, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding LookText}" />
               </Border>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Danger.Text}" Text="{Binding ProblemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" Visibility="{Binding HasFailure, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
         </Grid>

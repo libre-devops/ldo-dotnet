@@ -150,7 +150,7 @@ internal sealed class ComposedApp : IDisposable
         collector = settings.Telemetry.Otlp;
         RunHistory runs = history = new RunHistory(folders.Runs);
         (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
-        runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders.SettingsFile, clock, runs);
+        runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
         Settings = SettingsPage(folders);
@@ -319,8 +319,9 @@ internal sealed class ComposedApp : IDisposable
 
     // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
     // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.
-    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, string settingsFile, TimeProvider clock, RunHistory history)
+    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, AppFolders folders, TimeProvider clock, RunHistory history)
     {
+        string settingsFile = folders.SettingsFile;
         if (settings.RunbooksProblem is { } problem)
         {
             return [new RunbookHelpPageViewModel(settingsFile, problem)];
@@ -328,7 +329,7 @@ internal sealed class ComposedApp : IDisposable
 
         try
         {
-            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history))];
+            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history, TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(folders.TurnedOffFile, runbook.Id, off)))];
             return pages.Count > 0 ? pages : [new RunbookHelpPageViewModel(settingsFile, null)];
         }
         catch (ConfigException broken)

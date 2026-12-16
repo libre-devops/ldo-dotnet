@@ -127,7 +127,7 @@ public sealed class RunbookCanvas : Panel
         {
             StepState.Succeeded => "Success.Text",
             StepState.Failed or StepState.Skipped or StepState.Stopped => "Border.Default",
-            StepState.Waiting or StepState.Running => "Border.Strong",
+            StepState.Waiting or StepState.Running or StepState.TurnedOff => "Border.Strong",
             _ => "Border.Strong",
         };
         return TryFindResource(key) as Brush ?? Brushes.Gray;

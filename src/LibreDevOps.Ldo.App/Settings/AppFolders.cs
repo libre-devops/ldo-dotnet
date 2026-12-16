@@ -26,6 +26,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>How the app looks for this person, such as its zoom: kept apart from the settings a team shares.</summary>
     public string LookFile => Path.Join(Local, "look.json");
 
+    /// <summary>The file keeping the steps the person turned off in each runbook.</summary>
+    public string TurnedOffFile => Path.Join(Local, "steps-off.json");
+
     /// <summary>The folders for the person running the app.</summary>
     /// <returns>The folders.</returns>
     public static AppFolders ForThisUser() => From(

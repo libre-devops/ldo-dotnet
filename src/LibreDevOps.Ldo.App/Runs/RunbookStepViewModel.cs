@@ -96,6 +96,21 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasTable))]
     public partial StepTable? Table { get; set; }
 
+    /// <summary>Whether the person turned the step off on this computer: a run passes over it, and the steps after it run as if it had done its part.</summary>
+    [ObservableProperty]
+    public partial bool IsOff { get; private set; }
+
+    /// <summary>Turns the step off or on; it shows as turned off until the next run says otherwise.</summary>
+    /// <param name="off">Whether it is off.</param>
+    public void TurnOff(bool off)
+    {
+        IsOff = off;
+        if (State is StepState.Waiting or StepState.TurnedOff)
+        {
+            Reset();
+        }
+    }
+
     /// <summary>Whether the step succeeded with something someone should look at.</summary>
     [ObservableProperty]
     public partial bool NeedsAttention { get; private set; }
@@ -115,6 +130,11 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <summary>Puts the step back to not yet run.</summary>
     public void Reset() => Apply(new StepReport(Id, StepState.Waiting, null, null, TimeSpan.Zero));
 
+    /// <summary>The words on the button that turns the step off or on.</summary>
+    public string TurnText => IsOff ? AppTexts.RunsTurnOn.Format() : AppTexts.RunsTurnOff.Format();
+
+    partial void OnIsOffChanged(bool value) => OnPropertyChanged(nameof(TurnText));
+
     /// <summary>Shows where the step now stands.</summary>
     /// <param name="report">The runner's report.</param>
     public void Apply(StepReport report)
@@ -128,10 +148,11 @@ public sealed partial class RunbookStepViewModel : ObservableObject
             StepState.Succeeded when NeedsAttention => AppTexts.RunsLineAttention.Format(seconds),
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
-            StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped => StateText,
+            StepState.Waiting when IsOff => AppTexts.RunsStateTurnedOff.Format(),
+            StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped or StepState.TurnedOff => StateText,
             _ => StateText,
         };
-        Summary = Say(report);
+        Summary = report.State == StepState.Waiting && IsOff ? AppTexts.RunsWhyTurnedOff.Format() : Say(report);
         Hint = Advice(report.Error);
         ResultFacts = [.. (report.Outcome?.Facts ?? []).Select(fact => new StepFactViewModel(fact))];
         Table = report.Outcome?.Table;
@@ -143,6 +164,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.Running => AppTexts.RunsWhyRunning.Format(),
         StepState.Skipped => AppTexts.RunsWhySkipped.Format(),
         StepState.Stopped => AppTexts.RunsWhyStopped.Format(),
+        StepState.TurnedOff => AppTexts.RunsWhyTurnedOff.Format(),
         StepState.Succeeded => report.Outcome?.Summary.ToString() ?? string.Empty,
         StepState.Failed => report.Error is LdoException known
             ? known.What.ToString()
@@ -165,6 +187,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.Failed => AppTexts.RunsStateFailed.Format(),
         StepState.Skipped => AppTexts.RunsStateSkipped.Format(),
         StepState.Stopped => AppTexts.RunsStateStopped.Format(),
+        StepState.TurnedOff => AppTexts.RunsStateTurnedOff.Format(),
         _ => state.ToString(),
     };
 

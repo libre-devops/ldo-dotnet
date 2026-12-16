@@ -159,6 +159,23 @@ public sealed class RunbookRunnerTests
     }
 
     [TestMethod]
+    public async Task A_step_turned_off_is_passed_over_and_the_steps_after_it_run_without_its_outcome()
+    {
+        FakeStep pim = FakeStep.Passing("pim");
+        FakeStep hunt = FakeStep.Passing("hunt", "pim");
+        FakeStep record = FakeStep.Passing("record", "hunt");
+        List<string> told = [];
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(FakeStep.Book(pim, hunt, record), [], report => told.Add($"{report.StepId}:{report.State}"), new HashSet<string>(["pim"]), CancellationToken.None);
+
+        Assert.AreEqual("TurnedOff Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual((0, 1), (pim.Runs, hunt.Runs));
+        Assert.IsEmpty(hunt.Given!);
+        Assert.AreEqual("pim:TurnedOff", told[0]);
+        Assert.IsNull(reports[0].Outcome);
+    }
+
+    [TestMethod]
     public async Task A_step_run_again_is_still_given_what_a_kept_step_gave()
     {
         FakeStep fine = FakeStep.Passing("fine");
