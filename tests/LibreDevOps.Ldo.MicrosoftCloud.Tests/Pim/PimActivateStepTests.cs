@@ -41,6 +41,18 @@ public sealed class PimActivateStepTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("global reader", DisplayName = "a role it activates")]
+    [DataRow("Security Reader", DisplayName = "a role active already")]
+    public async Task The_roles_read_to_find_the_role_are_the_ones_it_plans_on_so_nothing_is_asked_twice(string role)
+    {
+        _ = await Step(new PimStepRole(PimArea.Entra, role, null, "Morning checks", "1h")).RunAsync(Earlier, CancellationToken.None);
+
+        string[] twice = [.. network.Asked.GroupBy(asked => asked).Where(same => same.Count() > 1).Select(same => same.Key)];
+        Assert.IsEmpty(twice, string.Join(", ", twice));
+        Assert.IsNotEmpty(network.Asked);
+    }
+
+    [TestMethod]
     public async Task A_role_active_already_is_left_alone_and_says_when_it_ends()
     {
         StepOutcome outcome = await Step(new PimStepRole(PimArea.Entra, "Security Reader", null, "Hunts", "1h")).RunAsync(Earlier, CancellationToken.None);

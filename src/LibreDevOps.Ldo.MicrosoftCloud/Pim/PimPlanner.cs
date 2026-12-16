@@ -38,7 +38,17 @@ public sealed class PimPlanner
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The plan.</returns>
     /// <exception cref="ArgumentException">The ask has problems the form should have shown.</exception>
-    public async Task<Plan<PimChange>> PlanAsync(PimAsk ask, IProgress<PlanReadStep> progress, CancellationToken cancellationToken)
+    public Task<Plan<PimChange>> PlanAsync(PimAsk ask, IProgress<PlanReadStep> progress, CancellationToken cancellationToken) =>
+        PlanAsync(ask, null, progress, cancellationToken);
+
+    /// <summary>Plans as <see cref="PlanAsync(PimAsk, IProgress{PlanReadStep}, CancellationToken)" /> does, with one area's roles read already, so they are not read again.</summary>
+    /// <param name="ask">What is asked. It must pass <see cref="AskRules" /> first.</param>
+    /// <param name="known">An area's roles as read just now, or null to read every area.</param>
+    /// <param name="progress">Told of each read as it starts and ends.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The plan.</returns>
+    /// <exception cref="ArgumentException">The ask has problems the form should have shown.</exception>
+    public async Task<Plan<PimChange>> PlanAsync(PimAsk ask, AreaRead? known, IProgress<PlanReadStep> progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ask);
         ArgumentNullException.ThrowIfNull(progress);
@@ -53,7 +63,8 @@ public sealed class PimPlanner
             List<RoleKey> keys = [.. ask.Roles.Where(key => key.Area == area).Distinct()];
             if (keys.Count > 0)
             {
-                rows.AddRange(await PlanAreaAsync(ask, area, keys, progress, cancellationToken).ConfigureAwait(false));
+                AreaRead? read = known?.Area == area ? known : null;
+                rows.AddRange(await PlanAreaAsync(ask, (area, read), keys, progress, cancellationToken).ConfigureAwait(false));
             }
         }
 
@@ -71,8 +82,9 @@ public sealed class PimPlanner
         return new RequestPreview(request.Method.Method, client.AddressOf(request), System.Text.Encoding.UTF8.GetString(request.Json.Span));
     }
 
-    private async Task<List<PimChange>> PlanAreaAsync(PimAsk ask, PimArea area, List<RoleKey> keys, IProgress<PlanReadStep> progress, CancellationToken cancellationToken)
+    private async Task<List<PimChange>> PlanAreaAsync(PimAsk ask, (PimArea Area, AreaRead? Known) where, List<RoleKey> keys, IProgress<PlanReadStep> progress, CancellationToken cancellationToken)
     {
+        PimArea area = where.Area;
         string principalId;
         try
         {
@@ -84,7 +96,8 @@ public sealed class PimPlanner
         }
 
         // A plan cannot go on without the roles: the reader's warning blocks each one asked for.
-        AreaRead read = await StepAsync(progress, PlanReadKind.Roles, area, null, () => reader.ReadAreaAsync(area, cancellationToken), failed: result => result.Warning is not null).ConfigureAwait(false);
+        AreaRead read = where.Known
+            ?? await StepAsync(progress, PlanReadKind.Roles, area, null, () => reader.ReadAreaAsync(area, cancellationToken), failed: result => result.Warning is not null).ConfigureAwait(false);
         if (read.Warning is { } warning)
         {
             return Blocked(ask, keys, warning);

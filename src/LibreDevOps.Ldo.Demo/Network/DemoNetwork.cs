@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -15,6 +16,7 @@ namespace LibreDevOps.Ldo.Demo.Network;
 public sealed class DemoNetwork : ITransportSource, IDisposable
 {
     private readonly Lazy<HttpMessageInvoker> invoker;
+    private readonly ConcurrentQueue<string> asked = new();
 
     /// <summary>Makes the network over a fresh copy of the made-up tenant.</summary>
     /// <param name="clock">Tells the time: the tenant's dates move to its day.</param>
@@ -27,7 +29,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         Me = me;
         DemoPimTenant tenant = new(replies, clock);
         Jira = new DemoJiraSite(clock);
-        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, clock, strict, latency), disposeHandler: true));
+        invoker = new(() => new HttpMessageInvoker(new Handler(tenant, Jira, asked, clock, strict, latency), disposeHandler: true));
     }
 
     /// <summary>The object id of the person signed in to the made-up tenant.</summary>
@@ -35,6 +37,9 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
 
     /// <summary>The made-up Jira site.</summary>
     public DemoJiraSite Jira { get; }
+
+    /// <summary>Every request made, in order, as its method and address: for a test to see what was asked, and how often.</summary>
+    public IReadOnlyList<string> Asked => [.. asked];
 
     /// <inheritdoc />
     public HttpMessageInvoker GetInvoker() => invoker.Value;
@@ -48,13 +53,14 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
         }
     }
 
-    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
+    private sealed class Handler(DemoPimTenant tenant, DemoJiraSite jira, ConcurrentQueue<string> asked, TimeProvider clock, bool strict, TimeSpan latency) : HttpMessageHandler
     {
         private const string Hunting = "/v1.0/security/runHuntingQuery";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uri url = request.RequestUri ?? throw new InvalidOperationException("A request without an address.");
+            asked.Enqueue($"{request.Method} {url.Host}{url.PathAndQuery}");
             if (latency > TimeSpan.Zero)
             {
                 await Task.Delay(latency, clock, cancellationToken).ConfigureAwait(false);

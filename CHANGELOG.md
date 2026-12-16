@@ -140,3 +140,5 @@
   to or out of Azure). Every word typed must be in an item's name or where it is, and names
   that start with what was typed come first. Enter or a click runs it, going to its page first;
   the arrows choose; Esc or a click outside closes it.
+- A runbook's PIM step reads its area's role lists once, not twice: the lists it found the role
+  in are the ones its plan goes on.

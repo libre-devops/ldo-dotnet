@@ -45,8 +45,9 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
             throw new InputException(CloudTexts.StepPimAsk.With(new TextValue("problem", first.Problem.Text)));
         }
 
-        Standing standing = await FindAsync(cancellationToken).ConfigureAwait(false);
-        Plan<PimChange> plan = await session.PimPlans.PlanAsync(ask with { Roles = [standing.Key] }, new Progress<PlanReadStep>(), cancellationToken).ConfigureAwait(false);
+        // The roles read to find this one are the ones the plan goes on: they are not read twice.
+        (Standing standing, AreaRead read) = await FindAsync(cancellationToken).ConfigureAwait(false);
+        Plan<PimChange> plan = await session.PimPlans.PlanAsync(ask with { Roles = [standing.Key] }, read, new Progress<PlanReadStep>(), cancellationToken).ConfigureAwait(false);
         PimChange change = plan.Rows[0];
         return change.State switch
         {
@@ -58,7 +59,7 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         };
     }
 
-    private async Task<Standing> FindAsync(CancellationToken cancellationToken)
+    private async Task<(Standing Standing, AreaRead Read)> FindAsync(CancellationToken cancellationToken)
     {
         AreaRead read = await session.Pim.ReadAreaAsync(Role.Area, cancellationToken).ConfigureAwait(false);
         if (read.Warning is { } warning)
@@ -75,7 +76,7 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         List<Standing> matches = [.. read.Roles.Where(Matches)];
         return matches switch
         {
-            [Standing one] => one,
+            [Standing one] => (one, read),
             [] => throw new NotFoundException(CloudTexts.StepPimNoRole.With(Named(Role.Role), new TextValue("area", Role.Area.ToString())), CloudTexts.StepPimNoRoleHint.With()),
             _ => throw new InputException(CloudTexts.StepPimSeveral.With(new TextValue("count", matches.Count), Named(Role.Role)), CloudTexts.StepPimSeveralHint.With()),
         };
