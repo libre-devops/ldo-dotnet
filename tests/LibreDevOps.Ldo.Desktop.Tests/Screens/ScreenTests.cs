@@ -1,5 +1,6 @@
 using System.IO;
 using LibreDevOps.Ldo.App.Approvals;
+using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
@@ -212,6 +213,44 @@ public sealed class ScreenTests
 
         Assert.AreEqual((PageMark.Attention, "2 open high incidents"), (incidents.Mark, incidents.MarkText));
         AssertDrawn(picture);
+    });
+
+    [TestMethod]
+    public void The_builder_draws_a_runbook_built_from_blocks_its_code_and_its_page_once_saved() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning MDE check";
+        builder.DraftPurpose = "Takes the reader role, then looks at the queue and the sensors.";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("pim"));
+        ((PimStepViewModel)builder.Selected!).Role = "Security Reader";
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "Sensors gone quiet";
+        hunt.Query = "DeviceInfo\n| summarize arg_max(Timestamp, *) by DeviceId\n| where Timestamp < ago(7d)";
+        hunt.Expect.ChooseCommand.Execute(hunt.Expect.Choices[1]);
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+        ((JiraRecordStepViewModel)builder.Selected!).Issue = "SOC-7";
+        builder.ChooseCommand.Execute(builder.Steps[1]);
+        builder.ShowDrop(3);
+        Picture building = Draw(app.Shell, "builder");
+
+        builder.ShowDrop(null);
+        builder.ChooseCommand.Execute(builder.Steps[3]);
+        builder.ShowsCode = true;
+        Picture code = Draw(app.Shell, "builder-code");
+
+        builder.SaveCommand.Execute(null);
+        app.Shell.CurrentPage = app.Shell.Pages.Single(page => page.Id == "runs/morning-mde-check");
+        Picture saved = Draw(app.Shell, "builder-saved");
+
+        Assert.AreEqual("", builder.ProblemText);
+        AssertDrawn(building);
+        AssertDrawn(code);
+        AssertDrawn(saved);
     });
 
     [TestMethod]
@@ -587,7 +626,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query|Run Setup check", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run Windows 11 daily checks|Run the hunting query|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]

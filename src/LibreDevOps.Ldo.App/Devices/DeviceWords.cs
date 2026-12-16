@@ -55,16 +55,27 @@ internal static class DeviceWords
         StringBuilder words = new(value.Length + 4);
         for (int index = 0; index < value.Length; index++)
         {
-            char letter = value[index];
-            bool after = index > 0 && !char.IsWhiteSpace(value[index - 1]);
-            if (after && ((char.IsUpper(letter) && !char.IsUpper(value[index - 1])) || (char.IsDigit(letter) && !char.IsDigit(value[index - 1]))))
+            if (index > 0 && StartsWord(value[index - 1], value[index]))
             {
                 words.Append(' ');
             }
 
-            words.Append(letter);
+            words.Append(value[index]);
         }
 
         return words.ToString();
+    }
+
+    // A capital after a small letter, or the first of a run of digits, starts a word.
+    private static bool StartsWord(char before, char letter)
+    {
+        if (char.IsWhiteSpace(before))
+        {
+            return false;
+        }
+
+        bool capital = char.IsUpper(letter) && !char.IsUpper(before);
+        bool digits = char.IsDigit(letter) && !char.IsDigit(before);
+        return capital || digits;
     }
 }

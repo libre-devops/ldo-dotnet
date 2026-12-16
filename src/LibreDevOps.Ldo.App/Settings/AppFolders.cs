@@ -29,6 +29,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>The file keeping the steps the person turned off in each runbook.</summary>
     public string TurnedOffFile => Path.Join(Local, "steps-off.json");
 
+    /// <summary>The person's own runbooks, made in the app: theirs, so kept with their settings, which roam with them.</summary>
+    public string OwnRunbooksFile => Path.Join(Settings, "my-runbooks.json");
+
     /// <summary>The folders for the person running the app.</summary>
     /// <returns>The folders.</returns>
     public static AppFolders ForThisUser() => From(

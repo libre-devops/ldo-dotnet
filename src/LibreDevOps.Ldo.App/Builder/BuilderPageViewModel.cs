@@ -1,0 +1,578 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Builder;
+
+/// <summary>
+/// The builder: a person makes runbooks of their own from the app's steps, dragged into a flow and
+/// set up one by one, and saves them to their own file, from where they join the rail. The JSON
+/// behind the runbook is shown as it is built, the same a team writes in its settings file.
+/// </summary>
+public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions
+{
+    private readonly IOwnRunbooks own;
+    private readonly IReadOnlyList<RunbookSettings> team;
+    private readonly IRunbookShelf shelf;
+    private readonly Func<string, bool> copy;
+
+    // What to do once the person says their changes can go.
+    private Action? pending;
+
+    // Set while a runbook is put in the builder, so its steps going in are not changes.
+    private bool loading;
+
+    /// <summary>Makes the page.</summary>
+    /// <param name="own">Where the person's own runbooks are kept.</param>
+    /// <param name="team">The team's runbooks, to start from.</param>
+    /// <param name="shelf">The rail, where a runbook saved is put.</param>
+    /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy)
+        : base("builder", AppTexts.BuilderName.Format())
+    {
+        this.own = own;
+        this.team = team ?? [];
+        this.shelf = shelf;
+        this.copy = copy;
+        Team = [.. this.team.Select(runbook => new RunbookItem(runbook))];
+        Steps.CollectionChanged += OnStepsChanged;
+        ReadMine();
+        Recompute();
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteBuilderNew.Format(), Name, this, NewCommand)];
+
+    /// <summary>The steps that can be added.</summary>
+    public IReadOnlyList<StepBlock> Blocks { get; } = StepBlock.All;
+
+    /// <summary>The person's own runbooks.</summary>
+    public ObservableCollection<RunbookItem> Mine { get; } = [];
+
+    /// <summary>Whether they have any.</summary>
+    public bool HasMine => Mine.Count > 0;
+
+    /// <summary>The team's runbooks, to start from.</summary>
+    public IReadOnlyList<RunbookItem> Team { get; }
+
+    /// <summary>Whether the team has any.</summary>
+    public bool HasTeam => Team.Count > 0;
+
+    /// <summary>The runbook's steps, in order.</summary>
+    public ObservableCollection<BuilderStepViewModel> Steps { get; } = [];
+
+    /// <summary>Whether it has any.</summary>
+    public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>The runbook's name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DraftTitle))]
+    public partial string DraftName { get; set; } = string.Empty;
+
+    /// <summary>What it is for.</summary>
+    [ObservableProperty]
+    public partial string DraftPurpose { get; set; } = string.Empty;
+
+    /// <summary>Its name, or "New runbook".</summary>
+    public string DraftTitle => DraftName.Trim() is { Length: > 0 } name ? name : AppTexts.BuilderUntitled.Format();
+
+    /// <summary>The id of the person's runbook being changed, or null for one not saved yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSaved), nameof(StateText))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    public partial string? EditingId { get; private set; }
+
+    /// <summary>Whether it has been saved, so can be deleted.</summary>
+    public bool IsSaved => EditingId is not null;
+
+    /// <summary>Whether it has changes not saved.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool IsDirty { get; private set; }
+
+    /// <summary>"Saved" or "Not saved", or empty for a runbook not started.</summary>
+    public string StateText => IsDirty ? AppTexts.BuilderChanged.Format() : IsSaved ? AppTexts.BuilderUpToDate.Format() : string.Empty;
+
+    /// <summary>The step opened to set it up.</summary>
+    [ObservableProperty]
+    public partial BuilderStepViewModel? Selected { get; set; }
+
+    /// <summary>The JSON behind the runbook, as it would be saved.</summary>
+    [ObservableProperty]
+    public partial string CodeText { get; private set; } = string.Empty;
+
+    /// <summary>What keeps it from being saved, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string ProblemText { get; private set; } = string.Empty;
+
+    /// <summary>Whether something keeps it from being saved.</summary>
+    public bool HasProblem => ProblemText.Length > 0;
+
+    /// <summary>Whether the code behind it is shown.</summary>
+    [ObservableProperty]
+    public partial bool ShowsCode { get; set; }
+
+    /// <summary>Why the person's own file cannot be read, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFileProblem))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string FileProblem { get; private set; } = string.Empty;
+
+    /// <summary>Whether the person's own file cannot be read.</summary>
+    public bool HasFileProblem => FileProblem.Length > 0;
+
+    /// <summary>Whether it asks before deleting.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DeleteAskText))]
+    public partial bool IsAskingDelete { get; private set; }
+
+    /// <summary>What it asks before deleting.</summary>
+    public string DeleteAskText => AppTexts.BuilderDeleteAsk.Format(new TextValue("name", DraftTitle));
+
+    /// <summary>What it says when leaving changes not saved, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsaved))]
+    public partial string UnsavedText { get; private set; } = string.Empty;
+
+    /// <summary>Whether it asks about changes not saved.</summary>
+    public bool HasUnsaved => UnsavedText.Length > 0;
+
+    /// <summary>Whether a step dragged over the runbook would go at its end.</summary>
+    [ObservableProperty]
+    public partial bool IsDropAtEnd { get; private set; }
+
+    /// <summary>Adds a step of a kind at a place: a sign-in always first, and only once.</summary>
+    /// <param name="block">The kind.</param>
+    /// <param name="index">The place, before the step there.</param>
+    public void Insert(StepBlock block, int index)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        if (block.Kind == "sign-in")
+        {
+            if (Steps.FirstOrDefault(step => step.Kind == "sign-in") is { } there)
+            {
+                Selected = there;
+                return;
+            }
+
+            index = 0;
+        }
+
+        BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Steps.Select(step => step.Id), block.Kind)));
+        Steps.Insert(Math.Clamp(index, First, Steps.Count), added);
+        Selected = added;
+    }
+
+    /// <summary>Moves a step to a place: nothing goes before a sign-in.</summary>
+    /// <param name="step">The step.</param>
+    /// <param name="index">The place, before the step there as the list is now.</param>
+    public void Move(BuilderStepViewModel step, int index)
+    {
+        int from = Steps.IndexOf(step);
+        if (from < 0 || step.Kind == "sign-in")
+        {
+            return;
+        }
+
+        int to = Math.Clamp(index > from ? index - 1 : index, First, Steps.Count - 1);
+        if (to != from)
+        {
+            Steps.Move(from, to);
+        }
+    }
+
+    /// <summary>Shows where a step dragged over the runbook would go, or nowhere.</summary>
+    /// <param name="index">The place, or null.</param>
+    public void ShowDrop(int? index)
+    {
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            Steps[place].IsDropBefore = index == place;
+        }
+
+        IsDropAtEnd = index >= Steps.Count;
+    }
+
+    /// <summary>A step kind or a step dropped on the runbook: added there, or moved there.</summary>
+    /// <param name="dragged">What was dropped.</param>
+    /// <param name="index">The place.</param>
+    public void Drop(object? dragged, int index)
+    {
+        ShowDrop(null);
+        if (dragged is StepBlock block)
+        {
+            Insert(block, index);
+        }
+        else if (dragged is BuilderStepViewModel step)
+        {
+            Move(step, index);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+
+        // Another profile's frame may have saved one since this page was last shown.
+        if (e?.PropertyName == nameof(IsShown) && IsShown)
+        {
+            ReadMine();
+        }
+    }
+
+    // The place nothing can go before: after a sign-in, which is always first.
+    private int First => Steps.Count > 0 && Steps[0].Kind == "sign-in" ? 1 : 0;
+
+    [RelayCommand]
+    private void New() => Leave(() => Load(null, null, dirty: false));
+
+    [RelayCommand]
+    private void Open(RunbookItem? item)
+    {
+        if (item is not null && item.Settings.Id != EditingId)
+        {
+            Leave(() => Load(item.Settings, item.Settings.Id, dirty: false));
+        }
+    }
+
+    [RelayCommand]
+    private void CopyTeam(RunbookItem? item)
+    {
+        if (item is not null)
+        {
+            Leave(() => Load(item.Settings with { Name = AppTexts.BuilderCopyName.Format(new TextValue("name", item.Name)) }, null, dirty: true));
+        }
+    }
+
+    [RelayCommand]
+    private void Discard()
+    {
+        Action? next = pending;
+        pending = null;
+        UnsavedText = string.Empty;
+        next?.Invoke();
+    }
+
+    [RelayCommand]
+    private void KeepEditing()
+    {
+        pending = null;
+        UnsavedText = string.Empty;
+    }
+
+    [RelayCommand]
+    private void Add(StepBlock? block)
+    {
+        if (block is not null)
+        {
+            Insert(block, Selected is { } chosen ? Steps.IndexOf(chosen) + 1 : Steps.Count);
+        }
+    }
+
+    [RelayCommand]
+    private void Up(BuilderStepViewModel? step)
+    {
+        if (step is not null)
+        {
+            Move(step, Steps.IndexOf(step) - 1);
+        }
+    }
+
+    [RelayCommand]
+    private void Down(BuilderStepViewModel? step)
+    {
+        if (step is not null)
+        {
+            Move(step, Steps.IndexOf(step) + 2);
+        }
+    }
+
+    [RelayCommand]
+    private void Remove(BuilderStepViewModel? step)
+    {
+        if (step is null || !Steps.Contains(step))
+        {
+            return;
+        }
+
+        step.Changed -= OnStepChanged;
+        if (Selected == step)
+        {
+            Selected = null;
+        }
+
+        _ = Steps.Remove(step);
+    }
+
+    [RelayCommand]
+    private void Choose(BuilderStepViewModel? step) => Selected = step == Selected ? null : step;
+
+    [RelayCommand]
+    private void CopyCode() => Toast(copy(CodeText)
+        ? new ToastEventArgs(AppTexts.BuilderCodeCopied.Format(new TextValue("name", DraftTitle)), false)
+        : new ToastEventArgs(AppTexts.BuilderCodeNotCopied.Format(), true));
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void Save()
+    {
+        // Read again: another profile's frame may have saved one since.
+        OwnRunbooksRead read = own.Read();
+        if (Broken(read))
+        {
+            return;
+        }
+
+        string id = EditingId ?? StepOrder.IdFor(DraftName, [.. Taken(), .. read.Runbooks.Select(runbook => runbook.Id)]);
+        RunbookSettings draft = Draft(id);
+        if (shelf.IsRunning(id))
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderRunning.Format(new TextValue("name", draft.Name)), true));
+            return;
+        }
+
+        List<RunbookSettings> all = [.. read.Runbooks];
+        int at = all.FindIndex(runbook => runbook.Id == id);
+        if (at >= 0)
+        {
+            all[at] = draft;
+        }
+        else
+        {
+            all.Add(draft);
+        }
+
+        if (!own.Keep(all))
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderNotSaved.Format(new TextValue("name", draft.Name)), true));
+            return;
+        }
+
+        EditingId = id;
+        IsDirty = false;
+        ReadMine();
+        shelf.Put(draft);
+        Toast(new ToastEventArgs(AppTexts.BuilderSaved.Format(new TextValue("name", draft.Name)), false));
+    }
+
+    private bool CanSave() => IsDirty && !HasProblem && !HasFileProblem;
+
+    [RelayCommand(CanExecute = nameof(IsSaved))]
+    private void Delete() => IsAskingDelete = true;
+
+    [RelayCommand]
+    private void KeepIt() => IsAskingDelete = false;
+
+    [RelayCommand]
+    private void DeleteForGood()
+    {
+        IsAskingDelete = false;
+        if (EditingId is not { } id)
+        {
+            return;
+        }
+
+        string name = DraftTitle;
+        OwnRunbooksRead read = own.Read();
+        if (Broken(read))
+        {
+            return;
+        }
+
+        if (shelf.IsRunning(id))
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderRunning.Format(new TextValue("name", name)), true));
+            return;
+        }
+
+        if (!own.Keep([.. read.Runbooks.Where(runbook => runbook.Id != id)]))
+        {
+            Toast(new ToastEventArgs(AppTexts.BuilderNotSaved.Format(new TextValue("name", name)), true));
+            return;
+        }
+
+        shelf.Take(id);
+        ReadMine();
+        Load(null, null, dirty: false);
+        Toast(new ToastEventArgs(AppTexts.BuilderDeleted.Format(new TextValue("name", name)), false));
+    }
+
+    // Changes not saved are only let go once the person says so.
+    private void Leave(Action next)
+    {
+        IsAskingDelete = false;
+        if (IsDirty)
+        {
+            pending = next;
+            UnsavedText = AppTexts.BuilderUnsaved.Format(new TextValue("name", DraftTitle));
+            return;
+        }
+
+        next();
+    }
+
+    private void Load(RunbookSettings? runbook, string? id, bool dirty)
+    {
+        loading = true;
+        Selected = null;
+        foreach (BuilderStepViewModel step in Steps)
+        {
+            step.Changed -= OnStepChanged;
+        }
+
+        Steps.Clear();
+        foreach (StepSettings step in runbook?.Steps ?? [])
+        {
+            Steps.Add(Watch(BuilderStepViewModel.From(step)));
+        }
+
+        DraftName = runbook?.Name ?? string.Empty;
+        DraftPurpose = runbook?.Purpose ?? string.Empty;
+        EditingId = id;
+        loading = false;
+        Recompute();
+        IsDirty = dirty;
+        MarkOpen();
+    }
+
+    // The person's own runbooks; one with a team runbook's id is left out, as it is from the rail.
+    private void ReadMine()
+    {
+        OwnRunbooksRead read = own.Read();
+        _ = Broken(read);
+        Mine.Clear();
+        foreach (RunbookSettings runbook in read.Runbooks.Where(runbook => team.All(theirs => theirs.Id != runbook.Id)))
+        {
+            Mine.Add(new RunbookItem(runbook));
+        }
+
+        OnPropertyChanged(nameof(HasMine));
+        MarkOpen();
+    }
+
+    private bool Broken(OwnRunbooksRead read)
+    {
+        FileProblem = read.Problem is { } problem
+            ? AppTexts.BuilderFileBroken.Format(new TextValue("problem", problem.Text))
+            : string.Empty;
+        return HasFileProblem;
+    }
+
+    private void MarkOpen()
+    {
+        foreach (RunbookItem item in Mine)
+        {
+            item.IsOpen = item.Settings.Id == EditingId;
+        }
+    }
+
+    private BuilderStepViewModel Watch(BuilderStepViewModel step)
+    {
+        step.Changed += OnStepChanged;
+        return step;
+    }
+
+    private void OnStepChanged(object? sender, EventArgs e) => Changed();
+
+    private void OnStepsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(HasSteps));
+        Changed();
+    }
+
+    partial void OnDraftNameChanged(string value) => Changed();
+
+    partial void OnDraftPurposeChanged(string value) => Changed();
+
+    partial void OnSelectedChanged(BuilderStepViewModel? oldValue, BuilderStepViewModel? newValue)
+    {
+        oldValue?.IsSelected = false;
+        newValue?.IsSelected = true;
+    }
+
+    private void Changed()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        Recompute();
+        IsDirty = true;
+        IsAskingDelete = false;
+    }
+
+    private void Recompute()
+    {
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            Steps[place].Number = place + 1;
+        }
+
+        RunbookSettings draft = Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()));
+        CodeText = RunbookJson.Write([draft]);
+        ProblemText = ProblemOf(draft) ?? string.Empty;
+    }
+
+    private RunbookSettings Draft(string id)
+    {
+        IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(Steps);
+        List<StepSettings> steps = [];
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            steps.Add(Steps[place].ToSettings(after[place], $"{RunbookSettings.Section}.{id}.steps[{place}]"));
+        }
+
+        return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps);
+    }
+
+    private List<string> Taken() => [RunbookSettings.SetupCheckId, .. team.Select(runbook => runbook.Id), .. Mine.Select(item => item.Settings.Id).Where(id => id != EditingId)];
+
+    // The builder's own words first, then the settings file's rules, read back as the file would be.
+    private string? ProblemOf(RunbookSettings draft)
+    {
+        if (draft.Name.Length == 0)
+        {
+            return AppTexts.BuilderProblemName.Format();
+        }
+
+        if (Steps.Count == 0)
+        {
+            return AppTexts.BuilderProblemSteps.Format();
+        }
+
+        if (Steps.Select(step => step.Problem()).FirstOrDefault(problem => problem is not null) is { } stepProblem)
+        {
+            return stepProblem;
+        }
+
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            if (Steps[place].IsRecord && draft.Steps[place].Basics.After.Count == 0)
+            {
+                return AppTexts.BuilderProblemRecord.Format(new TextValue("number", place + 1));
+            }
+        }
+
+        try
+        {
+            _ = RunbookSettings.AllFrom(SettingsFile.Parse(CodeText, own.Where));
+            return null;
+        }
+        catch (ConfigException broken)
+        {
+            return AppTexts.BuilderProblemRules.Format(new TextValue("problem", Problem.From(broken).Text));
+        }
+    }
+}

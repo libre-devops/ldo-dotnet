@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Diagnostics;
@@ -22,12 +23,14 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="zoom">How large the window is drawn, shared by every frame; the actual size when null.</param>
     public ShellViewModel(IReadOnlyList<PageViewModel> pages, SignInViewModel? signIn, bool isDemo, string version, ProfilePickerViewModel? profiles = null, Func<string?>? reload = null, TimeProvider? clock = null, ZoomViewModel? zoom = null)
     {
-        Pages = pages;
+        ArgumentNullException.ThrowIfNull(pages);
+        shown = [.. pages];
+        Pages = new ReadOnlyObservableCollection<PageViewModel>(shown);
         Zoom = zoom ?? new ZoomViewModel();
         Toasts = new ToastsViewModel(clock ?? TimeProvider.System);
         foreach (PageViewModel page in pages)
         {
-            page.Toasted += (_, note) => Toasts.Show(note);
+            page.Toasted += OnToasted;
         }
 
         SignIn = signIn;
@@ -41,6 +44,9 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     private readonly Func<string?>? reload;
+
+    // The rail's pages: a runbook the person saves or deletes is put on or taken off while the app runs.
+    private readonly ObservableCollection<PageViewModel> shown;
 
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; }
@@ -100,6 +106,63 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>The page on show.</summary>
     [ObservableProperty]
     public partial PageViewModel CurrentPage { get; set; }
+
+    /// <summary>Puts a page on the rail: in place of the one with its id, or else at a place.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="place">Where it goes when no page has its id.</param>
+    public void Put(PageViewModel page, int place)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        page.Toasted += OnToasted;
+        int at = IndexOf(page.Id);
+        if (at < 0)
+        {
+            shown.Insert(Math.Clamp(place, 0, shown.Count), page);
+            return;
+        }
+
+        PageViewModel old = shown[at];
+        old.Toasted -= OnToasted;
+        shown[at] = page;
+        if (CurrentPage == old)
+        {
+            CurrentPage = page;
+        }
+    }
+
+    /// <summary>Takes a page off the rail; if it was on show, the first page is shown.</summary>
+    /// <param name="id">The page's id.</param>
+    public void Take(string id)
+    {
+        int at = IndexOf(id);
+        if (at < 0)
+        {
+            return;
+        }
+
+        PageViewModel old = shown[at];
+        old.Toasted -= OnToasted;
+        shown.RemoveAt(at);
+        if (CurrentPage == old)
+        {
+            CurrentPage = shown[0];
+        }
+    }
+
+    private int IndexOf(string id)
+    {
+        for (int at = 0; at < shown.Count; at++)
+        {
+            if (shown[at].Id == id)
+            {
+                return at;
+            }
+        }
+
+        return -1;
+    }
+
+    private void OnToasted(object? sender, ToastEventArgs note) => Toasts.Show(note);
 
     [RelayCommand]
     private void Show(PageViewModel page) => CurrentPage = page;

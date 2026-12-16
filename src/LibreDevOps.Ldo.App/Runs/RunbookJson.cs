@@ -1,0 +1,179 @@
+using System.Buffers;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Runs;
+
+/// <summary>
+/// Runbooks written as the settings file's <c>runbooks</c> table, the same keys a team writes by
+/// hand: the person's own file, and the code behind a runbook to paste into a team's file.
+/// </summary>
+public static class RunbookJson
+{
+    // KQL is full of quotes and angle brackets: written as ' and > the code could not be
+    // read. The file is read by this app and by people, and never put in a web page.
+    private static readonly JsonWriterOptions Options = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>The runbooks as a settings file holding only them.</summary>
+    /// <param name="runbooks">The runbooks.</param>
+    /// <param name="version">Whether to say the file's version, as the person's own file does.</param>
+    /// <returns>The JSON.</returns>
+    public static string Write(IEnumerable<RunbookSettings> runbooks, bool version = false)
+    {
+        ArgumentNullException.ThrowIfNull(runbooks);
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter json = new(buffer, Options))
+        {
+            json.WriteStartObject();
+            if (version)
+            {
+                json.WriteNumber("version", 1);
+            }
+
+            json.WriteStartObject(RunbookSettings.Section);
+            foreach (RunbookSettings runbook in runbooks)
+            {
+                Runbook(json, runbook);
+            }
+
+            json.WriteEndObject();
+            json.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan) + "\n";
+    }
+
+    /// <summary>A step's kind, as the settings file names it.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>Its kind.</returns>
+    public static string KindOf(StepSettings step) => step switch
+    {
+        SignInStepSettings => "sign-in",
+        PimStepSettings => "pim",
+        PimReadStepSettings => "pim-read",
+        HuntStepSettings => "hunt",
+        IncidentsStepSettings => "incidents",
+        JiraCheckStepSettings => "jira-check",
+        JiraStepSettings => "jira",
+        _ => throw new ArgumentException($"The step {step.Basics.Id} is of a kind the settings file does not know.", nameof(step)),
+    };
+
+    /// <summary>An area, as the settings file names it.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>Its name.</returns>
+    public static string AreaName(PimArea area) => area switch
+    {
+        PimArea.Entra => "entra",
+        PimArea.Groups => "groups",
+        PimArea.Azure or _ => "azure",
+    };
+
+    /// <summary>What a check expects, as the settings file names it, or null for anything.</summary>
+    /// <param name="expect">What it expects.</param>
+    /// <returns>Its name.</returns>
+    public static string? ExpectName(HuntExpect expect) => expect switch
+    {
+        HuntExpect.NoRows => "none",
+        HuntExpect.SomeRows => "some",
+        HuntExpect.Anything or _ => null,
+    };
+
+    private static void Runbook(Utf8JsonWriter json, RunbookSettings runbook)
+    {
+        json.WriteStartObject(runbook.Id);
+        json.WriteString("name", runbook.Name);
+        Optional(json, "purpose", runbook.Purpose);
+        json.WriteStartArray("steps");
+        foreach (StepSettings step in runbook.Steps)
+        {
+            Step(json, step);
+        }
+
+        json.WriteEndArray();
+        json.WriteEndObject();
+    }
+
+    private static void Step(Utf8JsonWriter json, StepSettings step)
+    {
+        StepBasics basics = step.Basics;
+        json.WriteStartObject();
+        json.WriteString("id", basics.Id);
+        json.WriteString("kind", KindOf(step));
+        Optional(json, "name", basics.Name);
+        Optional(json, "purpose", basics.Purpose);
+        if (basics.After.Count > 0 && step is not SignInStepSettings)
+        {
+            Lines(json, "after", basics.After);
+        }
+
+        switch (step)
+        {
+            case PimStepSettings pim:
+                Pim(json, pim.Role);
+                break;
+            case HuntStepSettings hunt:
+                Query(json, hunt.Query);
+                json.WriteString("window", HuntWindows.Name(hunt.Window));
+                Optional(json, "expect", ExpectName(hunt.Expect));
+                break;
+            case IncidentsStepSettings incidents:
+                json.WriteString("window", HuntWindows.Name(incidents.Window));
+                Optional(json, "severity", incidents.Severity);
+                json.WriteString("status", incidents.OpenOnly ? "open" : "any");
+                Optional(json, "expect", ExpectName(incidents.Expect));
+                break;
+            case JiraStepSettings jira:
+                json.WriteString("issue", jira.Issue);
+                break;
+            default:
+                break;
+        }
+
+        json.WriteEndObject();
+    }
+
+    private static void Pim(Utf8JsonWriter json, PimStepRole role)
+    {
+        json.WriteString("area", AreaName(role.Area));
+        json.WriteString("role", role.Role);
+        Optional(json, "scope", role.Scope);
+        json.WriteString("reason", role.Reason);
+        Optional(json, "duration", role.Duration);
+    }
+
+    // A query of more than one line is written a line to an item, as a person would write it.
+    private static void Query(Utf8JsonWriter json, string query)
+    {
+        string[] lines = query.ReplaceLineEndings("\n").Split('\n');
+        if (lines.Length == 1)
+        {
+            json.WriteString("query", query);
+        }
+        else
+        {
+            Lines(json, "query", lines);
+        }
+    }
+
+    private static void Lines(Utf8JsonWriter json, string key, IEnumerable<string> lines)
+    {
+        json.WriteStartArray(key);
+        foreach (string line in lines)
+        {
+            json.WriteStringValue(line);
+        }
+
+        json.WriteEndArray();
+    }
+
+    private static void Optional(Utf8JsonWriter json, string key, string? value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            json.WriteString(key, value);
+        }
+    }
+}

@@ -1,0 +1,62 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.Core.Settings;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunbookJsonTests
+{
+    private const string EveryKind = /*lang=json,strict*/ """
+        {
+          "morning": {
+            "name": "Morning",
+            "steps": [
+              { "id": "sign-in", "kind": "sign-in", "name": "Signed in?" },
+              { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "azure", "role": "Reader", "scope": "/subscriptions/0000", "reason": "Morning" },
+              { "id": "roles", "kind": "pim-read", "after": ["pim"] },
+              { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
+              { "id": "one-line", "kind": "hunt", "after": ["pim"], "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
+              { "id": "jira-check", "kind": "jira-check" },
+              { "id": "jira", "kind": "jira", "after": ["queue", "one-line"], "issue": "OPS-1" }
+            ]
+          }
+        }
+        """;
+
+    [TestMethod]
+    public void A_runbook_written_reads_back_the_same_and_writes_the_same_again()
+    {
+        IReadOnlyList<RunbookSettings> read = [.. RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks)), .. RunbookSettings.AllFrom(RunbookSettingsTests.File(EveryKind))];
+
+        string written = RunbookJson.Write(read);
+        IReadOnlyList<RunbookSettings> again = RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json"));
+
+        Assert.AreEqual(written, RunbookJson.Write(again));
+        Assert.AreEqual("windows-11-daily-checks morning", string.Join(' ', again.Select(runbook => runbook.Id)));
+        Assert.AreEqual(read[0].Steps.OfType<HuntStepSettings>().Single().Query, again[0].Steps.OfType<HuntStepSettings>().Single().Query);
+        Assert.AreEqual("SOC-1042", again[0].Steps.OfType<JiraStepSettings>().Single().Issue);
+    }
+
+    [TestMethod]
+    public void It_reads_as_a_person_would_write_it()
+    {
+        string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(EveryKind)));
+
+        Assert.StartsWith("{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"steps\": [\n", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"query\": \"DeviceInfo | where OSPlatform == 'Windows11' and Count > 2\"", written);
+        Assert.Contains("\"status\": \"any\"", written);
+        Assert.Contains("\"expect\": \"some\"", written);
+        Assert.DoesNotContain("version", written);
+        Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
+    }
+
+    [TestMethod]
+    public void A_query_of_many_lines_is_written_a_line_to_an_item()
+    {
+        string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks)));
+
+        Assert.Contains("\"query\": [\n", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"| where OSPlatform == \\\"Windows11\\\"\",", written);
+        Assert.Contains("\"| where Missing > 25\"", written);
+    }
+}

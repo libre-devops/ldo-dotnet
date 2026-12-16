@@ -1,0 +1,495 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Builder.BuilderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <!-- A step's mark: the same as its page's on the rail -->
+    <Style x:Key="KindMark" TargetType="Path" BasedOn="{StaticResource Icon}">
+      <Setter Property="Stroke" Value="{StaticResource Text.Accent}" />
+      <Setter Property="Data" Value="{StaticResource Icon.Runs}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="sign-in">
+          <Setter Property="Data" Value="{StaticResource Icon.SignIn}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="pim">
+          <Setter Property="Data" Value="{StaticResource Icon.Pim}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="pim-read">
+          <Setter Property="Data" Value="{StaticResource Icon.Pim}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="incidents">
+          <Setter Property="Data" Value="{StaticResource Icon.Incidents}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="hunt">
+          <Setter Property="Data" Value="{StaticResource Icon.Hunt}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="jira-check">
+          <Setter Property="Data" Value="{StaticResource Icon.Record}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="jira">
+          <Setter Property="Data" Value="{StaticResource Icon.Record}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Soft}">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,7,0,0" />
+    </Style>
+    <Style x:Key="ChipLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+      <Setter Property="Margin" Value="0,5,0,0" />
+    </Style>
+    <Style x:Key="Field" TargetType="Grid">
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <!-- A small square button on a step's card -->
+    <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource Button.Row}">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+
+    <!-- A row of chips, one chosen -->
+    <DataTemplate DataType="{x:Type b:ChoiceRow}">
+      <ItemsControl Focusable="False" ItemsSource="{Binding Choices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+
+    <!-- Each kind's fields, shown on its card while it is chosen -->
+    <DataTemplate x:Key="NameField">
+      <Grid Style="{StaticResource Field}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="96" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
+        <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.step.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:PlainStepViewModel}">
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:PimStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.area}" />
+          <ContentControl Grid.Column="1" Content="{Binding Area}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
+          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.role.hint}" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsScope, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.scope}" />
+          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.scope.hint}" Text="{Binding Scope, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.reason}" />
+          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.duration}" />
+          <ContentControl Grid.Column="1" Content="{Binding Duration}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:HuntStepViewModel}">
+      <StackPanel>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
+          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.hunt.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.query}" />
+          <TextBox Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{StaticResource Font.Mono}" FontSize="13" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
+          <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
+          <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:IncidentsStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
+          <ContentControl Grid.Column="1" Content="{Binding Status}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
+          <ContentControl Grid.Column="1" Content="{Binding Severity}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
+          <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
+          <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:JiraRecordStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
+          <TextBox Grid.Column="1" Width="160" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- A runbook in the lists on the left -->
+    <Style x:Key="ListRow" TargetType="Border">
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{StaticResource Bg.Subtle}" />
+        </Trigger>
+        <DataTrigger Binding="{Binding IsOpen}" Value="True">
+          <Setter Property="Background" Value="{StaticResource Accent.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text builder.prompt}" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text builder.title}" />
+    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text builder.intro}" TextWrapping="Wrap" />
+
+    <Grid Grid.Row="3" Margin="0,20,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- The person's own runbooks, and the team's to start from; put away while the code is shown, to give the runbook room -->
+      <ScrollViewer Width="200" Margin="0,0,20,0">
+        <ScrollViewer.Style>
+          <Style TargetType="ScrollViewer" BasedOn="{StaticResource Scroll.Overlay}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding ShowsCode}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ScrollViewer.Style>
+        <StackPanel>
+          <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.mine.label}" />
+          <ItemsControl Focusable="False" ItemsSource="{Binding Mine}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource ListRow}">
+                  <Border.InputBindings>
+                    <MouseBinding Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                  </Border.InputBindings>
+                  <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Margin="10,0,0,8" Foreground="{StaticResource Text.Muted}" Text="{m:Text builder.mine.none}">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasMine}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <Button Margin="0,6,0,0" HorizontalAlignment="Left" Command="{Binding NewCommand}" Content="{m:Text builder.new}" Style="{StaticResource Button.Quiet}" />
+          <StackPanel Margin="0,24,0,0" Visibility="{Binding HasTeam, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.team.label}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding Team}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource ListRow}" ToolTip="{Binding CopyTip}">
+                    <Border.InputBindings>
+                      <MouseBinding Command="{Binding DataContext.CopyTeamCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                    </Border.InputBindings>
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- The runbook being built -->
+      <ScrollViewer x:Name="Editor" Grid.Column="1" Style="{StaticResource Scroll.Overlay}">
+        <StackPanel Margin="0,0,8,24">
+          <DockPanel>
+            <StackPanel VerticalAlignment="Top" DockPanel.Dock="Right" Orientation="Horizontal">
+              <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
+              <ToggleButton Margin="0,0,8,0" Content="{m:Text builder.show.code}" IsChecked="{Binding ShowsCode}" Style="{StaticResource Chip}" ToolTip="{m:Text builder.show.code.tip}" />
+              <Button Margin="0,0,8,0" Command="{Binding DeleteCommand}" Content="{m:Text builder.delete}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsSaved, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Command="{Binding SaveCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.name.label}" />
+              <TextBox FontSize="16" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+          </DockPanel>
+          <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
+          <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
+
+          <!-- What it asks before letting changes go, or deleting -->
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Margin="8,0,0,0" Command="{Binding KeepEditingCommand}" Content="{m:Text builder.keep.editing}" Style="{StaticResource Button.Row}" />
+                <Button Margin="8,0,0,0" Command="{Binding DiscardCommand}" Content="{m:Text builder.discard}" Style="{StaticResource Button.Row}" />
+              </StackPanel>
+              <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding UnsavedText}" TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Danger.Tint}" CornerRadius="8" Visibility="{Binding IsAskingDelete, Converter={StaticResource Show.WhenTrue}}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Margin="8,0,0,0" Command="{Binding KeepItCommand}" Content="{m:Text builder.delete.no}" Style="{StaticResource Button.Row}" />
+                <Button Margin="8,0,0,0" Command="{Binding DeleteForGoodCommand}" Content="{m:Text builder.delete.yes}" Style="{StaticResource Button.Row}" />
+              </StackPanel>
+              <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding DeleteAskText}" TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
+          <Border Margin="0,14,0,0" Padding="14,10" Background="{StaticResource Danger.Tint}" CornerRadius="8" Visibility="{Binding HasFileProblem, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Foreground="{StaticResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding FileProblem}" TextWrapping="Wrap" />
+          </Border>
+
+          <!-- The steps, in order, and where a step dragged in would go -->
+          <DockPanel Margin="0,20,0,8">
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
+          </DockPanel>
+          <StackPanel x:Name="Flow" AllowDrop="True" Background="Transparent" DragLeave="OnFlowDragLeave" DragOver="OnFlowDragOver" Drop="OnFlowDrop">
+            <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <Rectangle x:Name="DropLine" Height="3" Margin="0,2,0,4" Fill="{StaticResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropBefore, Converter={StaticResource Show.WhenTrue}}" />
+                    <Rectangle x:Name="Joint" Width="2" Height="12" Margin="31,0,0,0" HorizontalAlignment="Left" Fill="{StaticResource Border.Strong}" />
+                    <Border x:Name="Card" Padding="0,0,10,0" Background="{StaticResource Bg.Raised}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="10">
+                      <StackPanel>
+                        <Grid MinHeight="52">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <Border x:Name="Grip" Background="Transparent" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnGripDown" PreviewMouseMove="OnGripMove" ToolTip="{m:Text builder.blocks.hint}">
+                            <Path HorizontalAlignment="Center" Data="{StaticResource Icon.Grip}" Stroke="{StaticResource Text.Muted}" StrokeThickness="2.5" Style="{StaticResource Icon}" Width="8" Height="14" />
+                          </Border>
+                          <Border Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left" Background="{StaticResource Accent.Tint}" CornerRadius="7">
+                            <Path Width="14" Height="14" Style="{StaticResource KindMark}" />
+                          </Border>
+                          <StackPanel Grid.Column="2" Margin="6,8,8,8" VerticalAlignment="Center" Background="Transparent" Cursor="Hand">
+                            <StackPanel.InputBindings>
+                              <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                            </StackPanel.InputBindings>
+                            <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis">
+                              <Run Foreground="{StaticResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Foreground="{StaticResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Button AutomationProperties.Name="{m:Text builder.up}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
+                              <Path Data="{StaticResource Icon.Up}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                            </Button>
+                            <Button AutomationProperties.Name="{m:Text builder.down}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
+                              <Path Data="{StaticResource Icon.Chevron}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                            </Button>
+                            <Button AutomationProperties.Name="{m:Text builder.remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                              <Path Data="{StaticResource Icon.Close}" Stroke="{StaticResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                        <ContentControl Margin="62,2,8,6" Content="{Binding}" Focusable="False" Visibility="{Binding IsSelected, Converter={StaticResource Show.WhenTrue}}" />
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Number}" Value="1">
+                      <Setter TargetName="Joint" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Accent}" />
+                    </DataTrigger>
+                    <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Card" Property="Background" Value="{StaticResource Bg.Subtle}" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Rectangle Height="3" Margin="0,6,0,0" Fill="{StaticResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropAtEnd, Converter={StaticResource Show.WhenTrue}}" />
+            <Border Margin="0,12,0,0" Padding="16,14" BorderBrush="{StaticResource Border.Strong}" BorderThickness="1" CornerRadius="10">
+              <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" />
+            </Border>
+            <TextBlock Margin="0,10,0,0" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.order.note}" TextWrapping="Wrap" />
+          </StackPanel>
+
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- The steps to add: drag one in, or choose it -->
+      <Border Grid.Column="2" Width="240" Margin="20,0,0,0" Padding="14,12,6,12" VerticalAlignment="Stretch">
+        <Border.Style>
+          <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding ShowsCode}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <DockPanel>
+          <TextBlock Margin="0,0,8,0" DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text builder.blocks.label}" />
+          <TextBlock Margin="0,4,8,10" DockPanel.Dock="Top" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.blocks.hint}" TextWrapping="Wrap" />
+          <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Blocks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}" Click="OnBlockClick" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnBlockDown" PreviewMouseMove="OnBlockMove" ToolTip="{Binding Purpose}">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="Box" Padding="10,8" Background="{StaticResource Bg.Base}" BorderBrush="{StaticResource Border.Default}" BorderThickness="1" CornerRadius="8">
+                        <ContentPresenter />
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                          <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="30" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Path Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,2,0,0" Style="{StaticResource KindMark}" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+                      <TextBlock Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- The code behind it, as it is saved, in place of the steps to add -->
+      <Border Grid.Column="2" Width="460" Margin="20,0,0,0" Padding="16,12" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding ShowsCode, Converter={StaticResource Show.WhenTrue}}">
+        <DockPanel>
+          <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+            <Button Command="{Binding CopyCodeCommand}" Content="{m:Text builder.copy.code}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.code.label}" />
+          </DockPanel>
+          <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{StaticResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
+          <TextBox Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{StaticResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding CodeText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

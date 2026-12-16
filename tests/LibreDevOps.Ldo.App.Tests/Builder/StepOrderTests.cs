@@ -1,0 +1,67 @@
+using LibreDevOps.Ldo.App.Builder;
+
+namespace LibreDevOps.Ldo.App.Tests.Builder;
+
+[TestClass]
+public sealed class StepOrderTests
+{
+    [TestMethod]
+    public void Each_step_waits_for_the_sign_in_or_role_before_it_and_a_record_for_the_checks()
+    {
+        BuilderStepViewModel[] steps =
+        [
+            Step("sign-in", "sign-in"),
+            Step("incidents", "early"),
+            Step("pim", "pim"),
+            Step("hunt", "a"),
+            Step("incidents", "b"),
+            Step("pim-read", "roles"),
+            Step("jira", "jira"),
+            Step("pim", "pim-2"),
+            Step("hunt", "c"),
+            Step("jira", "jira-2"),
+        ];
+
+        IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);
+
+        Assert.AreEqual(
+            "|sign-in|sign-in|pim|pim|pim|early a b|pim|pim-2|early a b c",
+            string.Join('|', after.Select(ids => string.Join(' ', ids))));
+    }
+
+    [TestMethod]
+    [DataRow("Morning MDE check", "", "morning-mde-check")]
+    [DataRow("  Défense & co!! ", "", "d-fense-co")]
+    [DataRow("Morning", "morning", "morning-2")]
+    [DataRow("Morning", "morning morning-2", "morning-3")]
+    [DataRow("!!!", "", "my-runbook")]
+    [DataRow("", "my-runbook", "my-runbook-2")]
+    public void An_id_is_made_from_a_name_and_none_is_taken_twice(string name, string taken, string id) =>
+        Assert.AreEqual(id, StepOrder.IdFor(name, taken.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+    [TestMethod]
+    public void A_long_name_makes_an_id_of_at_most_64_with_room_for_its_number()
+    {
+        string name = new('a', 80);
+
+        string first = StepOrder.IdFor(name, []);
+        string second = StepOrder.IdFor(name, [first]);
+
+        Assert.AreEqual((64, 64), (first.Length, second.Length));
+        Assert.EndsWith("-2", second);
+    }
+
+    private static BuilderStepViewModel Step(string kind, string id) => BuilderStepViewModel.New(StepBlock.Of(kind), id);
+}
+
+[TestClass]
+public sealed class DropPlaceTests
+{
+    [TestMethod]
+    [DataRow(-5.0, 0)]
+    [DataRow(20.0, 1)]
+    [DataRow(60.0, 2)]
+    [DataRow(500.0, 3)]
+    public void A_step_goes_before_the_first_card_whose_middle_is_below_the_mouse(double down, int place) =>
+        Assert.AreEqual(place, DropPlace.Index([10, 50, 90], down));
+}

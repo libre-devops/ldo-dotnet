@@ -1,0 +1,345 @@
+using LibreDevOps.Ldo.Core.Words;
+
+namespace LibreDevOps.Ldo.App.Words;
+
+public static partial class AppTexts
+{
+    /// <summary>The builder's name on the rail.</summary>
+    public static readonly TextEntry BuilderName = new("builder.name", "My runbooks");
+
+    /// <summary>The line above its title: the file it writes.</summary>
+    public static readonly TextEntry BuilderPrompt = new("builder.prompt", "# my-runbooks.json", kind: TextKind.Decoration);
+
+    /// <summary>Its title.</summary>
+    public static readonly TextEntry BuilderTitle = new("builder.title", "Build your own runbooks");
+
+    /// <summary>What it is for.</summary>
+    public static readonly TextEntry BuilderIntro = new("builder.intro", "Drag steps into a runbook of your own, set each one up, and save it: it joins the rail beside the team's. It is kept for you alone, as the same JSON a team writes.");
+
+    /// <summary>The label over the person's own runbooks.</summary>
+    public static readonly TextEntry BuilderMineLabel = new("builder.mine.label", "Yours", kind: TextKind.Label);
+
+    /// <summary>None of their own yet.</summary>
+    public static readonly TextEntry BuilderMineNone = new("builder.mine.none", "None saved yet.");
+
+    /// <summary>How many steps a runbook has.</summary>
+    public static readonly TextEntry BuilderStepsCount = new("builder.steps.count", "{count} step", "{count} steps");
+
+    /// <summary>The button for a new runbook.</summary>
+    public static readonly TextEntry BuilderNew = new("builder.new", "New runbook");
+
+    /// <summary>The label over the team's runbooks.</summary>
+    public static readonly TextEntry BuilderTeamLabel = new("builder.team.label", "Start from the team's", kind: TextKind.Label);
+
+    /// <summary>A team runbook's tip.</summary>
+    public static readonly TextEntry BuilderTeamTip = new("builder.team.tip", "Copy {name} to change as your own: the team's stays as it is.");
+
+    /// <summary>A copy's name.</summary>
+    public static readonly TextEntry BuilderCopyName = new("builder.copy.name", "{name} (mine)");
+
+    /// <summary>The title of a runbook not named yet.</summary>
+    public static readonly TextEntry BuilderUntitled = new("builder.untitled", "New runbook");
+
+    /// <summary>The name label.</summary>
+    public static readonly TextEntry BuilderNameLabel = new("builder.name.label", "Name", kind: TextKind.Label);
+
+    /// <summary>The name box's hint.</summary>
+    public static readonly TextEntry BuilderNameHint = new("builder.name.hint", "Morning MDE check");
+
+    /// <summary>The purpose label.</summary>
+    public static readonly TextEntry BuilderPurposeLabel = new("builder.purpose.label", "What it is for", kind: TextKind.Label);
+
+    /// <summary>The purpose box's hint.</summary>
+    public static readonly TextEntry BuilderPurposeHint = new("builder.purpose.hint", "Optional: shown under its name");
+
+    /// <summary>The steps label.</summary>
+    public static readonly TextEntry BuilderStepsLabel = new("builder.steps.label", "Steps", kind: TextKind.Label);
+
+    /// <summary>No steps yet.</summary>
+    public static readonly TextEntry BuilderEmpty = new("builder.empty", "Drag a step here from the right, or choose one there.");
+
+    /// <summary>How the steps wait for each other.</summary>
+    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or a role wait for it, and the checks then run side by side. A Jira record waits for the checks before it.");
+
+    /// <summary>The label over the steps to add.</summary>
+    public static readonly TextEntry BuilderBlocksLabel = new("builder.blocks.label", "Steps to add", kind: TextKind.Label);
+
+    /// <summary>How to add one.</summary>
+    public static readonly TextEntry BuilderBlocksHint = new("builder.blocks.hint", "Drag one into the runbook, or choose it to add it after the step chosen.");
+
+    /// <summary>A sign-in step.</summary>
+    public static readonly TextEntry BlockSignInName = new("block.sign.in.name", "Sign in");
+
+    /// <summary>What a sign-in step does.</summary>
+    public static readonly TextEntry BlockSignInPurpose = new("block.sign.in.purpose", "Checks the profile is signed in before the rest runs.");
+
+    /// <summary>A PIM step.</summary>
+    public static readonly TextEntry BlockPimName = new("block.pim.name", "Activate a PIM role");
+
+    /// <summary>What a PIM step does.</summary>
+    public static readonly TextEntry BlockPimPurpose = new("block.pim.purpose", "Activates a role of yours unless it is active, and passes if you hold none.");
+
+    /// <summary>A PIM read step.</summary>
+    public static readonly TextEntry BlockPimReadName = new("block.pim.read.name", "Read your PIM roles");
+
+    /// <summary>What a PIM read step does.</summary>
+    public static readonly TextEntry BlockPimReadPurpose = new("block.pim.read.purpose", "Lists the roles you hold, eligible and active.");
+
+    /// <summary>An incidents step.</summary>
+    public static readonly TextEntry BlockIncidentsName = new("block.incidents.name", "Check incidents");
+
+    /// <summary>What an incidents step does.</summary>
+    public static readonly TextEntry BlockIncidentsPurpose = new("block.incidents.purpose", "Reads Defender XDR's queue, and can expect none.");
+
+    /// <summary>A hunt step.</summary>
+    public static readonly TextEntry BlockHuntName = new("block.hunt.name", "Hunt");
+
+    /// <summary>What a hunt step does.</summary>
+    public static readonly TextEntry BlockHuntPurpose = new("block.hunt.purpose", "Runs a KQL query in advanced hunting, and can expect rows or none.");
+
+    /// <summary>A Jira check step.</summary>
+    public static readonly TextEntry BlockJiraCheckName = new("block.jira.check.name", "Check Jira");
+
+    /// <summary>What a Jira check step does.</summary>
+    public static readonly TextEntry BlockJiraCheckPurpose = new("block.jira.check.purpose", "Checks the Jira token still works.");
+
+    /// <summary>A Jira record step.</summary>
+    public static readonly TextEntry BlockJiraName = new("block.jira.name", "Record in Jira");
+
+    /// <summary>What a Jira record step does.</summary>
+    public static readonly TextEntry BlockJiraPurpose = new("block.jira.purpose", "Comments what the checks before it found on an issue.");
+
+    /// <summary>A step's name label.</summary>
+    public static readonly TextEntry BuilderStepName = new("builder.step.name", "Name", kind: TextKind.Label);
+
+    /// <summary>A step's name hint.</summary>
+    public static readonly TextEntry BuilderStepNameHint = new("builder.step.name.hint", "Optional: its own name on the runbook");
+
+    /// <summary>A hunt's name hint: it needs one.</summary>
+    public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Defender switched off");
+
+    /// <summary>The area label.</summary>
+    public static readonly TextEntry BuilderArea = new("builder.area", "Area", kind: TextKind.Label);
+
+    /// <summary>Entra roles.</summary>
+    public static readonly TextEntry BuilderAreaEntra = new("builder.area.entra", "Entra roles");
+
+    /// <summary>PIM for Groups.</summary>
+    public static readonly TextEntry BuilderAreaGroups = new("builder.area.groups", "PIM for Groups");
+
+    /// <summary>Azure roles.</summary>
+    public static readonly TextEntry BuilderAreaAzure = new("builder.area.azure", "Azure");
+
+    /// <summary>The role label.</summary>
+    public static readonly TextEntry BuilderRole = new("builder.role", "Role", kind: TextKind.Label);
+
+    /// <summary>The role box's hint.</summary>
+    public static readonly TextEntry BuilderRoleHint = new("builder.role.hint", "Security Reader");
+
+    /// <summary>The scope label.</summary>
+    public static readonly TextEntry BuilderScope = new("builder.scope", "Scope", kind: TextKind.Label);
+
+    /// <summary>The scope box's hint.</summary>
+    public static readonly TextEntry BuilderScopeHint = new("builder.scope.hint", "Optional: a subscription or resource group, for one role held in more than one");
+
+    /// <summary>The reason label.</summary>
+    public static readonly TextEntry BuilderReason = new("builder.reason", "Reason", kind: TextKind.Label);
+
+    /// <summary>The reason a new PIM step starts with.</summary>
+    public static readonly TextEntry BuilderDefaultReason = new("builder.default.reason", "Daily checks");
+
+    /// <summary>The duration label.</summary>
+    public static readonly TextEntry BuilderDuration = new("builder.duration", "For", kind: TextKind.Label);
+
+    /// <summary>The longest a role allows.</summary>
+    public static readonly TextEntry BuilderDurationLongest = new("builder.duration.longest", "Longest allowed");
+
+    /// <summary>A number of hours.</summary>
+    public static readonly TextEntry BuilderDurationHours = new("builder.duration.hours", "{count} hour", "{count} hours");
+
+    /// <summary>A PIM step's summary.</summary>
+    public static readonly TextEntry BuilderPimSummary = new("builder.pim.summary", "Activates {role} in {area}");
+
+    /// <summary>A PIM step with no role yet.</summary>
+    public static readonly TextEntry BuilderPimNoRole = new("builder.pim.no.role", "Choose the role to activate");
+
+    /// <summary>The query label.</summary>
+    public static readonly TextEntry BuilderQuery = new("builder.query", "Query", kind: TextKind.Label);
+
+    /// <summary>A hunt with no query yet.</summary>
+    public static readonly TextEntry BuilderHuntNoQuery = new("builder.hunt.no.query", "Write the query");
+
+    /// <summary>The window label.</summary>
+    public static readonly TextEntry BuilderWindow = new("builder.window", "Over", kind: TextKind.Label);
+
+    /// <summary>The expect label.</summary>
+    public static readonly TextEntry BuilderExpect = new("builder.expect", "Expect", kind: TextKind.Label);
+
+    /// <summary>Expecting anything.</summary>
+    public static readonly TextEntry BuilderExpectAnything = new("builder.expect.anything", "Anything");
+
+    /// <summary>Expecting none.</summary>
+    public static readonly TextEntry BuilderExpectNone = new("builder.expect.none", "None");
+
+    /// <summary>Expecting some.</summary>
+    public static readonly TextEntry BuilderExpectSome = new("builder.expect.some", "Some");
+
+    /// <summary>The summary's part for expecting none.</summary>
+    public static readonly TextEntry BuilderExpectsNone = new("builder.expects.none", "expects none");
+
+    /// <summary>The summary's part for expecting some.</summary>
+    public static readonly TextEntry BuilderExpectsSome = new("builder.expects.some", "expects some");
+
+    /// <summary>The summary's part for a window.</summary>
+    public static readonly TextEntry BuilderOver = new("builder.over", "over {window}");
+
+    /// <summary>The severity label.</summary>
+    public static readonly TextEntry BuilderSeverity = new("builder.severity", "At least", kind: TextKind.Label);
+
+    /// <summary>Any severity.</summary>
+    public static readonly TextEntry BuilderSeverityAny = new("builder.severity.any", "Any");
+
+    /// <summary>The status label.</summary>
+    public static readonly TextEntry BuilderStatus = new("builder.status", "Which", kind: TextKind.Label);
+
+    /// <summary>Open incidents.</summary>
+    public static readonly TextEntry BuilderStatusOpen = new("builder.status.open", "Open");
+
+    /// <summary>All incidents.</summary>
+    public static readonly TextEntry BuilderStatusAny = new("builder.status.any", "All");
+
+    /// <summary>An incidents step's summary.</summary>
+    public static readonly TextEntry BuilderIncidentsSummary = new("builder.incidents.summary", "{which} incidents, {severity}");
+
+    /// <summary>Open, in a summary.</summary>
+    public static readonly TextEntry BuilderWhichOpen = new("builder.which.open", "Open");
+
+    /// <summary>All, in a summary.</summary>
+    public static readonly TextEntry BuilderWhichAll = new("builder.which.all", "All");
+
+    /// <summary>A severity and those above it, in a summary.</summary>
+    public static readonly TextEntry BuilderSeverityUp = new("builder.severity.up", "{severity} and above");
+
+    /// <summary>High only, in a summary.</summary>
+    public static readonly TextEntry BuilderSeverityHigh = new("builder.severity.high", "high");
+
+    /// <summary>Any severity, in a summary.</summary>
+    public static readonly TextEntry BuilderSeverityEvery = new("builder.severity.every", "any severity");
+
+    /// <summary>The issue label.</summary>
+    public static readonly TextEntry BuilderIssue = new("builder.issue", "Issue", kind: TextKind.Label);
+
+    /// <summary>The issue box's hint.</summary>
+    public static readonly TextEntry BuilderIssueHint = new("builder.issue.hint", "OPS-123");
+
+    /// <summary>A Jira record's summary.</summary>
+    public static readonly TextEntry BuilderJiraSummary = new("builder.jira.summary", "Comments on {issue}");
+
+    /// <summary>A Jira record with no issue yet.</summary>
+    public static readonly TextEntry BuilderJiraNoIssue = new("builder.jira.no.issue", "Give the issue to comment on");
+
+    /// <summary>No name.</summary>
+    public static readonly TextEntry BuilderProblemName = new("builder.problem.name", "Give the runbook a name.");
+
+    /// <summary>No steps.</summary>
+    public static readonly TextEntry BuilderProblemSteps = new("builder.problem.steps", "Add a step: drag one in from the right.");
+
+    /// <summary>A PIM step with no role.</summary>
+    public static readonly TextEntry BuilderProblemRole = new("builder.problem.role", "Step {number}: give the role to activate.");
+
+    /// <summary>A PIM step with no reason.</summary>
+    public static readonly TextEntry BuilderProblemReason = new("builder.problem.reason", "Step {number}: give a reason, which PIM asks for.");
+
+    /// <summary>A hunt with no name.</summary>
+    public static readonly TextEntry BuilderProblemHuntName = new("builder.problem.hunt.name", "Step {number}: give the hunt a name, to tell it apart.");
+
+    /// <summary>A hunt with no query.</summary>
+    public static readonly TextEntry BuilderProblemQuery = new("builder.problem.query", "Step {number}: write the hunt's query.");
+
+    /// <summary>A Jira record with no good issue key.</summary>
+    public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
+
+    /// <summary>A Jira record with nothing to record.</summary>
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a hunt or an incidents check before it.");
+
+    /// <summary>Something the settings file's own rules refuse.</summary>
+    public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "It would not be read back: {problem}");
+
+    /// <summary>The person's file cannot be read.</summary>
+    public static readonly TextEntry BuilderFileBroken = new("builder.file.broken", "Your runbooks file cannot be read, so nothing is saved over it: {problem} Fix it or move it, then come back to this page.");
+
+    /// <summary>The save button.</summary>
+    public static readonly TextEntry BuilderSave = new("builder.save", "Save");
+
+    /// <summary>Saved.</summary>
+    public static readonly TextEntry BuilderSaved = new("builder.saved", "Saved {name}. It is on the rail.");
+
+    /// <summary>Not saved.</summary>
+    public static readonly TextEntry BuilderNotSaved = new("builder.not.saved", "{name} could not be saved: the file could not be written. Try again.");
+
+    /// <summary>Running, so not saved.</summary>
+    public static readonly TextEntry BuilderRunning = new("builder.running", "{name} is running: save once it finishes.");
+
+    /// <summary>All saved.</summary>
+    public static readonly TextEntry BuilderUpToDate = new("builder.up.to.date", "Saved");
+
+    /// <summary>Changes not saved.</summary>
+    public static readonly TextEntry BuilderChanged = new("builder.changed", "Not saved");
+
+    /// <summary>The delete button.</summary>
+    public static readonly TextEntry BuilderDelete = new("builder.delete", "Delete");
+
+    /// <summary>Asked before deleting.</summary>
+    public static readonly TextEntry BuilderDeleteAsk = new("builder.delete.ask", "Delete {name}? Its past runs are kept.");
+
+    /// <summary>Delete it.</summary>
+    public static readonly TextEntry BuilderDeleteYes = new("builder.delete.yes", "Delete it");
+
+    /// <summary>Keep it.</summary>
+    public static readonly TextEntry BuilderDeleteNo = new("builder.delete.no", "Keep it");
+
+    /// <summary>Deleted.</summary>
+    public static readonly TextEntry BuilderDeleted = new("builder.deleted", "Deleted {name}.");
+
+    /// <summary>Changes not saved, on leaving.</summary>
+    public static readonly TextEntry BuilderUnsaved = new("builder.unsaved", "{name} has changes not saved.");
+
+    /// <summary>Discard them.</summary>
+    public static readonly TextEntry BuilderDiscard = new("builder.discard", "Discard them");
+
+    /// <summary>Keep editing.</summary>
+    public static readonly TextEntry BuilderKeepEditing = new("builder.keep.editing", "Keep editing");
+
+    /// <summary>The code toggle.</summary>
+    public static readonly TextEntry BuilderShowCode = new("builder.show.code", "Code");
+
+    /// <summary>The code toggle's tip.</summary>
+    public static readonly TextEntry BuilderShowCodeTip = new("builder.show.code.tip", "The JSON behind it, as it is saved: paste it into a team's settings file to share it.");
+
+    /// <summary>The code panel's label.</summary>
+    public static readonly TextEntry BuilderCodeLabel = new("builder.code.label", "The code behind it", kind: TextKind.Label);
+
+    /// <summary>The copy code button.</summary>
+    public static readonly TextEntry BuilderCopyCode = new("builder.copy.code", "Copy");
+
+    /// <summary>Code copied.</summary>
+    public static readonly TextEntry BuilderCodeCopied = new("builder.code.copied", "Copied the JSON of {name}.");
+
+    /// <summary>Code not copied.</summary>
+    public static readonly TextEntry BuilderCodeNotCopied = new("builder.code.not.copied", "The JSON could not be copied: another program is using the clipboard. Try again.");
+
+    /// <summary>Move a step up.</summary>
+    public static readonly TextEntry BuilderUp = new("builder.up", "Move up");
+
+    /// <summary>Move a step down.</summary>
+    public static readonly TextEntry BuilderDown = new("builder.down", "Move down");
+
+    /// <summary>Remove a step.</summary>
+    public static readonly TextEntry BuilderRemove = new("builder.remove", "Remove");
+
+    /// <summary>Why the app will not switch or read its settings again: a runbook being built has changes not saved.</summary>
+    public static readonly TextEntry ProfilesBusyBuilder = new("profiles.busy.builder", "{name} has changes not saved on the My runbooks page: save them or discard them first.");
+
+    /// <summary>The palette's action.</summary>
+    public static readonly TextEntry PaletteBuilderNew = new("palette.builder.new", "Build a runbook of your own");
+}

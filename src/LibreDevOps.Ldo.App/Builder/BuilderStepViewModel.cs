@@ -1,0 +1,185 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+
+namespace LibreDevOps.Ldo.App.Builder;
+
+/// <summary>One step of the runbook being built: a card in the flow, opened to set it up.</summary>
+public abstract partial class BuilderStepViewModel : ObservableObject
+{
+    // Kept as it was written in a team's file, though the builder does not edit it.
+    private readonly string? purpose;
+
+    /// <summary>Makes the step.</summary>
+    /// <param name="block">Its kind.</param>
+    /// <param name="id">Its id, kept for as long as it is in the runbook: its past runs are found by it.</param>
+    /// <param name="name">Its own name, or null for its kind's.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    protected BuilderStepViewModel(StepBlock block, string id, string? name, string? purpose)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        Block = block;
+        Id = id;
+        this.purpose = purpose;
+        Name = name ?? string.Empty;
+    }
+
+    /// <summary>Raised when anything about it changes.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Its kind.</summary>
+    public StepBlock Block { get; }
+
+    /// <summary>Its kind, as the settings file names it.</summary>
+    public string Kind => Block.Kind;
+
+    /// <summary>Its id.</summary>
+    public string Id { get; }
+
+    /// <summary>Its own name, or empty for its kind's.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title))]
+    public partial string Name { get; set; }
+
+    /// <summary>What its card says it is.</summary>
+    public string Title => Name.Trim() is { Length: > 0 } own ? own : Block.Name;
+
+    /// <summary>What it is set up to do, in a line.</summary>
+    public abstract string Summary { get; }
+
+    /// <summary>Its place in the runbook, from 1.</summary>
+    [ObservableProperty]
+    public partial int Number { get; set; }
+
+    /// <summary>Whether it is the step chosen, opened to set it up.</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    /// <summary>Whether a step dragged over the runbook would go in before it.</summary>
+    [ObservableProperty]
+    public partial bool IsDropBefore { get; set; }
+
+    /// <summary>Whether others wait for it: a sign-in or a role.</summary>
+    public bool IsGate => Kind is "sign-in" or "pim";
+
+    /// <summary>Whether a Jira record records what it found: a hunt or an incidents check.</summary>
+    public bool IsCheck => Kind is "hunt" or "incidents";
+
+    /// <summary>Whether it is a Jira record.</summary>
+    public bool IsRecord => Kind == "jira";
+
+    /// <summary>A step for one read from a runbook.</summary>
+    /// <param name="step">The step as written.</param>
+    /// <returns>The step to build with.</returns>
+    public static BuilderStepViewModel From(StepSettings step)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        StepBasics basics = step.Basics;
+        return step switch
+        {
+            PimStepSettings pim => new PimStepViewModel(basics.Id, pim.Role, basics.Name, basics.Purpose),
+            HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
+            IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
+            JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
+            _ => new PlainStepViewModel(StepBlock.Of(RunbookJson.KindOf(step)), basics.Id, basics.Name, basics.Purpose),
+        };
+    }
+
+    /// <summary>A new step of a kind, set up as a daily check would want it.</summary>
+    /// <param name="block">Its kind.</param>
+    /// <param name="id">Its id.</param>
+    /// <returns>The step.</returns>
+    public static BuilderStepViewModel New(StepBlock block, string id)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        return block.Kind switch
+        {
+            "pim" => new PimStepViewModel(id),
+            "hunt" => new HuntStepViewModel(id),
+            "incidents" => new IncidentsStepViewModel(id),
+            "jira" => new JiraRecordStepViewModel(id),
+            _ => new PlainStepViewModel(block, id),
+        };
+    }
+
+    /// <summary>The step as the settings file writes it.</summary>
+    /// <param name="after">The steps it waits for.</param>
+    /// <param name="place">Where it is in the file, for a message.</param>
+    /// <returns>The step's settings.</returns>
+    public StepSettings ToSettings(IReadOnlyList<string> after, string place) =>
+        Settings(new StepBasics(Id, Name.Trim() is { Length: > 0 } own ? own : null, purpose, after, place));
+
+    /// <summary>What is missing before it can be saved, or null.</summary>
+    /// <returns>The problem, or null.</returns>
+    public virtual string? Problem() => null;
+
+    /// <summary>The step as the settings file writes it.</summary>
+    /// <param name="basics">What every step has.</param>
+    /// <returns>The step's settings.</returns>
+    protected abstract StepSettings Settings(StepBasics basics);
+
+    /// <summary>Says it changed: its summary, and to the runbook.</summary>
+    protected void Touch()
+    {
+        OnPropertyChanged(nameof(Summary));
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>A row of chips whose choice changes the step.</summary>
+    /// <param name="row">The row.</param>
+    /// <returns>The row.</returns>
+    protected ChoiceRow Watched(ChoiceRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        row.Changed += (_, _) => Touch();
+        return row;
+    }
+
+    /// <summary>A problem for this step, by its number.</summary>
+    /// <param name="words">The problem.</param>
+    /// <returns>The text.</returns>
+    protected string Numbered(TextEntry words) => words.Format(new TextValue("number", Number));
+
+    /// <summary>The chips for a window.</summary>
+    /// <returns>The chips.</returns>
+    protected static IEnumerable<BuilderChoice> Windows() =>
+    [
+        new(HuntWindows.Name(HuntWindow.LastHour), AppTexts.HuntWindowHour.Format()),
+        new(HuntWindows.Name(HuntWindow.LastDay), AppTexts.HuntWindowDay.Format()),
+        new(HuntWindows.Name(HuntWindow.LastWeek), AppTexts.HuntWindowWeek.Format()),
+        new(HuntWindows.Name(HuntWindow.LastMonth), AppTexts.HuntWindowMonth.Format()),
+    ];
+
+    /// <summary>The chips for what a check expects.</summary>
+    /// <returns>The chips.</returns>
+    protected static IEnumerable<BuilderChoice> Expects() =>
+    [
+        new("any", AppTexts.BuilderExpectAnything.Format()),
+        new("none", AppTexts.BuilderExpectNone.Format()),
+        new("some", AppTexts.BuilderExpectSome.Format()),
+    ];
+
+    /// <summary>What a check expects, from its chip.</summary>
+    /// <param name="value">The chip's value.</param>
+    /// <returns>What it expects.</returns>
+    protected static HuntExpect ExpectOf(string value) => value == "any" ? HuntExpect.Anything : HuntExpects.FromName(value);
+
+    /// <summary>The summary's words for what a check expects, or null for anything.</summary>
+    /// <param name="value">The chip's value.</param>
+    /// <returns>The words, or null.</returns>
+    protected static string? ExpectWords(string value) => value switch
+    {
+        "none" => AppTexts.BuilderExpectsNone.Format(),
+        "some" => AppTexts.BuilderExpectsSome.Format(),
+        _ => null,
+    };
+
+    /// <summary>A summary's parts, the empty left out, with a dot between.</summary>
+    /// <param name="parts">The parts.</param>
+    /// <returns>The summary.</returns>
+    protected static string Joined(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
+
+    partial void OnNameChanged(string value) => Touch();
+}

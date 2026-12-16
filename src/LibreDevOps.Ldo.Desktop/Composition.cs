@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using LibreDevOps.Ldo.App.Approvals;
+using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Hunt;
@@ -75,7 +76,7 @@ internal static class Composition
 }
 
 /// <summary>The app as put together: its frame, and what it runs on, let go of when the app ends.</summary>
-internal sealed class ComposedApp : IDisposable
+internal sealed class ComposedApp : IDisposable, IRunbookShelf
 {
     private readonly IDisposable? network;
     private readonly ProfileSessions? sessions;
@@ -99,6 +100,13 @@ internal sealed class ComposedApp : IDisposable
     // The Jira site's session, for the setup check's Jira step; none without an Atlassian profile.
     private readonly AtlassianSession? atlassian;
 
+    // The person's own runbooks, made on the My runbooks page, and the team's they can start from.
+    private readonly IOwnRunbooks? own;
+    private readonly IReadOnlyList<RunbookSettings> team = [];
+
+    // Where steps turned off are kept; the demo keeps none.
+    private readonly AppFolders? folders;
+
     /// <summary>Makes the made-up tenant's network and a session on it, and the pages over that session.</summary>
     /// <param name="clock">Tells the time.</param>
     /// <param name="latency">How long each of the made-up tenant's answers takes.</param>
@@ -113,7 +121,9 @@ internal sealed class ComposedApp : IDisposable
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         RunHistory runs = history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
-        runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs)];
+        // The demo's own runbooks are kept in memory too.
+        own = new OwnRunbooksInMemory();
+        runbooksFor = session => [new RunbookPageViewModel(DemoRunbooks.Windows11DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, runs), .. OwnPages(session)];
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
@@ -152,7 +162,10 @@ internal sealed class ComposedApp : IDisposable
         collector = settings.Telemetry.Otlp;
         RunHistory runs = history = new RunHistory(folders.Runs);
         (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
-        runbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
+        own = new OwnRunbookFile(folders.OwnRunbooksFile);
+        team = settings.RunbooksProblem is null ? settings.Runbooks : [];
+        this.folders = folders;
+        runbooksFor = session => [.. Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs), .. OwnPages(session)];
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
         Settings = SettingsPage(folders);
@@ -276,7 +289,49 @@ internal sealed class ComposedApp : IDisposable
             return AppTexts.ProfilesBusyRecord.Format();
         }
 
+        if (Shell.Pages.OfType<BuilderPageViewModel>().FirstOrDefault(page => page.IsDirty) is { } builder)
+        {
+            return AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", builder.DraftTitle));
+        }
+
         return Pim?.Request is not null ? AppTexts.ProfilesBusyPim.Format() : null;
+    }
+
+    /// <inheritdoc />
+    bool IRunbookShelf.IsRunning(string id) => opened.Values.Any(frame =>
+        frame.Shell.Pages.OfType<RunbookPageViewModel>().Any(page => page.Id == RunbookPageViewModel.IdFor(id) && page.IsRunning));
+
+    /// <inheritdoc />
+    void IRunbookShelf.Put(RunbookSettings runbook)
+    {
+        // Every profile's frame opened so far gets it, over its own session.
+        foreach ((string name, (ShellViewModel Shell, PimPageViewModel Pim) frame) in opened)
+        {
+            ProfileSession session = sessions!.For(profiles.First(each => each.Name == name));
+            List<PageViewModel> pages = [.. frame.Shell.Pages];
+            frame.Shell.Put(RunbookPage(runbook, session), pages.FindIndex(page => page is IncidentsPageViewModel));
+        }
+    }
+
+    /// <inheritdoc />
+    void IRunbookShelf.Take(string id)
+    {
+        foreach ((ShellViewModel shell, PimPageViewModel _) in opened.Values)
+        {
+            shell.Take(RunbookPageViewModel.IdFor(id));
+        }
+    }
+
+    // The person's own runbooks, after the team's; one with a team runbook's id is left out.
+    private List<PageViewModel> OwnPages(ProfileSession session) =>
+        [.. (own?.Read().Runbooks ?? []).Where(runbook => team.All(theirs => theirs.Id != runbook.Id)).Select(runbook => RunbookPage(runbook, session))];
+
+    private RunbookPageViewModel RunbookPage(RunbookSettings runbook, ProfileSession session)
+    {
+        Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook);
+        return folders is { } kept
+            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off))
+            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!);
     }
 
     private void StartProfile()
@@ -381,7 +436,8 @@ internal sealed class ComposedApp : IDisposable
                 pages.Add(Jira);
             }
 
-            // The app's own runbook comes last of the profile's pages, before the app's own.
+            // The builder and the app's own runbook come last of the profile's pages, before the app's own.
+            pages.Add(new BuilderPageViewModel(own!, team, this, Copy));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!));
             pages.Add(Diagnostics!);
             pages.Add(Settings);

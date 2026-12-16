@@ -1,0 +1,272 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Incidents;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+
+namespace LibreDevOps.Ldo.App.Builder;
+
+/// <summary>A step with nothing to set up but its name: a sign-in, a read of the roles, a Jira check.</summary>
+/// <param name="block">Its kind.</param>
+/// <param name="id">Its id.</param>
+/// <param name="name">Its own name, or null.</param>
+/// <param name="purpose">What it is for, as written, or null.</param>
+public sealed class PlainStepViewModel(StepBlock block, string id, string? name = null, string? purpose = null)
+    : BuilderStepViewModel(block, id, name, purpose)
+{
+    /// <inheritdoc />
+    public override string Summary => Block.Purpose;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => Kind switch
+    {
+        "sign-in" => new SignInStepSettings(basics),
+        "pim-read" => new PimReadStepSettings(basics),
+        _ => new JiraCheckStepSettings(basics),
+    };
+}
+
+/// <summary>A step that activates one of the person's PIM roles.</summary>
+public sealed partial class PimStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="role">The role as written, or null for a new step.</param>
+    /// <param name="name">Its own name, or null.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public PimStepViewModel(string id, PimStepRole? role = null, string? name = null, string? purpose = null)
+        : base(StepBlock.Of("pim"), id, name, purpose)
+    {
+        Area = Watched(new ChoiceRow(
+            [
+                new(RunbookJson.AreaName(PimArea.Entra), AppTexts.BuilderAreaEntra.Format()),
+                new(RunbookJson.AreaName(PimArea.Groups), AppTexts.BuilderAreaGroups.Format()),
+                new(RunbookJson.AreaName(PimArea.Azure), AppTexts.BuilderAreaAzure.Format()),
+            ],
+            RunbookJson.AreaName(role?.Area ?? PimArea.Entra)));
+        Area.Changed += (_, _) => OnPropertyChanged(nameof(ShowsScope));
+        Duration = Watched(new ChoiceRow(
+            [
+                new(string.Empty, AppTexts.BuilderDurationLongest.Format()),
+                new("1h", AppTexts.BuilderDurationHours.FormatCount(1)),
+                new("4h", AppTexts.BuilderDurationHours.FormatCount(4)),
+                new("8h", AppTexts.BuilderDurationHours.FormatCount(8)),
+            ],
+            role?.Duration ?? string.Empty));
+        Role = role?.Role ?? string.Empty;
+        Scope = role?.Scope ?? string.Empty;
+        Reason = role?.Reason ?? AppTexts.BuilderDefaultReason.Format();
+    }
+
+    /// <summary>Where the role is held.</summary>
+    public ChoiceRow Area { get; }
+
+    /// <summary>How long to ask for.</summary>
+    public ChoiceRow Duration { get; }
+
+    /// <summary>The role's name.</summary>
+    [ObservableProperty]
+    public partial string Role { get; set; }
+
+    /// <summary>An Azure role's scope, or empty.</summary>
+    [ObservableProperty]
+    public partial string Scope { get; set; }
+
+    /// <summary>The reason PIM is given.</summary>
+    [ObservableProperty]
+    public partial string Reason { get; set; }
+
+    /// <summary>Whether a scope can be given: Azure roles only.</summary>
+    public bool ShowsScope => Area.Value == RunbookJson.AreaName(PimArea.Azure);
+
+    /// <inheritdoc />
+    public override string Summary => Role.Trim() is { Length: > 0 } role
+        ? AppTexts.BuilderPimSummary.Format(new TextValue("role", role), new TextValue("area", Area.Choices.First(choice => choice.IsChosen).Text))
+        : AppTexts.BuilderPimNoRole.Format();
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        Role.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemRole)
+        : Reason.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemReason)
+        : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        PimArea area = Area.Value switch
+        {
+            "groups" => PimArea.Groups,
+            "azure" => PimArea.Azure,
+            _ => PimArea.Entra,
+        };
+        string? scope = ShowsScope && Scope.Trim().Length > 0 ? Scope.Trim() : null;
+        string? duration = Duration.Value.Length > 0 ? Duration.Value : null;
+        return new PimStepSettings(basics, new PimStepRole(area, Role.Trim(), scope, Reason.Trim(), duration));
+    }
+
+    partial void OnRoleChanged(string value) => Touch();
+
+    partial void OnScopeChanged(string value) => Touch();
+
+    partial void OnReasonChanged(string value) => Touch();
+}
+
+/// <summary>A step that runs a KQL query in advanced hunting.</summary>
+public sealed partial class HuntStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="hunt">The hunt as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public HuntStepViewModel(string id, HuntStepSettings? hunt = null, string? purpose = null)
+        : base(StepBlock.Of("hunt"), id, hunt?.Basics.Name, purpose)
+    {
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay)));
+        Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any"));
+        Query = hunt?.Query ?? string.Empty;
+    }
+
+    /// <summary>The window it hunts over.</summary>
+    public ChoiceRow Window { get; }
+
+    /// <summary>What it expects.</summary>
+    public ChoiceRow Expect { get; }
+
+    /// <summary>The query.</summary>
+    [ObservableProperty]
+    public partial string Query { get; set; }
+
+    /// <inheritdoc />
+    public override string Summary
+    {
+        get
+        {
+            string? first = Query.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0);
+            return Joined(
+                first ?? AppTexts.BuilderHuntNoQuery.Format(),
+                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                ExpectWords(Expect.Value));
+        }
+    }
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
+        : Query.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemQuery)
+        : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) =>
+        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value));
+
+    partial void OnQueryChanged(string value) => Touch();
+}
+
+/// <summary>A step that reads Defender XDR's incident queue.</summary>
+public sealed class IncidentsStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one reads the last day's open high incidents, expecting none.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="incidents">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public IncidentsStepViewModel(string id, IncidentsStepSettings? incidents = null, string? purpose = null)
+        : base(StepBlock.Of("incidents"), id, incidents?.Basics.Name, purpose)
+    {
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(incidents?.Window ?? HuntWindow.LastDay)));
+        Severity = Watched(new ChoiceRow(
+            [
+                new("high", IncidentWords.Severity("high")),
+                new("medium", IncidentWords.Severity("medium")),
+                new("low", IncidentWords.Severity("low")),
+                new(string.Empty, AppTexts.BuilderSeverityAny.Format()),
+            ],
+            incidents is null ? "high" : incidents.Severity ?? string.Empty));
+        Status = Watched(new ChoiceRow(
+            [new("open", AppTexts.BuilderStatusOpen.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
+            incidents?.OpenOnly is false ? "any" : "open"));
+        Expect = Watched(new ChoiceRow(Expects(), incidents is null ? "none" : RunbookJson.ExpectName(incidents.Expect) ?? "any"));
+    }
+
+    /// <summary>The window it reads.</summary>
+    public ChoiceRow Window { get; }
+
+    /// <summary>The least severity it reads.</summary>
+    public ChoiceRow Severity { get; }
+
+    /// <summary>Open incidents or all.</summary>
+    public ChoiceRow Status { get; }
+
+    /// <summary>What it expects.</summary>
+    public ChoiceRow Expect { get; }
+
+    /// <inheritdoc />
+    public override string Summary
+    {
+        get
+        {
+            string severity = Severity.Value switch
+            {
+                "high" => AppTexts.BuilderSeverityHigh.Format(),
+                "" or "informational" => AppTexts.BuilderSeverityEvery.Format(),
+                _ => AppTexts.BuilderSeverityUp.Format(new TextValue("severity", Severity.Value)),
+            };
+            string which = (Status.Value == "open" ? AppTexts.BuilderWhichOpen : AppTexts.BuilderWhichAll).Format();
+            return Joined(
+                AppTexts.BuilderIncidentsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
+                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                ExpectWords(Expect.Value));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new IncidentsStepSettings(
+        basics,
+        HuntWindows.FromName(Window.Value),
+        Severity.Value.Length > 0 ? Severity.Value : null,
+        Status.Value == "open",
+        ExpectOf(Expect.Value));
+}
+
+/// <summary>A step that comments what the checks before it found on a Jira issue.</summary>
+public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="issue">The issue key as written, or null for a new step.</param>
+    /// <param name="name">Its own name, or null.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public JiraRecordStepViewModel(string id, string? issue = null, string? name = null, string? purpose = null)
+        : base(StepBlock.Of("jira"), id, name, purpose) => Issue = issue ?? string.Empty;
+
+    /// <summary>The issue's key.</summary>
+    [ObservableProperty]
+    public partial string Issue { get; set; }
+
+    /// <inheritdoc />
+    public override string Summary => Issue.Trim() is { Length: > 0 } issue
+        ? AppTexts.BuilderJiraSummary.Format(new TextValue("issue", issue))
+        : AppTexts.BuilderJiraNoIssue.Format();
+
+    /// <inheritdoc />
+    public override string? Problem()
+    {
+        try
+        {
+            _ = IssueKeys.Require(Issue);
+            return null;
+        }
+        catch (InputException)
+        {
+            return Numbered(AppTexts.BuilderProblemIssue);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new JiraStepSettings(basics, Issue.Trim().ToUpperInvariant());
+
+    partial void OnIssueChanged(string value) => Touch();
+}

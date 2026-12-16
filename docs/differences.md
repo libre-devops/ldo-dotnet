@@ -58,6 +58,9 @@ person who knows the other tools is not surprised.
 
 ## Runbooks
 
+- **Runbooks of your own are the app's alone.** The My runbooks page builds them from the
+  app's steps and keeps them in `my-runbooks.json`; the CLI has nothing like it.
+
 - **Runbooks are the app's own.** The CLI has no `runbooks` table: the app's settings file is laid
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).

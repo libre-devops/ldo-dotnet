@@ -1,4 +1,5 @@
 using System.IO;
+using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
@@ -92,7 +93,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]).HasProblem);
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
@@ -140,7 +141,7 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("runs/morning runs/evening incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/morning runs/evening incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.AreEqual("Morning checks Evening checks", string.Join(' ', app.Shell.Pages.Take(2).Select(page => page.Name)));
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
     }
@@ -172,7 +173,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
         RunbookHelpPageViewModel help = Assert.IsInstanceOfType<RunbookHelpPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual((true, "runs incidents devices hunt pim approvals jira runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((true, "runs incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings"), (help.HasProblem, string.Join(' ', app.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(folders.SettingsFile, help.SettingsFile);
         Assert.Contains(said, help.ProblemText);
     }
@@ -194,7 +195,7 @@ public sealed class CompositionTests
         using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
 
         Assert.IsInstanceOfType<RunbookPageViewModel>(app.Shell.Pages[0]);
-        Assert.AreEqual("runs/windows-11-daily-checks incidents devices hunt pim approvals jira runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks incidents devices hunt pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -230,6 +231,67 @@ public sealed class CompositionTests
         Assert.AreSame(prod, app.Shell);
         Assert.AreSame(prod.Pages.OfType<PimPageViewModel>().Single(), app.Pim);
         Assert.ThrowsExactly<ArgumentException>(() => app.SwitchTo("nowhere"));
+    }
+
+    [TestMethod]
+    public void The_persons_own_runbooks_follow_the_teams_and_one_with_a_teams_id_is_left_out()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"}]}}}
+            """);
+        File.WriteAllText(folders.OwnRunbooksFile, """
+            {"version": 1, "runbooks": {
+              "mine": {"name": "Mine", "steps": [{"id": "sign-in", "kind": "sign-in"}]},
+              "evening": {"name": "Not the team's", "steps": [{"id": "sign-in", "kind": "sign-in"}]}}}
+            """);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        Assert.AreEqual("runs/evening runs/mine incidents", string.Join(' ', app.Shell.Pages.Take(3).Select(page => page.Id)));
+        Assert.AreEqual("Evening checks", app.Shell.Pages[0].Name);
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        Assert.AreEqual(("Mine", "Evening checks"), (builder.Mine.Single().Name, builder.Team.Single().Name));
+        Assert.AreEqual(Path.Join(home, "settings", "my-runbooks.json"), folders.OwnRunbooksFile);
+    }
+
+    [TestMethod]
+    public void A_runbook_saved_in_the_builder_joins_every_frames_rail_and_one_deleted_leaves_it()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ShellViewModel first = app.Shell;
+        Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
+        ShellViewModel second = app.Shell;
+        BuilderPageViewModel builder = second.Pages.OfType<BuilderPageViewModel>().Single();
+        second.CurrentPage = builder;
+        builder.DraftName = "Mine";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+
+        Assert.AreEqual(AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", "Mine")), app.SwitchTo(DemoTenant.Profile.Name));
+        builder.SaveCommand.Execute(null);
+
+        Assert.AreEqual("runs/windows-11-daily-checks runs/mine incidents", string.Join(' ', first.Pages.Take(3).Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks runs/mine incidents", string.Join(' ', second.Pages.Take(3).Select(page => page.Id)));
+        Assert.AreNotSame(first.Pages[1], second.Pages[1]);
+
+        second.CurrentPage = second.Pages[1];
+        RunbookPageViewModel mine = (RunbookPageViewModel)second.Pages[1];
+        mine.IsRunning = true;
+        builder.DraftPurpose = "Changed while it runs";
+        builder.SaveCommand.Execute(null);
+        Assert.AreSame(mine, second.Pages[1]);
+        mine.IsRunning = false;
+        builder.SaveCommand.Execute(null);
+        Assert.AreNotSame(mine, second.Pages[1]);
+        Assert.AreSame(second.Pages[1], second.CurrentPage);
+
+        builder.DeleteCommand.Execute(null);
+        builder.DeleteForGoodCommand.Execute(null);
+
+        Assert.AreEqual("runs/windows-11-daily-checks incidents", string.Join(' ', first.Pages.Take(2).Select(page => page.Id)));
+        Assert.AreEqual("runs/windows-11-daily-checks incidents", string.Join(' ', second.Pages.Take(2).Select(page => page.Id)));
+        Assert.AreSame(second.Pages[0], second.CurrentPage);
+        Assert.IsNull(app.SwitchTo(DemoTenant.Profile.Name));
     }
 
     [TestMethod]

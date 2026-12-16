@@ -81,6 +81,36 @@ in `steps-off.json` beside the runs kept; the team's runbook in the settings fil
 changed. **Turn back on** undoes it, and after a run, a step turned back on is left over, so "Run
 again" runs it. The run's summary and the runs kept say how many steps were turned off.
 
+## Your own runbooks
+
+The team's runbooks are written by hand in the settings file. You can also build runbooks of your
+own on the **My runbooks** page, without writing anything:
+
+- Drag a step from **Steps to add** into the runbook, or choose it to add it after the step
+  chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
+  or use its arrows; the cross takes it out.
+- Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
+  window and what it expects; an incidents check's window, least severity, open or all, and what
+  it expects; a Jira record's issue. Each starts as a daily check would want it: an incidents
+  check reads the last day's open high incidents and expects none.
+- **Save** keeps it, and it joins the rail after the team's runbooks at once, on every profile
+  opened, to run like any other. Saving again changes it; **Delete** asks first, and its past runs
+  are kept. Changes not saved are only let go once you say so.
+- **Start from the team's** copies a team runbook as one of your own, to change as you like: the
+  team's stays as it is.
+
+You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
+step before it, so the checks after a role run side by side once it is active, and a Jira record
+waits for every hunt and incidents check before it. A sign-in is always first, and only once.
+
+**Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
+in the settings file, so **Copy** and paste it there to share a runbook with the team. Your own
+are kept in `my-runbooks.json`, beside the settings file (`%APPDATA%\ldo-dotnet`, or `settings`
+under `LDO_DOTNET_HOME`), which the app writes; it never writes the settings file itself. The file
+is read with the settings file's own rules, and one that cannot be read is said so on the page
+and never saved over. A runbook of your own with the id of a team runbook is left out. The demo
+keeps its own runbooks in memory only.
+
 ## The setup check
 
 Every profile has one runbook of the app's own, `Setup check`, beside the Diagnostics page. It

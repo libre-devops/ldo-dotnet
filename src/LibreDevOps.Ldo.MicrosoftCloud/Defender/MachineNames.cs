@@ -49,17 +49,8 @@ public static partial class MachineNames
     /// <returns>The names, in order.</returns>
     public static IReadOnlyList<string> Split(string typed)
     {
-        List<string> names = [];
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string name in (typed ?? string.Empty).Split([',', ' ', '\t', '\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (seen.Add(name.TrimEnd('.')))
-            {
-                names.Add(name);
-            }
-        }
-
-        return names;
+        return [.. (typed ?? string.Empty).Split([',', ' ', '\t', '\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries).Where(name => seen.Add(name.TrimEnd('.')))];
     }
 
     /// <summary>An OData string literal: the value in single quotes, any inside doubled.</summary>

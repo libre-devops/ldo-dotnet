@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A My runbooks page, to build runbooks of your own: drag steps (sign in, a PIM role, an
+  incidents check, a hunt, a read of your roles, a Jira check or record) into a flow, move them by
+  their grip, set each up on its card, and save. A runbook saved joins the rail after the team's at
+  once and runs like theirs; what each step waits for comes from the order, so the checks after a
+  role run side by side. **Code** shows the JSON behind it, the settings file's own `runbooks`
+  table, to paste into a team's file. A team runbook can be copied to change as your own. They are
+  kept in `my-runbooks.json` beside the settings file, which the app still never writes.
 - A Devices page: devices in Defender for Endpoint, looked up by host name or FQDN (one, or up to
   200 pasted) as the CLI finds them, FQDN first, then the short name, then a short name's FQDNs,
   or listed when not seen for 7, 30 or 90 days. A name with more than one record shows them all,

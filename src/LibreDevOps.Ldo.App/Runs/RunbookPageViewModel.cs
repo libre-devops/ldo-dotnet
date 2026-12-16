@@ -71,11 +71,15 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <inheritdoc />
     public override string Kind => "runs";
 
-    // Each runbook has a page of its own, so its id goes in the page's.
+    /// <summary>The page id of a runbook's page: each runbook has a page of its own, so its id goes in the page's.</summary>
+    /// <param name="runbookId">The runbook's id.</param>
+    /// <returns>The page's id.</returns>
+    public static string IdFor(string runbookId) => $"runs/{runbookId}";
+
     private static string IdOf(Runbook runbook)
     {
         ArgumentNullException.ThrowIfNull(runbook);
-        return $"runs/{runbook.Id}";
+        return IdFor(runbook.Id);
     }
 
     /// <summary>The runbook's name.</summary>
