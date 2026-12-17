@@ -7,12 +7,14 @@ namespace LibreDevOps.Ldo.Desktop.UiTests;
 [TestClass]
 public sealed class BuilderTests : DemoTest
 {
-    private static readonly string[] Blocks = ["Sign in", "Activate a PIM role", "Check incidents", "Devices gone quiet", "Hunt", "Read your PIM roles", "Check Jira", "Record in Jira"];
+    // Every kind in Steps to add, as it lists them: a kind added later must be added here too.
+    private static readonly string[] Blocks = ["Sign in", "Activate a PIM role", "Check incidents", "Devices gone quiet", "Hunt", "Tables gone quiet", "Defender for Cloud", "Read your PIM roles", "Check Jira", "Record in Jira"];
 
     [TestMethod]
     public void Each_step_clicked_in_steps_to_add_adds_one_step_and_a_second_sign_in_none()
     {
         OpenBuilder();
+        CollectionAssert.AreEquivalent(Blocks, App.Names("BuilderBlock"), "Steps to add lists a kind this test does not click.");
         foreach (string block in Blocks)
         {
             int before = Steps();
