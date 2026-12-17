@@ -273,6 +273,38 @@ public sealed class DevicesStepViewModel : BuilderStepViewModel
     private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
 }
 
+/// <summary>A step that reads how each subscription stands in Defender for Cloud.</summary>
+public sealed class DefenderForCloudStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one counts High recommendations alone.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="cloud">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public DefenderForCloudStepViewModel(string id, DefenderForCloudStepSettings? cloud = null, string? purpose = null)
+        : base(StepBlock.Of("defender-for-cloud"), id, cloud?.Basics.Name, purpose) =>
+        Severity = Watched(new ChoiceRow(
+            [
+                new("high", AppTexts.BuilderCloudHigh.Format()),
+                new("medium", AppTexts.BuilderCloudMedium.Format()),
+                new("low", AppTexts.BuilderCloudAny.Format()),
+            ],
+            cloud?.Severity ?? "high"));
+
+    /// <summary>The least severe counted.</summary>
+    public ChoiceRow Severity { get; }
+
+    /// <inheritdoc />
+    public override string Summary => AppTexts.BuilderCloudSummary.Format(new TextValue("severity", Severity.Value switch
+    {
+        "high" => AppTexts.BuilderSeverityHigh.Format(),
+        "medium" => AppTexts.BuilderSeverityUp.Format(new TextValue("severity", "medium")),
+        _ => AppTexts.BuilderSeverityEvery.Format(),
+    }));
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new DefenderForCloudStepSettings(basics, Severity.Value);
+}
+
 /// <summary>A step that finds Log Analytics tables that have received nothing lately.</summary>
 public sealed partial class IngestionStepViewModel : BuilderStepViewModel
 {

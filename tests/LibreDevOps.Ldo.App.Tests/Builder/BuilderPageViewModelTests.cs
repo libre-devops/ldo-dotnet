@@ -283,7 +283,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
-        Assert.HasCount(9, page.Blocks);
+        Assert.HasCount(10, page.Blocks);
     }
 
     [TestMethod]
@@ -336,6 +336,26 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("", "Quiet for 48 hours, over 7 days · in law-soc"), (page.ProblemText, ingestion.Summary));
         Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
         Assert.Contains("\"window\": \"7d\"", page.CodeText);
+    }
+
+    [TestMethod]
+    public void A_defender_for_cloud_check_counts_high_alone_until_told_to_count_more()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Posture";
+        page.AddCommand.Execute(Block("defender-for-cloud"));
+        DefenderForCloudStepViewModel cloud = (DefenderForCloudStepViewModel)page.Selected!;
+        Assert.AreEqual(("Failing recommendations, high", "High Medium Any"), (cloud.Summary, string.Join(' ', cloud.Severity.Choices.Select(choice => choice.Text))));
+        Assert.Contains("\"severity\": \"high\"", page.CodeText);
+
+        cloud.Severity.ChooseCommand.Execute(cloud.Severity.Choices[1]);
+        Assert.AreEqual("Failing recommendations, medium and above", cloud.Summary);
+        cloud.Severity.ChooseCommand.Execute(cloud.Severity.Choices[2]);
+        Assert.AreEqual("Failing recommendations, any severity", cloud.Summary);
+        Assert.Contains("\"severity\": \"low\"", page.CodeText);
+
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"posture","kind":"defender-for-cloud","severity":"medium"}]}}""")).Single();
+        Assert.AreEqual("medium", ((DefenderForCloudStepViewModel)BuilderStepViewModel.From(saved.Steps.Single())).Severity.Value);
     }
 
     [TestMethod]

@@ -97,6 +97,13 @@ or more.
 - **Runbooks of your own are the app's alone.** The My runbooks page builds them from the
   app's steps and keeps them in `my-runbooks.json`; the CLI has nothing like it.
 
+- **Defender for Cloud is a runbook step, not three commands.** The `defender-for-cloud` step
+  reads what `ldo azure secure-score --controls`, `recommendations` and `defender-plans` read, in
+  one go, for a morning's checks; the app has no page of its own for it, since Defender for
+  Cloud's portal is that page. It counts from a `severity` (High when not given) where the
+  command lists every failing recommendation, takes the profile's subscription or every one the
+  sign-in sees (no `--subscription`), and lists at most 500 failing in its table.
+
 - **The network test is a step of the Setup check, not a command.** It tries what `ldo network
   test` tries, without `--url`, ServiceNow or a `--timeout` (each service has ten seconds). The
   proxy and the certificates are Windows' own, as every request of the app's uses, so there are

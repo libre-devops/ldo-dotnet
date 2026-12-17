@@ -44,7 +44,7 @@ edges in a real one.
 
 | Page | What it is for |
 |---|---|
-| Runbooks | The team's daily checks, written in the settings file, and a built-in Setup check that changes nothing and says what is missing, from the proxy and certificates on the way out to a permission. |
+| Runbooks | The team's daily checks, written in the settings file (sign-in, PIM, hunts, incidents, devices, tables gone quiet, Defender for Cloud and Jira), and a built-in Setup check that changes nothing and says what is missing, from the proxy and certificates on the way out to a permission. |
 | My runbooks | Your own runbooks, built by dragging steps (a PIM role, an incidents check, hunts, a Jira record) into a flow and setting each up, then saved to the rail. The JSON behind each is shown as you build, ready to paste into a team's settings file. |
 | Incidents | Defender XDR's incident queue, Sentinel's included, most severe first: over a window, open ones or all, narrowed by severity and by what they name, with each incident's alerts and the devices and users in them. Take, resolve, classify, tag or comment on one or several, each read first and the plan reviewed before anything is sent. |
 | Cases | Defender XDR's cases, those made for incidents and those people made, by how each stands against its service levels (breached, at risk, on track), narrowed to those breached or unassigned, and the one chosen with its tasks still to do, its comments and audit log, and a link to the incident in Defender. |

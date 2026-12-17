@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A Defender for Cloud step for runbooks, in the builder's blocks and the settings file
+  (`defender-for-cloud`): it reads each subscription's secure score and plans, and lists the
+  recommendations failing at High (or Medium, or any severity) with the resource each is about,
+  marking the run for a look when anything fails. It changes nothing.
+- A result table's column names no longer run into each other in a narrow pane, and a value cut
+  short shows in full when the pointer rests on it.
 - The Setup check tries the way out first, as `ldo network test` does: it asks Entra ID, Graph,
   Resource Manager and Defender for something each answers without a sign-in, through Windows'
   proxy and certificates, and says for each whether it was reached and which way. One not reached

@@ -273,6 +273,34 @@ public sealed class ScreenTests
         AssertDrawn(saved);
     });
 
+    [TestMethod]
+    public void A_defender_for_cloud_step_is_set_up_in_the_builder_and_lists_what_fails_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Cloud posture";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("defender-for-cloud"));
+        DefenderForCloudStepViewModel cloud = (DefenderForCloudStepViewModel)builder.Selected!;
+        cloud.Severity.ChooseCommand.Execute(cloud.Severity.Choices[1]);
+        Picture building = Draw(app.Shell, "builder-defender-for-cloud");
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel posture = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/cloud-posture");
+        app.Shell.CurrentPage = posture;
+        posture.RunCommand.Execute(null);
+        PassUntil(clock, posture, "Succeeded Succeeded");
+        UiThreadHost.Until(() => posture.History.Count == 1);
+        posture.SelectedStep = posture.Steps[1];
+        Picture run = Draw(app.Shell, "defender-for-cloud-step");
+
+        Assert.AreEqual(PageMark.Attention, posture.Mark);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // A window snapped to half a 1920 screen is 960 wide, the least it may be: the runbook keeps
     // its room there, with the person's runbooks above it, and the buttons above its name.
     [TestMethod]

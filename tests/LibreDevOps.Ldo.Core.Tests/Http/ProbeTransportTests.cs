@@ -8,7 +8,7 @@ public sealed class ProbeTransportTests
     [TestMethod]
     public void It_makes_its_sender_once_and_none_once_closed()
     {
-        ProbeTransport transport = new();
+        using ProbeTransport transport = new();
         HttpMessageInvoker first = transport.GetInvoker();
 
         Assert.AreSame(first, transport.GetInvoker());

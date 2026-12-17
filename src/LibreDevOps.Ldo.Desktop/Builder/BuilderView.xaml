@@ -30,6 +30,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="ingestion">
           <Setter Property="Data" Value="{StaticResource Icon.Timeline}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="defender-for-cloud">
+          <Setter Property="Data" Value="{StaticResource Icon.Cloud}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="jira-check">
           <Setter Property="Data" Value="{StaticResource Icon.Record}" />
         </DataTrigger>
@@ -230,6 +233,19 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
           <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:DefenderForCloudStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
+          <ContentControl Grid.Column="1" Content="{Binding Severity}" Focusable="False" />
         </Grid>
       </StackPanel>
     </DataTemplate>

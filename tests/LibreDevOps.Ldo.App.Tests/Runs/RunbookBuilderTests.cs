@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -92,6 +93,20 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.IsTrue(outcome.NeedsAttention);
         Assert.AreEqual((7, 24), (step.Days, step.QuietHours));
         Assert.AreEqual("workspace bbbbbbbb-0000-0000-0000-00000000b002", $"{runbook.Steps[1].Plan[0].Label} {runbook.Steps[1].Plan[0].Value}");
+    }
+
+    [TestMethod]
+    public async Task A_defender_for_cloud_step_reads_every_subscription_the_sign_in_sees()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"posture","kind":"defender-for-cloud","severity":"medium"}]}}""", null);
+        DefenderForCloudStep step = (DefenderForCloudStep)runbook.Steps[0];
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("Defender for Cloud", 1), (step.Name.ToString(), step.Reach));
+        Assert.AreEqual("Failing at Medium or above: 4. Subscriptions read: 2.", outcome.Summary.ToString());
+        Assert.AreEqual("sub-contoso-platform-prod sub-contoso-platform-prod sub-contoso-platform-dev sub-contoso-platform-prod", string.Join(' ', outcome.Table!.Rows.Select(row => row[3])));
+        Assert.IsTrue(outcome.NeedsAttention);
     }
 
     [TestMethod]

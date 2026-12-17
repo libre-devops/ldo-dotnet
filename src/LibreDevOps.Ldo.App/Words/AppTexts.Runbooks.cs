@@ -41,6 +41,12 @@ public static partial class AppTexts
     /// <summary>A devices step's purpose, when the settings file gives none.</summary>
     public static readonly TextEntry StepDevicesPurpose = new("step.devices.purpose", "Lists the devices Defender for Endpoint has not seen for a while, changing nothing.");
 
+    /// <summary>The name of a step that reads Defender for Cloud.</summary>
+    public static readonly TextEntry StepDefenderForCloudName = new("step.defender.for.cloud.name", "Defender for Cloud");
+
+    /// <summary>What a step that reads Defender for Cloud is for.</summary>
+    public static readonly TextEntry StepDefenderForCloudPurpose = new("step.defender.for.cloud.purpose", "Reads each subscription's secure score and plans, and lists the recommendations its resources fail, changing nothing.");
+
     /// <summary>The ingestion step's name, unless the runbook gives one.</summary>
     public static readonly TextEntry StepIngestionName = new("step.ingestion.name", "Tables gone quiet");
 

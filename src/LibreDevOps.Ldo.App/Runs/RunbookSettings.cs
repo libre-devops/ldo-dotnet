@@ -5,6 +5,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -60,6 +61,11 @@ public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSet
 /// <param name="Expect">What it expects.</param>
 public sealed record DevicesStepSettings(StepBasics Basics, int Days = 30, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
 
+/// <summary>A step that reads how each subscription stands in Defender for Cloud, and lists the recommendations failing.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Severity">The least severe counted: high, medium or low.</param>
+public sealed record DefenderForCloudStepSettings(StepBasics Basics, string Severity = "high") : StepSettings(Basics);
+
 /// <summary>
 /// A step that reads which tables a Log Analytics workspace is receiving, and finds those gone
 /// quiet, as <c>ldo logs ingestion</c> does.
@@ -95,7 +101,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "ingestion", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "ingestion", "defender-for-cloud", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -106,6 +112,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "older_than", "expect"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "workspace", "window", "quiet_after"];
+    private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "severity"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
     /// <param name="root">The settings file's top level.</param>
@@ -155,6 +162,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "incidents" => Incidents(table, basics),
             "devices" => Devices(table, basics),
             "ingestion" => Ingestion(table, basics),
+            "defender-for-cloud" => DefenderForCloud(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             _ => Jira(table, basics),
         };
@@ -261,6 +269,13 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
 
         return new DevicesStepSettings(basics, days, HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+    }
+
+    // As the CLI's recommendations --severity takes it: high, medium or low, the least severe counted.
+    private static DefenderForCloudStepSettings DefenderForCloud(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(DefenderForCloudKeys);
+        return new DefenderForCloudStepSettings(basics, table.OneOf("severity", DefenderForCloudStep.Severities) ?? "high");
     }
 
     // As the CLI's logs ingestion takes them: a window of whole days, up to the two years Usage

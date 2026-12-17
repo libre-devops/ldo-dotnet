@@ -44,6 +44,7 @@ run side by side.
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
+| `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
@@ -81,6 +82,22 @@ anything. Each table's row says when it last received data (to the hour), how lo
 quiet, how much it received (in GB of 1000 MB) and how much of that is billable, and which
 solutions send it. It needs Log Analytics Reader on the workspace, as a hunt there does. A step
 with no workspace, on a profile with none, fails saying where to give one.
+
+## Defender for Cloud
+
+A `defender-for-cloud` step reads the profile's own subscription when it names one, and otherwise
+every subscription the sign-in sees in the profile's tenant, as `ldo azure secure-score`,
+`recommendations` and `defender-plans` do without `--subscription`. For each it reads, side by
+side, the secure score, the controls, the recommendations and the plans. Its table lists the
+recommendations failing at the severity asked or above, High first, and the resource each is
+about (at most 500 rows; the summary counts them all). Its facts give each subscription's score
+and which plans are on.
+
+It is there to put Defender for Cloud beside the rest of a morning's checks, not to copy its
+portal: a failing High recommendation marks the run for a look, and the `jira` step can record
+it. A subscription it cannot read (it needs Security Reader, or Reader) says why, and the others
+are still counted. A subscription with more than 20,000 assessments has only the first 20,000
+read, and says so.
 
 ## Checking access first, and turning a step off
 

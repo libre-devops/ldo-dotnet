@@ -132,6 +132,7 @@ public sealed class RunbookStepViewModelTests
         Assert.AreEqual(AppTexts.RunsKindElevate.Format(), Of(StepKind.Elevate).KindText);
         Assert.AreEqual(AppTexts.RunsKindRecord.Format(), Of(StepKind.Record).KindText);
         Assert.AreEqual(AppTexts.RunsKindNetwork.Format(), Of(StepKind.Network).KindText);
+        Assert.AreEqual(AppTexts.RunsKindPosture.Format(), Of(StepKind.Posture).KindText);
         Assert.AreEqual("77", Of((StepKind)77).KindText);
     }
 

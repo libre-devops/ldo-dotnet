@@ -17,4 +17,7 @@ public enum StepKind
 
     /// <summary>Tries the way out to the services, without a sign-in.</summary>
     Network,
+
+    /// <summary>Reads how resources stand against a security baseline, such as Defender for Cloud's recommendations.</summary>
+    Posture,
 }

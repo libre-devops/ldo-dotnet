@@ -86,6 +86,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
             DevicesStepSettings devices => new DevicesStepViewModel(basics.Id, devices, basics.Purpose),
             IngestionStepSettings ingestion => new IngestionStepViewModel(basics.Id, ingestion, basics.Purpose),
+            DefenderForCloudStepSettings cloud => new DefenderForCloudStepViewModel(basics.Id, cloud, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
             _ => new PlainStepViewModel(StepBlock.Of(RunbookJson.KindOf(step)), basics.Id, basics.Name, basics.Purpose),
         };
@@ -105,6 +106,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "incidents" => new IncidentsStepViewModel(id),
             "devices" => new DevicesStepViewModel(id),
             "ingestion" => new IngestionStepViewModel(id),
+            "defender-for-cloud" => new DefenderForCloudStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),
             _ => new PlainStepViewModel(block, id),
         };

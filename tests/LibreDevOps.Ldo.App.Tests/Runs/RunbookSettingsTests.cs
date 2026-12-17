@@ -89,13 +89,15 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, devices, ingestion, jira or jira-check.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, devices, ingestion, defender-for-cloud, jira or jira-check.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"azure","role":"R"}]}}""", "runbooks.d.steps[0] has no reason.", DisplayName = "no reason")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt"}]}}""", "runbooks.d.steps[0] has no query.", DisplayName = "no query")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect should be none or some.", DisplayName = "an expectation it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","severity":"critical"}]}}""", "runbooks.d.steps[0].severity should be high, medium or low.", DisplayName = "a severity Defender for Cloud does not have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","subscription":"x"}]}}""", "runbooks.d.steps[0].subscription", DisplayName = "a Defender for Cloud step with a key it does not take")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"0d"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window of no days")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"731d"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window past two years")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"2w"}]}}""", "runbooks.d.steps[0].window should be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window in weeks")]
@@ -138,6 +140,14 @@ public sealed class RunbookSettingsTests
 
         Assert.AreEqual(("law-soc", 7, 48), (given.Workspace?.Value, given.Days, given.QuietHours));
         Assert.AreEqual((null, 30, 24), (plain.Workspace, plain.Days, plain.QuietHours));
+    }
+
+    [TestMethod]
+    public void A_defender_for_cloud_step_counts_high_alone_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud"},{"id":"b","kind":"defender-for-cloud","severity":"low"}]}}""")).Single();
+
+        Assert.AreEqual("high low", string.Join(' ', runbook.Steps.Cast<DefenderForCloudStepSettings>().Select(step => step.Severity)));
     }
 
     internal static SettingsTable File(string runbooks) => SettingsFile.Parse($$"""{"runbooks":{{runbooks}}}""", "settings.json");

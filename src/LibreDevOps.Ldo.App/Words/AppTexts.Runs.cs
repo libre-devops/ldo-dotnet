@@ -62,6 +62,9 @@ public static partial class AppTexts
     /// <summary>A network step's kind.</summary>
     public static readonly TextEntry RunsKindNetwork = new("runs.kind.network", "Network");
 
+    /// <summary>A posture step's kind.</summary>
+    public static readonly TextEntry RunsKindPosture = new("runs.kind.posture", "Posture");
+
     /// <summary>What a step that has not run has to show.</summary>
     public static readonly TextEntry RunsWhyWaiting = new("runs.why.waiting", "This step has not run yet.");
 

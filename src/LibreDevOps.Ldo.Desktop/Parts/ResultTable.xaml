@@ -13,7 +13,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding}" />
+            <TextBlock Margin="0,0,8,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -30,7 +30,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Margin="0,0,8,0" Style="{StaticResource Text.Mono}" Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

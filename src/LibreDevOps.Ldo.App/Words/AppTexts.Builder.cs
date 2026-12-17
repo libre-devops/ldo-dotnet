@@ -106,6 +106,24 @@ public static partial class AppTexts
     /// <summary>A devices step's summary.</summary>
     public static readonly TextEntry BuilderDevicesSummary = new("builder.devices.summary", "Not seen for {days} days");
 
+    /// <summary>The block that reads Defender for Cloud.</summary>
+    public static readonly TextEntry BlockDefenderForCloudName = new("block.defender.for.cloud.name", "Defender for Cloud");
+
+    /// <summary>What the block that reads Defender for Cloud does.</summary>
+    public static readonly TextEntry BlockDefenderForCloudPurpose = new("block.defender.for.cloud.purpose", "Reads each subscription's secure score and plans, and lists the recommendations failing.");
+
+    /// <summary>The chip that counts High alone.</summary>
+    public static readonly TextEntry BuilderCloudHigh = new("builder.cloud.high", "High");
+
+    /// <summary>The chip that counts Medium and High.</summary>
+    public static readonly TextEntry BuilderCloudMedium = new("builder.cloud.medium", "Medium");
+
+    /// <summary>The chip that counts every severity.</summary>
+    public static readonly TextEntry BuilderCloudAny = new("builder.cloud.any", "Any");
+
+    /// <summary>What a Defender for Cloud step counts.</summary>
+    public static readonly TextEntry BuilderCloudSummary = new("builder.cloud.summary", "Failing recommendations, {severity}");
+
     /// <summary>The ingestion block.</summary>
     public static readonly TextEntry BlockIngestionName = new("block.ingestion.name", "Tables gone quiet");
 

@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
@@ -47,6 +48,7 @@ public sealed class ProfileSession : IDisposable
         EntraUsers = new EntraUserReader(Graph);
         ConditionalAccess = new ConditionalAccessReader(Graph);
         AppCredentials = new AppCredentialReader(Graph);
+        DefenderForCloud = new DefenderForCloudReader(ResourceManager);
         Network = new NetworkProbe(parts.Probe ?? parts.Transport, parts.Proxy, parts.Clock, parts.UserAgent);
         KeyVaults = new KeyVaultReader(
             vault => new ApiClient(KeyVaultApi.Options(vault, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.KeyVaultScope), parts.Clock),
@@ -159,6 +161,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Tries the way out to the services, without a sign-in.</summary>
     public NetworkProbe Network { get; }
+
+    /// <summary>Reads how the subscriptions stand in Defender for Cloud.</summary>
+    public DefenderForCloudReader DefenderForCloud { get; }
 
     /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
     public AntivirusReader Antivirus { get; }

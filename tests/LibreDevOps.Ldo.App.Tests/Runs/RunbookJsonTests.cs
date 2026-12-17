@@ -21,6 +21,7 @@ public sealed class RunbookJsonTests
               { "id": "quiet", "kind": "devices", "after": ["pim"], "older_than": "45d", "expect": "none" },
               { "id": "tables", "kind": "ingestion", "after": ["pim"], "workspace": "law-soc", "window": "90d", "quiet_after": "48h" },
               { "id": "tables-here", "kind": "ingestion", "window": "30d", "quiet_after": "24h" },
+              { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "severity": "medium" },
               { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" }
             ]
           }

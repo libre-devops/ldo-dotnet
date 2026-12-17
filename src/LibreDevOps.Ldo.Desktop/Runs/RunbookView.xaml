@@ -88,6 +88,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Network}">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Network}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Posture}">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Cloud}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Running}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />

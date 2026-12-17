@@ -59,6 +59,7 @@ public static class RunbookJson
         IncidentsStepSettings => "incidents",
         DevicesStepSettings => "devices",
         IngestionStepSettings => "ingestion",
+        DefenderForCloudStepSettings => "defender-for-cloud",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
         _ => throw new ArgumentException($"The step {step.Basics.Id} is of a kind the settings file does not know.", nameof(step)),
@@ -132,6 +133,9 @@ public static class RunbookJson
             case DevicesStepSettings devices:
                 json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");
                 Optional(json, "expect", ExpectName(devices.Expect));
+                break;
+            case DefenderForCloudStepSettings cloud:
+                json.WriteString("severity", cloud.Severity);
                 break;
             case IngestionStepSettings ingestion:
                 Optional(json, "workspace", ingestion.Workspace?.Value);
