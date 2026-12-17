@@ -205,35 +205,46 @@
             </StackPanel>
           </Grid>
         </Border>
-        <Grid Grid.Row="1">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.15*" />
-            <ColumnDefinition Width="1" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <!-- Each side scrolls by itself, so a short window never cuts off what a step sends or what came back -->
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <!-- One scroller for the whole panel. What the step is for and what came back side by side, then
+             the table it found across the panel's width so its columns can be read, then what it sends,
+             whose query can be long: after a run, what it found comes first. -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.15*" />
+              <ColumnDefinition Width="1" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <StackPanel Margin="18,14,18,12">
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
-              <TextBlock Margin="0,4,0,14" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
-              <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
-              <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
+              <TextBlock Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
             </StackPanel>
-          </ScrollViewer>
-          <Border Grid.Column="1" Background="{DynamicResource Border.Default}" />
-          <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="18,14,18,12">
+            <Border Grid.Column="1" Background="{DynamicResource Border.Default}" />
+            <StackPanel Grid.Column="2" Margin="18,14,18,12">
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.result}" />
               <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
               <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
               <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
-              <Border Margin="0,6,0,0" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1,0,1,1" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="18,0,18,14" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
+              <Border BorderBrush="{DynamicResource Border.Default}" BorderThickness="1,0,1,1">
                 <parts:ResultTable Columns="{Binding Table.Columns}" RowHeight="28" Rows="{Binding ShownRows}" />
               </Border>
               <TextBlock x:Name="MoreRows" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding MoreRowsText}" TextWrapping="Wrap" Visibility="{Binding HasMoreRows, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
-          </ScrollViewer>
-        </Grid>
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Padding="18,12,18,14" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+              <StackPanel>
+                <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
+                <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
       </Grid>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
