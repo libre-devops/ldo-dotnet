@@ -152,6 +152,14 @@
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.query}" />
           <TextBox AutomationProperties.Name="{m:Text builder.query}" Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
         </Grid>
+        <!-- What the checks found in the query, as the Hunting page lists it -->
+        <Grid Style="{StaticResource Field}" Visibility="{Binding HasFindings, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ItemsControl Grid.Column="1" Focusable="False" ItemTemplate="{StaticResource KqlFinding}" ItemsSource="{Binding Findings}" />
+        </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{DynamicResource Column.96}" />

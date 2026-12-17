@@ -651,6 +651,35 @@
     </Setter>
   </Style>
 
+  <!-- A problem the KQL checks found, on the Hunting page and under a hunt step's query in the builder.
+       An error stops the run (or the save) and is drawn in red; a warning (Microsoft's parser on
+       Defender's tables) does not, and is drawn in amber. -->
+  <DataTemplate x:Key="KqlFinding">
+    <Grid MinHeight="26">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="22" />
+        <ColumnDefinition Width="{DynamicResource Column.52}" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Path Width="14" Height="14" Margin="0,5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}">
+        <Path.Style>
+          <Style BasedOn="{StaticResource Icon}" TargetType="Path">
+            <Setter Property="Stroke" Value="{DynamicResource Warning.Text}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsError}" Value="True">
+                <Setter Property="Stroke" Value="{DynamicResource Danger.Text}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Path.Style>
+      </Path>
+      <TextBlock Grid.Column="1" Margin="0,4,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Position}" />
+      <TextBlock Grid.Column="2" Margin="0,3,0,3" VerticalAlignment="Top" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Message}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="3" Margin="12,4,0,0" VerticalAlignment="Top" FontSize="{DynamicResource Size.11}" Style="{StaticResource Text.Label}" Text="{Binding Code}" />
+    </Grid>
+  </DataTemplate>
+
   <Style x:Key="Card" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Bg.Raised}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />

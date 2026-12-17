@@ -297,6 +297,27 @@ public sealed class ScreenTests
         AssertDrawn(saved);
     });
 
+    // A hunt step's query gets the Hunting page's checks: a mistake is listed under it and stops the save.
+    [TestMethod]
+    public void A_hunt_step_in_the_builder_lists_what_the_checks_found_in_its_query() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Failed logons";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "Failed logons";
+        hunt.Query = "DeviceLogonEvents\n| where ActionType == \"LogonFailed\n| summarize count( by AccountName";
+
+        Picture picture = Draw(app.Shell, "builder-hunt-problems");
+
+        Assert.AreEqual(2, hunt.Findings.Count);
+        Assert.IsFalse(builder.SaveCommand.CanExecute(null));
+        AssertDrawn(picture);
+    });
+
     [TestMethod]
     public void A_defender_for_cloud_step_is_set_up_in_the_builder_and_lists_what_fails_once_run() => UiThreadHost.Run(() =>
     {

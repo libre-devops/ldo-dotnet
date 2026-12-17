@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Builder;
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Tests.Runs;
@@ -594,6 +595,31 @@ public sealed class BuilderPageViewModelTests
         page.AddCommand.Execute(Block("sign-in"));
         page.SaveCommand.Execute(null);
         return page;
+    }
+
+    // The builder checks a hunt's query as the Hunting page does, with the app's choice of checks.
+    [TestMethod]
+    public void Turning_microsofts_parser_on_checks_each_hunt_again_and_a_mistake_it_finds_stops_the_save_without_changing_the_runbook()
+    {
+        KqlChecks checks = new();
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, checks: checks) { DraftName = "Logons" };
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Logons";
+        hunt.Query = "DeviceLogonEvents\n| where";
+        Assert.AreEqual("", page.ProblemText, "The app's own checks let it through.");
+        page.SaveCommand.Execute(null);
+        Assert.IsFalse(page.IsDirty);
+
+        checks.UsesMicrosoft = true;
+
+        Assert.AreSame(checks, hunt.Checks);
+        Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code);
+        Assert.StartsWith("Step 1: the query has a mistake at 2:", page.ProblemText);
+        Assert.IsFalse(page.IsDirty, "Only the checks changed, not the runbook.");
+
+        hunt.Query = "DeviceLogonEvents\n| where ActionType == \"LogonFailed\"";
+        Assert.AreEqual(("", true), (page.ProblemText, page.SaveCommand.CanExecute(null)));
     }
 
     private BuilderPageViewModel Page(Files? files = null)

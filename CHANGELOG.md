@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- My runbooks: a hunt step's query is checked as you type, as on the Hunting page, with Microsoft's
+  KQL parser too once it is turned on. What is found is listed under the query, and a mistake that
+  would stop the hunt running keeps the runbook from being saved, where before it was found only
+  when the runbook ran.
 - Hunting can check a query with Microsoft's own KQL parser, Kusto.Language, once you turn on
   **Check queries with Microsoft's KQL parser** in Settings: it is off until then. It finds every
   mistake in the text, which stops the run, and in Defender XDR it checks tables, columns, types

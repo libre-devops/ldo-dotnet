@@ -543,7 +543,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            pages.Add(new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker()));
+            pages.Add(new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks));
             pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
             pages.Add(Diagnostics!);

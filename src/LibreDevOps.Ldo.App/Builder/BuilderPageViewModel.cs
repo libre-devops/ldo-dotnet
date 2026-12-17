@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
@@ -37,6 +38,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     // Set while a runbook is put in the builder, so its steps going in are not changes.
     private bool loading;
 
+    private readonly KqlChecks checks;
+
     // Set while the JSON is written from the blocks, so it is not read back as if typed.
     private bool writingCode;
 
@@ -50,9 +53,12 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="saver">Asks where to export a runbook; without one, none is exported.</param>
     /// <param name="picker">Asks which file to import; without one, none is imported.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null)
+    /// <param name="checks">Which checks a hunt's query gets, as on the Hunting page; the app's own when not given.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
+        this.checks = checks ?? new KqlChecks();
+        this.checks.PropertyChanged += (_, _) => CheckQueries();
         this.own = own;
         this.team = team ?? [];
         this.shelf = shelf;
@@ -614,8 +620,26 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     private BuilderStepViewModel Watch(BuilderStepViewModel step)
     {
+        if (step is HuntStepViewModel hunt)
+        {
+            hunt.Checks = checks;
+        }
+
         step.Changed += OnStepChanged;
         return step;
+    }
+
+    // The choice of checks changed: what they find changes, and so may what stops a save, but
+    // the runbook itself has not.
+    private void CheckQueries()
+    {
+        foreach (HuntStepViewModel hunt in Steps.OfType<HuntStepViewModel>())
+        {
+            hunt.CheckQuery();
+        }
+
+        Recompute();
+        SaveCommand.NotifyCanExecuteChanged();
     }
 
     private void OnStepChanged(object? sender, EventArgs e) => Changed();

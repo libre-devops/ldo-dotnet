@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
@@ -119,6 +120,9 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
 /// <summary>A step that runs a KQL query in advanced hunting.</summary>
 public sealed partial class HuntStepViewModel : BuilderStepViewModel
 {
+    // Set once the query and the workspace are both in place, so the first check sees them together.
+    private readonly bool made;
+
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="hunt">The hunt as written, or null for a new step.</param>
@@ -128,8 +132,42 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay)));
         Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any"));
+        Findings = [];
         Query = hunt?.Query ?? string.Empty;
         Workspace = hunt?.Workspace?.Value ?? string.Empty;
+        made = true;
+        CheckQuery();
+    }
+
+    /// <summary>
+    /// Which checks the query gets, as the Hunting page's: the app's own, or Microsoft's parser once
+    /// it is turned on. The builder gives the app's choice; the app's own checks until then.
+    /// </summary>
+    public KqlChecks Checks
+    {
+        get;
+        set
+        {
+            field = value ?? throw new ArgumentNullException(nameof(value));
+            CheckQuery();
+        }
+    } = new();
+
+    /// <summary>What the checks found in the query as it stands; nothing while there is no query.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFindings))]
+    public partial IReadOnlyList<HuntFindingViewModel> Findings { get; private set; }
+
+    /// <summary>Whether the checks found anything.</summary>
+    public bool HasFindings => Findings.Count > 0;
+
+    /// <summary>Checks the query again, as when the choice of checks changes.</summary>
+    public void CheckQuery()
+    {
+        if (made)
+        {
+            Findings = Query.Trim().Length == 0 ? [] : [.. Checks.Check(Query, inWorkspace: Workspace.Trim().Length > 0).Select(finding => new HuntFindingViewModel(finding))];
+        }
     }
 
     /// <summary>The Log Analytics (or Sentinel) workspace it runs in, by any of its names; empty for Defender XDR.</summary>
@@ -164,6 +202,8 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     public override string? Problem() =>
         Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
         : Query.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemQuery)
+        : Findings.FirstOrDefault(finding => finding.IsError) is { } mistake
+            ? AppTexts.BuilderProblemQueryMistake.Format(new TextValue("number", Number), new TextValue("position", mistake.Position), new TextValue("problem", mistake.Message))
         : Workspace.Trim().Length > 0 && WorkspaceFrom(Workspace) is null ? Numbered(AppTexts.BuilderProblemWorkspace)
         : null;
 
@@ -171,9 +211,18 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics) =>
         new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceFrom(Workspace));
 
-    partial void OnQueryChanged(string value) => Touch();
+    partial void OnQueryChanged(string value)
+    {
+        CheckQuery();
+        Touch();
+    }
 
-    partial void OnWorkspaceChanged(string value) => Touch();
+    // A workspace's tables are not Defender's: moving between them checks the query again.
+    partial void OnWorkspaceChanged(string value)
+    {
+        CheckQuery();
+        Touch();
+    }
 }
 
 /// <summary>A step that reads Defender XDR's incident queue.</summary>

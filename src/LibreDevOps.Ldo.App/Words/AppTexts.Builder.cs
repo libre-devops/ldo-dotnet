@@ -313,6 +313,9 @@ public static partial class AppTexts
     /// <summary>A hunt with no query.</summary>
     public static readonly TextEntry BuilderProblemQuery = new("builder.problem.query", "Step {number}: write the hunt's query.");
 
+    /// <summary>A hunt whose query has a mistake the checks found, which would stop it running.</summary>
+    public static readonly TextEntry BuilderProblemQueryMistake = new("builder.problem.query.mistake", "Step {number}: the query has a mistake at {position}: {problem}");
+
     /// <summary>A hunt step's workspace that names none.</summary>
     public static readonly TextEntry BuilderProblemWorkspace = new("builder.problem.workspace", "Step {number}: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to hunt in Defender XDR.");
 

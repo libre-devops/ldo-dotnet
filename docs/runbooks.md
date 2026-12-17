@@ -128,6 +128,9 @@ own on the **My runbooks** page, without writing anything:
   it expects; a Jira record's issue. Each starts as a daily check would want it: an incidents
   check reads the last day's open high incidents and expects none, and a devices check lists
   those not seen for 30 days and expects none.
+- A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
+  it is turned on in Settings): what the checks find is listed under it, and a mistake that would
+  stop it running keeps the runbook from being saved. A warning does not.
 - **Save** keeps it, and it joins the rail under My runbooks at once, on every profile opened,
   to run like any other. Saving again changes it; **Delete** asks first, and its past runs
   are kept. Changes not saved are only let go once you say so.
