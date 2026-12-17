@@ -14,7 +14,7 @@ public sealed class IncidentTests : DemoTest
         App.Invoke(App.Line("RailPage", "Incidents"), "opening Incidents");
         App.Tick("Select Password spray against several accounts");
         App.Tick("Select Impossible travel activity");
-        App.Press("Edit 2 issue...");
+        App.Press("Manage 2 incidents...");
 
         AutomationElement comment = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Comment")), "the comment"));
         App.Click(DemoApp.Centre(comment), "clicking into the comment");

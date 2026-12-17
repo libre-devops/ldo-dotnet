@@ -19,8 +19,8 @@ public sealed class RunbookTests : DemoTest
 
         List<string> steps = Steps();
         Assert.HasCount(7, steps, string.Join(Environment.NewLine, steps));
-        Assert.IsTrue(steps[6].StartsWith("Record in Jira, Failed", StringComparison.Ordinal), steps[6]);
-        Assert.IsTrue(steps.Take(6).All(step => step.Contains(", Done in", StringComparison.Ordinal) || step.Contains(", Needs a look", StringComparison.Ordinal)), string.Join(Environment.NewLine, steps));
+        Assert.IsTrue(steps[6].StartsWith("Add Jira comment, Failed", StringComparison.Ordinal), steps[6]);
+        Assert.IsTrue(steps.Take(6).All(step => step.Contains(", Succeeded in", StringComparison.Ordinal) || step.Contains(", Warning in", StringComparison.Ordinal)), string.Join(Environment.NewLine, steps));
         Picture("jira-failed");
 
         // The step that failed is opened under the diagram by itself.
@@ -28,7 +28,7 @@ public sealed class RunbookTests : DemoTest
         App.Click(DemoApp.Centre(again), "running again from the Jira step");
         App.WaitUntil(() => Summary().StartsWith("All 7 steps succeeded", StringComparison.Ordinal), "every step done");
 
-        Assert.IsTrue(Steps()[6].StartsWith("Record in Jira, Done", StringComparison.Ordinal), Steps()[6]);
+        Assert.IsTrue(Steps()[6].StartsWith("Add Jira comment, Succeeded", StringComparison.Ordinal), Steps()[6]);
         Picture("all-done");
     }
 
@@ -67,7 +67,7 @@ public sealed class RunbookTests : DemoTest
     public void A_runbook_that_asks_for_a_device_runs_once_one_is_typed_in()
     {
         App.Invoke(App.Line("RailPage", "Device investigation"), "opening the device runbook");
-        AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Look into a device")), "the run button"));
+        AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Device investigation")), "the run button"));
         Assert.IsFalse(run.Current.IsEnabled, "Nothing typed yet.");
 
         AutomationElement device = App.InSight(App.Find(DemoApp.Id("RunInput_device"), "the device field"));

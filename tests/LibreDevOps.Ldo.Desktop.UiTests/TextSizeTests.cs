@@ -23,7 +23,7 @@ public sealed class TextSizeTests : DemoTest
         App.WaitUntil(() => size.Current.BoundingRectangle.Height > before, "the words drawn larger");
         Picture("larger");
 
-        App.Click(DemoApp.Centre(App.InSight(App.Find(DemoApp.Named($"As Windows ({windows}%)"), "the as Windows button"))), "following Windows again");
+        App.Click(DemoApp.Centre(App.InSight(App.Find(DemoApp.Named($"Use system size ({windows}%)"), "the as Windows button"))), "following Windows again");
         App.WaitUntil(() => Percent(size) == windows, $"the text size back at {windows}%");
     }
 

@@ -14,7 +14,7 @@ public sealed class ShiftStartTests : DemoTest
         App.Invoke(App.Line("RailPage", "Settings"), "showing Settings");
 
         App.Click(DemoApp.Centre(App.InSight(Choice("Windows 11 daily checks"))), "choosing the daily checks");
-        App.WaitUntil(() => Explained().StartsWith("Windows 11 daily checks changes something", StringComparison.Ordinal), "the page saying the daily checks will be offered");
+        App.WaitUntil(() => Explained().StartsWith("Windows 11 daily checks makes changes", StringComparison.Ordinal), "the page saying the daily checks will be offered");
         Picture("shift-start");
 
         App.Click(DemoApp.Centre(App.InSight(Choice("Off"))), "turning it off");

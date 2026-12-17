@@ -17,7 +17,7 @@ public sealed class JiraTests : DemoTest
         App.Press("Search");
         App.Tick("Select SOC-1050: Renew the Defender API client secret before it ends");
         App.Tick("Select SOC-1049: Tune the impossible travel detection");
-        App.Press("Edit 2 issue...");
+        App.Press("Edit 2 issues...");
 
         AutomationElement comment = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Optional. Not added where the issue already has the same comment.")), "the comment"));
         App.Click(DemoApp.Centre(comment), "clicking into the comment");
