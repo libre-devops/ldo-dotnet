@@ -1,0 +1,12 @@
+<Project>
+  <!-- Code we did not write, built as its authors build it: none of the repository's own rules
+       (analysers, warnings as errors, documentation, lock files) reach this folder, since MSBuild
+       stops at the first Directory.Build.props it finds. Only where the output goes is shared. -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../artifacts</ArtifactsPath>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+</Project>

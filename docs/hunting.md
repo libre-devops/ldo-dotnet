@@ -23,6 +23,26 @@ with a problem below cannot be run, because the service would only refuse it, mo
 These check the shape only. A table or a column that does not exist is for the service to say,
 and its answer is shown with a hint.
 
+### With Microsoft's parser
+
+Turn on **Check queries with Microsoft's KQL parser** in Settings, and the query is checked as
+you type by Kusto.Language, the parser behind Microsoft's own KQL editors, in place of the checks
+above. Each problem it finds is `kql.kusto`, with its words and its own code (`KS142`) to look
+it up by.
+
+- **A mistake in the text** (an operator with nothing after it, a word where a value should be)
+  is an error, underlined in red, and the query cannot be run.
+- **In Defender XDR**, it also checks the tables, the columns and their types, and Defender's own
+  functions (`AssignedIPAddresses`, `DeviceFromIP`, `FileProfile`, `SeenBy`), against the app's
+  copy of Defender's tables. What it says about them is a warning, underlined in amber, and the
+  query can still be run: Defender has the last word, and its tables may have moved on from the
+  copy.
+- **In a workspace**, only the text is checked: a workspace's tables are not the app's to know.
+
+It is off until you turn it on. It is Microsoft's code under the Apache License 2.0, built into the
+app from Microsoft's source (not its NuGet package), and it sends nothing: see
+[THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
 ## Opening a hunt
 
 **Open a hunt** (Ctrl+O, or the command palette) lists, in this order:

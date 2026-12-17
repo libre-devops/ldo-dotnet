@@ -151,7 +151,8 @@ With no settings file, the app opens on a welcome page with a form for your firs
 
 You need the .NET 10 SDK and [just](https://github.com/casey/just). The app runs on Windows; it
 builds and most of its tests run on Linux too, which is how it is developed (in WSL, running the
-WPF tests on the Windows side).
+WPF tests on the Windows side). Microsoft's KQL parser is built from its source in a submodule, so
+clone with `git clone --recurse-submodules`, or run `git submodule update --init` in a clone.
 
 ```bash
 just build         # build every project
@@ -220,6 +221,7 @@ src/LibreDevOps.Ldo.App              view models and commands, with no WPF in th
 src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces and metrics
 src/LibreDevOps.Ldo.Desktop          the WPF app
 tests/                               one test project for each, and the layering rules
+external/                            Microsoft's KQL parser, built from its source (a submodule)
 benchmarks/                          benchmarks, outside the solution
 ```
 
@@ -245,4 +247,6 @@ vulnerability privately.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The app includes Microsoft's KQL parser, Kusto.Language, built from
+its source under the Apache License 2.0 and used only when it is turned on in Settings: see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

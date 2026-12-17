@@ -35,6 +35,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>The person's own runbooks, made in the app: theirs, so kept with their settings, which roam with them.</summary>
     public string OwnRunbooksFile => Path.Join(Settings, "my-runbooks.json");
 
+    /// <summary>Whether the person turned on Microsoft's KQL parser: their choice, so it goes where the settings go.</summary>
+    public string KqlParserFile => Path.Join(Settings, "kql-parser.json");
+
     /// <summary>The rail's layout: the runbooks pinned, the folders and the groups closed. It goes where the settings go, so it follows the person.</summary>
     public string RailFile => Path.Join(Settings, "rail.json");
 

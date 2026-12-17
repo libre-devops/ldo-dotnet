@@ -42,6 +42,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Microsoft's KQL parser, built from its source: external/kusto-query-language.
+          submodules: true
 
       - name: Set up .NET
         if: matrix.language == 'csharp'
@@ -73,12 +75,13 @@ jobs:
       # The build writes code of its own under artifacts/ (the classes WPF makes from XAML, the
       # source generators' files), and CodeQL has to watch that build. A finding there has
       # nothing a person can change, and a path filter in a CodeQL config does not apply to a
-      # compiled language, so the results are filtered here.
-      - name: Leave out findings in generated code
+      # compiled language, so the results are filtered here. external/ is Microsoft's KQL parser,
+      # built from its source: a finding there is Microsoft's to fix, upstream.
+      - name: Leave out findings in generated code and Microsoft's parser
         env:
           SARIF: sarif-results/${{ matrix.language }}.sarif
         run: |
-          jq '.runs[].results |= map(select(((.locations[0].physicalLocation.artifactLocation.uri // "") | test("(^|/)(artifacts|obj)/")) | not))' "$SARIF" > "$SARIF.kept"
+          jq '.runs[].results |= map(select(((.locations[0].physicalLocation.artifactLocation.uri // "") | test("(^|/)(artifacts|obj|external)/")) | not))' "$SARIF" > "$SARIF.kept"
           mv "$SARIF.kept" "$SARIF"
 
       - name: Upload the findings

@@ -97,19 +97,6 @@ public static class KqlLinter
 
     private static bool Closes(char opening, char closing) => (opening, closing) is ('(', ')') or ('[', ']') or ('{', '}');
 
-    private static KqlFinding At(string query, KqlToken token, Phrase what)
-    {
-        int line = 1;
-        int lineStart = 0;
-        for (int index = 0; index < token.Start; index++)
-        {
-            if (query[index] == '\n')
-            {
-                line++;
-                lineStart = index + 1;
-            }
-        }
-
-        return new KqlFinding(KqlSeverity.Error, line, token.Start - lineStart + 1, token.Start, token.Length, what);
-    }
+    private static KqlFinding At(string query, KqlToken token, Phrase what) =>
+        KqlFinding.At(query, KqlSeverity.Error, token.Start, token.Length, what);
 }

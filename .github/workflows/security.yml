@@ -46,6 +46,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Microsoft's KQL parser, built from its source: external/kusto-query-language.
+          submodules: true
 
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -65,8 +67,10 @@ jobs:
       - name: Publish the app with its runtime
         run: dotnet publish src/LibreDevOps.Ldo.Desktop -c Release --self-contained true -o "$RUNNER_TEMP/app"
 
+      # external/kusto-query-language is Microsoft's source, checked out at a pinned commit: what
+      # the app takes from it is scanned with the app below, and the rest is not built.
       - name: Scan the repository
-        run: '"$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig --skip-dirs artifacts --format sarif --output trivy-repo.sarif .'
+        run: '"$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig --skip-dirs artifacts --skip-dirs external/kusto-query-language --format sarif --output trivy-repo.sarif .'
 
       - name: Scan the app as published
         run: '"$RUNNER_TEMP/trivy" fs --scanners vuln --format sarif --output trivy-app.sarif "$RUNNER_TEMP/app"'

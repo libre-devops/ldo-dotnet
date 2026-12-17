@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hunting can check a query with Microsoft's own KQL parser, Kusto.Language, once you turn on
+  **Check queries with Microsoft's KQL parser** in Settings: it is off until then. It finds every
+  mistake in the text, which stops the run, and in Defender XDR it checks tables, columns, types
+  and Defender's own functions, which warns in amber without stopping it. It is built into the
+  app from Microsoft's source under the Apache License 2.0 (not its NuGet package), the Settings
+  page says so and shows the licence, and it sends nothing (THIRD-PARTY-NOTICES.md).
 - My runbooks: with the code shown, the runbook stays beside it, with the Code button to go back
   to the blocks. Since the page was fitted to a narrow window, the code took the runbook's room
   and left no way back but another page.

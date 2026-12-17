@@ -130,6 +130,20 @@
         </StackPanel>
       </Border>
 
+      <!-- Microsoft's KQL parser: off until the person turns it on, which accepts its licence -->
+      <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.kql}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Margin="18,14" DataContext="{Binding Kql}">
+          <CheckBox AutomationProperties.AutomationId="KqlParser" Content="{m:Text settings.kql.switch}" IsChecked="{Binding Checks.UsesMicrosoft}" Style="{StaticResource Tick}" />
+          <TextBlock Margin="24,8,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.kql.what}" TextWrapping="Wrap" />
+          <TextBlock Margin="24,6,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.kql.warnings}" TextWrapping="Wrap" />
+          <TextBlock Margin="24,6,0,0" Style="{StaticResource Text.Body}" Text="{m:Text settings.kql.whose}" TextWrapping="Wrap" />
+          <TextBlock Margin="24,6,0,0" Style="{StaticResource Text.Body}" Text="{m:Text settings.kql.offline}" TextWrapping="Wrap" />
+          <ToggleButton Margin="24,10,0,0" HorizontalAlignment="Left" Content="{m:Text settings.kql.licence.show}" IsChecked="{Binding ShowsLicence}" Style="{StaticResource Chip}" />
+          <TextBox Margin="24,8,0,0" Padding="10,8" AutomationProperties.AutomationId="KqlParserLicence" AutomationProperties.Name="{m:Text settings.kql.licence}" MaxHeight="{DynamicResource Width.300}" Background="{DynamicResource Bg.Base}" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" IsReadOnly="True" Text="{Binding LicenceText, Mode=OneWay}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowsLicence, Converter={StaticResource Show.WhenTrue}}" />
+        </StackPanel>
+      </Border>
+
       <!-- The keys the app answers to -->
       <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys}" />
       <Border Style="{StaticResource Card}">

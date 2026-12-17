@@ -15,6 +15,7 @@ public sealed class AppFoldersTests
         Assert.AreEqual(Path.Join("here", "ldo-dotnet", "crashes"), folders.Crashes);
         Assert.AreEqual(Path.Join("here", "ldo-dotnet", "look.json"), folders.LookFile);
         Assert.AreEqual(Path.Join("here", "ldo-dotnet", "steps-off.json"), folders.TurnedOffFile);
+        Assert.AreEqual(Path.Join("roam", "ldo-dotnet", "kql-parser.json"), folders.KqlParserFile);
     }
 
     [TestMethod]

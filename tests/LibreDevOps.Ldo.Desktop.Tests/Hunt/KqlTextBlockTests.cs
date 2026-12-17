@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.Desktop.Hunt;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.Desktop.Tests.Hunt;
 
@@ -36,6 +37,24 @@ public sealed class KqlTextBlockTests
         Assert.AreEqual(0, runs.Single(run => run.Text == "where").TextDecorations?.Count ?? 0);
     });
 
+    // A warning (Microsoft's parser on Defender's tables) does not stop a run, so its line is not an error's colour.
+    [TestMethod]
+    public void A_warning_is_underlined_in_its_own_colour_and_an_error_over_it_wins() => UiThreadHost.Run(() =>
+    {
+        const string Query = "DeviceInfo | where Colour == \"red\"";
+        KqlFinding warning = KqlFinding.At(Query, KqlSeverity.Warning, 19, 6, CloudTexts.KqlEmpty.With());
+        KqlFinding error = KqlFinding.At(Query, KqlSeverity.Error, 29, 5, warning.What);
+        KqlTextBlock block = new() { Query = Query, Findings = [new HuntFindingViewModel(warning)] };
+
+        Assert.AreSame(block.WarningColour, Underline(block, "Colour"));
+
+        block.Findings = [new HuntFindingViewModel(warning), new HuntFindingViewModel(error), new HuntFindingViewModel(KqlFinding.At(Query, KqlSeverity.Warning, 29, 5, warning.What))];
+
+        Assert.AreSame(block.WarningColour, Underline(block, "Colour"));
+        Assert.AreSame(block.MarkColour, Underline(block, "\"red\""));
+        Assert.AreSame(Colour("Warning.Text"), block.WarningColour);
+    });
+
     [TestMethod]
     public void Changing_the_query_draws_it_again() => UiThreadHost.Run(() =>
     {
@@ -47,4 +66,7 @@ public sealed class KqlTextBlockTests
     });
 
     private static object Colour(string key) => Application.Current.FindResource(key);
+
+    private static System.Windows.Media.Brush Underline(KqlTextBlock block, string text) =>
+        block.Inlines.OfType<Run>().Single(run => run.Text == text).TextDecorations.Single().Pen.Brush;
 }

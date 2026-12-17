@@ -22,4 +22,7 @@ public static partial class CloudTexts
 
     /// <summary>The query begins with a pipe.</summary>
     public static readonly TextEntry KqlPipeFirst = new("kql.pipe.first", "The query starts with a pipe: name a table first.");
+
+    /// <summary>What Microsoft's KQL parser said, in its own words, with its code to look it up by.</summary>
+    public static readonly TextEntry KqlKusto = new("kql.kusto", "{message} ({code})");
 }

@@ -6,6 +6,8 @@
     <PackageReference Include="Azure.Identity" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
+    <!-- Microsoft's KQL parser, built from its Apache 2.0 source: external/Kusto.Language says how. -->
+    <ProjectReference Include="../../external/Kusto.Language/Kusto.Language.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- A byte copy of ldo-cli's, which says where it comes from: change the two together. -->

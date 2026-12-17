@@ -51,12 +51,13 @@ ui-test *args:
 
 # Format the code.
 # The views' code that WPF generates from XAML is read too, and only a build writes it: so build first.
+# external/ is other people's code, built as its authors wrote it, and so is what its generators write: never formatted here.
 fmt: build
-    dotnet format {{ solution }}
+    dotnet format {{ solution }} --exclude external artifacts/obj/Kusto.Language
 
 # Fail if the code is not formatted.
 fmt-check: build
-    dotnet format {{ solution }} --verify-no-changes
+    dotnet format {{ solution }} --verify-no-changes --exclude external artifacts/obj/Kusto.Language
 
 # Build the app and start it. Shows the window.
 run *args:

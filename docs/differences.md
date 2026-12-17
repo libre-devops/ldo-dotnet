@@ -211,6 +211,12 @@ or more.
   Windows' dialog or dropped on the page; the page keeps them open until cleared, and choosing a
   device narrows the rows to it.
 
+## Hunting
+
+- **Checking a query before it is sent is the app's own,** with its checks of the shape or, once
+  turned on in Settings, Microsoft's KQL parser (Kusto.Language, built from its Apache 2.0
+  source).
+
 ## Pivot
 
 - **`xdr pivot` is the Pivot page.** It sends the CLI's query, from the same copy of the tables

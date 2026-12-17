@@ -1,0 +1,6 @@
+<Project>
+  <!-- Empty on purpose: the code here uses no packages, and the repository's analysers stay out. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

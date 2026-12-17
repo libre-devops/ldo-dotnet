@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs Microsoft's own generators (Kusto.Language.Generators, from the submodule) to write the
+       C# that Microsoft's T4 templates write in its internal build: the syntax nodes and the
+       management command grammars. Kusto.Language.csproj runs it before it compiles. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../kusto-query-language/src/Kusto.Language.Generators/*.cs" />
+  </ItemGroup>
+</Project>

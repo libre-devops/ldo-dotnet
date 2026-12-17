@@ -58,6 +58,19 @@ A font kept that the computer no longer has is the app's own again.
 
 The theme, the code colours, the fonts and the text size are kept with the zoom, in `look.json`.
 
+## Checking KQL
+
+**Check queries with Microsoft's KQL parser** has the Hunting page check each query with
+Kusto.Language, Microsoft's own parser, in place of the app's lighter checks: see
+[Hunting](hunting.md#with-microsofts-parser) for what it finds. It is off until you turn it on.
+Beside the switch the page says whose code it is (Microsoft's, built into the app from its open
+source under the Apache License 2.0, not from its NuGet package, which comes under other terms),
+that turning it on accepts that licence, and that it runs in the app and sends nothing. **Show its
+licence** shows the licence that ships beside the app.
+
+The choice is yours, so it is kept where the settings are, in `kql-parser.json`, not in
+`settings.json`. The demo keeps it for as long as it is open.
+
 ## Keys
 
 Every key the app answers to: those that work everywhere, and beside them the hunting page's

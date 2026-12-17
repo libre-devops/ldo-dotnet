@@ -1,0 +1,4 @@
+[submodule "external/kusto-query-language"]
+	path = external/kusto-query-language
+	url = https://github.com/microsoft/Kusto-Query-Language
+	shallow = true

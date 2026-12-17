@@ -312,6 +312,9 @@
         "resolved": "10.0.10",
         "contentHash": "roR+5AeOpflUxJQlqSfsZs/Bvi1uw4KBuTkIgF1e8l0RdalG4AUn84+sjJLclEfOV85gAjc8+Pp540qjDE5UIg=="
       },
+      "kusto.language": {
+        "type": "Project"
+      },
       "libredevops.ldo.app": {
         "type": "Project",
         "dependencies": {
@@ -346,6 +349,7 @@
       "libredevops.ldo.desktop": {
         "type": "Project",
         "dependencies": {
+          "Kusto.Language": "[1.0.0, )",
           "LibreDevOps.Ldo.App": "[0.1.0, )",
           "LibreDevOps.Ldo.Atlassian": "[0.1.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
@@ -358,6 +362,7 @@
         "type": "Project",
         "dependencies": {
           "Azure.Identity": "[1.21.0, )",
+          "Kusto.Language": "[1.0.0, )",
           "LibreDevOps.Ldo.Core": "[0.1.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )"
         }

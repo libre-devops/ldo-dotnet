@@ -23,14 +23,29 @@ public sealed class KqlTextBlock : TextBlock
     public static readonly DependencyProperty MarkColourProperty = DependencyProperty.Register(
         nameof(MarkColour), typeof(Brush), typeof(KqlTextBlock), new PropertyMetadata(Brushes.Red, Changed));
 
-    /// <summary>Takes the theme's colour for the lines under findings; the parts take theirs as they are made.</summary>
-    public KqlTextBlock() => SetResourceReference(MarkColourProperty, "Danger.Text");
+    /// <summary>The property behind <see cref="WarningColour" />.</summary>
+    public static readonly DependencyProperty WarningColourProperty = DependencyProperty.Register(
+        nameof(WarningColour), typeof(Brush), typeof(KqlTextBlock), new PropertyMetadata(Brushes.Orange, Changed));
 
-    /// <summary>The colour of the line under what the checks found.</summary>
+    /// <summary>Takes the theme's colours for the lines under findings; the parts take theirs as they are made.</summary>
+    public KqlTextBlock()
+    {
+        SetResourceReference(MarkColourProperty, "Danger.Text");
+        SetResourceReference(WarningColourProperty, "Warning.Text");
+    }
+
+    /// <summary>The colour of the line under an error the checks found.</summary>
     public Brush MarkColour
     {
         get => (Brush)GetValue(MarkColourProperty);
         set => SetValue(MarkColourProperty, value);
+    }
+
+    /// <summary>The colour of the line under a warning, which does not stop a run.</summary>
+    public Brush WarningColour
+    {
+        get => (Brush)GetValue(WarningColourProperty);
+        set => SetValue(WarningColourProperty, value);
     }
 
     /// <summary>The query to show.</summary>
@@ -52,7 +67,8 @@ public sealed class KqlTextBlock : TextBlock
     private void Paint()
     {
         string query = Query ?? string.Empty;
-        TextDecorationCollection marks = Marks();
+        TextDecorationCollection errors = Marks(MarkColour);
+        TextDecorationCollection warnings = Marks(WarningColour);
         Inlines.Clear();
         int at = 0;
         foreach (KqlToken token in KqlTokenizer.Tokenize(query))
@@ -75,9 +91,9 @@ public sealed class KqlTextBlock : TextBlock
                 run.FontStyle = FontStyles.Italic;
             }
 
-            if (IsMarked(token))
+            if (Marked(token) is bool error)
             {
-                run.TextDecorations = marks;
+                run.TextDecorations = error ? errors : warnings;
             }
 
             Inlines.Add(run);
@@ -90,22 +106,24 @@ public sealed class KqlTextBlock : TextBlock
         }
     }
 
-    private bool IsMarked(KqlToken token)
+    // Whether a finding covers the part: true for an error, false for a warning alone, null for none.
+    private bool? Marked(KqlToken token)
     {
+        bool? marked = null;
         foreach (HuntFindingViewModel finding in Findings ?? [])
         {
             if (token.Start < finding.Start + finding.Length && finding.Start < token.Start + token.Length)
             {
-                return true;
+                marked = finding.IsError || marked == true;
             }
         }
 
-        return false;
+        return marked;
     }
 
-    private TextDecorationCollection Marks()
+    private static TextDecorationCollection Marks(Brush colour)
     {
-        TextDecoration line = new() { Location = TextDecorationLocation.Underline, Pen = new Pen(MarkColour, 1.5), PenOffset = 2 };
+        TextDecoration line = new() { Location = TextDecorationLocation.Underline, Pen = new Pen(colour, 1.5), PenOffset = 2 };
         return [line];
     }
 

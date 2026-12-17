@@ -69,6 +69,17 @@ Where the app deliberately does something other than `ldo` and `ldo-go`, say so 
   Azure.ResourceManager, Newtonsoft.Json, mocking libraries, assertion libraries. The one
   exception, agreed: Axe.Windows (Microsoft's accessibility rules) in the UI tests alone, which
   brings Newtonsoft.Json; an architecture test keeps it out of everything that ships.
+- Microsoft's KQL parser, Kusto.Language, is agreed too, built from its Apache 2.0 source in the
+  `external/kusto-query-language` submodule (`external/Kusto.Language` builds it, and
+  `external/Kusto.Generate` writes the files Microsoft's T4 templates write). Never the
+  `Microsoft.Azure.Kusto.Language` NuGet package: it comes under the Azure Data Explorer SDK
+  terms, not Apache 2.0. It is off until the person turns it on in Settings, which says whose it
+  is and shows its licence. Never change a file inside the submodule, and keep `external/` out of
+  formatting and of our own rules (its `Directory.Build.props` stops the root's). To move the pin:
+  `git -C external/kusto-query-language fetch --depth 1 origin <commit>` and check it out, grep the
+  source again for anything that reaches the network, starts a process, reads the environment or
+  writes a file (there was none), build, run the tests, and change the commit and date in
+  `THIRD-PARTY-NOTICES.md`.
 
 ## Layout and layering
 
@@ -82,6 +93,7 @@ src/LibreDevOps.Ldo.App              view models and commands. No WPF, so they a
 src/LibreDevOps.Ldo.Telemetry.Otlp   optional export of traces, the only place OpenTelemetry may be used
 src/LibreDevOps.Ldo.Desktop          the WPF app: the only Windows-only code
 tests/                               one test project for each, Testing (shared fakes), Architecture.Tests
+external/                            Microsoft's KQL parser from its source: a submodule, outside the solution
 benchmarks/                          outside the solution
 eng/                                 scripts the justfile uses
 ```
@@ -89,7 +101,9 @@ eng/                                 scripts the justfile uses
 Transitive project references are off: a project names every project it uses. Core
 references nothing of ours; MicrosoftCloud and Atlassian each reference Core and never each
 other; Demo references Core and both vendor layers; App references Core and both vendor layers
-and never Demo; Desktop references all six. A runbook step lives with its vendor
+and never Demo; Desktop references all six. Anything that runs the KQL checks (MicrosoftCloud,
+Desktop, and their tests) references `external/Kusto.Language` itself, so its DLL is beside
+them. A runbook step lives with its vendor
 (`MicrosoftCloud/Pim/PimActivateStep`, `Atlassian/Jira/JiraRecordStep`), and a step that
 changes something plans, reads first and sends through `Core/Changes/ChangeRunner`. A namespace
 segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.

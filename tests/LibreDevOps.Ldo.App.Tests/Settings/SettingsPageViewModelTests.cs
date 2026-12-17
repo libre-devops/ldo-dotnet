@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Words;
 
 namespace LibreDevOps.Ldo.App.Tests.Settings;
 
@@ -43,5 +44,15 @@ public sealed class SettingsPageViewModelTests
         Assert.IsTrue(page.Shortcuts.All(shortcut => shortcut.Keys.Length > 0 && shortcut.What.Length > 0));
         Assert.Contains("Ctrl+K", page.Shortcuts.Select(shortcut => shortcut.Keys));
         SpokenLines.AssertEachSaysWhatItIs(page);
+    }
+
+    // Microsoft's parser is off until the person turns it on, and its licence is there to read first.
+    [TestMethod]
+    public void Microsofts_kql_parser_is_off_with_its_licence_to_read()
+    {
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true);
+
+        Assert.IsFalse(page.Kql.Checks.UsesMicrosoft);
+        Assert.AreEqual(AppTexts.KqlParserLicenceMissing.Format(), page.Kql.LicenceText);
     }
 }

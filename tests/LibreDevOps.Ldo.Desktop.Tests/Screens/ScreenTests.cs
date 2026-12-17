@@ -94,6 +94,25 @@ public sealed class ScreenTests
         AssertDrawn(picture);
     });
 
+    // With Microsoft's parser on, a column the app's copy of the tables does not have is a warning: the query can still run.
+    [TestMethod]
+    public void The_hunting_page_draws_microsofts_parsers_warnings_apart_from_errors() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ShellViewModel shell = app.Shell;
+        app.Settings.Kql.Checks.UsesMicrosoft = true;
+        HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+        shell.CurrentPage = hunt;
+        hunt.Query = "DeviceInfo\n| where OSPlatform == \"Windows11\" and Colour == \"red\"\n| summarize Devices = dcount(DeviceId) by OSPlatfrom";
+
+        Picture picture = Draw(shell, "hunt-kusto");
+
+        Assert.AreEqual(2, hunt.Findings.Count);
+        Assert.IsFalse(hunt.HasErrors);
+        Assert.IsTrue(hunt.RunCommand.CanExecute(null));
+        AssertDrawn(picture);
+    });
+
     [TestMethod]
     public void The_pim_page_draws_the_roles_the_real_reader_read() => UiThreadHost.Run(() =>
     {
@@ -1034,6 +1053,31 @@ public sealed class ScreenTests
         Assert.AreEqual("120%", app.Shell.Zoom.LevelText);
         Assert.AreEqual((PageColour, RailColour), (picture.ColourAt(240, 75), zoomed.ColourAt(240, 75)));
         Assert.IsGreaterThan(200, zoomed.Colours);
+    });
+
+    // Off until the person turns it on, saying whose it is and what it sends, with the licence shipped beside the app.
+    [TestMethod]
+    public void The_settings_page_draws_microsofts_kql_parser_off_with_its_licence_open() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        app.Shell.CurrentPage = app.Settings;
+        app.Settings.Kql.ShowsLicence = true;
+        ShellView view = new() { DataContext = app.Shell };
+        view.Measure(new Size(Width, Height));
+        view.Arrange(new Rect(0, 0, Width, Height));
+        view.UpdateLayout();
+        CheckBox parser = Find<CheckBox>(view, box => AutomationProperties.GetAutomationId(box) == "KqlParser");
+        // The switch at the top of what is shown, with its words and the licence below it.
+        parser.BringIntoView(new Rect(0, 0, parser.ActualWidth, Height - 140));
+
+        Picture picture = Picture.Of(view, Width, Height, "settings-kql");
+
+        TextBox licence = Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "KqlParserLicence");
+        Assert.IsFalse(parser.IsChecked ?? true);
+        StringAssert.Contains(licence.Text, "Apache License", StringComparison.Ordinal);
+        StringAssert.Contains(licence.Text, "Version 2.0, January 2004", StringComparison.Ordinal);
+        Assert.AreEqual(Visibility.Visible, licence.Visibility);
+        Assert.IsTrue(File.Exists(picture.Path));
     });
 
     [TestMethod]

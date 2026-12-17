@@ -500,4 +500,48 @@ public sealed class HuntPageViewModelTests
             return Pending is null ? Answer : await Pending.WaitAsync(cancellationToken);
         }
     }
+
+    // The app's own checks let an operator with nothing after it through; Microsoft's parser does not.
+    [TestMethod]
+    public void Turning_microsofts_parser_on_or_off_checks_the_query_again()
+    {
+        KqlChecks checks = new();
+        HuntPageViewModel page = new(new StubRunner(), "DeviceLogonEvents\n| where", checks: checks);
+        Assert.IsFalse(page.HasProblems);
+        Assert.IsTrue(page.RunCommand.CanExecute(null));
+
+        checks.UsesMicrosoft = true;
+
+        Assert.AreEqual("kql.kusto", page.Findings.Single().Code);
+        Assert.IsTrue(page.HasErrors);
+        Assert.IsFalse(page.RunCommand.CanExecute(null));
+
+        checks.UsesMicrosoft = false;
+        Assert.IsFalse(page.HasProblems);
+    }
+
+    // Defender has the last word on its tables: a column the app's copy does not know is a warning only.
+    [TestMethod]
+    public void A_warning_from_the_tables_is_listed_and_the_query_can_still_be_run()
+    {
+        HuntPageViewModel page = new(new StubRunner(), "DeviceInfo | where Colour == 'red'", checks: new KqlChecks(usesMicrosoft: true));
+
+        Assert.IsTrue(page.HasProblems);
+        Assert.IsFalse(page.HasErrors);
+        Assert.IsFalse(page.Findings.Single().IsError);
+        Assert.AreEqual(AppTexts.HuntProblemsCount.FormatCount(1), page.ProblemsText);
+        Assert.IsTrue(page.RunCommand.CanExecute(null));
+    }
+
+    // A workspace's tables are not Defender's: there only the text is checked.
+    [TestMethod]
+    public void Moving_to_a_workspace_checks_the_text_alone()
+    {
+        HuntPageViewModel page = new(new StubRunner(), "SigninLogs | take 5", checks: new KqlChecks(usesMicrosoft: true), inWorkspace: _ => new StubRunner());
+        Assert.IsTrue(page.HasProblems);
+
+        page.ChooseWhereCommand.Execute("workspace");
+
+        Assert.IsFalse(page.HasProblems);
+    }
 }

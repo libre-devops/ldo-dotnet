@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
@@ -21,11 +22,13 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <param name="settingsFile">Where the settings file is, or null in the demo.</param>
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
     /// <param name="appearance">The theme and the code's colours; Windows' own and the app's when null.</param>
-    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null)
+    /// <param name="kql">The switch for Microsoft's KQL parser; off, and with no licence to show, when null.</param>
+    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null)
         : base("settings", AppTexts.SettingsName.Format())
     {
         Zoom = zoom ?? throw new ArgumentNullException(nameof(zoom));
         Appearance = appearance ?? new AppearanceViewModel();
+        Kql = kql ?? new KqlParserViewModel(new KqlChecks(), () => null);
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         VersionText = AppTexts.SettingsVersion.Format(new TextValue("version", version));
         RuntimeText = AppTexts.SettingsRuntime.Format(new TextValue("runtime", RuntimeInformation.FrameworkDescription), new TextValue("os", RuntimeInformation.OSDescription));
@@ -37,6 +40,9 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     /// <summary>The theme and the code's colours.</summary>
     public AppearanceViewModel Appearance { get; }
+
+    /// <summary>The switch for Microsoft's KQL parser, its licence and what it is.</summary>
+    public KqlParserViewModel Kql { get; }
 
     /// <summary>The keys that work on any page.</summary>
     public IReadOnlyList<Shortcut> Everywhere { get; } =

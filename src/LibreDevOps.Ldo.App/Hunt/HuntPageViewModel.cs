@@ -8,7 +8,6 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
-using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 
 namespace LibreDevOps.Ldo.App.Hunt;
@@ -60,6 +59,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     // The issue the last record went to, to start the next one with.
     private string lastIssue = string.Empty;
 
+    private readonly KqlChecks checks;
+
     /// <summary>Makes the page.</summary>
     /// <param name="runner">What runs a query.</param>
     /// <param name="query">The query the editor starts with.</param>
@@ -70,9 +71,12 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <param name="jira">The Atlassian site's session, to record results in Jira; with none, they cannot be.</param>
     /// <param name="inWorkspace">Makes what runs a query in a Log Analytics workspace; with none, queries run in Defender XDR only.</param>
     /// <param name="workspace">The profile's own workspace, to start the workspace box with.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null, Func<WorkspaceRef, IHuntRunner>? inWorkspace = null, WorkspaceRef? workspace = null)
+    /// <param name="checks">Which checks a query gets; the app's own when not given.</param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null, Func<WorkspaceRef, IHuntRunner>? inWorkspace = null, WorkspaceRef? workspace = null, KqlChecks? checks = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
+        this.checks = checks ?? new KqlChecks();
+        this.checks.PropertyChanged += (_, _) => CheckQuery();
         this.runner = runner;
         this.clock = clock ?? TimeProvider.System;
         this.copy = copy ?? (_ => false);
@@ -111,6 +115,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <summary>What the checks found in the query as it stands.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProblems))]
+    [NotifyPropertyChangedFor(nameof(HasErrors))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand))]
     public partial IReadOnlyList<HuntFindingViewModel> Findings { get; set; }
 
     /// <summary>The numbers down the editor's left edge, one to a line.</summary>
@@ -156,6 +162,9 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>Whether the checks found anything.</summary>
     public bool HasProblems => Findings.Count > 0;
+
+    /// <summary>Whether any of them is an error, which stops the query being run; a warning does not.</summary>
+    public bool HasErrors => Findings.Any(finding => finding.IsError);
 
     /// <summary>Whether the last run failed.</summary>
     public bool HasError => ErrorText.Length > 0;
@@ -358,10 +367,18 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     partial void OnQueryChanged(string value)
     {
-        Findings = [.. KqlLinter.Check(value).Select(finding => new HuntFindingViewModel(finding))];
-        ProblemsText = Findings.Count == 0 ? AppTexts.HuntProblemsNone.Format() : AppTexts.HuntProblemsCount.FormatCount(Findings.Count);
+        CheckQuery();
         int lines = value.Count(character => character == '\n') + 1;
         LineNumbers = string.Join('\n', Enumerable.Range(1, lines).Select(number => number.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    // A workspace's tables are not Defender's, so moving between them checks the query again.
+    partial void OnInWorkspaceChanged(bool value) => CheckQuery();
+
+    private void CheckQuery()
+    {
+        Findings = [.. checks.Check(Query, InWorkspace).Select(finding => new HuntFindingViewModel(finding))];
+        ProblemsText = Findings.Count == 0 ? AppTexts.HuntProblemsNone.Format() : AppTexts.HuntProblemsCount.FormatCount(Findings.Count);
     }
 
     // A chip clicked toggles itself before this runs, so both are told again even when the choice
@@ -392,7 +409,8 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     }
 
     // A query the checks reject is not sent: the service would only refuse it, more slowly.
-    private bool CanRun() => !HasProblems;
+    // A warning rests on the app's copy of Defender's tables, which Defender has the last word on.
+    private bool CanRun() => !HasErrors;
 
     // A run that fails or is stopped leaves the last table as it was and says why; the rest of the
     // app carries on.

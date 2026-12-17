@@ -11,7 +11,8 @@ Working with an AI coding assistant? Its instructions are in [AI.md](AI.md), whi
 `CLAUDE.md` imports. They are the conventions for people too.
 
 1. Fork the repository and branch from `main`.
-2. Install the .NET SDK that `global.json` names and [just](https://github.com/casey/just).
+2. Install the .NET SDK that `global.json` names and [just](https://github.com/casey/just), and
+   clone with `--recurse-submodules` (or run `git submodule update --init`).
    The app runs on Windows. It builds on Linux too, and is developed in WSL with the tests
    that need Windows run on the Windows side.
 3. Make your change, with tests.
@@ -44,6 +45,8 @@ Security issues are the exception: report those privately, as described in
 5. Dependencies are Microsoft's own or part of .NET. Anything else needs a good reason, and
    its own assembly. Axe.Windows, Microsoft's accessibility rules, is in the UI tests alone: it
    brings Newtonsoft.Json, which nothing that ships may use, and a test checks it does not.
+   Microsoft's KQL parser is built from its Apache 2.0 source in the `external/kusto-query-language`
+   submodule, never taken from its NuGet package: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 6. Everything must be testable, and tests must not touch the network, a real `az`, a real
    clock or a real tenant. Tests that draw the window draw it off screen: no test shows one.
    Every test starts on the UI thread, which the real app is not on until WPF runs, and none may

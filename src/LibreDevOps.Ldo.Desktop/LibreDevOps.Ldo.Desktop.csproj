@@ -21,6 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="../LibreDevOps.Ldo.Core/LibreDevOps.Ldo.Core.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.MicrosoftCloud/LibreDevOps.Ldo.MicrosoftCloud.csproj" />
+    <!-- Microsoft's KQL parser, built from its Apache 2.0 source, with its licence beside the app. -->
+    <ProjectReference Include="../../external/Kusto.Language/Kusto.Language.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.Atlassian/LibreDevOps.Ldo.Atlassian.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.Demo/LibreDevOps.Ldo.Demo.csproj" />
     <ProjectReference Include="../LibreDevOps.Ldo.App/LibreDevOps.Ldo.App.csproj" />

@@ -98,6 +98,33 @@ public static partial class AppTexts
     /// <summary>The button that has the text size follow Windows' own again, with what that gives.</summary>
     public static readonly TextEntry SettingsTextSizeWindows = new("settings.text.size.windows", "As Windows ({percent}%)");
 
+    /// <summary>The heading over the KQL parser's switch.</summary>
+    public static readonly TextEntry KqlParserHeading = new("settings.kql", "checking kql", kind: TextKind.Label);
+
+    /// <summary>The switch that turns Microsoft's KQL parser on.</summary>
+    public static readonly TextEntry KqlParserSwitch = new("settings.kql.switch", "Check queries with Microsoft's KQL parser");
+
+    /// <summary>What the parser does, and what the app does without it.</summary>
+    public static readonly TextEntry KqlParserWhat = new("settings.kql.what", "Checks each query as you type it with Kusto.Language, the parser behind Microsoft's own KQL editors. It finds every mistake in the text, such as an operator with nothing after it, and in Defender XDR it checks tables, columns and types against the app's copy of Defender's tables. Off, a query gets the app's own lighter checks of its strings, brackets and pipes.");
+
+    /// <summary>Why what it says about tables and columns does not stop a run.</summary>
+    public static readonly TextEntry KqlParserWarnings = new("settings.kql.warnings", "A mistake in the text stops the query being run. What it says about tables and columns is a warning only: Defender has the last word, and its tables may have moved on from the app's copy.");
+
+    /// <summary>Whose code it is and under what licence: the person accepts it by turning the parser on.</summary>
+    public static readonly TextEntry KqlParserWhose = new("settings.kql.whose", "This is Microsoft's code, included in the app. It is built from Microsoft's open source (github.com/microsoft/Kusto-Query-Language) under the Apache License 2.0, not taken from Microsoft's Microsoft.Azure.Kusto.Language package, which comes under other terms. By turning it on you accept the Apache License 2.0 for it.");
+
+    /// <summary>That it sends nothing.</summary>
+    public static readonly TextEntry KqlParserOffline = new("settings.kql.offline", "It runs inside the app and sends nothing anywhere: its source has no code that reaches the network. A query still goes to Defender or a workspace only when you run it.");
+
+    /// <summary>Shows or hides the licence.</summary>
+    public static readonly TextEntry KqlParserShowLicence = new("settings.kql.licence.show", "Show its licence");
+
+    /// <summary>What the box holding the licence is called.</summary>
+    public static readonly TextEntry KqlParserLicence = new("settings.kql.licence", "The Apache License 2.0, for Kusto.Language");
+
+    /// <summary>Said in place of the licence when the file shipped with the app cannot be read.</summary>
+    public static readonly TextEntry KqlParserLicenceMissing = new("settings.kql.licence.missing", "The licence could not be read here. It is the Apache License 2.0: licenses/Kusto.Language/LICENSE.txt beside the app, and apache.org/licenses/LICENSE-2.0.");
+
     /// <summary>The heading over the keyboard shortcuts.</summary>
     public static readonly TextEntry SettingsKeys = new("settings.keys", "keys", kind: TextKind.Label);
 

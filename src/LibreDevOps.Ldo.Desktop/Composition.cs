@@ -158,7 +158,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
         // The demo's zoom lasts as long as it does.
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)));
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence));
         Open(DemoTenant.Profile);
     }
 
@@ -484,7 +484,21 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         ZoomViewModel zoom = new(look.Zoom, level => _ = keeper.Change(kept => kept with { Zoom = level }));
         TextViewModel text = new(InstalledFonts, look.TextFont, look.CodeFont, look.TextSize, (textFont, codeFont, size) => _ = keeper.Change(kept => kept with { TextFont = textFont, CodeFont = codeFont, TextSize = size }));
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance);
+        KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence));
+    }
+
+    // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.
+    private static string? KustoLicence()
+    {
+        try
+        {
+            return System.IO.File.ReadAllText(System.IO.Path.Join(AppContext.BaseDirectory, "licenses", "Kusto.Language", "LICENSE.txt"));
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     // The runbooks' pages come first: the day starts there. Diagnostics and Settings come last.
@@ -497,7 +511,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian, session.HuntsIn, session.Profile.Workspace);
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian, session.HuntsIn, session.Profile.Workspace, Settings.Kql.Checks);
             TimelinePageViewModel timeline = new(session, clock!, Copy);
 
             // The Devices page's Timeline button: the Timeline page, shown, reading that device.

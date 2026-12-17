@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Microsoft's Kusto Query Language parser and checker, built from the source in the
+       kusto-query-language submodule (github.com/microsoft/Kusto-Query-Language, Apache License
+       2.0), as Microsoft's own project file builds it. Not the Microsoft.Azure.Kusto.Language NuGet
+       package, which comes under other terms. Its licence ships beside the app. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Kusto.Language</AssemblyName>
+    <RootNamespace>Kusto.Language</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>KUSTO_BUILD;$(DefineConstants)</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Company>Microsoft Corporation</Company>
+    <Product>Kusto.Language, built from source by ldo-dotnet</Product>
+    <Copyright>Copyright (c) Microsoft Corporation. Licensed under the Apache License, Version 2.0.</Copyright>
+    <KustoSource>$(MSBuildThisFileDirectory)../kusto-query-language/src/Kusto.Language/</KustoSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(KustoSource)**/*.cs" Exclude="$(KustoSource)obj/**;$(KustoSource)bin/**" />
+  </ItemGroup>
+  <!-- The files Microsoft's T4 templates write in its own build, written here by
+       Kusto.Generate from the same generators, before the compile. -->
+  <PropertyGroup>
+    <KustoGenerator>$(MSBuildThisFileDirectory)../Kusto.Generate/Kusto.Generate.csproj</KustoGenerator>
+    <KustoDotnet>$(DOTNET_HOST_PATH)</KustoDotnet>
+    <KustoDotnet Condition="'$(KustoDotnet)' == ''">dotnet</KustoDotnet>
+  </PropertyGroup>
+  <ItemGroup>
+    <KustoGeneratorInput Include="$(MSBuildThisFileDirectory)../kusto-query-language/src/Kusto.Language.Generators/*.cs;$(MSBuildThisFileDirectory)../Kusto.Generate/*.cs;$(KustoGenerator)" />
+  </ItemGroup>
+  <!-- A clone made without its submodules has no source to build: say so, not a thousand missing types. -->
+  <Target Name="CheckKustoSource" BeforeTargets="FindKustoGenerated;BeforeBuild;CoreCompile">
+    <Error Condition="!Exists('$(KustoSource)Kusto.Language.csproj')" Text="Microsoft's KQL parser is built from the kusto-query-language submodule, which is not checked out. Run: git submodule update --init" />
+  </Target>
+  <!-- Where the generated files go is known only once the SDK has set the intermediate folder. -->
+  <Target Name="FindKustoGenerated" BeforeTargets="GenerateKustoCode">
+    <PropertyGroup>
+      <KustoGenerated>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)kusto-generated/'))</KustoGenerated>
+    </PropertyGroup>
+  </Target>
+  <Target Name="GenerateKustoCode" BeforeTargets="BeforeBuild;CoreCompile" Inputs="@(KustoGeneratorInput)" Outputs="$(KustoGenerated)GeneratedSyntaxNodes.cs">
+    <Exec Command="&quot;$(KustoDotnet)&quot; run --project &quot;$(KustoGenerator)&quot; -c Release -- &quot;$(KustoGenerated)&quot;" />
+    <Touch Files="$(KustoGenerated)GeneratedSyntaxNodes.cs" />
+  </Target>
+  <Target Name="IncludeKustoCode" AfterTargets="GenerateKustoCode" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="$(KustoGenerated)*.cs" Exclude="@(Compile)" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../kusto-query-language/LICENSE" Link="licenses/Kusto.Language/LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
