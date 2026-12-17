@@ -476,6 +476,35 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual((false, ""), (page.CanUseWorkspaces, page.Workspace));
     }
 
+    // A runbook's hunt step, opened here as it runs: its query, its window and where it runs.
+    [TestMethod]
+    public void A_runbook_hunt_opens_with_its_window_and_workspace_and_the_query_typed_is_put_aside_with_its_own_window()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean, inWorkspace: _ => new StubRunner());
+        page.ChooseWindowCommand.Execute(page.Windows.Single(choice => choice.Window == HuntWindow.LastHour));
+        page.Query = "Devices\n| take 1";
+
+        page.Open("SigninLogs | take 5", HuntWindow.LastWeek, "law-soc");
+
+        Assert.AreEqual(("SigninLogs | take 5", HuntWindow.LastWeek, true, "law-soc"), (page.Query, page.Window, page.InWorkspace, page.Workspace));
+        HuntChoice aside = page.Earlier.Single();
+        Assert.AreEqual(("Devices\n| take 1", HuntWindow.LastHour), (aside.Query, aside.Window));
+
+        page.Open("DeviceInfo | take 1", HuntWindow.LastDay, null);
+        Assert.AreEqual((HuntWindow.LastDay, false), (page.Window, page.InWorkspace));
+    }
+
+    [TestMethod]
+    public void A_runbook_hunt_for_a_workspace_opens_in_defender_where_workspaces_cannot_be_used()
+    {
+        HuntPageViewModel page = new(new StubRunner(), Clean);
+
+        page.Open("SigninLogs | take 5", HuntWindow.LastWeek, "law-soc");
+
+        Assert.IsFalse(page.InWorkspace);
+        Assert.AreEqual("SigninLogs | take 5", page.Query);
+    }
+
     private sealed class StubRunner : IHuntRunner
     {
         public HuntResult Answer { get; init; } = new(["Name"], [["web01"], ["web02"]], TimeSpan.Zero);

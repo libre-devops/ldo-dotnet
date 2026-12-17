@@ -26,6 +26,9 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
     /// <summary>What it expects to find.</summary>
     public HuntExpect Expect { get; } = expect;
 
+    /// <summary>The Log Analytics workspace it runs in, by any of its names, or null for Defender XDR.</summary>
+    public string? Workspace { get; } = workspace;
+
     /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan { get; } =
     [

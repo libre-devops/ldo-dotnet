@@ -201,23 +201,45 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand]
     private void ClosePicker() => Picker = null;
 
+    /// <summary>
+    /// Opens a query as a runbook's hunt step runs it: its query, how far back it looks, and where,
+    /// to look at its rows here and take the hunt further. A query in the editor not yet kept is put
+    /// with the earlier ones, as when a hunt is opened.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="window">How far back it looks.</param>
+    /// <param name="workspace">The workspace it runs in, or null for Defender XDR.</param>
+    public void Open(string query, HuntWindow window, string? workspace)
+    {
+        OpenQuery(query, window);
+        bool there = workspace is not null && CanUseWorkspaces;
+        if (there)
+        {
+            Workspace = workspace!;
+        }
+
+        ChooseWhere(there ? "workspace" : "defender");
+    }
+
     // The query in the editor is never lost: one that was changed and not yet kept is put with the
     // earlier ones before another takes its place. The last table belonged to it, so it goes too.
     // A hunt opened brings its window with it.
     private void OpenQuery(string query, HuntWindow window)
     {
         Picker = null;
-        ChooseWindow(Windows.First(choice => choice.Window == window));
         if (query == Query)
         {
+            ChooseWindow(Windows.First(choice => choice.Window == window));
             return;
         }
 
+        // Put aside with the window it had, before the one opened brings its own.
         if (!string.IsNullOrWhiteSpace(Query) && !Kept(Query))
         {
             Remember(Query, AppTexts.HuntEarlierPutAside.Format(), Window);
         }
 
+        ChooseWindow(Windows.First(choice => choice.Window == window));
         Query = query;
         Result = null;
         (ErrorText, ErrorHint) = (string.Empty, string.Empty);

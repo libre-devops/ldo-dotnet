@@ -13,6 +13,7 @@ using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using Microsoft.Extensions.Time.Testing;
 
@@ -333,6 +334,31 @@ public sealed class CompositionTests
         Assert.AreEqual("jira builder runs/windows-11-daily-checks runs/friday-handover runs/setup-check", Runbooks(second));
         Assert.AreSame(second.Pages[0], second.CurrentPage);
         Assert.IsNull(app.SwitchTo(DemoTenant.Profile.Name));
+    }
+
+    // A runbook saved later is connected as the ones the app started with: its hunt opens on the
+    // Hunting page of the frame it is in, with the step's query, window and workspace.
+    [TestMethod]
+    public void A_runbook_saved_in_the_builder_opens_its_hunt_on_the_hunting_page_of_its_own_frame()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ShellViewModel first = app.Shell;
+        BuilderPageViewModel builder = first.Pages.OfType<BuilderPageViewModel>().Single();
+        first.CurrentPage = builder;
+        builder.DraftName = "Mine";
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Query = "SigninLogs | take 5";
+        hunt.Window.ChooseCommand.Execute(hunt.Window.Choices.Single(choice => choice.Value == "7d"));
+        builder.SaveCommand.Execute(null);
+
+        RunbookPageViewModel mine = Mine(first);
+        Assert.IsTrue(mine.OpenInHuntingCommand.CanExecute(null));
+        mine.OpenInHuntingCommand.Execute(null);
+
+        HuntPageViewModel hunting = first.Pages.OfType<HuntPageViewModel>().Single();
+        Assert.AreSame(hunting, first.CurrentPage);
+        Assert.AreEqual(("SigninLogs | take 5", HuntWindow.LastWeek), (hunting.Query, hunting.Window));
     }
 
     [TestMethod]

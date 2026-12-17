@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Runbooks: a step opened under the diagram now has **Copy table**, which copies its rows
+  tab-separated with their column names, and, on a hunt step, **Open in Hunting**, which shows its
+  query on the Hunting page with its window and workspace, ready to run and take further. The
+  step's name is now shortened where room runs short, where before its state was cut off.
+- Hunting: a query put aside when another is opened keeps its own window. Before, it took the
+  window of the hunt opened over it.
 - My runbooks: a hunt step's query is checked as you type, as on the Hunting page, with Microsoft's
   KQL parser too once it is turned on. What is found is listed under the query, and a mistake that
   would stop the hunt running keeps the runbook from being saved, where before it was found only

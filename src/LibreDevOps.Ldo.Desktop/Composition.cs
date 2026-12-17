@@ -39,6 +39,7 @@ using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Files;
 using LibreDevOps.Ldo.Desktop.Secrets;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 using LibreDevOps.Ldo.Telemetry.Otlp;
@@ -353,7 +354,10 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profiles.First(each => each.Name == name));
             List<PageViewModel> pages = [.. frame.Shell.Pages];
-            frame.Shell.Put(RunbookPage(runbook, session), pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
+            RunbookPageViewModel added = RunbookPage(runbook, session);
+            HuntPageViewModel hunt = pages.OfType<HuntPageViewModel>().Single();
+            added.Connect(Copy, step => ShowStepHunt(frame.Shell, hunt, step));
+            frame.Shell.Put(added, pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
         }
     }
 
@@ -364,6 +368,14 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             shell.Take(RunbookPageViewModel.IdFor(id));
         }
+    }
+
+    // A runbook's hunt step on its frame's Hunting page, as the step runs it, to look at its rows
+    // and take the hunt further.
+    private static void ShowStepHunt(ShellViewModel? shell, HuntPageViewModel hunt, HuntStep step)
+    {
+        shell?.CurrentPage = hunt;
+        hunt.Open(step.Query, step.Window, step.Workspace);
     }
 
     // The person's own runbooks, after the team's; one with a team runbook's id is left out.
@@ -548,6 +560,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
             pages.Add(Diagnostics!);
             pages.Add(Settings);
+            foreach (RunbookPageViewModel runbookPage in pages.OfType<RunbookPageViewModel>())
+            {
+                runbookPage.Connect(Copy, step => ShowStepHunt(shell, hunt, step));
+            }
+
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);
             shell = new(pages, new SignInViewModel(session.SignIn, profile.Name), isDemo, stamp.Shown, picker, reload, clock, Settings.Zoom, rail);
             frame = (shell, pim);

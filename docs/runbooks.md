@@ -115,6 +115,16 @@ in `steps-off.json` beside the runs kept; the team's runbook in the settings fil
 changed. **Turn back on** undoes it, and after a run, a step turned back on is left over, so "Run
 again" runs it. The run's summary and the runs kept say how many steps were turned off.
 
+## Taking a step's results further
+
+A step opened under the diagram has buttons beside its name for what it found. **Copy table**
+puts its rows on the clipboard, tab-separated with the column names first, so they paste as a
+table into a spreadsheet, a Jira comment or a handover note. **Open in Hunting**, on a hunt step,
+shows the Hunting page with the step's query, how far back it looks and where it runs (the
+workspace, if the step names one), ready to run and change: to see every row, or to follow a
+lead the runbook found. It works before a run too. The query that was in the Hunting editor is
+not lost: if it was not kept, it goes with the earlier ones, with its own window.
+
 ## Your own runbooks
 
 The team's runbooks are written by hand in the settings file. You can also build runbooks of your

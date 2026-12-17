@@ -32,6 +32,35 @@ public sealed class RunbookTests : DemoTest
         Picture("all-done");
     }
 
+    // What a hunt step found goes on: its rows to the clipboard, its query to Hunting as the step ran it.
+    [TestMethod]
+    public void A_hunt_steps_rows_are_copied_and_its_query_opens_in_hunting_from_the_run()
+    {
+        App.Invoke(App.Line("RailPage", "Windows 11 daily checks"), "opening the daily checks");
+        AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Windows 11 daily checks")), "the run button"));
+        run.SetFocus();
+        App.Click(DemoApp.Centre(run), "running the daily checks");
+        App.WaitUntil(() => Summary().StartsWith("6 of 7 steps done", StringComparison.Ordinal), "the run to stop at Jira with the rest done");
+
+        AutomationElement admins = Diagram().FindAll(TreeScope.Children, DemoApp.Of(ControlType.ListItem)).Cast<AutomationElement>()
+            .First(step => step.Current.Name.StartsWith("New local administrators", StringComparison.Ordinal));
+        App.Click(DemoApp.Centre(App.InSight(admins)), "opening the new local administrators step");
+
+        AutomationElement copy = App.InSight(App.Find(DemoApp.Id("RunCopyTable"), "Copy table"));
+        App.Click(DemoApp.Centre(copy), "copying the step's table");
+        _ = App.Find(DemoApp.Named("Copied 1 row, with its column names."), "the note that the row was copied");
+        Picture("table-copied");
+
+        AutomationElement open = App.InSight(App.Find(DemoApp.Id("RunOpenInHunting"), "Open in Hunting"));
+        App.Click(DemoApp.Centre(open), "opening the step's query in Hunting");
+        AutomationElement editor = App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("KQL query")), "the editor");
+        App.WaitUntil(() => Text(editor).Contains("UserAccountAddedToLocalGroup", StringComparison.Ordinal), "the step's query in the editor");
+        Picture("opened-in-hunting");
+    }
+
+    private static string Text(AutomationElement element) =>
+        element.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : string.Empty;
+
     // How the run stands, as the line beside the run button says.
     private string Summary() =>
         App.FindAll(DemoApp.Of(ControlType.Text)).Select(text => text.Current.Name).FirstOrDefault(name => name.Contains(" steps done", StringComparison.Ordinal)) ?? string.Empty;

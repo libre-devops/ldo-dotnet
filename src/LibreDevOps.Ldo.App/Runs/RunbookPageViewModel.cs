@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -25,6 +26,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private readonly Dictionary<string, string> stepNames;
     private readonly Func<IReadOnlyCollection<string>, bool> keepTurnedOff;
     private IReadOnlyList<StepReport> reports = [];
+
+    // Set by Connect: where a step's table and a hunt step's query can go.
+    private Func<string, bool>? copy;
+    private Action<HuntStep>? openInHunting;
     private TimeSpan took;
 
     /// <summary>Makes the page for a runbook.</summary>
@@ -104,7 +109,20 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CopyTableCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenInHuntingCommand))]
     public partial RunbookStepViewModel SelectedStep { get; set; }
+
+    /// <summary>Gives the page what it needs to pass on what a step found: the clipboard, and the Hunting page.</summary>
+    /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
+    /// <param name="openInHunting">Shows the Hunting page with a hunt step's query, ready to run; none where there is no Hunting page.</param>
+    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null)
+    {
+        this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
+        this.openInHunting = openInHunting;
+        CopyTableCommand.NotifyCanExecuteChanged();
+        OpenInHuntingCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>Whether a run is under way.</summary>
     [ObservableProperty]
@@ -279,8 +297,36 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         RunAgainCommand.NotifyCanExecuteChanged();
     }
 
+    // A step's table, tab-separated, which pastes as a table into a spreadsheet, a Jira comment or a ticket.
+    private bool CanCopyTable() => copy is not null && SelectedStep.Table is { Rows.Count: > 0 };
+
+    [RelayCommand(CanExecute = nameof(CanCopyTable))]
+    private void CopyTable()
+    {
+        if (copy is null || SelectedStep.Table is not { } table)
+        {
+            return;
+        }
+
+        bool copied = copy(TableText.Tsv(table.Columns, table.Rows));
+        Toast(new ToastEventArgs(copied ? AppTexts.RunsTableCopied.FormatCount(table.Rows.Count) : AppTexts.RunsTableCopyFailed.Format(), !copied));
+    }
+
+    // A hunt step's query on the Hunting page, as the step ran it, to see its rows and take it further.
+    private bool CanOpenInHunting() => openInHunting is not null && SelectedStep.Step is HuntStep;
+
+    [RelayCommand(CanExecute = nameof(CanOpenInHunting))]
+    private void OpenInHunting()
+    {
+        if (SelectedStep.Step is HuntStep hunt)
+        {
+            openInHunting?.Invoke(hunt);
+        }
+    }
+
     private void Summarise()
     {
+        CopyTableCommand.NotifyCanExecuteChanged();
         int done = Steps.Count(step => step.State == StepState.Succeeded);
         int off = Steps.Count(step => step.State == StepState.TurnedOff);
         TextValue doneValue = new("done", done);

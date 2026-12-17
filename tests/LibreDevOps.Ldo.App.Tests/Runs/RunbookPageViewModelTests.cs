@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
@@ -356,6 +357,52 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual(StepState.Succeeded, page.Steps[0].State);
     }
 
+    // What a step found goes on: its table to the clipboard, a hunt's query to the Hunting page.
+    [TestMethod]
+    public async Task A_steps_table_is_copied_tab_separated_and_a_hunt_step_opens_in_hunting_once_connected()
+    {
+        HuntStep hunt = new("logons", StepWords.With(), StepWords.With(), "DeviceLogonEvents | take 2", new TwoRows(), [], HuntWindow.LastWeek, workspace: "law-soc");
+        FakeStep table = new("table", [], (_, _) => Task.FromResult(new StepOutcome(StepWords.With(), [], new StepTable(["Device", "Seen"], [["web01", "today"], ["web\t02", "a\nweek ago"]]))));
+        RunbookPageViewModel page = Page(hunt, table);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        Assert.IsFalse(page.CopyTableCommand.CanExecute(null));
+        Assert.IsFalse(page.OpenInHuntingCommand.CanExecute(null), "Nothing to open it in until the app connects the page.");
+        Assert.IsTrue(page.Steps[0].IsHunt);
+        Assert.IsFalse(page.Steps[1].IsHunt);
+
+        List<string> copied = [];
+        List<HuntStep> opened = [];
+        page.Connect(text => { copied.Add(text); return true; }, opened.Add);
+        Assert.IsTrue(page.OpenInHuntingCommand.CanExecute(null), "A hunt's query can be opened before it has run.");
+        Assert.IsFalse(page.CopyTableCommand.CanExecute(null));
+
+        page.OpenInHuntingCommand.Execute(null);
+        Assert.AreSame(hunt, opened.Single());
+
+        await page.RunCommand.ExecuteAsync(null);
+        page.SelectedStep = page.Steps[1];
+        Assert.IsFalse(page.OpenInHuntingCommand.CanExecute(null));
+        page.CopyTableCommand.Execute(null);
+
+        Assert.AreEqual("Device\tSeen\nweb01\ttoday\nweb 02\ta week ago", copied.Single().ReplaceLineEndings("\n"));
+        Assert.AreEqual(AppTexts.RunsTableCopied.FormatCount(2), shell.Toasts.Items.Single().Text);
+    }
+
+    [TestMethod]
+    public async Task A_table_the_clipboard_would_not_take_says_so()
+    {
+        FakeStep table = new("table", [], (_, _) => Task.FromResult(new StepOutcome(StepWords.With(), [], new StepTable(["Device"], [["web01"]]))));
+        RunbookPageViewModel page = Page(table);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        page.Connect(_ => false);
+        await page.RunCommand.ExecuteAsync(null);
+
+        page.CopyTableCommand.Execute(null);
+
+        Assert.AreEqual((AppTexts.RunsTableCopyFailed.Format(), true), (shell.Toasts.Items.Single().Text, shell.Toasts.Items.Single().IsFailure));
+        Assert.ThrowsExactly<ArgumentNullException>(() => page.Connect(null!));
+    }
+
     private static FakeTimeProvider Clock()
     {
         FakeTimeProvider made = new(Morning);
@@ -375,5 +422,13 @@ public sealed class RunbookPageViewModelTests : IDisposable
             Posts++;
             d(state);
         }
+    }
+
+    private static readonly TextEntry StepWords = new("test.step.words", "A step for tests");
+
+    private sealed class TwoRows : IHuntRunner
+    {
+        public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
+            Task.FromResult(new HuntResult(["Name"], [["web01"], ["web02"]], TimeSpan.Zero));
     }
 }

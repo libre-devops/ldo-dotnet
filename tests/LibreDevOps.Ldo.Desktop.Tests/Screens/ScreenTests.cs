@@ -863,6 +863,42 @@ public sealed class ScreenTests
         Assert.IsTrue(runs.History[0].HasOff);
     });
 
+    // What a hunt step found goes on: its rows to the clipboard, its query to the Hunting page as it ran.
+    [TestMethod]
+    public void A_hunt_steps_rows_can_be_copied_and_its_query_opened_in_hunting_from_the_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
+        shell.CurrentPage = runs;
+        runs.RunCommand.Execute(null);
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
+        UiThreadHost.Until(() => runs.History.Count == 1);
+        RunbookStepViewModel admins = runs.Steps.Single(step => step.Id == "admins");
+        runs.SelectedStep = admins;
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(Width, Height));
+        view.Arrange(new Rect(0, 0, Width, Height));
+        view.UpdateLayout();
+        Button copy = Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunCopyTable");
+
+        Picture picture = Picture.Of(view, Width, Height, "runs-step-actions");
+
+        Assert.IsTrue(admins.HasTable);
+        Assert.AreEqual(Visibility.Visible, copy.Visibility);
+        Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunOpenInHunting").Visibility);
+        Assert.IsTrue(runs.CopyTableCommand.CanExecute(null));
+        Assert.IsTrue(runs.OpenInHuntingCommand.CanExecute(null));
+        AssertDrawn(picture);
+
+        runs.OpenInHuntingCommand.Execute(null);
+        HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+        HuntStep step = (HuntStep)admins.Step;
+        Assert.AreSame(hunt, shell.CurrentPage);
+        Assert.AreEqual((step.Query, step.Window), (hunt.Query, hunt.Window));
+    });
+
     [TestMethod]
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>
     {

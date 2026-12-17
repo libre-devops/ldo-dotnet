@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -20,6 +21,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <param name="lanesInStage">How many steps share its column.</param>
     public RunbookStepViewModel(RunbookStep step, int stage, int lane, int lanesInStage)
     {
+        Step = step;
         Id = step.Id;
         Name = step.Name.ToString();
         Kind = step.Kind;
@@ -37,6 +39,12 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         ResultFacts = [];
         Reset();
     }
+
+    /// <summary>The step itself, for what can be done with what it found.</summary>
+    public RunbookStep Step { get; }
+
+    /// <summary>Whether it is a hunt, whose query can be opened on the Hunting page.</summary>
+    public bool IsHunt => Step is HuntStep;
 
     /// <summary>The step's id.</summary>
     public string Id { get; }

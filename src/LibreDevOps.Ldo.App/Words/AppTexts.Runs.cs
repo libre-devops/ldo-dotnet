@@ -168,6 +168,18 @@ public static partial class AppTexts
     /// <summary>Why a turned-off step was not run.</summary>
     public static readonly TextEntry RunsWhyTurnedOff = new("runs.why.off", "Turned off on this computer, so a run passes over it, and the steps after it run with the access you already have. The team's runbook is not changed.");
 
+    /// <summary>The button that copies what a step found as a table.</summary>
+    public static readonly TextEntry RunsCopyTable = new("runs.copy.table", "Copy table");
+
+    /// <summary>Said once a step's table is on the clipboard.</summary>
+    public static readonly TextEntry RunsTableCopied = new("runs.table.copied", "Copied {count} row, with its column names.", "Copied {count} rows, with their column names.");
+
+    /// <summary>Said when the clipboard could not take a step's table.</summary>
+    public static readonly TextEntry RunsTableCopyFailed = new("runs.table.copy.failed", "The clipboard is busy with another program. Try again.");
+
+    /// <summary>The button that opens a hunt step's query on the Hunting page.</summary>
+    public static readonly TextEntry RunsOpenInHunting = new("runs.open.hunting", "Open in Hunting");
+
     /// <summary>The button and menu item that turn a step off.</summary>
     public static readonly TextEntry RunsTurnOff = new("runs.turn.off", "Turn off here");
 

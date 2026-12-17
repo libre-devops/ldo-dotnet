@@ -160,16 +160,34 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" ClipToBounds="True" Orientation="Horizontal">
-              <TextBlock FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
-                <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
-              </Border>
-              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
+            <!-- The pills are docked first, so where room runs short the name is shortened, not the step's state -->
+            <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center" ClipToBounds="True">
+              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}" DockPanel.Dock="Right">
                 <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
               </Border>
-            </StackPanel>
+              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}" DockPanel.Dock="Right">
+                <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
+              </Border>
+              <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+            </DockPanel>
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+              <!-- Where what the step found can go next, kept in the header so a short window never hides them -->
+              <Button Margin="0,0,8,0"
+                      AutomationProperties.AutomationId="RunCopyTable"
+                      Command="{Binding DataContext.CopyTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Content="{m:Text runs.copy.table}"
+                      FontSize="{DynamicResource Size.13}"
+                      MinHeight="30"
+                      Style="{StaticResource Button.Quiet}"
+                      Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="0,0,8,0"
+                      AutomationProperties.AutomationId="RunOpenInHunting"
+                      Command="{Binding DataContext.OpenInHuntingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Content="{m:Text runs.open.hunting}"
+                      FontSize="{DynamicResource Size.13}"
+                      MinHeight="30"
+                      Style="{StaticResource Button.Quiet}"
+                      Visibility="{Binding IsHunt, Converter={StaticResource Show.WhenTrue}}" />
               <Button Command="{Binding DataContext.TurnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       CommandParameter="{Binding}"
                       Content="{Binding TurnText}"
