@@ -82,6 +82,15 @@ public sealed class RailViewModel
 
     internal void MoveTo(string page, string folder) => Keep(keeper.Change(layout => layout.MoveTo(page, folder).Open(RailLayout.FolderKey(folder))));
 
+    // Opens the builder on one of the person's own runbooks, asking to delete it if that is what was chosen.
+    internal void Edit(string page, bool askDelete)
+    {
+        if (pages.FirstOrDefault(shown => shown is IEditsRunbooks) is { } builder && ((IEditsRunbooks)builder).Edit(page, askDelete))
+        {
+            show(builder);
+        }
+    }
+
     internal void OutOfFolder(string page) => Keep(keeper.Change(layout => layout.OutOfFolder(page)));
 
     internal void DeleteFolder(string name) => Keep(keeper.Change(layout => layout.DeleteFolder(name)));

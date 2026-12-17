@@ -12,7 +12,7 @@ public sealed class RailViewModelTests
         new Page("hunt", "Hunting", RailPlace.Workspace),
         new Page("runs/team-a", "Team A", RailPlace.TeamRunbook),
         new Page("runs/team-b", "Team B", RailPlace.TeamRunbook),
-        new Page("builder", "My runbooks", RailPlace.OwnRunbooks),
+        new Builder(),
         new Page("runs/mine-a", "Mine A", RailPlace.OwnRunbook),
         new Page("runs/mine-b", "Mine B", RailPlace.OwnRunbook),
         new Page("runs/setup-check", "Setup check", RailPlace.App),
@@ -97,14 +97,14 @@ public sealed class RailViewModelTests
         RailViewModel rail = Rail(keeper);
 
         Assert.AreEqual("Pin to the top", Menu(PageEntry(rail, "Team A")));
-        Assert.AreEqual("Pin to the top|Move to Daily|Move to Weekly|Move to a new folder", Menu(PageEntry(rail, "Mine A")));
+        Assert.AreEqual("Edit|Pin to the top|Move to Daily|Move to Weekly|Move to a new folder|Delete...", Menu(PageEntry(rail, "Mine A")));
         Assert.AreEqual(string.Empty, Menu(PageEntry(rail, "Incidents")));
         Assert.IsFalse(PageEntry(rail, "Incidents").HasMenu);
 
         Do(PageEntry(rail, "Mine A"), "Move to Weekly");
-        Assert.AreEqual("Pin to the top|Move to Daily|Move to a new folder|Take out of Weekly", Menu(PageEntry(rail, "Mine A")));
+        Assert.AreEqual("Edit|Pin to the top|Move to Daily|Move to a new folder|Take out of Weekly|Delete...", Menu(PageEntry(rail, "Mine A")));
         Do(PageEntry(rail, "Mine A"), "Pin to the top");
-        Assert.AreEqual("Unpin", Menu(PageEntry(rail, "Mine A")).Split('|')[0]);
+        Assert.AreEqual("Unpin", Menu(PageEntry(rail, "Mine A")).Split('|')[1]);
         Assert.Contains("|Mine A pin|", Drawn(rail));
 
         Do(PageEntry(rail, "Mine A"), "Unpin");
@@ -241,6 +241,39 @@ public sealed class RailViewModelTests
     }
 
     [TestMethod]
+    public void An_own_runbooks_menu_edits_it_or_asks_to_delete_it_in_the_builder()
+    {
+        RailViewModel rail = Rail(RailLayout.Empty);
+        Builder builder = (Builder)pages[4];
+
+        Do(PageEntry(rail, "Mine A"), "Edit");
+        Assert.AreEqual(("runs/mine-a", false), builder.Asked[^1]);
+        Assert.AreSame(builder, current);
+
+        current = pages[0];
+        Do(PageEntry(rail, "Mine B"), "Delete...");
+        Assert.AreEqual(("runs/mine-b", true), builder.Asked[^1]);
+        Assert.AreSame(builder, current);
+
+        // A runbook the builder does not have leaves the page as it was.
+        current = pages[0];
+        builder.Has = false;
+        Do(PageEntry(rail, "Mine A"), "Delete...");
+        Assert.AreSame(pages[0], current);
+    }
+
+    [TestMethod]
+    public void Without_a_builder_the_edit_and_delete_items_do_nothing()
+    {
+        pages[4] = new Page("builder", "My runbooks", RailPlace.OwnRunbooks);
+        RailViewModel rail = Rail(RailLayout.Empty);
+
+        Do(PageEntry(rail, "Mine A"), "Edit");
+
+        Assert.AreSame(pages[0], current);
+    }
+
+    [TestMethod]
     public void Without_a_my_runbooks_page_own_runbooks_sit_at_the_edge()
     {
         pages.RemoveAt(4);
@@ -297,5 +330,21 @@ public sealed class RailViewModelTests
     private sealed class Page(string id, string name, RailPlace place) : PageViewModel(id, name)
     {
         public override RailPlace Place => place;
+    }
+
+    // The My runbooks page, noting each runbook it was asked to open.
+    private sealed class Builder() : PageViewModel("builder", "My runbooks"), IEditsRunbooks
+    {
+        public List<(string Page, bool Delete)> Asked { get; } = [];
+
+        public bool Has { get; set; } = true;
+
+        public override RailPlace Place => RailPlace.OwnRunbooks;
+
+        public bool Edit(string pageId, bool askDelete)
+        {
+            Asked.Add((pageId, askDelete));
+            return Has;
+        }
     }
 }

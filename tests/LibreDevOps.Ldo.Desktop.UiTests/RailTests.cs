@@ -68,6 +68,23 @@ public sealed class RailTests : DemoTest
     }
 
     [TestMethod]
+    public void An_own_runbook_is_edited_or_deleted_from_its_menu()
+    {
+        App.Menu(App.Line("RailPage", Handover), "Edit");
+        App.WaitUntil(() => Name() == Handover, "the runbook open in the builder");
+
+        App.Menu(App.Line("RailPage", DailyChecks), "Delete...");
+        App.WaitUntil(() => Name() == DailyChecks, "the runbook to delete open in the builder");
+        Picture("delete-asked");
+        App.Invoke(App.Find(DemoApp.Named("Delete it"), "the button that deletes it"), "deleting the runbook");
+        App.WaitUntil(() => Lines(DailyChecks).Count == 0, "the runbook gone from the rail");
+    }
+
+    // The name in the builder's name box.
+    private string Name() =>
+        App.Find(DemoApp.Id("BuilderName"), "the name box").GetCurrentPattern(ValuePattern.Pattern) is ValuePattern value ? value.Current.Value : string.Empty;
+
+    [TestMethod]
     public void A_runbook_dragged_onto_my_runbooks_comes_out_of_its_folder_and_dragged_onto_the_folder_goes_back()
     {
         App.Drag(Point(Handover, "RailPage"), Point("My runbooks", "RailPage"), "dragging the runbook onto My runbooks");

@@ -352,8 +352,9 @@ Under Runbooks, in order:
 - **My runbooks**, which opens the builder; its chevron opens and closes your own runbooks under
   it: your folders first, each opening and closing on a click, then those in no folder.
 
-Right-click a runbook to **Pin to the top** or **Unpin** it, and one of your own to move it to a
-folder, to **Move to a new folder** (whose name is then ready to type: Enter keeps it, Escape
+Right-click a runbook to **Pin to the top** or **Unpin** it, and one of your own to **Edit** it
+in the builder, to **Delete...** it (the builder opens on it and asks first, and its past runs
+are kept), or to move it to a folder, to **Move to a new folder** (whose name is then ready to type: Enter keeps it, Escape
 leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete**
 it; its runbooks stay, back under My runbooks. Right-click My runbooks or a folder for a **New
 folder**, empty, named as it is made.

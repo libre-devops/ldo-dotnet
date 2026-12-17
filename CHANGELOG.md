@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Right-clicking one of your own runbooks on the rail offers Edit and Delete. Both open it in the
+  builder, and Delete asks first. Before, a runbook could only be deleted by finding it in the
+  builder's list.
 - Settings has Times: As Windows (this computer's time zone) or UTC. The pages, a runbook's step
   tables and a hunt's results show times in the one chosen; step tables and hunts now show them as
   `2026-12-16 08:52:13` rather than as the service wrote them. A report, a copied or saved table and

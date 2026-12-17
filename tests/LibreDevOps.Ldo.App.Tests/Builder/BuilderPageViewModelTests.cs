@@ -349,6 +349,31 @@ public sealed class BuilderPageViewModelTests
     }
 
     [TestMethod]
+    public void The_rails_menu_opens_an_own_runbook_here_and_can_ask_to_delete_it_at_once()
+    {
+        own.Keep([.. Team.Select(runbook => runbook with { Id = "mine", Name = "Mine" })]);
+        BuilderPageViewModel page = Page();
+
+        Assert.IsFalse(page.Edit("runs/not-mine", askDelete: true));
+        Assert.IsTrue(page.Edit("runs/mine", askDelete: false));
+        Assert.AreEqual(("Mine", "mine", false), (page.DraftName, page.EditingId, page.IsAskingDelete));
+
+        Assert.IsTrue(page.Edit("runs/mine", askDelete: true));
+        Assert.IsTrue(page.IsAskingDelete);
+        Assert.IsTrue(page.Edit("runs/mine", askDelete: false));
+        Assert.IsTrue(page.IsAskingDelete);
+        page.KeepItCommand.Execute(null);
+
+        // Unsaved changes to another are only let go once the person says so.
+        page.NewCommand.Execute(null);
+        page.DraftName = "Half done";
+        Assert.IsTrue(page.Edit("runs/mine", askDelete: true));
+        Assert.AreEqual(("Half done", false), (page.DraftName, page.IsAskingDelete));
+        page.DiscardCommand.Execute(null);
+        Assert.AreEqual(("Mine", true), (page.DraftName, page.IsAskingDelete));
+    }
+
+    [TestMethod]
     public void A_runbook_running_is_left_alone_until_it_finishes()
     {
         BuilderPageViewModel page = Saved("Busy");

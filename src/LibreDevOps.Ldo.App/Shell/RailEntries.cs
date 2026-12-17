@@ -122,14 +122,19 @@ public sealed partial class RailPageEntry : RailEntry
     /// <summary>Takes it out of its folder.</summary>
     public ICommand OutOfFolderCommand { get; }
 
-    // Pin or unpin for any runbook; for the person's own, each other folder, a new one, and out of
-    // its own; a new folder for My runbooks.
+    // Pin or unpin for any runbook; for the person's own, edit, each other folder, a new one, out
+    // of its own, and delete; a new folder for My runbooks.
     private List<RailMenuAction> MenuFor(string page, RailViewModel rail)
     {
         List<RailMenuAction> menu = [];
         if (Page.Place == RailPlace.OwnRunbooks)
         {
             menu.Add(new RailMenuAction(AppTexts.RailAddFolder.Format(), new RelayCommand(rail.AddFolder)));
+        }
+
+        if (CanFile)
+        {
+            menu.Add(new RailMenuAction(AppTexts.RailEdit.Format(), new RelayCommand(() => rail.Edit(page, askDelete: false))));
         }
 
         if (CanPin)
@@ -158,6 +163,7 @@ public sealed partial class RailPageEntry : RailEntry
             menu.Add(new RailMenuAction(AppTexts.RailOutOfFolder.Format(new TextValue("name", folder)), OutOfFolderCommand));
         }
 
+        menu.Add(new RailMenuAction(AppTexts.RailDelete.Format(), new RelayCommand(() => rail.Edit(page, askDelete: true))));
         return menu;
     }
 }

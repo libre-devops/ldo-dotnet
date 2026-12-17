@@ -29,6 +29,12 @@ public static partial class AppTexts
     /// <summary>Unpins a runbook.</summary>
     public static readonly TextEntry RailUnpin = new("rail.unpin", "Unpin", kind: TextKind.Label);
 
+    /// <summary>The menu item that opens one of the person's own runbooks in the builder.</summary>
+    public static readonly TextEntry RailEdit = new("rail.edit", "Edit", kind: TextKind.Label);
+
+    /// <summary>The menu item that deletes one of the person's own runbooks, once confirmed in the builder.</summary>
+    public static readonly TextEntry RailDelete = new("rail.delete", "Delete...", kind: TextKind.Label);
+
     /// <summary>Moves a runbook into a folder.</summary>
     public static readonly TextEntry RailMoveTo = new("rail.move", "Move to {name}", kind: TextKind.Label);
 

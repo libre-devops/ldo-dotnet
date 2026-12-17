@@ -22,7 +22,7 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// can be typed instead: read by the same rules, it becomes the blocks. A runbook can be exported
 /// to a file, and one exported opened again, not saved until the person has looked it over.
 /// </summary>
-public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions, IEditsRunbooks
 {
     // As many as the settings file takes.
     private const int MostInputs = 5;
@@ -336,6 +336,28 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             Leave(() => Load(item.Settings, item.Settings.Id, dirty: false));
         }
+    }
+
+    /// <inheritdoc />
+    public bool Edit(string pageId, bool askDelete)
+    {
+        if (Mine.FirstOrDefault(item => RunbookPageViewModel.IdFor(item.Settings.Id) == pageId) is not { } item)
+        {
+            return false;
+        }
+
+        if (item.Settings.Id == EditingId)
+        {
+            IsAskingDelete = askDelete || IsAskingDelete;
+            return true;
+        }
+
+        Leave(() =>
+        {
+            Load(item.Settings, item.Settings.Id, dirty: false);
+            IsAskingDelete = askDelete;
+        });
+        return true;
     }
 
     [RelayCommand]
