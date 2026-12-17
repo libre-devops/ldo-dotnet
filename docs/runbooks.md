@@ -261,7 +261,13 @@ not lost: if it was not kept, it goes with the earlier ones, with its own window
 A check that reads what a page of the app shows has a button to that page, to act on what it
 found: **Open Incidents** on an incidents check, **Open Alerts** on an alerts check, **Open
 Devices**, **Open Expiry**, **Open Approvals** (to approve or deny what is waiting) and **Open
-PIM** on a step that reads your roles. The page opens as you left it, with its own choices.
+PIM** on a step that reads your roles. Incidents, Alerts, Devices and Expiry open set as the
+check was (its window, its severity, whether only open ones, how long a device has been quiet, its
+vaults), with anything typed to narrow them cleared, and read again, so they show what the check
+found. Where a page has no choice as narrow as the check's (Alerts has no last hour and no floor
+below medium; Devices has 7, 30 and 90 days), it takes the next wider one, so it shows no less,
+apart from a devices check of under 7 days, which opens on 7. Approvals and PIM open as you left
+them.
 
 Once a run has finished, **Copy report** and **Save report** beside the run button write it up
 for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of

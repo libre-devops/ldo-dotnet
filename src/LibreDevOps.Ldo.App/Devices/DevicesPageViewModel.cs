@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -18,7 +20,7 @@ namespace LibreDevOps.Ldo.App.Devices;
 /// or those not seen for a week, a month or three. Choose one to see it across Defender, Entra ID
 /// and Intune, with what looks wrong, its open alerts and its vulnerabilities. It only reads.
 /// </summary>
-public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteActions, IFollowsStep
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(DevicesPageViewModel));
     private readonly MachineReader reader;
@@ -168,6 +170,20 @@ public sealed partial class DevicesPageViewModel : PageViewModel, IPaletteAction
                 Marked(missing, AppTexts.DevicesMarkMissing);
             },
             cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Follow(RunbookStep origin)
+    {
+        if (origin is not DevicesStep devices)
+        {
+            return;
+        }
+
+        // The longest "not seen for" within the check's days, which holds every device it found;
+        // the shortest when the check's is shorter still.
+        StaleChoice within = StaleChoices.LastOrDefault(choice => choice.Days <= devices.Days) ?? StaleChoices[0];
+        _ = ChooseStaleCommand.ExecuteAsync(within);
     }
 
     [RelayCommand]

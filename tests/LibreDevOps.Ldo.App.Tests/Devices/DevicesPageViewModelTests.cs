@@ -1,8 +1,11 @@
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Devices;
@@ -264,6 +267,35 @@ public sealed class DevicesPageViewModelTests : IDisposable
         Assert.AreEqual("lt-con-0142.contoso.example", opened.Single());
         Assert.IsFalse(Page().CanOpenTimeline);
     }
+
+    // Opened from a runbook's devices gone quiet check: the longest "not seen for" within its days, read again.
+    [TestMethod]
+    [DataRow(14, 7, "3 devices not seen for 7 days.")]
+    [DataRow(30, 30, "2 devices not seen for 30 days.")]
+    [DataRow(365, 90, "1 device not seen for 90 days.")]
+    [DataRow(3, 7, "3 devices not seen for 7 days.")]
+    public async Task Opened_from_a_devices_check_it_reads_the_devices_quiet_as_long_as_the_check_said(int days, int chosen, string count)
+    {
+        DevicesPageViewModel page = Page();
+
+        page.Follow(new DevicesStep("quiet", Words, Words, sessions.For(DemoTenant.Profile).Machines, [], days));
+        await page.ReadStaleCommand.ExecutionTask!;
+
+        Assert.AreEqual((chosen, count), (page.StaleChoices.Single(choice => choice.IsChosen).Days, page.CountText));
+    }
+
+    [TestMethod]
+    public void A_step_of_another_kind_reads_nothing()
+    {
+        DevicesPageViewModel page = Page();
+
+        page.Follow(FakeStep.Passing("a"));
+
+        Assert.IsEmpty(network.Asked);
+        Assert.AreEqual(30, page.StaleChoices.Single(choice => choice.IsChosen).Days);
+    }
+
+    private static readonly Phrase Words = new(new TextEntry("test.words", "Devices"), []);
 
     private DevicesPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, Copy);
 

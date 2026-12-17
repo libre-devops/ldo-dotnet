@@ -363,7 +363,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             List<PageViewModel> pages = [.. frame.Shell.Pages];
             RunbookPageViewModel added = RunbookPage(runbook, session);
             HuntPageViewModel hunt = pages.OfType<HuntPageViewModel>().Single();
-            added.Connect(Copy, (step, query) => ShowStepHunt(frame.Shell, hunt, step, query), new FileSaver(), id => ShowPage(frame.Shell, id));
+            added.Connect(Copy, (step, query) => ShowStepHunt(frame.Shell, hunt, step, query), new FileSaver(), (id, step) => ShowPage(frame.Shell, id, step));
             frame.Shell.Put(added, pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
         }
     }
@@ -378,12 +378,13 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     }
 
     // The page a check's results lead to, such as Alerts for an alerts check, in the frame of the
-    // runbook that ran it.
-    private static void ShowPage(ShellViewModel? shell, string id)
+    // runbook that ran it, set as the step was.
+    private static void ShowPage(ShellViewModel? shell, string id, RunbookStep step)
     {
         if (shell?.Pages.FirstOrDefault(page => page.Id == id) is { } page)
         {
             shell.CurrentPage = page;
+            (page as IFollowsStep)?.Follow(step);
         }
     }
 
@@ -603,7 +604,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(Settings);
             foreach (RunbookPageViewModel runbookPage in pages.OfType<RunbookPageViewModel>())
             {
-                runbookPage.Connect(Copy, (step, query) => ShowStepHunt(shell, hunt, step, query), new FileSaver(), id => ShowPage(shell, id));
+                runbookPage.Connect(Copy, (step, query) => ShowStepHunt(shell, hunt, step, query), new FileSaver(), (id, step) => ShowPage(shell, id, step));
             }
 
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);

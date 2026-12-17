@@ -1,8 +1,12 @@
 using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Alerts;
@@ -131,6 +135,53 @@ public sealed class AlertsPageViewModelTests : IDisposable
     }
 
     private static string Ids(AlertsPageViewModel page) => string.Join(' ', page.Rows.Select(row => row.Id));
+
+    // Opened from a runbook's alerts check: set as the check was, with nothing typed, and read again.
+    [TestMethod]
+    public async Task Opened_from_an_alerts_check_it_is_set_as_the_check_was_and_reads_again()
+    {
+        AlertsPageViewModel page = Page();
+        page.FilterText = "words from before";
+        AlertsStep step = new("alerts", Words, Words, sessions.For(DemoTenant.Profile).Alerts, [], HuntWindow.LastHour, "high", openOnly: false);
+
+        page.Follow(step);
+        await page.ReadCommand.ExecutionTask!;
+
+        Assert.AreEqual((1, DefenderSeverity.Rank("High"), true, string.Empty), (Chosen(page.Windows), Chosen(page.Severities), page.IncludeResolved, page.FilterText));
+        Assert.IsTrue(page.Rows.All(row => DefenderSeverity.Rank(row.Severity) >= DefenderSeverity.Rank("High")));
+        Assert.IsTrue(page.HasRows);
+    }
+
+    // A page has no window narrower than a day nor a floor lower than medium: it takes the next wider.
+    [TestMethod]
+    [DataRow(HuntWindow.LastMonth, "low", 30, -1)]
+    [DataRow(HuntWindow.LastWeek, null, 7, -1)]
+    [DataRow(HuntWindow.LastDay, "medium", 1, 2)]
+    [DataRow(HuntWindow.LastDay, "critical", 1, 3)]
+    public void Opened_from_a_check_it_never_shows_less_than_the_check_read(HuntWindow window, string? severity, int days, int floor)
+    {
+        AlertsPageViewModel page = Page();
+
+        page.Follow(new AlertsStep("alerts", Words, Words, sessions.For(DemoTenant.Profile).Alerts, [], window, severity));
+
+        Assert.AreEqual((days, floor, false), (Chosen(page.Windows), Chosen(page.Severities), page.IncludeResolved));
+    }
+
+    [TestMethod]
+    public void A_step_of_another_kind_changes_nothing_and_reads_nothing()
+    {
+        AlertsPageViewModel page = Page();
+        page.FilterText = "kept";
+
+        page.Follow(FakeStep.Passing("a"));
+
+        Assert.AreEqual((7, "kept"), (Chosen(page.Windows), page.FilterText));
+        Assert.IsEmpty(network.Asked);
+    }
+
+    private static readonly Phrase Words = new(new TextEntry("test.words", "Alerts"), []);
+
+    private static int Chosen(IReadOnlyList<Choice> choices) => choices.Single(choice => choice.IsChosen).Value;
 
     private AlertsPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, text =>
     {

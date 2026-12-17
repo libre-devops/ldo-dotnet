@@ -2,9 +2,11 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -18,7 +20,7 @@ namespace LibreDevOps.Ldo.App.Incidents;
 /// severe first. It only reads. The chips and the filter narrow what was read without reading
 /// again; the window and the open chip read again. The rail says how many open high ones wait.
 /// </summary>
-public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActions, IFollowsStep
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(IncidentsPageViewModel));
     private readonly ProfileSession session;
@@ -120,6 +122,40 @@ public sealed partial class IncidentsPageViewModel : PageViewModel, IPaletteActi
     public bool HasSelected => Selected is not null;
 
     partial void OnOpenOnlyChanged(bool value) => RefreshCommand.Execute(null);
+
+    /// <inheritdoc />
+    public void Follow(RunbookStep origin)
+    {
+        if (origin is not IncidentsStep incidents)
+        {
+            return;
+        }
+
+        // The page has no last hour: the last day holds it.
+        HuntWindow window = incidents.Window == HuntWindow.LastHour ? HuntWindow.LastDay : incidents.Window;
+        foreach (HuntWindowChoice each in Windows)
+        {
+            each.IsChosen = each.Window == window;
+        }
+
+        OnPropertyChanged(nameof(Window));
+        IReadOnlyList<string> shown = incidents.Severity is null ? IncidentSeverities.Order : IncidentSeverities.From(incidents.Severity);
+        foreach (SeverityChip chip in Severities)
+        {
+            chip.IsOn = shown.Contains(chip.Severity, StringComparer.Ordinal);
+        }
+
+        FilterText = string.Empty;
+        if (OpenOnly == incidents.OpenOnly)
+        {
+            RefreshCommand.Execute(null);
+        }
+        else
+        {
+            // A change of it reads again by itself.
+            OpenOnly = incidents.OpenOnly;
+        }
+    }
 
     partial void OnFilterTextChanged(string value) => Show();
 

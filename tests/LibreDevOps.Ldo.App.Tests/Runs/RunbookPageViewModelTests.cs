@@ -460,10 +460,10 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.IsFalse(page.OpenPageCommand.CanExecute(null), "Nowhere to go until the app connects the page.");
 
         List<string> opened = [];
-        page.Connect(_ => true, openPage: opened.Add);
+        page.Connect(_ => true, openPage: (id, step) => opened.Add($"{id} {step.Id}"));
         Assert.IsTrue(page.OpenPageCommand.CanExecute(null), "Its page can be opened before it has run.");
         page.OpenPageCommand.Execute(null);
-        Assert.AreEqual("alerts", opened.Single());
+        Assert.AreEqual("alerts alerts", opened.Single());
 
         page.SelectedStep = page.Steps[1];
         Assert.IsFalse(page.OpenPageCommand.CanExecute(null));

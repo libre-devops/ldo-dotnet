@@ -3,10 +3,13 @@ using System.Text;
 using LibreDevOps.Ldo.App.Expiry;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
+using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Expiry;
@@ -182,6 +185,41 @@ public sealed class ExpiryPageViewModelTests : IDisposable
 
     // Each vault is listed three times: its secrets, certificates and keys.
     private int VaultReads() => network.Asked.Count(asked => asked.Contains(".vault.azure.net/", StringComparison.Ordinal));
+
+    // Opened from a runbook's expiry check: its days, vaults and service principals, nothing typed, read again.
+    [TestMethod]
+    public async Task Opened_from_an_expiry_check_it_is_set_as_the_check_was_and_reads_again()
+    {
+        ExpiryPageViewModel page = Page();
+        page.FilterText = "words from before";
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        ExpiryStep step = new("expiry", Words, Words, session.AppCredentials, session.KeyVaults, ["kv-contoso-soc"], clock, [], days: 14, servicePrincipals: true);
+
+        page.Follow(step);
+        await page.ReadCommand.ExecutionTask!;
+
+        Assert.AreEqual((30, "kv-contoso-soc", true, string.Empty), (Chosen(page), page.VaultsText, page.IncludeServicePrincipals, page.FilterText));
+        Assert.IsTrue(page.HasRows);
+    }
+
+    [TestMethod]
+    [DataRow(7, 7)]
+    [DataRow(90, 90)]
+    [DataRow(120, 0)]
+    public void Opened_from_a_check_it_takes_the_narrowest_window_that_holds_its_days_or_all(int days, int window)
+    {
+        ExpiryPageViewModel page = Page();
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+
+        page.Follow(new ExpiryStep("expiry", Words, Words, session.AppCredentials, session.KeyVaults, [], clock, [], days));
+        page.Follow(FakeStep.Passing("a"));
+
+        Assert.AreEqual((window, string.Empty), (Chosen(page), page.VaultsText));
+    }
+
+    private static readonly Phrase Words = new(new TextEntry("test.words", "Expiry"), []);
+
+    private static int Chosen(ExpiryPageViewModel page) => page.Windows.Single(choice => choice.IsChosen).Value;
 
     private ExpiryPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, text =>
     {

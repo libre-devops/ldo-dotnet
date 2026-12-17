@@ -1,9 +1,12 @@
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Incidents;
@@ -161,6 +164,41 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         PaletteItem item = page.PaletteActions.Single();
         Assert.AreEqual(("Read the incident queue", page.RefreshCommand), (item.Name, item.Action));
     }
+
+    // Opened from a runbook's incidents check: set as the check was, with nothing typed, and read again once.
+    [TestMethod]
+    public async Task Opened_from_an_incidents_check_it_is_set_as_the_check_was_and_reads_again_once()
+    {
+        IncidentsPageViewModel page = Page();
+        page.FilterText = "words from before";
+        IncidentsStep step = new("incidents", Words, Words, sessions.For(DemoTenant.Profile).Incidents, clock, [], HuntWindow.LastHour, "medium", openOnly: false);
+
+        page.Follow(step);
+        await page.RefreshCommand.ExecutionTask!;
+
+        Assert.AreEqual((HuntWindow.LastDay, false, string.Empty), (page.Window, page.OpenOnly, page.FilterText));
+        Assert.AreEqual("high medium", string.Join(' ', page.Severities.Where(chip => chip.IsOn).Select(chip => chip.Severity)));
+        Assert.HasCount(1, network.Asked);
+        Assert.IsTrue(page.Rows.All(row => row.SeverityText is "High" or "Medium"));
+    }
+
+    [TestMethod]
+    public async Task Opened_from_a_check_of_every_severity_shows_them_all_and_reads_again_though_nothing_else_changed()
+    {
+        IncidentsPageViewModel page = Page();
+        page.Severities[0].IsOn = false;
+
+        page.Follow(new IncidentsStep("incidents", Words, Words, sessions.For(DemoTenant.Profile).Incidents, clock, [], HuntWindow.LastWeek));
+        await page.RefreshCommand.ExecutionTask!;
+
+        Assert.IsTrue(page.Severities.All(chip => chip.IsOn));
+        Assert.AreEqual((HuntWindow.LastWeek, true), (page.Window, page.OpenOnly));
+        Assert.HasCount(1, network.Asked);
+        page.Follow(FakeStep.Passing("a"));
+        Assert.HasCount(1, network.Asked, "A step of another kind reads nothing.");
+    }
+
+    private static readonly Phrase Words = new(new TextEntry("test.words", "Incidents"), []);
 
     private IncidentsPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, Copy);
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A runbook check's Open Incidents, Open Alerts, Open Devices and Open Expiry show the page set
+  as the check was (its window, severity, open only, days quiet, vaults) and read it again, so the
+  page shows what the check found.
 - A note in the corner about a page has an Open button that shows it: a run that ended while you
   were elsewhere, a shift start, a runbook just saved, or a PIM role about to end.
 - Shift start: in Settings, choose a runbook and a time of day. From then, once a day while the app

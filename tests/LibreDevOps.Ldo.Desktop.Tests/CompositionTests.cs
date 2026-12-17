@@ -372,6 +372,9 @@ public sealed class CompositionTests
         daily.SelectedStep = daily.Steps.First(step => step.PageId == "incidents");
         daily.OpenPageCommand.Execute(null);
         Assert.AreEqual("incidents", shell.CurrentPage?.Id);
+        // Set as the step was: the last day's open incidents from high.
+        IncidentsPageViewModel incidents = (IncidentsPageViewModel)shell.CurrentPage!;
+        Assert.AreEqual((HuntWindow.LastDay, true, "high"), (incidents.Window, incidents.OpenOnly, string.Join(' ', incidents.Severities.Where(chip => chip.IsOn).Select(chip => chip.Severity))));
 
         BuilderPageViewModel builder = shell.Pages.OfType<BuilderPageViewModel>().Single();
         shell.CurrentPage = builder;

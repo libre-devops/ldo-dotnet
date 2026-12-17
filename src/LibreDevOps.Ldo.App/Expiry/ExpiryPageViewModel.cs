@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -18,7 +20,7 @@ namespace LibreDevOps.Ldo.App.Expiry;
 /// certificates and keys in the vaults named, as <c>ldo keyvault expiry</c> does, soonest to end
 /// first. A vault that cannot be read is said, and the rest are shown. It reads dates only.
 /// </summary>
-public sealed partial class ExpiryPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class ExpiryPageViewModel : PageViewModel, IPaletteActions, IFollowsStep
 {
     /// <summary>The window used when every credential is shown, as the other ldo tools use.</summary>
     public static readonly TimeSpan UsualWindow = TimeSpan.FromDays(30);
@@ -182,6 +184,27 @@ public sealed partial class ExpiryPageViewModel : PageViewModel, IPaletteActions
     }
 
     partial void OnFilterTextChanged(string value) => Show();
+
+    /// <inheritdoc />
+    public void Follow(RunbookStep origin)
+    {
+        if (origin is not ExpiryStep expiry)
+        {
+            return;
+        }
+
+        // The narrowest window that holds the step's days, or All past the widest.
+        Choice within = Windows.FirstOrDefault(choice => choice.Value >= expiry.Days) ?? Windows.Single(choice => choice.Value == 0);
+        foreach (Choice window in Windows)
+        {
+            window.IsChosen = ReferenceEquals(window, within);
+        }
+
+        IncludeServicePrincipals = expiry.ServicePrincipals;
+        VaultsText = string.Join(", ", expiry.Vaults);
+        FilterText = string.Empty;
+        ReadCommand.Execute(null);
+    }
 
     private static string Said(LdoException error)
     {

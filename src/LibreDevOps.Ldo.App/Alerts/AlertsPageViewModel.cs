@@ -1,13 +1,16 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Alerts;
 
@@ -17,7 +20,7 @@ namespace LibreDevOps.Ldo.App.Alerts;
 /// are asked for too, at or above a severity, and narrowed by words typed. Choose one to see the
 /// rest of it. It only reads.
 /// </summary>
-public sealed partial class AlertsPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class AlertsPageViewModel : PageViewModel, IPaletteActions, IFollowsStep
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(AlertsPageViewModel));
     private readonly AlertReader reader;
@@ -135,6 +138,24 @@ public sealed partial class AlertsPageViewModel : PageViewModel, IPaletteActions
         {
             Show();
         }
+    }
+
+    /// <inheritdoc />
+    public void Follow(RunbookStep origin)
+    {
+        if (origin is not AlertsStep alerts)
+        {
+            return;
+        }
+
+        int days = (int)Math.Ceiling(HuntWindows.Length(alerts.Window).TotalDays);
+        _ = Choose(Windows, Windows.FirstOrDefault(choice => choice.Value >= days) ?? Windows[^1]);
+        // Any is below every severity, so a step from low or from none shows them all.
+        int rank = DefenderSeverity.Rank(alerts.Severity);
+        _ = Choose(Severities, Severities.Last(choice => choice.Value <= rank));
+        IncludeResolved = !alerts.OpenOnly;
+        FilterText = string.Empty;
+        ReadCommand.Execute(null);
     }
 
     /// <summary>Chooses an alert to see the rest of it, or closes it when it is chosen again.</summary>
