@@ -196,7 +196,8 @@ public sealed class ShiftStartWatchTests : IDisposable
     {
         FakeStep step = FakeStep.Passing("a");
         RunbookPageViewModel page = Page("daily", step);
-        ShiftStartWatch watch = Watch(new ShiftStart(page.Id, Eight), page);
+        // Stopped part way through; the using stops it again, which does nothing, should a line throw first.
+        using ShiftStartWatch watch = Watch(new ShiftStart(page.Id, Eight), page);
         clock.Advance(TimeSpan.FromHours(2));
         Assert.IsFalse(watch.Started);
 
