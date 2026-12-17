@@ -3,6 +3,10 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
@@ -386,6 +390,28 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
         Assert.AreEqual("Device\tSeen\nweb01\ttoday\nweb 02\ta week ago", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(AppTexts.RunsTableCopied.FormatCount(2), shell.Toasts.Items.Single().Text);
+    }
+
+    // A check's results lead to its page, such as Alerts; a step with no page has nothing to open.
+    [TestMethod]
+    public void A_check_step_opens_its_page_once_connected_and_a_step_with_none_cannot()
+    {
+        using DemoNetwork network = new(clock, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+        AlertsStep alerts = new("alerts", StepWords.With(), StepWords.With(), sessions.For(DemoTenant.Profile).Alerts, []);
+        RunbookPageViewModel page = Page(alerts, FakeStep.Passing("plain"));
+        Assert.IsFalse(page.OpenPageCommand.CanExecute(null), "Nowhere to go until the app connects the page.");
+
+        List<string> opened = [];
+        page.Connect(_ => true, openPage: opened.Add);
+        Assert.IsTrue(page.OpenPageCommand.CanExecute(null), "Its page can be opened before it has run.");
+        page.OpenPageCommand.Execute(null);
+        Assert.AreEqual("alerts", opened.Single());
+
+        page.SelectedStep = page.Steps[1];
+        Assert.IsFalse(page.OpenPageCommand.CanExecute(null));
+        page.OpenPageCommand.Execute(null);
+        Assert.HasCount(1, opened);
     }
 
     [TestMethod]

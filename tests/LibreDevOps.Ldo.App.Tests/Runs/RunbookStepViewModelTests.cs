@@ -3,7 +3,15 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.Testing.Runbooks;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
 
@@ -163,6 +171,35 @@ public sealed class RunbookStepViewModelTests
         Assert.AreEqual("77", step.StateText);
         Assert.AreEqual("77", step.StatusLine);
         Assert.AreEqual(string.Empty, step.Summary);
+    }
+
+    // Each check leads to the page that shows what it read and can act on it; a hunt has its own way
+    // to Hunting, and the rest lead nowhere.
+    [TestMethod]
+    public void A_check_names_the_page_that_shows_what_it_read_and_the_rest_name_none()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+        using DemoNetwork network = new(clock, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        Phrase words = What.With();
+        RunbookStep[] steps =
+        [
+            new IncidentsStep("i", words, words, session.Incidents, clock, []),
+            new AlertsStep("a", words, words, session.Alerts, []),
+            new DevicesStep("d", words, words, session.Machines, []),
+            new ExpiryStep("e", words, words, session.AppCredentials, session.KeyVaults, [], clock, []),
+            new ApprovalsStep("w", words, words, session.Pim, []),
+            new PimReadStep("p", words, words, [], session),
+            FakeStep.Passing("f"),
+        ];
+
+        RunbookStepViewModel[] shown = [.. steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1))];
+
+        Assert.AreEqual(
+            "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM| ",
+            string.Join('|', shown.Select(step => $"{step.PageId} {step.OpenPageText}")));
+        Assert.AreEqual("True True True True True True False", string.Join(' ', shown.Select(step => step.HasPage)));
     }
 
     private static RunbookStepViewModel Step() => new(FakeStep.Passing("a"), 0, 0, 1);

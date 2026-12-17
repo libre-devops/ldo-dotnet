@@ -373,6 +373,13 @@ public sealed class ScreenTests
 
         Assert.IsTrue(shift.Steps[1].HasTable);
         Assert.AreEqual(PageMark.Attention, shift.Mark, "A new runbook's alerts check expects none, and the made-up tenant has some.");
+        ShellView shown = new() { DataContext = app.Shell };
+        shown.Measure(new Size(Width, Height));
+        shown.Arrange(new Rect(0, 0, Width, Height));
+        shown.UpdateLayout();
+        Button open = Find<Button>(shown, button => AutomationProperties.GetAutomationId(button) == "RunOpenPage");
+        Assert.AreEqual((Visibility.Visible, "Open Alerts"), (open.Visibility, open.Content));
+        Assert.AreEqual(Visibility.Collapsed, Find<Button>(shown, button => AutomationProperties.GetAutomationId(button) == "RunOpenInHunting").Visibility);
         AssertDrawn(building);
         AssertDrawn(run);
     });
@@ -974,6 +981,7 @@ public sealed class ScreenTests
         Assert.IsTrue(admins.HasTable);
         Assert.AreEqual(Visibility.Visible, copy.Visibility);
         Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunOpenInHunting").Visibility);
+        Assert.AreEqual(Visibility.Collapsed, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunOpenPage").Visibility, "A hunt opens in Hunting, not a page of its own.");
         Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunCopyReport").Visibility);
         Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunSaveReport").Visibility);
         Assert.IsTrue(runs.CopyReportCommand.CanExecute(null));

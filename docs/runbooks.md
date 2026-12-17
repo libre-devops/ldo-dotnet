@@ -129,6 +129,11 @@ workspace, if the step names one), ready to run and change: to see every row, or
 lead the runbook found. It works before a run too. The query that was in the Hunting editor is
 not lost: if it was not kept, it goes with the earlier ones, with its own window.
 
+A check that reads what a page of the app shows has a button to that page, to act on what it
+found: **Open Incidents** on an incidents check, **Open Alerts** on an alerts check, **Open
+Devices**, **Open Expiry**, **Open Approvals** (to approve or deny what is waiting) and **Open
+PIM** on a step that reads your roles. The page opens as you left it, with its own choices.
+
 Once a run has finished, **Copy report** and **Save report** beside the run button write it up
 for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of
 every step with how it went and what came back (and what to do, for a step that failed), then

@@ -213,6 +213,9 @@ public static partial class AppTexts
     /// <summary>The button that opens a hunt step's query on the Hunting page.</summary>
     public static readonly TextEntry RunsOpenInHunting = new("runs.open.hunting", "Open in Hunting");
 
+    /// <summary>A button that opens the page showing what a check read, to act on it.</summary>
+    public static readonly TextEntry RunsOpenPage = new("runs.open.page", "Open {page}");
+
     /// <summary>The button and menu item that turn a step off.</summary>
     public static readonly TextEntry RunsTurnOff = new("runs.turn.off", "Turn off here");
 

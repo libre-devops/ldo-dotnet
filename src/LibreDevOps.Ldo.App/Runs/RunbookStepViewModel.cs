@@ -3,7 +3,11 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -45,6 +49,33 @@ public sealed partial class RunbookStepViewModel : ObservableObject
 
     /// <summary>Whether it is a hunt, whose query can be opened on the Hunting page.</summary>
     public bool IsHunt => Step is HuntStep;
+
+    /// <summary>The id of the page that shows what it read and can act on it, such as the Alerts page for an alerts check; null when there is none.</summary>
+    public string? PageId => Step switch
+    {
+        IncidentsStep => "incidents",
+        AlertsStep => "alerts",
+        DevicesStep => "devices",
+        ExpiryStep => "expiry",
+        ApprovalsStep => "approvals",
+        PimReadStep => "pim",
+        _ => null,
+    };
+
+    /// <summary>Whether there is a page to open from it.</summary>
+    public bool HasPage => PageId is not null;
+
+    /// <summary>The words on the button that opens its page, such as Open Alerts; empty when there is none.</summary>
+    public string OpenPageText => PageId switch
+    {
+        "incidents" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.IncidentsName.Format())),
+        "alerts" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.AlertsName.Format())),
+        "devices" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.DevicesName.Format())),
+        "expiry" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.ExpiryName.Format())),
+        "approvals" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.ApprovalsName.Format())),
+        "pim" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.PimName.Format())),
+        _ => string.Empty,
+    };
 
     /// <summary>The step's id.</summary>
     public string Id { get; }

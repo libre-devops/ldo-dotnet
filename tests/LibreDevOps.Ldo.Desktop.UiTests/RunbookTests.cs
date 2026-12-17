@@ -62,6 +62,23 @@ public sealed class RunbookTests : DemoTest
         Picture("opened-in-hunting");
     }
 
+    // A check's results lead to the page that shows what it read: the incidents step to Incidents.
+    [TestMethod]
+    public void An_incidents_steps_open_incidents_shows_the_incidents_page()
+    {
+        App.Invoke(App.Line("RailPage", "Windows 11 daily checks"), "opening the daily checks");
+        AutomationElement incidents = Diagram().FindAll(TreeScope.Children, DemoApp.Of(ControlType.ListItem)).Cast<AutomationElement>()
+            .First(step => step.Current.Name.StartsWith("Open high incidents", StringComparison.Ordinal));
+        App.Click(DemoApp.Centre(App.InSight(incidents)), "opening the incidents step");
+
+        AutomationElement open = App.InSight(App.Find(DemoApp.All(DemoApp.Id("RunOpenPage"), DemoApp.Named("Open Incidents")), "Open Incidents"));
+        App.Click(DemoApp.Centre(open), "opening the Incidents page from the step");
+
+        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Text), DemoApp.Named("The incident queue")), "the Incidents page's title");
+        App.WaitUntil(() => App.FindAll(DemoApp.Id("RunOpenPage")).Count == 0, "the runbook page to give way to Incidents");
+        Picture("opened-incidents");
+    }
+
     private static string Text(AutomationElement element) =>
         element.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : string.Empty;
 

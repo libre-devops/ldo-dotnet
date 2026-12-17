@@ -181,6 +181,14 @@
                       Style="{StaticResource Button.Quiet}"
                       Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}" />
               <Button Margin="0,0,8,0"
+                      AutomationProperties.AutomationId="RunOpenPage"
+                      Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Content="{Binding OpenPageText}"
+                      FontSize="{DynamicResource Size.13}"
+                      MinHeight="30"
+                      Style="{StaticResource Button.Quiet}"
+                      Visibility="{Binding HasPage, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="0,0,8,0"
                       AutomationProperties.AutomationId="RunOpenInHunting"
                       Command="{Binding DataContext.OpenInHuntingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       Content="{m:Text runs.open.hunting}"

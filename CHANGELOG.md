@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Runbooks: a check that reads what a page shows has a button to that page beside its name, to act
+  on what it found: Open Incidents, Open Alerts, Open Devices, Open Expiry, Open Approvals, and
+  Open PIM on a step that reads your roles.
 - Runbooks: a new step kind, `approvals` (**Check approvals** in the builder), lists the PIM
   requests waiting on you to approve them, in Azure, Entra and groups, with who asked, why and for
   how long. It decides nothing: that stays on the Approvals page. Anything waiting needs a look.

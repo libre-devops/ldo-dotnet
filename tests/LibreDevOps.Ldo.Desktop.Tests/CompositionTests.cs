@@ -361,6 +361,29 @@ public sealed class CompositionTests
         Assert.AreEqual(("SigninLogs | take 5", HuntWindow.LastWeek), (hunting.Query, hunting.Window));
     }
 
+    // A check's results lead to its page: the team's daily checks' incidents step to Incidents, and
+    // a runbook saved in the builder later to the pages of its own frame.
+    [TestMethod]
+    public void A_check_step_opens_its_page_in_its_own_frame_for_a_team_runbook_and_one_saved_later()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel daily = shell.Pages.OfType<RunbookPageViewModel>().First(page => page.Steps.Any(step => step.PageId == "incidents"));
+        daily.SelectedStep = daily.Steps.First(step => step.PageId == "incidents");
+        daily.OpenPageCommand.Execute(null);
+        Assert.AreEqual("incidents", shell.CurrentPage?.Id);
+
+        BuilderPageViewModel builder = shell.Pages.OfType<BuilderPageViewModel>().Single();
+        shell.CurrentPage = builder;
+        builder.DraftName = "Mine";
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel mine = Mine(shell);
+        mine.OpenPageCommand.Execute(null);
+
+        Assert.AreEqual("approvals", shell.CurrentPage?.Id);
+    }
+
     // Hunting's Use in a runbook shows its own frame's builder with the query added.
     [TestMethod]
     public void A_query_used_in_a_runbook_from_hunting_shows_the_builder_with_it_added()

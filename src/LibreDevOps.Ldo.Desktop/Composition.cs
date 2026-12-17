@@ -356,7 +356,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             List<PageViewModel> pages = [.. frame.Shell.Pages];
             RunbookPageViewModel added = RunbookPage(runbook, session);
             HuntPageViewModel hunt = pages.OfType<HuntPageViewModel>().Single();
-            added.Connect(Copy, step => ShowStepHunt(frame.Shell, hunt, step), new FileSaver());
+            added.Connect(Copy, step => ShowStepHunt(frame.Shell, hunt, step), new FileSaver(), id => ShowPage(frame.Shell, id));
             frame.Shell.Put(added, pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
         }
     }
@@ -367,6 +367,16 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         foreach ((ShellViewModel shell, PimPageViewModel _) in opened.Values)
         {
             shell.Take(RunbookPageViewModel.IdFor(id));
+        }
+    }
+
+    // The page a check's results lead to, such as Alerts for an alerts check, in the frame of the
+    // runbook that ran it.
+    private static void ShowPage(ShellViewModel? shell, string id)
+    {
+        if (shell?.Pages.FirstOrDefault(page => page.Id == id) is { } page)
+        {
+            shell.CurrentPage = page;
         }
     }
 
@@ -574,7 +584,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(Settings);
             foreach (RunbookPageViewModel runbookPage in pages.OfType<RunbookPageViewModel>())
             {
-                runbookPage.Connect(Copy, step => ShowStepHunt(shell, hunt, step), new FileSaver());
+                runbookPage.Connect(Copy, step => ShowStepHunt(shell, hunt, step), new FileSaver(), id => ShowPage(shell, id));
             }
 
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);

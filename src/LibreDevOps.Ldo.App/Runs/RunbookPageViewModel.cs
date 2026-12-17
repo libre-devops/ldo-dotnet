@@ -31,6 +31,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     // Set by Connect: where a step's table and a hunt step's query can go.
     private Func<string, bool>? copy;
     private Action<HuntStep>? openInHunting;
+    private Action<string>? openPage;
     private IFileSaver? saver;
 
     // When the run the steps show began: a run again of what was left over adds to it.
@@ -116,17 +117,21 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyTableCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenInHuntingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenPageCommand))]
     public partial RunbookStepViewModel SelectedStep { get; set; }
 
-    /// <summary>Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, and a way to save a file.</summary>
+    /// <summary>Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, a way to save a file, and the pages a check leads to.</summary>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="openInHunting">Shows the Hunting page with a hunt step's query, ready to run; none where there is no Hunting page.</param>
     /// <param name="saver">Asks where to save a file and saves it; none where nothing is saved.</param>
-    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null, IFileSaver? saver = null)
+    /// <param name="openPage">Shows the page of the id given, such as the Alerts page for an alerts check; none where there are no other pages.</param>
+    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null, IFileSaver? saver = null, Action<string>? openPage = null)
     {
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         this.openInHunting = openInHunting;
         this.saver = saver;
+        this.openPage = openPage;
+        OpenPageCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveReports));
         CopyTableCommand.NotifyCanExecuteChanged();
         OpenInHuntingCommand.NotifyCanExecuteChanged();
@@ -348,6 +353,18 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         if (SelectedStep.Step is HuntStep hunt)
         {
             openInHunting?.Invoke(hunt);
+        }
+    }
+
+    // The page that shows what a check read and can act on it, such as the Alerts page.
+    private bool CanOpenPage() => openPage is not null && SelectedStep.PageId is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenPage))]
+    private void OpenPage()
+    {
+        if (SelectedStep.PageId is { } page)
+        {
+            openPage?.Invoke(page);
         }
     }
 
