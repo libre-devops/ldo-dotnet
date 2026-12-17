@@ -197,6 +197,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepKind.Elevate => AppTexts.RunsKindElevate.Format(),
         StepKind.Query => AppTexts.RunsKindQuery.Format(),
         StepKind.Record => AppTexts.RunsKindRecord.Format(),
+        StepKind.Network => AppTexts.RunsKindNetwork.Format(),
         _ => kind.ToString(),
     };
 }

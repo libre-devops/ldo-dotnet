@@ -105,7 +105,13 @@ public static partial class AppTexts
     public static readonly TextEntry SetupName = new("runbook.setup.name", "Setup check");
 
     /// <summary>The app's own runbook's purpose.</summary>
-    public static readonly TextEntry SetupPurpose = new("runbook.setup.purpose", "Changes nothing. Checks the sign-in, PIM in each area, hunting and the Jira token. Run it first, and whenever something stops working.");
+    public static readonly TextEntry SetupPurpose = new("runbook.setup.purpose", "Changes nothing. Checks the way out, the sign-in, PIM in each area, hunting and the Jira token. Run it first, and whenever something stops working.");
+
+    /// <summary>The setup check's network step.</summary>
+    public static readonly TextEntry SetupNetworkName = new("runbook.setup.network.name", "Try the way out");
+
+    /// <summary>What the network step is for.</summary>
+    public static readonly TextEntry SetupNetworkPurpose = new("runbook.setup.network.purpose", "Asks each Microsoft service for something it answers without a sign-in, through the proxy and certificates every call uses, and says what to try where one is not reached.");
 
     /// <summary>The sign-in check's purpose, in the app's own runbook.</summary>
     public static readonly TextEntry SetupSignInPurpose = new("runbook.setup.sign.in.purpose", "Looks at the sign-in without signing in: the steps after it read as you.");

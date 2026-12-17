@@ -1,3 +1,4 @@
+using System.Net;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Profiles;
 using LibreDevOps.Ldo.Core.Secrets;
@@ -52,7 +53,7 @@ public static class DemoTenant
     public static EngineParts Parts(TimeProvider clock, DemoNetwork network)
     {
         ArgumentNullException.ThrowIfNull(network);
-        return new EngineParts { Clock = clock, Transport = network, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/demo" };
+        return new EngineParts { Clock = clock, Transport = network, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/demo", Proxy = new WebProxy() };
     }
 
     /// <summary>The made-up Jira site's profile. Nothing in it is real.</summary>

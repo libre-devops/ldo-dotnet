@@ -71,12 +71,13 @@ public sealed class FakeTransport : ITransportSource, IDisposable
 
     /// <summary>Queues a request that gets no answer.</summary>
     /// <param name="error">Why, as .NET would say it.</param>
+    /// <param name="message">What .NET's message says, which for a proxy's refusal holds its status.</param>
     /// <returns>This network, to queue more.</returns>
-    public FakeTransport Fail(HttpRequestError error)
+    public FakeTransport Fail(HttpRequestError error, string message = "the fake network failed")
     {
         lock (gate)
         {
-            answers.Enqueue(_ => Task.FromException<HttpResponseMessage>(new HttpRequestException(error, "the fake network failed")));
+            answers.Enqueue(_ => Task.FromException<HttpResponseMessage>(new HttpRequestException(error, message)));
         }
 
         return this;

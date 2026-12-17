@@ -47,6 +47,7 @@ public sealed class ProfileSession : IDisposable
         EntraUsers = new EntraUserReader(Graph);
         ConditionalAccess = new ConditionalAccessReader(Graph);
         AppCredentials = new AppCredentialReader(Graph);
+        Network = new NetworkProbe(parts.Probe ?? parts.Transport, parts.Proxy, parts.Clock, parts.UserAgent);
         KeyVaults = new KeyVaultReader(
             vault => new ApiClient(KeyVaultApi.Options(vault, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.KeyVaultScope), parts.Clock),
             profile.Cloud);
@@ -155,6 +156,9 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>Reads the dates of what the vaults a person names hold, each vault with its own client.</summary>
     public KeyVaultReader KeyVaults { get; }
+
+    /// <summary>Tries the way out to the services, without a sign-in.</summary>
+    public NetworkProbe Network { get; }
 
     /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
     public AntivirusReader Antivirus { get; }

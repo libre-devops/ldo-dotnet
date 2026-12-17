@@ -14,4 +14,7 @@ public enum StepKind
 
     /// <summary>Writes what was found somewhere it will be kept.</summary>
     Record,
+
+    /// <summary>Tries the way out to the services, without a sign-in.</summary>
+    Network,
 }

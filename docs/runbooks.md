@@ -173,12 +173,33 @@ and the Friday handover in a folder called Weekly, kept in memory only.
 ## The setup check
 
 Every profile has one runbook of the app's own, `Setup check`, beside the Diagnostics page. It
-changes nothing: it looks at the sign-in, reads your PIM roles in every area, asks hunting the
-smallest question there is (`AlertInfo | take 1`, a table every Defender XDR tenant has), and,
-when there is an Atlassian profile, checks the Jira token. Each step that fails says what is
-missing (a permission, a licence, a token), and the Diagnostics page shows the requests it sent.
-Run it first on a new machine or a new tenant, and whenever something stops working. A runbook
-in the settings file cannot be called `setup-check`.
+changes nothing: it tries the way out to each Microsoft service, looks at the sign-in, reads your
+PIM roles in every area, asks hunting the smallest question there is (`AlertInfo | take 1`, a
+table every Defender XDR tenant has), and, when there is an Atlassian profile, checks the Jira
+token. Each step that fails says what is missing (a permission, a licence, a token), and the
+Diagnostics page shows the requests it sent. Run it first on a new machine or a new tenant, and
+whenever something stops working. A runbook in the settings file cannot be called `setup-check`.
+
+### Trying the way out
+
+The first step, as `ldo network test` does, asks Entra ID's sign-in, Microsoft Graph, Azure
+Resource Manager and Defender for Endpoint (those the profile's cloud has) for something each
+answers without a sign-in, so no token is sent. They go as every other request goes: through the
+proxy Windows is set to use, signing in to it as you where it asks, and trusting the certificates
+Windows trusts. Its table says, for each, whether it was reached, through which proxy or
+directly, and how long it took; Defender's 401 is the answer expected without a token.
+
+A service not reached marks the step for a look, and says what to try:
+
+- the proxy wants a sign-in of its own (407) that your Windows sign-in did not satisfy;
+- the proxy cannot be reached, or will not open the way, with the status it answered;
+- nothing answers directly, so this network may need a proxy;
+- the certificate presented was not trusted, naming who issued it: a proxy that inspects
+  encrypted traffic, whose root certificate this computer does not trust yet. The app never
+  turns the check off;
+- something else answered in the service's place, such as a firewall's page.
+
+The rest of the run goes on either way: a step that then fails says its own reason too.
 
 ## Stopping a run
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Setup check tries the way out first, as `ldo network test` does: it asks Entra ID, Graph,
+  Resource Manager and Defender for something each answers without a sign-in, through Windows'
+  proxy and certificates, and says for each whether it was reached and which way. One not reached
+  says what to try: a proxy that wants a sign-in, cannot be reached or will not open the way, no
+  way out without a proxy, or a certificate not trusted, naming who issued it.
 - Jira: change the issue shown, or several ticked in a search, as `ldo jira assign`,
   `transition`, `label` and `comment` do: give them to you, nobody or someone found by name or
   email in each project, move them to a status by its transition, add and take away labels, and

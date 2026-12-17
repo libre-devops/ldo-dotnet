@@ -158,13 +158,15 @@ public sealed class RunbookBuilderTests : IDisposable
         Runbook without = SetupCheck.For(sessions.For(DemoTenant.Profile), null);
 
         Assert.AreEqual(("setup-check", "Setup check"), (with.Id, with.Name.ToString()));
-        Assert.AreEqual("sign-in jira | pim hunting", string.Join(" | ", with.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
-        Assert.AreEqual("sign-in | pim hunting", string.Join(" | ", without.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("network sign-in jira | pim hunting", string.Join(" | ", with.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("network sign-in | pim hunting", string.Join(" | ", without.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
 
         IReadOnlyList<StepReport> run = await RunAsync(with, []);
 
-        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)), string.Join(" / ", run.Select(report => report.Error?.Message)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)), string.Join(" / ", run.Select(report => report.Error?.Message)));
         Assert.AreEqual(1, run.Single(report => report.StepId == "hunting").Outcome?.Table?.Rows.Count);
+        StepOutcome? reach = run.Single(report => report.StepId == "network").Outcome;
+        Assert.AreEqual(("Reached all 4 services.", false), (reach?.Summary.ToString(), reach?.NeedsAttention));
         Assert.IsTrue(network.Asked.Where(asked => !asked.Contains("runHuntingQuery", StringComparison.Ordinal)).All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 

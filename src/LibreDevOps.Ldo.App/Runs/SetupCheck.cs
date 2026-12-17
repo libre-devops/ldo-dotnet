@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Network;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -32,6 +33,8 @@ public static class SetupCheck
         ArgumentNullException.ThrowIfNull(session);
         List<RunbookStep> steps =
         [
+            // The way out is tried first and on its own: when it fails, the steps after say why too.
+            new NetworkStep("network", AppTexts.SetupNetworkName.With(), AppTexts.SetupNetworkPurpose.With(), [], session),
             new SignInStep("sign-in", AppTexts.StepSignInName.With(), AppTexts.SetupSignInPurpose.With(), session),
             new PimReadStep("pim", AppTexts.StepPimReadName.With(), AppTexts.StepPimReadPurpose.With(), ["sign-in"], session),
             new HuntStep("hunting", AppTexts.SetupHuntName.With(), AppTexts.SetupHuntPurpose.With(), Query, session.Hunts, ["sign-in"]),

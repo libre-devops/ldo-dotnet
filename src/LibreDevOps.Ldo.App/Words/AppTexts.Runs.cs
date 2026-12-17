@@ -59,6 +59,9 @@ public static partial class AppTexts
     /// <summary>The kind of step that records findings.</summary>
     public static readonly TextEntry RunsKindRecord = new("runs.kind.record", "Record");
 
+    /// <summary>A network step's kind.</summary>
+    public static readonly TextEntry RunsKindNetwork = new("runs.kind.network", "Network");
+
     /// <summary>What a step that has not run has to show.</summary>
     public static readonly TextEntry RunsWhyWaiting = new("runs.why.waiting", "This step has not run yet.");
 

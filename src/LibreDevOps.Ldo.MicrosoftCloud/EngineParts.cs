@@ -1,3 +1,4 @@
+using System.Net;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
@@ -18,6 +19,12 @@ public sealed record EngineParts
 
     /// <summary>What the app calls itself to a service.</summary>
     public required string UserAgent { get; init; }
+
+    /// <summary>What the network test sends through, made as <see cref="Transport"/> is; null to send through that.</summary>
+    public ITransportSource? Probe { get; init; }
+
+    /// <summary>The proxy requests go through, so the network test can say which; the system's own unless a test gives one.</summary>
+    public IWebProxy Proxy { get; init; } = HttpClient.DefaultProxy;
 
     /// <summary>The time limits of signing in.</summary>
     public SignInOptions SignInLimits { get; init; } = SignInOptions.Default;

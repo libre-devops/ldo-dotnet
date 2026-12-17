@@ -97,6 +97,12 @@ or more.
 - **Runbooks of your own are the app's alone.** The My runbooks page builds them from the
   app's steps and keeps them in `my-runbooks.json`; the CLI has nothing like it.
 
+- **The network test is a step of the Setup check, not a command.** It tries what `ldo network
+  test` tries, without `--url`, ServiceNow or a `--timeout` (each service has ten seconds). The
+  proxy and the certificates are Windows' own, as every request of the app's uses, so there are
+  no `proxy` or `ca_bundle` settings to show, and a proxy that wants a sign-in gets your Windows
+  sign-in first.
+
 - **Runbooks are the app's own.** The CLI has no `runbooks` table: the app's settings file is laid
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).

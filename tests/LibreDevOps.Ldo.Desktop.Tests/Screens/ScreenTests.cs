@@ -757,13 +757,16 @@ public sealed class ScreenTests
         shell.CurrentPage = setup;
 
         setup.RunCommand.Execute(null);
-        PassUntil(clock, setup, "Succeeded Succeeded Succeeded Succeeded");
+        PassUntil(clock, setup, "Succeeded Succeeded Succeeded Succeeded Succeeded");
         UiThreadHost.Until(() => setup.History.Count == 1);
         setup.SelectedStep = setup.Steps.Single(step => step.Id == "pim");
         Picture picture = Draw(shell, "setup-check");
+        setup.SelectedStep = setup.Steps.Single(step => step.Id == "network");
+        Picture network = Draw(shell, "setup-check-network");
 
         Assert.AreEqual(PageMark.Good, setup.Mark);
         AssertDrawn(picture);
+        AssertDrawn(network);
     });
 
     [TestMethod]

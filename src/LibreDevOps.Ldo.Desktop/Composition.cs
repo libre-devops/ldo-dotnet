@@ -92,6 +92,7 @@ internal static class Composition
 internal sealed class ComposedApp : IDisposable, IRunbookShelf
 {
     private readonly IDisposable? network;
+    private readonly ProbeTransport? probes;
     private readonly ProfileSessions? sessions;
 
     // Made before anything can send a request, so the diagnostics page sees every one.
@@ -176,11 +177,14 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
         HttpTransport transport = new();
         network = transport;
+        ProbeTransport probe = new();
+        probes = probe;
         string userAgent = $"ldo-dotnet/{Version}";
         sessions = new ProfileSessions(new EngineParts
         {
             Clock = clock,
             Transport = transport,
+            Probe = probe,
             Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock),
             UserAgent = userAgent,
         });
@@ -404,6 +408,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         export?.Dispose();
         sessions?.Dispose();
         network?.Dispose();
+        probes?.Dispose();
         history?.Dispose();
         recorder?.Dispose();
     }
