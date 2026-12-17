@@ -290,6 +290,71 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
         ExpectOf(Expect.Value));
 }
 
+/// <summary>A step that reads Defender for Endpoint's alerts: an alerts check.</summary>
+public sealed class AlertsStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one reads the last day's high alerts not resolved, expecting none.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="alerts">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public AlertsStepViewModel(string id, AlertsStepSettings? alerts = null, string? purpose = null)
+        : base(StepBlock.Of("alerts"), id, alerts?.Basics.Name, purpose)
+    {
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(alerts?.Window ?? HuntWindow.LastDay)));
+        Severity = Watched(new ChoiceRow(
+            [
+                new("high", IncidentWords.Severity("high")),
+                new("medium", IncidentWords.Severity("medium")),
+                new("low", IncidentWords.Severity("low")),
+                new(string.Empty, AppTexts.BuilderSeverityAny.Format()),
+            ],
+            alerts is null ? "high" : alerts.Severity ?? string.Empty));
+        Status = Watched(new ChoiceRow(
+            [new("open", AppTexts.BuilderStatusUnresolved.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
+            alerts?.OpenOnly is false ? "any" : "open"));
+        Expect = Watched(new ChoiceRow(Expects(), alerts is null ? "none" : RunbookJson.ExpectName(alerts.Expect) ?? "any"));
+    }
+
+    /// <summary>The window it reads.</summary>
+    public ChoiceRow Window { get; }
+
+    /// <summary>The least severity it reads.</summary>
+    public ChoiceRow Severity { get; }
+
+    /// <summary>Alerts not resolved, or all.</summary>
+    public ChoiceRow Status { get; }
+
+    /// <summary>What it expects.</summary>
+    public ChoiceRow Expect { get; }
+
+    /// <inheritdoc />
+    public override string Summary
+    {
+        get
+        {
+            string severity = Severity.Value switch
+            {
+                "high" => AppTexts.BuilderSeverityHigh.Format(),
+                "" or "informational" => AppTexts.BuilderSeverityEvery.Format(),
+                _ => AppTexts.BuilderSeverityUp.Format(new TextValue("severity", Severity.Value)),
+            };
+            string which = (Status.Value == "open" ? AppTexts.BuilderWhichUnresolved : AppTexts.BuilderWhichAll).Format();
+            return Joined(
+                AppTexts.BuilderAlertsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
+                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                ExpectWords(Expect.Value));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new AlertsStepSettings(
+        basics,
+        HuntWindows.FromName(Window.Value),
+        Severity.Value.Length > 0 ? Severity.Value : null,
+        Status.Value == "open",
+        ExpectOf(Expect.Value));
+}
+
 /// <summary>A step that lists the devices Defender for Endpoint has not seen lately.</summary>
 public sealed class DevicesStepViewModel : BuilderStepViewModel
 {

@@ -85,6 +85,12 @@ public static partial class AppTexts
     /// <summary>What a PIM read step does.</summary>
     public static readonly TextEntry BlockPimReadPurpose = new("block.pim.read.purpose", "Lists the roles you hold, eligible and active.");
 
+    /// <summary>An alerts step.</summary>
+    public static readonly TextEntry BlockAlertsName = new("block.alerts.name", "Check alerts");
+
+    /// <summary>What an alerts step does.</summary>
+    public static readonly TextEntry BlockAlertsPurpose = new("block.alerts.purpose", "Reads Defender for Endpoint's alerts, and can expect none.");
+
     /// <summary>An incidents step.</summary>
     public static readonly TextEntry BlockIncidentsName = new("block.incidents.name", "Check incidents");
 
@@ -265,6 +271,15 @@ public static partial class AppTexts
     /// <summary>All incidents.</summary>
     public static readonly TextEntry BuilderStatusAny = new("builder.status.any", "All");
 
+    /// <summary>An alerts step's summary.</summary>
+    public static readonly TextEntry BuilderAlertsSummary = new("builder.alerts.summary", "{which} alerts, {severity}");
+
+    /// <summary>The choice of alerts not resolved.</summary>
+    public static readonly TextEntry BuilderStatusUnresolved = new("builder.status.unresolved", "Not resolved");
+
+    /// <summary>An alerts step's summary: those not resolved.</summary>
+    public static readonly TextEntry BuilderWhichUnresolved = new("builder.which.unresolved", "Unresolved");
+
     /// <summary>An incidents step's summary.</summary>
     public static readonly TextEntry BuilderIncidentsSummary = new("builder.incidents.summary", "{which} incidents, {severity}");
 
@@ -332,7 +347,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
 
     /// <summary>A Jira record with nothing to record.</summary>
-    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents or devices.");
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents, alerts or devices.");
 
     /// <summary>Something the settings file's own rules refuse.</summary>
     public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "It would not be read back: {problem}");

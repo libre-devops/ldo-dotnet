@@ -346,6 +346,37 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    [TestMethod]
+    public void An_alerts_step_is_set_up_in_the_builder_and_lists_the_alerts_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Shift start";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+        alerts.Severity.ChooseCommand.Execute(alerts.Severity.Choices.Single(choice => choice.Value == "medium"));
+        alerts.Status.ChooseCommand.Execute(alerts.Status.Choices.Single(choice => choice.Value == "any"));
+        Picture building = Draw(app.Shell, "builder-alerts");
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel shift = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/shift-start");
+        app.Shell.CurrentPage = shift;
+        shift.RunCommand.Execute(null);
+        PassUntil(clock, shift, "Succeeded Succeeded");
+        UiThreadHost.Until(() => shift.History.Count == 1);
+        shift.SelectedStep = shift.Steps[1];
+        Picture run = Draw(app.Shell, "alerts-step");
+
+        Assert.IsTrue(shift.Steps[1].HasTable);
+        Assert.AreEqual(PageMark.Attention, shift.Mark, "A new runbook's alerts check expects none, and the made-up tenant has some.");
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // A window snapped to half a 1920 screen is 960 wide, the least it may be: the runbook keeps
     // its room there, with the person's runbooks above it, and the buttons above its name.
     [TestMethod]

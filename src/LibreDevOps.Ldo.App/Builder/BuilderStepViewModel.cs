@@ -79,8 +79,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether others wait for it: a sign-in or a role.</summary>
     public bool IsGate => Kind is "sign-in" or "pim";
 
-    /// <summary>Whether a Jira record records what it found: a hunt, an incidents or a devices check.</summary>
-    public bool IsCheck => Kind is "hunt" or "incidents" or "devices";
+    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts or devices check.</summary>
+    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices";
 
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";
@@ -97,6 +97,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             PimStepSettings pim => new PimStepViewModel(basics.Id, pim.Role, basics.Name, basics.Purpose),
             HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
+            AlertsStepSettings alerts => new AlertsStepViewModel(basics.Id, alerts, basics.Purpose),
             DevicesStepSettings devices => new DevicesStepViewModel(basics.Id, devices, basics.Purpose),
             IngestionStepSettings ingestion => new IngestionStepViewModel(basics.Id, ingestion, basics.Purpose),
             DefenderForCloudStepSettings cloud => new DefenderForCloudStepViewModel(basics.Id, cloud, basics.Purpose),
@@ -117,6 +118,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "pim" => new PimStepViewModel(id),
             "hunt" => new HuntStepViewModel(id),
             "incidents" => new IncidentsStepViewModel(id),
+            "alerts" => new AlertsStepViewModel(id),
             "devices" => new DevicesStepViewModel(id),
             "ingestion" => new IngestionStepViewModel(id),
             "defender-for-cloud" => new DefenderForCloudStepViewModel(id),

@@ -1,5 +1,7 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
 
@@ -51,5 +53,26 @@ public sealed class BuilderStepsTests
 
         Assert.IsTrue(hunt.HasFindings);
         Assert.ThrowsExactly<ArgumentNullException>(() => hunt.Checks = null!);
+    }
+
+    // A new alerts check starts as a daily one would want it: the last day's high alerts not
+    // resolved, expecting none. One read from the file keeps what it says.
+    [TestMethod]
+    public void An_alerts_step_starts_as_a_daily_check_and_keeps_what_it_was_given()
+    {
+        AlertsStepViewModel fresh = new("alerts");
+        Assert.AreEqual("Unresolved alerts, high · over 24h · expects none", fresh.Summary);
+        AlertsStepSettings made = (AlertsStepSettings)fresh.ToSettings(["sign-in"], "here");
+        Assert.AreEqual((HuntWindow.LastDay, "high", true, HuntExpect.NoRows, "sign-in"), (made.Window, made.Severity, made.OpenOnly, made.Expect, made.Basics.After.Single()));
+
+        AlertsStepViewModel written = new("alerts", new AlertsStepSettings(new StepBasics("alerts", "Mine", null, [], "here"), HuntWindow.LastWeek, null, OpenOnly: false, HuntExpect.Anything));
+        Assert.AreEqual(("Mine", "All alerts, any severity · over 7d"), (written.Name, written.Summary));
+        written.Severity.ChooseCommand.Execute(written.Severity.Choices.Single(choice => choice.Value == "medium"));
+        Assert.AreEqual("All alerts, medium and above · over 7d", written.Summary);
+        AlertsStepSettings kept = (AlertsStepSettings)written.ToSettings([], "here");
+        Assert.AreEqual((HuntWindow.LastWeek, "medium", false, HuntExpect.Anything), (kept.Window, kept.Severity, kept.OpenOnly, kept.Expect));
+        Assert.IsTrue(written.IsCheck);
+        Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.From(kept));
+        Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("alerts"), "alerts-2"));
     }
 }

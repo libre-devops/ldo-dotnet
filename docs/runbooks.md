@@ -42,6 +42,7 @@ run side by side.
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
+| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 in the window, and says when there may be more; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
@@ -143,9 +144,10 @@ own on the **My runbooks** page, without writing anything:
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
   or use its arrows; the cross takes it out.
 - Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
-  window and what it expects; an incidents check's window, least severity, open or all, and what
-  it expects; a Jira record's issue. Each starts as a daily check would want it: an incidents
-  check reads the last day's open high incidents and expects none, and a devices check lists
+  window and what it expects; an incidents or alerts check's window, least severity, open (not
+  resolved, for alerts) or all, and what it expects; a Jira record's issue. Each starts as a daily
+  check would want it: an incidents check reads the last day's open high incidents and an alerts
+  check the last day's high alerts not resolved, each expecting none, and a devices check lists
   those not seen for 30 days and expects none.
 - A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
@@ -158,7 +160,7 @@ own on the **My runbooks** page, without writing anything:
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
-waits for every hunt, incidents and devices check before it. A sign-in is always first, and only
+waits for every hunt, incidents, alerts and devices check before it. A sign-in is always first, and only
 once.
 
 **Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes

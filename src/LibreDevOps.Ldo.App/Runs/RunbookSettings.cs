@@ -50,6 +50,14 @@ public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindo
 /// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
 public sealed record IncidentsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
 
+/// <summary>Reading Defender for Endpoint's alerts.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 24h when not given.</param>
+/// <param name="Severity">The least severe read, or null for every severity.</param>
+/// <param name="OpenOnly">Whether only alerts not resolved are read: open in the file, the default, or any.</param>
+/// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
+public sealed record AlertsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
+
 /// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Issue">The issue's key.</param>
@@ -101,7 +109,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "devices", "ingestion", "defender-for-cloud", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "ingestion", "defender-for-cloud", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -160,6 +168,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "pim-read" => Reads(table, new PimReadStepSettings(basics)),
             "hunt" => Hunt(table, basics),
             "incidents" => Incidents(table, basics),
+            "alerts" => Alerts(table, basics),
             "devices" => Devices(table, basics),
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
@@ -249,6 +258,19 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         table.AllowOnly(IncidentsKeys);
         string? window = table.OneOf("window", HuntWindows.Names);
         return new IncidentsStepSettings(
+            basics,
+            window is null ? HuntWindow.LastDay : HuntWindows.FromName(window),
+            table.OneOf("severity", IncidentSeverities.Order),
+            table.OneOf("status", Statuses) is not "any",
+            HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+    }
+
+    // The same keys as an incidents step, read the same way: the alerts are Defender for Endpoint's.
+    private static AlertsStepSettings Alerts(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(IncidentsKeys);
+        string? window = table.OneOf("window", HuntWindows.Names);
+        return new AlertsStepSettings(
             basics,
             window is null ? HuntWindow.LastDay : HuntWindows.FromName(window),
             table.OneOf("severity", IncidentSeverities.Order),

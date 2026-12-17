@@ -21,6 +21,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="incidents">
           <Setter Property="Data" Value="{StaticResource Icon.Incidents}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="alerts">
+          <Setter Property="Data" Value="{StaticResource Icon.Alerts}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="hunt">
           <Setter Property="Data" Value="{StaticResource Icon.Hunt}" />
         </DataTrigger>
@@ -187,6 +190,43 @@
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:IncidentsStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
+          <ContentControl Grid.Column="1" Content="{Binding Status}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
+          <ContentControl Grid.Column="1" Content="{Binding Severity}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
+          <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
+          <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:AlertsStepViewModel}">
       <StackPanel>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">

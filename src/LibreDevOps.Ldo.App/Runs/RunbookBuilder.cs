@@ -75,6 +75,16 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 incidents.Severity,
                 incidents.OpenOnly,
                 incidents.Expect),
+            AlertsStepSettings alerts => new AlertsStep(
+                basics.Id,
+                Named(basics, AppTexts.StepAlertsName.With()),
+                Meant(basics, AppTexts.StepAlertsPurpose.With()),
+                session.Alerts,
+                basics.After,
+                alerts.Window,
+                alerts.Severity,
+                alerts.OpenOnly,
+                alerts.Expect),
             DevicesStepSettings devices => new DevicesStep(
                 basics.Id,
                 Named(basics, AppTexts.StepDevicesName.With()),

@@ -57,6 +57,7 @@ public static class RunbookJson
         PimReadStepSettings => "pim-read",
         HuntStepSettings => "hunt",
         IncidentsStepSettings => "incidents",
+        AlertsStepSettings => "alerts",
         DevicesStepSettings => "devices",
         IngestionStepSettings => "ingestion",
         DefenderForCloudStepSettings => "defender-for-cloud",
@@ -129,6 +130,12 @@ public static class RunbookJson
                 Optional(json, "severity", incidents.Severity);
                 json.WriteString("status", incidents.OpenOnly ? "open" : "any");
                 Optional(json, "expect", ExpectName(incidents.Expect));
+                break;
+            case AlertsStepSettings alerts:
+                json.WriteString("window", HuntWindows.Name(alerts.Window));
+                Optional(json, "severity", alerts.Severity);
+                json.WriteString("status", alerts.OpenOnly ? "open" : "any");
+                Optional(json, "expect", ExpectName(alerts.Expect));
                 break;
             case DevicesStepSettings devices:
                 json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");

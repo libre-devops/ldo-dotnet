@@ -29,6 +29,12 @@ public static partial class AppTexts
     /// <summary>The value of a Jira step's plan with no Atlassian profile.</summary>
     public static readonly TextEntry StepNoSiteValue = new("step.no.site.value", "none set up on this computer");
 
+    /// <summary>An alerts step's own name.</summary>
+    public static readonly TextEntry StepAlertsName = new("step.alerts.name", "Read the alerts");
+
+    /// <summary>An alerts step's own purpose.</summary>
+    public static readonly TextEntry StepAlertsPurpose = new("step.alerts.purpose", "Reads Defender for Endpoint's alerts, changing nothing.");
+
     /// <summary>An incidents step's own name.</summary>
     public static readonly TextEntry StepIncidentsName = new("step.incidents.name", "Read the incident queue");
 

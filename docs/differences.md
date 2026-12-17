@@ -159,6 +159,9 @@ or more.
   severity is any, medium and up, or high (`--severity` takes low too), and resolved ones are a
   choice on the page (`--include-resolved`). `--device` is the Devices page: choose the device to
   see its alerts. The page also narrows what was read by words typed, which the CLI does not.
+- **Alerts are a runbook step too.** The `alerts` step reads what the Alerts page reads, over 1 hour,
+  24 hours, 7 days or 30 days, from a least severity (low included), and those not resolved unless
+  its `status` is `any`, for a check at the start of a shift that can expect none.
 
 ## Indicators
 

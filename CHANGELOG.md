@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Runbooks: a new step kind, `alerts` (**Check alerts** in the builder), reads Defender for
+  Endpoint's alerts over a window, from a severity up, those not resolved unless told otherwise,
+  and can expect none, as an incidents check does. Its table goes into a Jira record and a run's
+  report like the others'.
 - Hunting: **Use in a runbook** puts the query you are working on into the runbook builder as a
   hunt step, at the end of the runbook being built, with its window and workspace. Name it, say
   what it expects, and save.

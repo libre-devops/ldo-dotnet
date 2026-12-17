@@ -15,6 +15,7 @@ public sealed class RunbookJsonTests
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "azure", "role": "Reader", "scope": "/subscriptions/0000", "reason": "Morning" },
               { "id": "roles", "kind": "pim-read", "after": ["pim"] },
               { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
+              { "id": "alerts", "kind": "alerts", "after": ["pim"], "window": "1h", "severity": "medium", "status": "open", "expect": "none" },
               { "id": "one-line", "kind": "hunt", "after": ["pim"], "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
               { "id": "sentinel", "kind": "hunt", "after": ["pim"], "query": "SigninLogs | take 1", "window": "24h", "workspace": "law-soc" },
               { "id": "jira-check", "kind": "jira-check" },

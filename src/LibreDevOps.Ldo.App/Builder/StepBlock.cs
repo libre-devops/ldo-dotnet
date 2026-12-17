@@ -18,6 +18,7 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
         new("sign-in", AppTexts.BlockSignInName.Format(), AppTexts.BlockSignInPurpose.Format()),
         new("pim", AppTexts.BlockPimName.Format(), AppTexts.BlockPimPurpose.Format()),
         new("incidents", AppTexts.BlockIncidentsName.Format(), AppTexts.BlockIncidentsPurpose.Format()),
+        new("alerts", AppTexts.BlockAlertsName.Format(), AppTexts.BlockAlertsPurpose.Format()),
         new("devices", AppTexts.BlockDevicesName.Format(), AppTexts.BlockDevicesPurpose.Format()),
         new("hunt", AppTexts.BlockHuntName.Format(), AppTexts.BlockHuntPurpose.Format()),
         new("ingestion", AppTexts.BlockIngestionName.Format(), AppTexts.BlockIngestionPurpose.Format()),
