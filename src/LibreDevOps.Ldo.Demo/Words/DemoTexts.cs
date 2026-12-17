@@ -18,7 +18,7 @@ public static class DemoTexts
     public static readonly TextEntry HandoverName = new("demo.handover.name", "Friday handover");
 
     /// <summary>What the weekly runbook is for.</summary>
-    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Reads the week's incidents still open, the devices behind on fixes and any Sentinel table gone quiet, so the weekend's on-call knows what is waiting.");
+    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Reads the week's incidents still open, the devices behind on fixes, any Sentinel table gone quiet and anything High failing in Defender for Cloud, so the weekend's on-call knows what is waiting.");
 
     /// <summary>The weekly runbook's incidents step.</summary>
     public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "The week's open incidents");
@@ -31,6 +31,12 @@ public static class DemoTexts
 
     /// <summary>What it is for.</summary>
     public static readonly TextEntry IngestionPurpose = new("demo.ingestion.purpose", "Every table the Sentinel workspace received this week should have had data in the last day: a quiet one is a connector to look at before the weekend.");
+
+    /// <summary>The name of the handover's Defender for Cloud step.</summary>
+    public static readonly TextEntry PostureName = new("demo.posture.name", "Defender for Cloud before the weekend");
+
+    /// <summary>What the handover's Defender for Cloud step is for.</summary>
+    public static readonly TextEntry PosturePurpose = new("demo.posture.purpose", "Nothing High should be failing in either subscription: anything that is goes in the handover.");
 
     /// <summary>What the sign-in step is for.</summary>
     public static readonly TextEntry SignInPurpose = new("demo.signin.purpose", "Checks that the Azure sign-in is still good before anything else starts, so that no later step stops to ask for a password.");
