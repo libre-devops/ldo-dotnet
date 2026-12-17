@@ -95,6 +95,25 @@
         <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Posture}">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Cloud}" />
         </DataTrigger>
+        <!-- Each check its own icon, as in the builder -->
+        <DataTrigger Binding="{Binding Block}" Value="incidents">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Incidents}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="alerts">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Alerts}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="devices">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Devices}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="expiry">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Expiry}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="approvals">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Approvals}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="ingestion">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Timeline}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Running}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />

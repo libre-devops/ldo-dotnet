@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
@@ -31,6 +32,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         Id = step.Id;
         Name = step.Name.ToString();
         Kind = step.Kind;
+        Block = BlockOf(step);
         KindText = KindName(step.Kind);
         Purpose = step.Purpose.ToString();
         DependsOn = step.DependsOn;
@@ -101,6 +103,12 @@ public sealed partial class RunbookStepViewModel : ObservableObject
 
     /// <summary>What sort of work the step does.</summary>
     public StepKind Kind { get; }
+
+    /// <summary>
+    /// The kind of check it is, as the settings file names it (alerts, expiry, hunt), so the diagram
+    /// draws each check's own icon, as the builder does; empty for a step of another sort.
+    /// </summary>
+    public string Block { get; }
 
     /// <summary>The sort of work, in a word.</summary>
     public string KindText { get; }
@@ -265,6 +273,19 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.TurnedOff => AppTexts.RunsStateTurnedOff.Format(),
         StepState.NotNeeded => AppTexts.RunsStateNotNeeded.Format(),
         _ => state.ToString(),
+    };
+
+    // A check's kind, as the builder's blocks name it; the step's sort of work picks the icon of the rest.
+    private static string BlockOf(RunbookStep step) => step switch
+    {
+        HuntStep => "hunt",
+        IncidentsStep => "incidents",
+        AlertsStep => "alerts",
+        DevicesStep => "devices",
+        ExpiryStep => "expiry",
+        ApprovalsStep => "approvals",
+        IngestionStep => "ingestion",
+        _ => string.Empty,
     };
 
     private static string KindName(StepKind kind) => kind switch

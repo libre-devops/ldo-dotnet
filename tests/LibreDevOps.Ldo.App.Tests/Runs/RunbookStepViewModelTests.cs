@@ -8,7 +8,9 @@ using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using LibreDevOps.Ldo.Testing.Runbooks;
@@ -230,6 +232,33 @@ public sealed class RunbookStepViewModelTests
             "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM| ",
             string.Join('|', shown.Select(step => $"{step.PageId} {step.OpenPageText}")));
         Assert.AreEqual("True True True True True True False", string.Join(' ', shown.Select(step => step.HasPage)));
+    }
+
+    // The diagram draws each check's own icon, as the builder's blocks do; the rest go by their sort of work.
+    [TestMethod]
+    public void Each_check_names_its_kind_for_its_icon_and_the_rest_name_none()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+        using DemoNetwork network = new(clock, strict: true);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+        ProfileSession session = sessions.For(DemoTenant.Profile);
+        Phrase words = What.With();
+        RunbookStep[] steps =
+        [
+            new IncidentsStep("i", words, words, session.Incidents, clock, []),
+            new AlertsStep("a", words, words, session.Alerts, []),
+            new DevicesStep("d", words, words, session.Machines, []),
+            new ExpiryStep("e", words, words, session.AppCredentials, session.KeyVaults, [], clock, []),
+            new ApprovalsStep("w", words, words, session.Pim, []),
+            new IngestionStep("g", words, words, null, [], clock),
+            new HuntStep("h", words, words, "T", session.Hunts, []),
+            new PimReadStep("p", words, words, [], session),
+            FakeStep.Passing("f"),
+        ];
+
+        Assert.AreEqual(
+            "incidents alerts devices expiry approvals ingestion hunt - -",
+            string.Join(' ', steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1).Block is { Length: > 0 } block ? block : "-")));
     }
 
     private static RunbookStepViewModel Step() => new(FakeStep.Passing("a"), 0, 0, 1);

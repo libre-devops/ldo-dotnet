@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Runbooks: each check in a run's diagram shows its own icon (the bell for alerts, the hourglass for
+  expiry and so on), as the builder's blocks do, where every check showed the hunt's.
 - Runbooks: a runbook can ask for something at Run, such as the device to look into, a user, an IP
   address, an incident, a file hash or a line of text. Its page shows a field for each, which says
   what is wrong as it is typed, and Run waits until each is right. Every hunt is given the values
