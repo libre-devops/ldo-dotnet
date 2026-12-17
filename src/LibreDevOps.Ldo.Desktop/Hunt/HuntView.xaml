@@ -79,7 +79,8 @@
                 </ItemsControl>
               </StackPanel>
               <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Margin="0,0,12,0" Command="{Binding OpenPickerCommand}" Content="{m:Text hunt.pick}" Style="{StaticResource Button.Quiet}" ToolTip="Ctrl+O" />
+                <Button Margin="0,0,8,0" Command="{Binding OpenPickerCommand}" Content="{m:Text hunt.pick}" Style="{StaticResource Button.Quiet}" ToolTip="Ctrl+O" />
+                <Button Margin="0,0,12,0" AutomationProperties.AutomationId="HuntUseInRunbook" Command="{Binding UseInRunbookCommand}" Content="{m:Text hunt.use.in.runbook}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanUseInRunbook, Converter={StaticResource Show.WhenTrue}}" />
                 <TextBlock Margin="0,0,12,0" FontSize="{DynamicResource Size.11}" Style="{StaticResource Text.Label}" Text="{m:Text hunt.run.keys}" />
                 <Button Margin="0,0,8,0" Command="{Binding RunCancelCommand}" Content="{m:Text hunt.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
                 <Button AutomationProperties.Name="{m:Text hunt.run}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">

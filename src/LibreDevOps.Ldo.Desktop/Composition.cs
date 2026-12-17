@@ -523,11 +523,22 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian, session.HuntsIn, session.Profile.Workspace, Settings.Kql.Checks);
+            // The Hunting page's Use in a runbook button: the builder, shown, with the query added.
+            ShellViewModel? shell = null;
+            BuilderPageViewModel? builder = null;
+            void UseInRunbook(string query, HuntWindow window, string? workspace)
+            {
+                if (builder is not null)
+                {
+                    shell?.CurrentPage = builder;
+                    builder.AddHunt(query, window, workspace);
+                }
+            }
+
+            HuntPageViewModel hunt = new(session.Hunts, isDemo ? DemoTenant.SampleHunt : HuntPageViewModel.Starter, clock, Copy, new FileSaver(), huntLibrary, atlassian, session.HuntsIn, session.Profile.Workspace, Settings.Kql.Checks, UseInRunbook);
             TimelinePageViewModel timeline = new(session, clock!, Copy);
 
             // The Devices page's Timeline button: the Timeline page, shown, reading that device.
-            ShellViewModel? shell = null;
             Task ShowTimelineAsync(string device)
             {
                 shell?.CurrentPage = timeline;
@@ -555,7 +566,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            pages.Add(new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks));
+            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks);
+            pages.Add(builder);
             pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
             pages.Add(Diagnostics!);

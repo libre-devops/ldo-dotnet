@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
 
@@ -582,6 +583,28 @@ public sealed class BuilderPageViewModelTests
 
         HuntStepSettings saved = (HuntStepSettings)own.Read().Runbooks.Single().Steps.Single();
         Assert.AreEqual("law-soc", new HuntStepViewModel("again", saved).Workspace);
+    }
+
+    // A query from Hunting goes at the end, whichever step is chosen, as the person cannot see that
+    // from Hunting, and is chosen itself so its name is the next thing to fill in.
+    [TestMethod]
+    public void A_query_from_hunting_is_added_at_the_end_as_a_hunt_step_with_its_window_and_workspace()
+    {
+        BuilderPageViewModel page = Page();
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("incidents"));
+        page.ChooseCommand.Execute(page.Steps[0]);
+
+        page.AddHunt("SigninLogs\n| take 5", HuntWindow.LastWeek, "law-soc");
+
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        Assert.AreSame(page.Steps[^1], hunt);
+        Assert.AreEqual(("SigninLogs\n| take 5", HuntWindows.Name(HuntWindow.LastWeek), "law-soc"), (hunt.Query, hunt.Window.Value, hunt.Workspace));
+
+        page.AddHunt("DeviceInfo | take 1", HuntWindow.LastHour, null);
+        Assert.AreEqual((HuntWindows.Name(HuntWindow.LastHour), string.Empty), (((HuntStepViewModel)page.Selected!).Window.Value, ((HuntStepViewModel)page.Selected!).Workspace));
+        Assert.AreEqual(4, page.Steps.Count);
+        Assert.ThrowsExactly<ArgumentNullException>(() => page.AddHunt(null!, HuntWindow.LastDay, null));
     }
 
     private static StepBlock Block(string kind) => StepBlock.Of(kind);

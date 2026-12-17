@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Hunting: **Use in a runbook** puts the query you are working on into the runbook builder as a
+  hunt step, at the end of the runbook being built, with its window and workspace. Name it, say
+  what it expects, and save.
 - Runbooks: in a window too short for the diagram and a step's panel, the page now scrolls, and
   the panel keeps room for its words. Before, it was squeezed to nothing.
 - Runbooks: once a run has finished, **Copy report** and **Save report** write it up in Markdown

@@ -49,5 +49,21 @@ public sealed class HuntTests : DemoTest
         Picture("parser-warning");
     }
 
+    // The query worked on here goes into the builder as a hunt step, ready to name and save.
+    [TestMethod]
+    public void A_query_used_in_a_runbook_opens_the_builder_with_it_as_a_hunt_step()
+    {
+        App.Invoke(App.Line("RailPage", "Hunting"), "opening Hunting");
+        AutomationElement use = App.InSight(App.Find(DemoApp.Id("HuntUseInRunbook"), "Use in a runbook"));
+        App.Click(DemoApp.Centre(use), "using the query in a runbook");
+
+        AutomationElement query = App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Query")), "the hunt step's query");
+        App.WaitUntil(() => Text(query).Contains("DeviceLogonEvents", StringComparison.Ordinal), "the query in the builder");
+        Picture("used-in-runbook");
+    }
+
+    private static string Text(AutomationElement element) =>
+        element.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : string.Empty;
+
     private AutomationElement RunButton() => App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run query")), "Run query");
 }

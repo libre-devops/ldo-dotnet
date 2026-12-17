@@ -98,6 +98,9 @@ public static partial class AppTexts
     /// <summary>The button that opens the picker.</summary>
     public static readonly TextEntry HuntPick = new("hunt.pick", "Open a hunt");
 
+    /// <summary>The button that puts the query in the runbook builder as a hunt step.</summary>
+    public static readonly TextEntry HuntUseInRunbook = new("hunt.use.in.runbook", "Use in a runbook");
+
     /// <summary>The picker's filter hint.</summary>
     public static readonly TextEntry HuntPickHint = new("hunt.pick.hint", "Type to find a hunt by name, purpose or query");
 

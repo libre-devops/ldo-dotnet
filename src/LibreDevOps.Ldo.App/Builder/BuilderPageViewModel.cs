@@ -10,6 +10,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
@@ -210,6 +211,24 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Steps.Select(step => step.Id), block.Kind)));
         Steps.Insert(Math.Clamp(index, First, Steps.Count), added);
         Selected = added;
+    }
+
+    /// <summary>
+    /// Adds a hunt step at the end of the runbook being built, holding a query from the Hunting
+    /// page with its window and workspace, and chooses it, so its name and what it expects can be
+    /// set next.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="window">How far back it looks.</param>
+    /// <param name="workspace">The workspace it runs in, or null for Defender XDR.</param>
+    public void AddHunt(string query, HuntWindow window, string? workspace)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        Insert(StepBlock.Of("hunt"), Steps.Count);
+        HuntStepViewModel hunt = (HuntStepViewModel)Selected!;
+        hunt.Query = query;
+        hunt.Workspace = workspace ?? string.Empty;
+        hunt.Window.ChooseCommand.Execute(hunt.Window.Choices.FirstOrDefault(choice => choice.Value == HuntWindows.Name(window)));
     }
 
     /// <summary>Moves a step to a place: nothing goes before a sign-in.</summary>

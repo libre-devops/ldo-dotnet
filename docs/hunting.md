@@ -186,3 +186,11 @@ Hunt results hold text from the devices hunted: command lines, file names, URLs.
 as a formula. So a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is saved
 with a `'` in front, and a spreadsheet shows it as text. The clipboard copy is left as it was
 found, since it usually goes into a ticket or a chat.
+
+## Making it a runbook step
+
+A hunt worth running every shift belongs in a runbook. **Use in a runbook**, beside Open a hunt,
+shows the runbook builder with the query added as a hunt step at the end of the runbook being
+built, with the window chosen here and, when it runs in a workspace, that workspace. Give the
+step a name, say what it expects to find, and save ([Your own runbooks](runbooks.md#your-own-runbooks)).
+A runbook's hunt step goes the other way with **Open in Hunting** on the runbook's page.

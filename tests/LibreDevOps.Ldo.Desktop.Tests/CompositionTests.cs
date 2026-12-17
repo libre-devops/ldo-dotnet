@@ -361,6 +361,23 @@ public sealed class CompositionTests
         Assert.AreEqual(("SigninLogs | take 5", HuntWindow.LastWeek), (hunting.Query, hunting.Window));
     }
 
+    // Hunting's Use in a runbook shows its own frame's builder with the query added.
+    [TestMethod]
+    public void A_query_used_in_a_runbook_from_hunting_shows_the_builder_with_it_added()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ShellViewModel shell = app.Shell;
+        HuntPageViewModel hunting = shell.Pages.OfType<HuntPageViewModel>().Single();
+        shell.CurrentPage = hunting;
+        hunting.Query = "SigninLogs | take 5";
+
+        hunting.UseInRunbookCommand.Execute(null);
+
+        BuilderPageViewModel builder = shell.Pages.OfType<BuilderPageViewModel>().Single();
+        Assert.AreSame(builder, shell.CurrentPage);
+        Assert.AreEqual("SigninLogs | take 5", ((HuntStepViewModel)builder.Selected!).Query);
+    }
+
     [TestMethod]
     public void A_switch_is_refused_while_a_runbook_runs_so_nothing_goes_on_unseen()
     {

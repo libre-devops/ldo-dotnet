@@ -505,6 +505,29 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual("SigninLogs | take 5", page.Query);
     }
 
+    // Use in a runbook hands on what was tried here: the query, its window, and its workspace when
+    // it runs in one.
+    [TestMethod]
+    public void Use_in_a_runbook_hands_on_the_query_its_window_and_its_workspace_when_it_runs_in_one()
+    {
+        List<string> used = [];
+        HuntPageViewModel page = new(new StubRunner(), "  " + Clean + "  ", inWorkspace: _ => new StubRunner(), useInRunbook: (query, window, workspace) => used.Add($"{query}:{window}:{workspace ?? "defender"}"));
+        Assert.IsTrue(page.CanUseInRunbook);
+        page.ChooseWindowCommand.Execute(page.Windows.Single(choice => choice.Window == HuntWindow.LastWeek));
+        page.UseInRunbookCommand.Execute(null);
+
+        page.Open("SigninLogs | take 5", HuntWindow.LastDay, "law-soc");
+        page.UseInRunbookCommand.Execute(null);
+        page.Workspace = "  ";
+        page.UseInRunbookCommand.Execute(null);
+
+        Assert.AreEqual($"{Clean}:LastWeek:defender|SigninLogs | take 5:LastDay:law-soc|SigninLogs | take 5:LastDay:defender", string.Join('|', used));
+        page.Query = "   ";
+        Assert.IsFalse(page.UseInRunbookCommand.CanExecute(null));
+        Assert.IsFalse(new HuntPageViewModel(new StubRunner(), Clean).CanUseInRunbook);
+        Assert.IsFalse(new HuntPageViewModel(new StubRunner(), Clean).UseInRunbookCommand.CanExecute(null));
+    }
+
     private sealed class StubRunner : IHuntRunner
     {
         public HuntResult Answer { get; init; } = new(["Name"], [["web01"], ["web02"]], TimeSpan.Zero);
