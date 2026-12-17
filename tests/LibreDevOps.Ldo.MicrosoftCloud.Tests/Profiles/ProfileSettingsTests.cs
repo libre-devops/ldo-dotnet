@@ -115,6 +115,29 @@ public sealed class ProfileSettingsTests
         Assert.StartsWith("Give the workspace's Workspace ID", error.Hint!.ToString());
     }
 
+    [TestMethod]
+    public void A_profile_names_the_vaults_it_looks_after_by_name_or_address()
+    {
+        ProfileSettings settings = Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "vaults": [" kv-app ", "https://kv-soc.vault.azure.net/"]}, "dev": {"tenant_id": "TENANT"}}}""");
+
+        Assert.AreEqual("soc: kv-app https://kv-soc.vault.azure.net/|dev:", string.Join('|', settings.Profiles.Select(profile => $"{profile.Name}:{string.Concat(profile.Vaults.Select(vault => " " + vault))}")));
+    }
+
+    [TestMethod]
+    [DataRow("\"kv_app\"", "vault.hint.name")]
+    [DataRow("\"https://kv-app.vault.azure.cn\"", "vault.hint.address")]
+    public void A_vault_that_is_not_one_in_the_profiles_cloud_is_refused_with_the_profile(string vault, string hint)
+    {
+        ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "vaults": [VAULT]}}}""".Replace("VAULT", vault, StringComparison.Ordinal)));
+
+        Assert.AreEqual(("settings.microsoft.bad.vault", hint), (error.Code, error.Hint?.Code));
+        Assert.StartsWith("The profile soc has ", error.Message);
+    }
+
+    [TestMethod]
+    public void Vaults_that_are_not_a_list_of_text_are_refused() =>
+        Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "vaults": "kv-app"}}}"""));
+
     private static ProfileSettings Read(string section) =>
         ProfileSettings.From(SettingsFile.Parse($"{{\"microsoft\":{section.Replace("TENANT", Tenant, StringComparison.Ordinal)}}}", "settings.json"));
 }

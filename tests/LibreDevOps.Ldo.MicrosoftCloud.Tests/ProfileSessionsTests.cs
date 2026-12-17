@@ -1,6 +1,7 @@
 using System.Net;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.KeyVault;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Tests.SignIn;
 using LibreDevOps.Ldo.Testing.Http;
@@ -81,5 +82,28 @@ public sealed class ProfileSessionsTests : IDisposable
         Assert.StartsWith("Bearer eyJ", network.Sent[0].Authorization ?? string.Empty);
         Assert.AreEqual("ldo-dotnet/test", network.Sent[0].UserAgent);
         Assert.AreEqual(Cloud.UsGov.GraphScope, string.Join(' ', credential.Scopes));
+    }
+
+    [TestMethod]
+    public async Task A_sessions_vaults_are_read_with_a_key_vault_token_in_the_profiles_cloud()
+    {
+        network.Answer(HttpStatusCode.OK, """{"value": [{"id": "https://kv-app.vault.usgovcloudapi.net/secrets/db", "attributes": {}}]}""");
+        ProfileSession session = sessions.For(Contoso with { Cloud = Cloud.UsGov });
+
+        IReadOnlyList<VaultItem> items = await session.KeyVaults.ItemsAsync("kv-app", [VaultItemKind.Secret], CancellationToken.None);
+
+        Assert.AreEqual("kv-app db", $"{items[0].Vault} {items[0].Name}");
+        Assert.AreEqual(new Uri("https://kv-app.vault.usgovcloudapi.net/secrets?api-version=7.4"), network.Sent[0].Url);
+        Assert.AreEqual(Cloud.UsGov.KeyVaultScope, string.Join(' ', credential.Scopes));
+    }
+
+    [TestMethod]
+    public async Task A_sessions_app_credentials_are_read_from_graph()
+    {
+        network.Answer(HttpStatusCode.OK, """{"value": []}""");
+        ProfileSession session = sessions.For(Contoso);
+
+        Assert.IsEmpty(await session.AppCredentials.CredentialsAsync(servicePrincipals: false, CancellationToken.None));
+        Assert.AreEqual("/v1.0/applications", network.Sent[0].Url.AbsolutePath);
     }
 }

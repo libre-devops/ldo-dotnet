@@ -26,6 +26,9 @@ public static partial class CloudTexts
     /// <summary>A profile's workspace that is none of a workspace's names.</summary>
     public static readonly TextEntry SettingsBadWorkspace = new("settings.microsoft.bad.workspace", "The profile {profile} has {key} {value}, which is not a Log Analytics workspace's Workspace ID, resource id or name.");
 
+    /// <summary>A vault in a profile that is not one.</summary>
+    public static readonly TextEntry SettingsBadVault = new("settings.microsoft.bad.vault", "The profile {profile} has {value} in its vaults, which is not a Key Vault's name or address in its cloud.");
+
     /// <summary>A default that is not a profile.</summary>
     public static readonly TextEntry SettingsNoDefault = new("settings.microsoft.no.default", "microsoft.default_profile names {name}, which is not a profile in the file.");
 }

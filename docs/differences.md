@@ -54,7 +54,8 @@ or more.
   not in the CLI's `config.toml`. It is laid out as the CLI's config (`[microsoft.profiles.prod]`
   is `"microsoft": {"profiles": {"prod": {...}}}`) with the CLI's keys, so a profile can be
   copied across by hand; the CLI's keys for what the app does not do yet (`workspace`, `workspace_id`,
-  `mde_url`, `token_cache`) are let be, and any other key is refused. Reading TOML would need a
+  `mde_url`, `token_cache`) are let be, and any other key is refused, apart from the app's own
+  `vaults` (see [Expiry](#expiry)). Reading TOML would need a
   parser the app does not otherwise depend on, and a file of its own means the app can never
   break the CLI's.
 - **Only two sign-in methods**: `azure-cli` and `interactive`. A profile set to one of the
@@ -150,6 +151,18 @@ or more.
   state chip, a filter, the policies changed in the last week marked (on the rail too), and a
   policy chosen in full with its ids named (users, groups, roles, apps and named locations). The
   CLI shows only counts of ids.
+
+## Expiry
+
+- **`entra app-credentials` and `keyvault expiry` are one page, Expiry.** Both read the same
+  things as the CLI and are shown together, soonest to end first, with a window chip (7, 30 or 90
+  days, or all) where the CLI takes `--expiring`, `--within` and `--all`. Expired credentials are
+  always shown, where the CLI can hide them; vault items turned off are shown under All alone,
+  where the CLI takes `--include-disabled`. Every kind is read, where the CLI takes `--kind`.
+- **A profile can name its vaults** with `vaults`, which the page starts with. The CLI has no such
+  key and takes the vaults on the command line or from a file.
+- **A run of the page never exits 3**: the rail's mark is how it says something has ended or is
+  ending.
 
 ## Timeline
 

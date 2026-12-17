@@ -41,6 +41,17 @@ public sealed class ApiErrorsTests
     }
 
     [TestMethod]
+    public void Key_vaults_inner_code_comes_with_the_first_line_of_its_outer_message_not_who_asked()
+    {
+        ApiErrors.Fields fields = ApiErrors.Read(Encoding.UTF8.GetBytes("""
+            {"error": {"code": "Forbidden", "message": "Caller is not authorized to perform action on resource.\r\nCaller: appid=00000000-0000-0000-0000-000000000000\r\nVault: kv-app;location=uksouth\r\n",
+              "innererror": {"code": "ForbiddenByRbac"}}}
+            """));
+
+        Assert.AreEqual(("ForbiddenByRbac", "Caller is not authorized to perform action on resource."), (fields.Code, fields.Message));
+    }
+
+    [TestMethod]
     public void The_sign_in_services_shape_gives_its_code_and_the_first_line_of_its_description()
     {
         ApiErrors.Fields fields = ApiErrors.Read(Encoding.UTF8.GetBytes("""{"error": "invalid_grant", "error_description": "AADSTS50173: The grant has expired.\r\nTrace ID: 1"}"""));

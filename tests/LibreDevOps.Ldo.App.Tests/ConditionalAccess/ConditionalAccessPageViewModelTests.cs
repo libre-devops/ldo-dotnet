@@ -208,13 +208,16 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
 #pragma warning disable CA2000 // A handler hands its response to the caller, which disposes it.
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
                 request.RequestUri?.AbsolutePath == path
-                    ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
-                    {
-                        Content = new StringContent("""{"error":{"code":"CODE","message":"Insufficient privileges."}}""".Replace("CODE", code, StringComparison.Ordinal), Encoding.UTF8, "application/json"),
-                        RequestMessage = request,
-                    })
+                    ? Task.FromResult(Refusal(request))
                     : demo.GetInvoker().SendAsync(request, cancellationToken);
 #pragma warning restore CA2000
+
+            // The caller disposes the answer, as it does any a handler gives.
+            private HttpResponseMessage Refusal(HttpRequestMessage request) => new(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent("""{"error":{"code":"CODE","message":"Insufficient privileges."}}""".Replace("CODE", code, StringComparison.Ordinal), Encoding.UTF8, "application/json"),
+                RequestMessage = request,
+            };
         }
     }
 }

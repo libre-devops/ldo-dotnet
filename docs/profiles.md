@@ -22,14 +22,19 @@ holds them in the same shape as the CLI's config:
 
 A profile takes `tenant_id`, and may take `auth` (`azure-cli`, the default, or `interactive`),
 `cloud` (`public`, the default, `usgov` or `china`), `client_id`, `subscription_id`,
-`description`, `keep_sign_in` and `workspace`. A key the app does not know is an error that names
-it in full.
+`description`, `keep_sign_in`, `workspace` and `vaults`. A key the app does not know is an error
+that names it in full.
 
 `workspace` is the Log Analytics (or Microsoft Sentinel) workspace the Hunting page offers to run
 queries in: its Workspace ID, its resource id or its name, as the CLI takes it (see
 [Hunting](hunting.md#in-a-log-analytics-workspace)). The CLI's older `workspace_id` is read too,
 when `workspace` is not given. One that is none of a workspace's names is an error naming the
 profile.
+
+`vaults` is a list of the Key Vaults the team looks after, by name or address, which the Expiry
+page reads (see [Expiry](expiry.md#the-vaults-read)). Each must be a vault in the profile's cloud,
+or the file is refused with the profile and the vault named. The CLI has no such key: it is the
+app's own.
 
 ## The first profile
 

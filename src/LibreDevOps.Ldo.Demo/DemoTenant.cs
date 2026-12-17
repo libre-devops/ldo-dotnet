@@ -33,6 +33,7 @@ public static class DemoTenant
         ClientId = "aaaaaaaa-0000-0000-0000-0000000000c1",
         Description = "A made-up Contoso tenant. Nothing here is real.",
         Workspace = WorkspaceRef.Parse(WorkspaceId),
+        Vaults = DemoExpiry.Vaults,
     };
 
     /// <summary>A second profile on the same made-up tenant, so the demo has a profile to switch to.</summary>

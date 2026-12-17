@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Intune;
+using LibreDevOps.Ldo.MicrosoftCloud.KeyVault;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -45,6 +46,10 @@ public sealed class ProfileSession : IDisposable
         EntraGroups = new EntraGroupReader(Graph);
         EntraUsers = new EntraUserReader(Graph);
         ConditionalAccess = new ConditionalAccessReader(Graph);
+        AppCredentials = new AppCredentialReader(Graph);
+        KeyVaults = new KeyVaultReader(
+            vault => new ApiClient(KeyVaultApi.Options(vault, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.KeyVaultScope), parts.Clock),
+            profile.Cloud);
         Hunts = new GraphHuntRunner(Graph, parts.Clock);
         Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
         Workspaces = new WorkspaceFinder(ResourceManager);
@@ -144,6 +149,12 @@ public sealed class ProfileSession : IDisposable
 
     /// <summary>The tenant's Conditional Access policies, and the names behind their ids.</summary>
     public ConditionalAccessReader ConditionalAccess { get; }
+
+    /// <summary>Reads the secrets and certificates the tenant's apps sign in with.</summary>
+    public AppCredentialReader AppCredentials { get; }
+
+    /// <summary>Reads the dates of what the vaults a person names hold, each vault with its own client.</summary>
+    public KeyVaultReader KeyVaults { get; }
 
     /// <summary>Reads devices' antivirus versions from Advanced Hunting.</summary>
     public AntivirusReader Antivirus { get; }

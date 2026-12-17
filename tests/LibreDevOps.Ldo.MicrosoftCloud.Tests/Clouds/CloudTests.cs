@@ -33,6 +33,17 @@ public sealed class CloudTests
     public void Each_cloud_has_its_own_log_analytics_query_api(string name, string scope) => Assert.AreEqual(scope, Cloud.Parse(name).LogAnalyticsScope);
 
     [TestMethod]
+    [DataRow("public", "vault.azure.net", "https://vault.azure.net/.default")]
+    [DataRow("usgov", "vault.usgovcloudapi.net", "https://vault.usgovcloudapi.net/.default")]
+    [DataRow("china", "vault.azure.cn", "https://vault.azure.cn/.default")]
+    public void Each_cloud_has_its_own_key_vault_domain_and_one_scope_for_every_vault(string name, string domain, string scope)
+    {
+        Cloud cloud = Cloud.Parse(name);
+
+        Assert.AreEqual((domain, scope), (cloud.KeyVaultSuffix, cloud.KeyVaultScope));
+    }
+
+    [TestMethod]
     public void An_unknown_cloud_is_refused_with_the_names_that_work()
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));

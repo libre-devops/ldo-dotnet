@@ -42,7 +42,7 @@ public sealed class AppHostTests : IDisposable
         Write(folders, TwoProfiles);
         host.Shell.ReloadCommand.Execute(null);
 
-        Assert.AreEqual((1, "incidents cases alerts indicators devices device-checks analyzer timeline pivot users conditional-access hunt detections pim approvals jira runs/evening builder runs/setup-check diagnostics settings"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
+        Assert.AreEqual((1, "incidents cases alerts indicators devices device-checks analyzer timeline pivot users conditional-access expiry hunt detections pim approvals jira runs/evening builder runs/setup-check diagnostics settings"), (changes, string.Join(' ', host.Shell.Pages.Select(page => page.Id))));
         Assert.AreEqual(("prod", false), (host.Current.ProfileName, host.Current.Started));
         Assert.IsNull(host.Shell.SignIn?.CheckCommand.ExecutionTask);
     }

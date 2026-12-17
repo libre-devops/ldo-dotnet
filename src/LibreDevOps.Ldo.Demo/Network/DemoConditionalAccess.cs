@@ -200,21 +200,17 @@ internal static partial class DemoConditionalAccess
         Dictionary<string, (string Name, string Type, string Principal)> directory = DemoUsers.Directory()
             .Append((Id: BreakGlass, Name: "Emergency access", Type: "user", Principal: "breakglass01@contoso.example"))
             .ToDictionary(entry => entry.Id, entry => (entry.Name, entry.Type, entry.Principal), StringComparer.OrdinalIgnoreCase);
-        List<JsonObject> found = [];
-        foreach (string id in ids.Select(id => id?.GetValue<string>() ?? string.Empty))
-        {
-            if (directory.TryGetValue(id, out (string Name, string Type, string Principal) entry))
+        IEnumerable<JsonObject> found = ids
+            .Select(id => id?.GetValue<string>() ?? string.Empty)
+            .Where(directory.ContainsKey)
+            .Select(id => (Id: id, Entry: directory[id]))
+            .Select(known => new JsonObject
             {
-                found.Add(new JsonObject
-                {
-                    ["@odata.type"] = $"#microsoft.graph.{entry.Type}",
-                    ["id"] = id,
-                    ["displayName"] = entry.Name,
-                    ["userPrincipalName"] = entry.Principal.Length > 0 ? entry.Principal : null,
-                });
-            }
-        }
-
+                ["@odata.type"] = $"#microsoft.graph.{known.Entry.Type}",
+                ["id"] = known.Id,
+                ["displayName"] = known.Entry.Name,
+                ["userPrincipalName"] = known.Entry.Principal.Length > 0 ? known.Entry.Principal : null,
+            });
         return Ok(List(found));
     }
 

@@ -32,6 +32,8 @@
              xmlns:usersView="clr-namespace:LibreDevOps.Ldo.Desktop.Users"
              xmlns:ca="clr-namespace:LibreDevOps.Ldo.App.ConditionalAccess;assembly=LibreDevOps.Ldo.App"
              xmlns:caView="clr-namespace:LibreDevOps.Ldo.Desktop.ConditionalAccess"
+             xmlns:expiry="clr-namespace:LibreDevOps.Ldo.App.Expiry;assembly=LibreDevOps.Ldo.App"
+             xmlns:expiryView="clr-namespace:LibreDevOps.Ldo.Desktop.Expiry"
              xmlns:timeline="clr-namespace:LibreDevOps.Ldo.App.Timeline;assembly=LibreDevOps.Ldo.App"
              xmlns:timelineView="clr-namespace:LibreDevOps.Ldo.Desktop.Timeline"
              xmlns:pivot="clr-namespace:LibreDevOps.Ldo.App.Pivot;assembly=LibreDevOps.Ldo.App"
@@ -74,6 +76,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type ca:ConditionalAccessPageViewModel}">
       <caView:ConditionalAccessView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type expiry:ExpiryPageViewModel}">
+      <expiryView:ExpiryView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type timeline:TimelinePageViewModel}">
       <timelineView:TimelineView />
@@ -323,6 +328,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Kind}" Value="conditional-access">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Access}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Page.Kind}" Value="expiry">
+                    <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Expiry}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Kind}" Value="timeline">
                     <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Timeline}" />

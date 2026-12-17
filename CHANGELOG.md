@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Expiry: a new page listing the credentials that end, soonest first: the secrets and
+  certificates on the tenant's app registrations, as `ldo entra app-credentials` does (enterprise
+  apps' SAML certificates too when asked), and the secrets, certificates and keys in the Key Vaults
+  named, as `ldo keyvault expiry` does. A window of 7, 30 or 90 days, or all, and words typed narrow
+  them; those ended or ending are marked, on the rail too. A vault that cannot be read is said with
+  why, and the rest are shown. A profile can name its vaults in the settings file (`vaults`). It
+  reads dates only, never a secret. The demo has apps and three vaults, one of which refuses.
 - Conditional Access: a new page listing every Conditional Access policy, as `ldo entra
   ca-policies` does, by state (on, report-only, off) and words typed, with who and what each
   applies to, what it requires and its session controls. Policies changed in the last week are

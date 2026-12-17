@@ -122,7 +122,7 @@ internal static partial class ApiErrors
 
             return error.ValueKind switch
             {
-                JsonValueKind.Object when error.TryGetProperty("innererror", out JsonElement inner) && inner.ValueKind == JsonValueKind.Object => Deepest(inner),
+                JsonValueKind.Object when error.TryGetProperty("innererror", out JsonElement inner) && inner.ValueKind == JsonValueKind.Object => Deepest(error, inner),
                 JsonValueKind.Object => new Fields(TextOf(error, "code"), TextOf(error, "message"), RequestIdOf(error)),
                 JsonValueKind.String => new Fields(error.GetString(), FirstLine(TextOf(root, "error_description")), null),
                 JsonValueKind.Undefined or JsonValueKind.Array or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null => Fields.None,
@@ -154,15 +154,16 @@ internal static partial class ApiErrors
         return joined.Length > 0 ? new Fields(null, joined, null) : Fields.None;
     }
 
-    // Kusto and Log Analytics nest the real error, and say where in the query it is.
-    private static Fields Deepest(JsonElement inner)
+    // Kusto and Log Analytics nest the real error, and say where in the query it is. Key Vault nests a code
+    // alone (ForbiddenByRbac): then the outer error's first line says what happened, the rest being who and where.
+    private static Fields Deepest(JsonElement error, JsonElement inner)
     {
         while (inner.TryGetProperty("innererror", out JsonElement deeper) && deeper.ValueKind == JsonValueKind.Object)
         {
             inner = deeper;
         }
 
-        string? message = TextOf(inner, "message");
+        string? message = TextOf(inner, "message") ?? FirstLine(TextOf(error, "message"));
         if (TextOf(inner, "@message") is string full && Place().Match(full) is { Success: true } place)
         {
             message += $" (line {place.Groups[1].Value}, position {place.Groups[2].Value})";

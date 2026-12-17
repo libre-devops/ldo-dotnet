@@ -12,6 +12,7 @@ using LibreDevOps.Ldo.App.ConditionalAccess;
 using LibreDevOps.Ldo.App.Detections;
 using LibreDevOps.Ldo.App.Devices;
 using LibreDevOps.Ldo.App.Diagnostics;
+using LibreDevOps.Ldo.App.Expiry;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Indicators;
@@ -391,6 +392,22 @@ public sealed class ScreenTests
         Picture drawn = Draw(app.Shell, "conditional-access");
 
         Assert.AreEqual("9 policies: 6 on, 2 report-only, 1 off. 9 shown.", policies.CountText);
+        AssertDrawn(drawn);
+    });
+
+    [TestMethod]
+    public void The_expiry_page_draws_what_ends_soonest_a_vault_it_could_not_read_and_the_one_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        ExpiryPageViewModel expiry = app.Shell.Pages.OfType<ExpiryPageViewModel>().Single();
+        app.Shell.CurrentPage = expiry;
+        expiry.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => expiry.HasRows && !expiry.IsLoading);
+        expiry.ChooseCommand.Execute(expiry.Rows[1]);
+        Picture drawn = Draw(app.Shell, "expiry");
+
+        Assert.AreEqual("16 credentials read: 2 ended, 6 end within 30 days. 8 shown.", expiry.CountText);
+        Assert.IsTrue(expiry.HasWarning);
         AssertDrawn(drawn);
     });
 

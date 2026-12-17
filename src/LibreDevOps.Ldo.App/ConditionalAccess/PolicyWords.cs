@@ -70,8 +70,8 @@ internal static class PolicyWords
         }
         else if (session.SignInEvery is { } every)
         {
-            parts.Add(every.TotalHours % 24 == 0 && every.TotalDays >= 1
-                ? AppTexts.CaEveryDays.FormatCount((int)every.TotalDays)
+            parts.Add(every.Ticks % TimeSpan.TicksPerDay == 0 && every >= TimeSpan.FromDays(1)
+                ? AppTexts.CaEveryDays.FormatCount(every.Days)
                 : AppTexts.CaEveryHours.FormatCount((int)every.TotalHours));
         }
 

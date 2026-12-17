@@ -155,9 +155,8 @@ public sealed class ConditionalAccessReader(ApiClient graph)
     private async Task<IEnumerable<KeyValuePair<string, string>>> AppsAsync(string[] ids, CancellationToken cancellationToken)
     {
         List<KeyValuePair<string, string>> found = [];
-        foreach (string[] batch in ids.Chunk(MostAppIds))
+        foreach (string values in ids.Chunk(MostAppIds).Select(batch => string.Join(',', batch.Select(id => $"'{id}'"))))
         {
-            string values = string.Join(',', batch.Select(id => $"'{id}'"));
             ReadRequest request = new(Principals, Principals, [new("$filter", $"appId in ({values})"), new("$select", "appId,displayName")]);
             PagedItems read = await graph.ListAsync(request, NextLink, cancellationToken).ConfigureAwait(false);
             found.AddRange(read.Items.Select(item => Pair(item, "appId", JsonFields.Text(item, "displayName"))));

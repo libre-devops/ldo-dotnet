@@ -1,0 +1,195 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Expiry.ExpiryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Fact">
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="{DynamicResource Column.110}" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Value}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+    <!-- Where a credential stands: red once ended, amber while ending, grey otherwise -->
+    <Style x:Key="StateBadge" TargetType="Border">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="{StaticResource Corner.Tag}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StateKey}" Value="ENDED">
+          <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="ENDING">
+          <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="FINE">
+          <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="StateWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StateKey}" Value="ENDED">
+          <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="ENDING">
+          <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StateKey}" Value="FINE">
+          <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <ItemsPanelTemplate x:Key="Across">
+      <StackPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+  <Grid Margin="32,24,32,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text expiry.prompt}" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text expiry.title}" />
+    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text expiry.intro}" TextWrapping="Wrap" />
+
+    <!-- What to read: the vaults, and whether enterprise apps too -->
+    <WrapPanel Grid.Row="3" Margin="0,20,0,0">
+      <StackPanel Margin="0,0,24,10">
+        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text expiry.vaults}" />
+        <TextBox Width="{DynamicResource Width.460}" AutomationProperties.AutomationId="ExpiryVaults" AutomationProperties.Name="{m:Text expiry.vaults.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text expiry.vaults.hint}" Text="{Binding VaultsText, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+      <StackPanel Margin="0,0,0,10" VerticalAlignment="Bottom" Orientation="Horizontal">
+        <ToggleButton AutomationProperties.Name="{m:Text expiry.principals}" Content="{m:Text expiry.principals}" IsChecked="{Binding IncludeServicePrincipals}" Style="{StaticResource Chip}" />
+        <Button Margin="10,0,0,0" AutomationProperties.AutomationId="ExpiryRead" Command="{Binding ReadCommand}" Content="{m:Text expiry.read}" Style="{StaticResource Button.Primary}" />
+      </StackPanel>
+    </WrapPanel>
+
+    <!-- How far ahead, and words to narrow them -->
+    <WrapPanel Grid.Row="4" Margin="0,8,0,0">
+      <ItemsControl Margin="0,0,24,10" VerticalAlignment="Bottom" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBox Width="{DynamicResource Width.300}" Margin="0,0,0,10" AutomationProperties.Name="{m:Text expiry.filter.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text expiry.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+    </WrapPanel>
+
+    <!-- What was read, and what could not be -->
+    <StackPanel Grid.Row="5" Margin="0,6,0,0">
+      <Grid>
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+      </Grid>
+      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+        <DockPanel>
+          <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" DockPanel.Dock="Left" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+        </DockPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid Grid.Row="6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- The credentials, soonest to end first -->
+      <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="38" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.110}" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="{DynamicResource Column.150}" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text expiry.column.state}" />
+            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text expiry.column.credential}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text expiry.column.ends}" />
+          </Grid>
+          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Row" MinHeight="58" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                    <Border.InputBindings>
+                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                    </Border.InputBindings>
+                    <Grid Margin="18,6,14,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{DynamicResource Column.110}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{DynamicResource Column.150}" />
+                      </Grid.ColumnDefinitions>
+                      <Border Style="{StaticResource StateBadge}">
+                        <TextBlock Style="{StaticResource StateWord}" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding NameText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NameText}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding CaptionText}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="Left" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Body}" Text="{Binding LeftText}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding EndsText}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                      <Setter TargetName="Left" Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                    <DataTrigger Value="True">
+                      <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource Same}">
+                          <Binding />
+                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                        </MultiBinding>
+                      </DataTrigger.Binding>
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                    </DataTrigger>
+                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- The credential chosen -->
+      <Border Grid.Column="1" Width="{DynamicResource Width.380}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <StackPanel Margin="18,14,18,16">
+            <Border Style="{StaticResource StateBadge}">
+              <TextBlock Style="{StaticResource StateWord}" Text="{Binding StateText}" />
+            </Border>
+            <TextBlock Margin="0,8,0,8" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding NameText}" TextWrapping="Wrap" />
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text expiry.copy.id}" Style="{StaticResource Button.Quiet}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

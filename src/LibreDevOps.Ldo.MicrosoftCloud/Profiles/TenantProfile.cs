@@ -12,6 +12,9 @@ public sealed record TenantProfile(string Name, string TenantId, SignInMethod Au
     /// <summary>The Log Analytics (or Sentinel) workspace hunts run in when asked to, when one is set.</summary>
     public LogAnalytics.WorkspaceRef? Workspace { get; init; }
 
+    /// <summary>The Key Vaults the team looks after, by name or address, which the Expiry page reads; none by default.</summary>
+    public IReadOnlyList<string> Vaults { get; init; } = [];
+
     /// <summary>The subscription Resource Manager calls are made in, when one is set.</summary>
     public string? SubscriptionId { get; init; }
 

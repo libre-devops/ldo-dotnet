@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.KeyVault;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
@@ -22,7 +23,7 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
     public const string Section = "microsoft";
 
     private static readonly string[] SectionKeys = ["default_profile", "profiles"];
-    private static readonly string[] ProfileKeys = ["tenant_id", "auth", "cloud", "client_id", "subscription_id", "description", "keep_sign_in", "workspace", "workspace_id"];
+    private static readonly string[] ProfileKeys = ["tenant_id", "auth", "cloud", "client_id", "subscription_id", "description", "keep_sign_in", "workspace", "workspace_id", "vaults"];
 
     // The CLI's own keys, for what the app does not do yet: copied across, they do no harm.
     private static readonly string[] CliOnlyKeys = ["mde_url", "token_cache"];
@@ -75,13 +76,15 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
             throw new ConfigException(CloudTexts.SettingsClientNeeded.With(new TextValue("profile", name)), CloudTexts.SettingsClientNeededHint.With());
         }
 
-        return new TenantProfile(name, tenant, auth, CloudOf(item))
+        Cloud cloud = CloudOf(item);
+        return new TenantProfile(name, tenant, auth, cloud)
         {
             ClientId = client,
             SubscriptionId = item.Id("subscription_id"),
             Description = item.Text("description"),
             KeepSignIn = item.Flag("keep_sign_in") ?? true,
             Workspace = WorkspaceOf(item),
+            Vaults = VaultsOf(item, cloud),
         };
     }
 
@@ -104,6 +107,27 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
                 CloudTexts.SettingsBadWorkspace.With(new TextValue("profile", item.Key), new TextValue("key", key), new TextValue("value", text)),
                 CloudTexts.WorkspaceHint.With());
         }
+    }
+
+    // The vaults the Expiry page reads, each checked now so a wrong one is found when the file is read.
+    private static IReadOnlyList<string> VaultsOf(SettingsTable item, Cloud cloud)
+    {
+        IReadOnlyList<string> vaults = item.TextList("vaults") ?? [];
+        foreach (string vault in vaults)
+        {
+            try
+            {
+                _ = KeyVaultApi.Address(vault, cloud);
+            }
+            catch (InputException error)
+            {
+                throw new ConfigException(
+                    CloudTexts.SettingsBadVault.With(new TextValue("profile", item.Key), new TextValue("value", vault)),
+                    error.Hint ?? CloudTexts.VaultNameHint.With());
+            }
+        }
+
+        return [.. vaults.Select(vault => vault.Trim())];
     }
 
     private static SignInMethod Method(SettingsTable item)

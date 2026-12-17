@@ -93,6 +93,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 ?? defender.Answer(request.Method, url)
                 ?? deviceRecords.Answer(request.Method, url)
                 ?? DemoUsers.Answer(request.Method, url, clock.GetUtcNow())
+                ?? DemoExpiry.Answer(request.Method, url, clock.GetUtcNow())
                 ?? DemoConditionalAccess.Answer(request.Method, url, body, clock.GetUtcNow())
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
