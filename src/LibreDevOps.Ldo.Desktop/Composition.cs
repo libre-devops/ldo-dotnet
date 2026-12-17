@@ -138,7 +138,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
         AtlassianSession jira = atlassian = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
-        Jira = new JiraPageViewModel(jira, null);
+        Jira = new JiraPageViewModel(jira, null, clock);
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         history = new RunHistory(null);
         (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
@@ -187,7 +187,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         atlassian = settings.Atlassian.Default is { } site
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
-        Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem);
+        Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem, clock);
         collector = settings.Telemetry.Otlp;
         RunHistory runs = history = new RunHistory(folders.Runs);
         (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);

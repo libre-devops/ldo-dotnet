@@ -127,4 +127,91 @@ public static partial class AppTexts
 
     /// <summary>A fact.</summary>
     public static readonly TextEntry JiraIssueCreated = new("jira.issue.created", "created", kind: TextKind.Label);
+
+    /// <summary>The change panel's title for one issue.</summary>
+    public static readonly TextEntry JiraChangeTitle = new("jira.change.title", "Change {key}: {summary}");
+
+    /// <summary>The change panel's title for several.</summary>
+    public static readonly TextEntry JiraChangeTitleMany = new("jira.change.title.many", "Change {count} issues");
+
+    /// <summary>The button that changes the issue shown.</summary>
+    public static readonly TextEntry JiraChange = new("jira.change", "Change");
+
+    /// <summary>The button that changes the issues ticked.</summary>
+    public static readonly TextEntry JiraChangeTicked = new("jira.change.ticked", "Change {count} ticked", "Change {count} ticked");
+
+    /// <summary>The tick's name.</summary>
+    public static readonly TextEntry JiraTick = new("jira.tick", "Tick to change with others");
+
+    /// <summary>The button that unticks them all.</summary>
+    public static readonly TextEntry JiraUntick = new("jira.untick", "Untick all");
+
+    /// <summary>A label on the form.</summary>
+    public static readonly TextEntry JiraChangeAssignee = new("jira.change.assignee", "Assignee", kind: TextKind.Label);
+
+    /// <summary>A label on the form.</summary>
+    public static readonly TextEntry JiraChangeStatus = new("jira.change.status", "Status", kind: TextKind.Label);
+
+    /// <summary>A label on the form.</summary>
+    public static readonly TextEntry JiraChangeLabels = new("jira.change.labels", "Labels", kind: TextKind.Label);
+
+    /// <summary>A label on the form.</summary>
+    public static readonly TextEntry JiraChangeComment = new("jira.change.comment", "Comment", kind: TextKind.Label);
+
+    /// <summary>The person box's hint.</summary>
+    public static readonly TextEntry JiraChangePersonHint = new("jira.change.person.hint", "The start of their name, or their email");
+
+    /// <summary>A person chosen but not named.</summary>
+    public static readonly TextEntry JiraChangePersonMissing = new("jira.change.person.missing", "Give the person's name or email, or choose another assignee.");
+
+    /// <summary>The status box's hint.</summary>
+    public static readonly TextEntry JiraChangeStatusHint = new("jira.change.status.hint", "A status by its name, such as Done; empty leaves it");
+
+    /// <summary>The transition box's hint.</summary>
+    public static readonly TextEntry JiraChangeViaHint = new("jira.change.via.hint", "The transition to take, when more than one leads there");
+
+    /// <summary>The labels to add box's hint.</summary>
+    public static readonly TextEntry JiraChangeAddHint = new("jira.change.add.hint", "Labels to add, with commas or spaces between");
+
+    /// <summary>The labels to take away box's hint.</summary>
+    public static readonly TextEntry JiraChangeRemoveHint = new("jira.change.remove.hint", "Labels to take away");
+
+    /// <summary>The comment box's hint.</summary>
+    public static readonly TextEntry JiraChangeCommentHint = new("jira.change.comment.hint", "Added to each issue, unless it has one that says exactly this");
+
+    /// <summary>While each is read.</summary>
+    public static readonly TextEntry JiraChangeBusy = new("jira.change.busy", "Reading each issue...");
+
+    /// <summary>A change: who gets it.</summary>
+    public static readonly TextEntry JiraToAssignee = new("jira.to.assignee", "assignee to {name}");
+
+    /// <summary>A change: nobody has it.</summary>
+    public static readonly TextEntry JiraToNobody = new("jira.to.nobody", "no assignee");
+
+    /// <summary>A change: its status, and by which transition.</summary>
+    public static readonly TextEntry JiraToStatus = new("jira.to.status", "status to {status} (by {move})");
+
+    /// <summary>A change: labels added.</summary>
+    public static readonly TextEntry JiraToLabelsAdded = new("jira.to.labels.added", "labels {labels} added");
+
+    /// <summary>A change: labels taken away.</summary>
+    public static readonly TextEntry JiraToLabelsRemoved = new("jira.to.labels.removed", "labels {labels} taken away");
+
+    /// <summary>A change: a comment.</summary>
+    public static readonly TextEntry JiraToComment = new("jira.to.comment", "a comment");
+
+    /// <summary>What sending does.</summary>
+    public static readonly TextEntry JiraChangeOnce = new("jira.change.once", "Each change to an issue is a request of its own: its assignee, its labels, its status, then a comment. Each is sent once, and never again if no answer comes back; the search is run again afterwards. Jira emails an issue's watchers about each change.");
+
+    /// <summary>Some cannot be changed as asked.</summary>
+    public static readonly TextEntry JiraChangeProblems = new("jira.change.problems", "Some issues cannot be changed as asked.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry JiraChangeProblemsHint = new("jira.change.problems.hint", "See why on each: leave it out to send the rest, or go back and change the ask.");
+
+    /// <summary>Nothing to change.</summary>
+    public static readonly TextEntry JiraChangeNothing = new("jira.change.nothing", "Nothing to send: every issue is already as asked.");
+
+    /// <summary>What to do after a refusal.</summary>
+    public static readonly TextEntry JiraChangeRefusedHint = new("jira.change.refused.hint", "See why on the issue, put it right, and review again: what was sent is left alone.");
 }

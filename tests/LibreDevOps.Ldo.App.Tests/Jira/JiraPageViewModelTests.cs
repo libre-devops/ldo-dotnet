@@ -29,7 +29,7 @@ public sealed class JiraPageViewModelTests : IDisposable
     {
         Problem problem = Problem.From(new ConfigException(new Phrase(new TextEntry("t.what", "It is wrong."), []), new Phrase(new TextEntry("t.hint", "Fix it."), [])));
 
-        JiraPageViewModel page = new(null, problem);
+        JiraPageViewModel page = new(null, problem, clock);
 
         Assert.AreEqual(("jira", false, true), (page.Id, page.HasProfile, page.HasNoProfile));
         Assert.AreEqual((SignInTone.Quiet, AppTexts.JiraStateNoProfile.Format()), (page.Tone, page.Text));
@@ -250,7 +250,100 @@ public sealed class JiraPageViewModelTests : IDisposable
     public void The_palette_offers_a_check_and_a_search_with_a_profile_and_nothing_without()
     {
         Assert.AreEqual("Check the Jira sign-in again|Search Jira issues", string.Join('|', Page(DemoTenant.JiraParts(clock, network)).PaletteActions.Select(item => item.Name)));
-        Assert.IsEmpty(new JiraPageViewModel(null, null).PaletteActions);
+        Assert.IsEmpty(new JiraPageViewModel(null, null, clock).PaletteActions);
+    }
+
+    [TestMethod]
+    public async Task Issues_ticked_are_counted_changed_together_and_read_again_once_sent()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.IsFalse(page.ChangeTickedCommand.CanExecute(null));
+
+        page.Results.Single(row => row.Key == "SOC-1050").IsTicked = true;
+        page.Results.Single(row => row.Key == "OPS-210").IsTicked = true;
+        Assert.AreEqual((2, true, "Change 2 ticked"), (page.TickedCount, page.HasTicked, page.ChangeTickedText));
+        page.ChangeTickedCommand.Execute(null);
+        JiraChangeViewModel change = page.Change!;
+        Assert.AreEqual(("Change 2 issues", true, false), (change.Title, page.HasChange, page.ChangeTickedCommand.CanExecute(null)));
+        change.StatusText = "In Progress";
+        await change.ReviewCommand.ExecuteAsync(null);
+        await change.SendCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((0, "In Progress", "In Progress"), (page.TickedCount, page.Results.Single(row => row.Key == "SOC-1050").StatusText, page.Results.Single(row => row.Key == "OPS-210").StatusText));
+        Assert.AreEqual("OPS-210 SOC-1050", $"{page.Results[0].Key} {page.Results[1].Key}", "Both changed now, so first, by key.");
+        page.CloseChangeCommand.Execute(null);
+        Assert.IsFalse(page.HasChange);
+    }
+
+    [TestMethod]
+    public async Task Ticks_stay_on_the_issues_still_found_and_are_taken_off_all_at_once()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        await page.SearchCommand.ExecuteAsync(null);
+        page.Results.Single(row => row.Key == "SOC-1050").IsTicked = true;
+        page.Results.Single(row => row.Key == "OPS-210").IsTicked = true;
+
+        page.JqlText = "project = SOC";
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual(1, page.TickedCount);
+        page.UntickAllCommand.Execute(null);
+
+        Assert.AreEqual((0, false), (page.TickedCount, page.UntickAllCommand.CanExecute(null)));
+    }
+
+    [TestMethod]
+    public async Task The_issue_shown_is_changed_on_its_own_and_read_again_once_sent()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        Assert.IsFalse(page.ChangeIssueCommand.CanExecute(null));
+        page.IssueKey = "OPS-210";
+        await page.LookUpCommand.ExecuteAsync(null);
+
+        page.ChangeIssueCommand.Execute(null);
+        JiraChangeViewModel change = page.Change!;
+        Assert.AreEqual("Change OPS-210: Laptop for the new starter in HR", change.Title);
+        change.ChooseCommand.Execute(change.Assignees[1]);
+        await change.ReviewCommand.ExecuteAsync(null);
+        await change.SendCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("Avery Quinn", page.Issue?.Assignee);
+        Assert.IsFalse(page.HasResults, "No search was run, so none is run again.");
+    }
+
+    [TestMethod]
+    public async Task The_issue_shown_from_a_search_is_changed_as_that_row()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        await page.SearchCommand.ExecuteAsync(null);
+        page.ChooseIssueCommand.Execute(page.Results[0]);
+
+        page.ChangeIssueCommand.Execute(null);
+
+        Assert.AreSame(page.Results[0], page.Change!.Rows.Single());
+    }
+
+    [TestMethod]
+    public async Task The_panel_stays_open_while_it_reads_and_one_shown_that_is_gone_says_so_after()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        page.IssueKey = "SOC-1050";
+        await page.LookUpCommand.ExecuteAsync(null);
+        page.ChangeIssueCommand.Execute(null);
+        JiraChangeViewModel change = page.Change!;
+        change.Comment = "Seen.";
+        await change.ReviewCommand.ExecuteAsync(null);
+
+        // The issue is looked up under another key that is not there, so reading it again fails.
+        typeof(JiraPageViewModel).GetProperty(nameof(JiraPageViewModel.Issue))!.SetValue(page, page.Issue! with { Key = "SOC-9" });
+        await change.SendCommand.ExecuteAsync(null);
+
+        Assert.Contains("Issue does not exist", page.LookUpText);
     }
 
     [TestMethod]
@@ -264,5 +357,5 @@ public sealed class JiraPageViewModelTests : IDisposable
     public void Each_state_has_its_tone(AtlassianState state, SignInTone tone) =>
         Assert.AreEqual(tone, JiraPageViewModel.Look(state).Tone);
 
-    private static JiraPageViewModel Page(AtlassianParts parts) => new(new AtlassianSession(DemoTenant.JiraProfile, parts), null);
+    private JiraPageViewModel Page(AtlassianParts parts) => new(new AtlassianSession(DemoTenant.JiraProfile, parts), null, clock);
 }

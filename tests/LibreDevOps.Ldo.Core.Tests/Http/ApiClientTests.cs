@@ -283,6 +283,18 @@ public sealed class ApiClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_read_that_says_its_answer_is_a_list_takes_one_and_still_refuses_anything_else()
+    {
+        network.Answer(HttpStatusCode.OK, """[{"id":1},{"id":2}]""").Answer(HttpStatusCode.OK, "\"text\"");
+
+        ApiResponse list = await client.GetAsync(Listed(), CancellationToken.None);
+        ApiException notList = await Assert.ThrowsExactlyAsync<ApiException>(() => client.GetAsync(Listed(), CancellationToken.None));
+
+        Assert.AreEqual(2, list.Body.GetArrayLength());
+        Assert.AreEqual("http.not.object", notList.Code);
+    }
+
+    [TestMethod]
     public async Task A_question_sent_as_a_post_carries_its_body_and_is_sent_again_like_a_read()
     {
         byte[] query = Encoding.UTF8.GetBytes("""{"Query": "DeviceEvents | take 1"}""");
@@ -561,6 +573,8 @@ public sealed class ApiClientTests : IDisposable
     }
 
     private static ReadRequest Read() => new("/v1.0/things", "/v1.0/things");
+
+    private static ReadRequest Listed() => new("/v1.0/things", "/v1.0/things") { AnswerIsList = true };
 
     private static WriteRequest Write() => new(HttpMethod.Post, "/v1.0/things", "/v1.0/things", """{"action": "selfActivate"}"""u8.ToArray());
 

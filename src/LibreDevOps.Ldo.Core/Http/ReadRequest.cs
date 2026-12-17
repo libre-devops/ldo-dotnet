@@ -17,6 +17,9 @@ public sealed class ReadRequest : ApiRequest
     {
     }
 
+    /// <summary>Whether the answer is a JSON list rather than an object, as a few services give for a search.</summary>
+    public bool AnswerIsList { get; init; }
+
     /// <summary>Makes a POST that only asks a question, such as a hunting query, so it may be sent again like a GET.</summary>
     /// <param name="template">The path with its ids left as names.</param>
     /// <param name="path">The path to send.</param>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,15 +41,21 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
         """;
 
     private readonly AtlassianSession? session;
+    private readonly TimeProvider clock;
+
+    // The query the last search sent, which a change runs again.
+    private string? searched;
     private readonly UiThread page = new();
 
     /// <summary>Makes the page over a profile's session, or without one.</summary>
     /// <param name="session">The Atlassian profile at work, or null when there is none.</param>
     /// <param name="settingsProblem">What was wrong with the settings file's Atlassian table, or null.</param>
-    public JiraPageViewModel(AtlassianSession? session, Problem? settingsProblem)
+    /// <param name="clock">Tells the time, for a plan of changes gone stale.</param>
+    public JiraPageViewModel(AtlassianSession? session, Problem? settingsProblem, TimeProvider clock)
         : base("jira", AppTexts.JiraName.Format())
     {
         this.session = session;
+        this.clock = clock;
         ProfileName = session?.Profile.Name ?? string.Empty;
         Site = session?.Profile.Site.Host ?? string.Empty;
         Email = session?.Profile.Email ?? string.Empty;
@@ -123,7 +130,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>Whether the site has taken the token.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LookUpCommand), nameof(SearchCommand), nameof(ReadProjectsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LookUpCommand), nameof(SearchCommand), nameof(ReadProjectsCommand), nameof(ChangeIssueCommand), nameof(ChangeTickedCommand))]
     public partial bool IsSignedIn { get; private set; }
 
     /// <summary>Whether a token is kept for the profile.</summary>
@@ -139,6 +146,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     /// <summary>The issue looked up, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasIssue), nameof(UpdatedText), nameof(IssueFacts))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeIssueCommand))]
     public partial JiraIssue? Issue { get; private set; }
 
     /// <summary>What else is known of the issue shown: its type, priority, project, reporter, labels and when it was made.</summary>
@@ -203,6 +211,27 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     /// <summary>Whether the last search or read of the projects failed.</summary>
     public bool HasSearchProblem => SearchProblemText.Length > 0;
 
+    /// <summary>How many issues found are ticked, to change together.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTicked), nameof(ChangeTickedText))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeTickedCommand), nameof(UntickAllCommand))]
+    public partial int TickedCount { get; private set; }
+
+    /// <summary>Whether any are ticked.</summary>
+    public bool HasTicked => TickedCount > 0;
+
+    /// <summary>The words on the button that changes those ticked.</summary>
+    public string ChangeTickedText => AppTexts.JiraChangeTicked.FormatCount(TickedCount);
+
+    /// <summary>The change panel, while it is open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChange))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeIssueCommand), nameof(ChangeTickedCommand))]
+    public partial JiraChangeViewModel? Change { get; private set; }
+
+    /// <summary>Whether the change panel is open.</summary>
+    public bool HasChange => Change is not null;
+
     /// <summary>What a search found, in words: how many, none, or that there are more than were read.</summary>
     /// <param name="found">What it found.</param>
     /// <returns>The words.</returns>
@@ -255,8 +284,8 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     {
         session?.SignIn.Forget();
         Issue = null;
-        Results.Clear();
-        (HasResults, SearchText) = (false, string.Empty);
+        Show([]);
+        SearchText = string.Empty;
     }
 
     [RelayCommand(CanExecute = nameof(CanLookUp))]
@@ -285,17 +314,12 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     {
         using RootSpan command = Spans.StartRoot("jira issues");
         int most = Mosts.First(choice => choice.IsChosen).Value;
+        searched = JqlText;
         await ReadAsync(
             async token =>
             {
-                JiraSearch found = await session!.Jira.SearchAsync(JqlText, most, token);
-                Results.Clear();
-                foreach (JiraIssue issue in found.Issues)
-                {
-                    Results.Add(new JiraIssueRowViewModel(issue));
-                }
-
-                HasResults = Results.Count > 0;
+                JiraSearch found = await session!.Jira.SearchAsync(searched, most, token);
+                Show(found.Issues);
                 SearchText = Said(found);
             },
             cancellationToken);
@@ -356,6 +380,94 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
             (Issue, IssueKey, LookUpText, LookUpHint) = (row.Issue, row.Key, string.Empty, string.Empty);
         }
     }
+
+    private bool CanChangeIssue() => IsSignedIn && HasIssue && Change is null;
+
+    private bool CanChangeTicked() => IsSignedIn && HasTicked && Change is null;
+
+    /// <summary>Opens the change panel for the issue shown.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeIssue))]
+    private void ChangeIssue() => Open([Results.FirstOrDefault(row => row.Key == Issue!.Key) ?? new JiraIssueRowViewModel(Issue!)]);
+
+    /// <summary>Opens the change panel for every issue ticked.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeTicked))]
+    private void ChangeTicked() => Open([.. Results.Where(row => row.IsTicked)]);
+
+    [RelayCommand(CanExecute = nameof(HasTicked))]
+    private void UntickAll()
+    {
+        foreach (JiraIssueRowViewModel row in Results)
+        {
+            row.IsTicked = false;
+        }
+    }
+
+    /// <summary>Closes the change panel, unless it is reading or sending.</summary>
+    [RelayCommand]
+    private void CloseChange()
+    {
+        if (Change is { IsBusy: false })
+        {
+            Change = null;
+        }
+    }
+
+    private void Open(IReadOnlyList<JiraIssueRowViewModel> rows) =>
+        Change = new JiraChangeViewModel(rows, session!, clock, () => AfterChangeAsync(CancellationToken.None));
+
+    // What was changed is read again: the search, and the issue shown.
+    private async Task AfterChangeAsync(CancellationToken cancellationToken)
+    {
+        if (searched is not null)
+        {
+            int most = Mosts.First(choice => choice.IsChosen).Value;
+            await ReadAsync(async token => Show((await session!.Jira.SearchAsync(searched, most, token)).Issues), cancellationToken);
+        }
+
+        if (Issue is { } shown)
+        {
+            try
+            {
+                Issue = await session!.Jira.IssueAsync(shown.Key, cancellationToken);
+            }
+            catch (LdoException error)
+            {
+                Problem problem = Problem.From(error);
+                (LookUpText, LookUpHint) = (problem.Text, problem.Hint ?? string.Empty);
+            }
+        }
+    }
+
+    // The issues found, those ticked before staying ticked.
+    private void Show(IReadOnlyList<JiraIssue> issues)
+    {
+        HashSet<string> ticked = [.. Results.Where(row => row.IsTicked).Select(row => row.Key)];
+        foreach (JiraIssueRowViewModel row in Results)
+        {
+            row.PropertyChanged -= OnRowChanged;
+        }
+
+        Results.Clear();
+        foreach (JiraIssue issue in issues)
+        {
+            JiraIssueRowViewModel row = new(issue) { IsTicked = ticked.Contains(issue.Key) };
+            row.PropertyChanged += OnRowChanged;
+            Results.Add(row);
+        }
+
+        HasResults = Results.Count > 0;
+        CountTicked();
+    }
+
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(JiraIssueRowViewModel.IsTicked))
+        {
+            CountTicked();
+        }
+    }
+
+    private void CountTicked() => TickedCount = Results.Count(row => row.IsTicked);
 
     // A search or a read of the projects: one at a time, and what goes wrong said under the query.
     private async Task ReadAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)

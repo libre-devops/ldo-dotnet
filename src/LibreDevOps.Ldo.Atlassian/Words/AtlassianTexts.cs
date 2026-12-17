@@ -100,4 +100,76 @@ public static class AtlassianTexts
 
     /// <summary>A fact of the Jira check: who the token reads as.</summary>
     public static readonly TextEntry StepPerson = new("step.jira.person", "as", kind: TextKind.Label);
+
+    /// <summary>An ask with nothing in it.</summary>
+    public static readonly TextEntry AskNothing = new("jira.ask.nothing", "Nothing is asked: choose who gets them, a status, labels or a comment.");
+
+    /// <summary>An ask for two assignees.</summary>
+    public static readonly TextEntry AskTwoAssignees = new("jira.ask.two.assignees", "An issue goes to one person: you, or the one named.");
+
+    /// <summary>A person named with a control character.</summary>
+    public static readonly TextEntry AskPerson = new("jira.ask.person", "Name the person by the start of their name, or their email, on one line.");
+
+    /// <summary>A transition named with no status.</summary>
+    public static readonly TextEntry AskViaAlone = new("jira.ask.via.alone", "A transition is named only with the status it leads to.");
+
+    /// <summary>A status that is not a name.</summary>
+    public static readonly TextEntry AskStatus = new("jira.ask.status", "A status is a name on one line, such as Done.");
+
+    /// <summary>A transition that is not a name.</summary>
+    public static readonly TextEntry AskVia = new("jira.ask.via", "A transition is a name on one line, such as Start work.");
+
+    /// <summary>A label that is not one.</summary>
+    public static readonly TextEntry AskLabel = new("jira.ask.label", "{label} is not a label: a label is one word of at most 255 characters, with no spaces.");
+
+    /// <summary>A label both added and taken away.</summary>
+    public static readonly TextEntry AskLabelBoth = new("jira.ask.label.both", "A label cannot be both added and taken away: {labels}.");
+
+    /// <summary>A change row's name.</summary>
+    public static readonly TextEntry ChangeName = new("jira.change.name", "{key} {summary}");
+
+    /// <summary>Nobody found to give issues to.</summary>
+    public static readonly TextEntry PersonNone = new("jira.person.none", "Nobody who can be given issues in {project} matches {text}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry PersonNoneHint = new("jira.person.none.hint", "Give the start of their name, or their email, as Jira shows it. An email its owner hides is not found by: use the name.");
+
+    /// <summary>Several people found.</summary>
+    public static readonly TextEntry PersonSeveral = new("jira.person.several", "{count} people who can be given issues in {project} match {text}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry PersonSeveralHint = new("jira.person.several.hint", "Give more of the name, or the email: {names}.");
+
+    /// <summary>How many more people than are named.</summary>
+    public static readonly TextEntry PersonMore = new("jira.person.more", "and {count} more");
+
+    /// <summary>No transition to the status.</summary>
+    public static readonly TextEntry MoveNone = new("jira.move.none", "{issue} cannot go from {from} to {to}.");
+
+    /// <summary>No transition to the status by the one named.</summary>
+    public static readonly TextEntry MoveNoneBy = new("jira.move.none.by", "{issue} cannot go from {from} to {to} by {via}.");
+
+    /// <summary>Where it can go instead.</summary>
+    public static readonly TextEntry MoveNoneHint = new("jira.move.none.hint", "From there it can go to: {ways}.");
+
+    /// <summary>A way it can go.</summary>
+    public static readonly TextEntry MoveWay = new("jira.move.way", "{to} (by {name})");
+
+    /// <summary>Nowhere it can go.</summary>
+    public static readonly TextEntry MoveNowhere = new("jira.move.nowhere", "Nothing moves it from there for this account: that takes Transition Issues in the project, and a workflow that allows it.");
+
+    /// <summary>Several transitions to the status.</summary>
+    public static readonly TextEntry MoveSeveral = new("jira.move.several", "{count} transitions take {issue} from {from} to {to}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry MoveSeveralHint = new("jira.move.several.hint", "Say which to take: {names}.");
+
+    /// <summary>A transition whose screen needs a field.</summary>
+    public static readonly TextEntry MoveNeeds = new("jira.move.needs", "{issue}: {move} will not go without {fields}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry MoveNeedsHint = new("jira.move.needs.hint", "Make that move in Jira, where its screen asks for them.");
+
+    /// <summary>A change refused for want of the project's permission.</summary>
+    public static readonly TextEntry HintWrite = new("jira.hint.write", "Changing an issue takes the project's own permission for it (Add Comments, Assign Issues, Transition Issues or Edit Issues): ask whoever administers the project.");
 }

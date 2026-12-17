@@ -222,4 +222,60 @@ public sealed class JiraClientTests : IDisposable
         Assert.IsEmpty(await Sites.Session(network, Sites.WithToken()).Jira.ProjectsAsync(CancellationToken.None));
         Assert.HasCount(1, network.Sent);
     }
+
+    [TestMethod]
+    public async Task People_who_can_be_given_a_project_s_issues_are_searched_for_by_the_start_of_a_name()
+    {
+        network.Answer(HttpStatusCode.OK, """[{"accountId":"a2","displayName":"Sam Patel","emailAddress":"sam.patel@contoso.example","active":true},{"accountId":"a7","displayName":"Sam Gone","active":false},{"accountId":"a8","displayName":"Sam Hidden"},"not a person"]""");
+
+        IReadOnlyList<JiraPerson> found = await Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync(" soc ", "  sam p ", CancellationToken.None);
+
+        Assert.AreEqual("Sam Patel sam.patel@contoso.example True|Sam Gone  False|Sam Hidden  True", string.Join('|', found.Select(person => $"{person.DisplayName} {person.Email} {person.Active}")));
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/user/assignable/search?project=SOC&query=sam%20p&maxResults=50", network.Sent.Single().Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task A_search_for_people_that_is_not_a_list_finds_nobody()
+    {
+        network.Answer(HttpStatusCode.OK, """{"values":[]}""");
+
+        Assert.IsEmpty(await Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync("SOC", "sam", CancellationToken.None));
+    }
+
+    [TestMethod]
+    [DataRow("SOC OR x", "sam", "jira.project.key.bad")]
+    [DataRow("SOC", "  ", "jira.ask.person")]
+    [DataRow("SOC", "sa\nm", "jira.ask.person")]
+    public async Task A_search_for_people_with_a_bad_project_or_name_never_reaches_the_site(string project, string query, string code)
+    {
+        InputException bad = await Assert.ThrowsExactlyAsync<InputException>(() => Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync(project, query, CancellationToken.None));
+
+        Assert.AreEqual(code, bad.Code);
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    public async Task An_issue_s_moves_come_with_the_fields_their_screens_will_not_go_without()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"transitions":[
+              {"id":"51","name":"Approve","to":{"name":"Done"},"isAvailable":true,"fields":{"resolution":{"required":true,"hasDefaultValue":true,"name":"Resolution"}}},
+              {"id":"61","name":"Resolve","to":{"name":"Done"},"fields":{"resolution":{"required":true,"hasDefaultValue":false,"name":"Resolution"},"customfield_1":{"required":true},"comment":{"required":false}}},
+              {"id":"9","name":"Hidden","to":{"name":"Done"},"isAvailable":false},
+              {"id":"21","name":"Start work","to":{"name":"In Progress"},"fields":[]}]}
+            """);
+
+        IReadOnlyList<JiraTransition> moves = await Sites.Session(network, Sites.WithToken()).Jira.TransitionsAsync("ops-7", CancellationToken.None);
+
+        Assert.AreEqual("51 Approve Done []|61 Resolve Done [Resolution, customfield_1]|21 Start work In Progress []", string.Join('|', moves.Select(move => $"{move.Id} {move.Name} {move.To} [{string.Join(", ", move.Needs)}]")));
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/issue/OPS-7/transitions?expand=transitions.fields", network.Sent.Single().Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task An_issue_s_assignee_comes_with_their_account()
+    {
+        network.Answer(HttpStatusCode.OK, """{"key":"OPS-9","fields":{"summary":"s","status":{"name":"To Do"},"assignee":{"accountId":"a2","displayName":"Sam Patel"}}}""");
+
+        Assert.AreEqual("a2", (await Sites.Session(network, Sites.WithToken()).Jira.IssueAsync("OPS-9", CancellationToken.None)).AssigneeId);
+    }
 }

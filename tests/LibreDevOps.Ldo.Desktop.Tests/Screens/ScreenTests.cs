@@ -906,6 +906,41 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_jira_change_panel_draws_over_the_page_with_what_each_issue_ticked_will_get() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        JiraPageViewModel jira = app.Jira ?? throw new AssertFailedException("The demo has a Jira page.");
+        UiThreadHost.Until(() => jira.State == AtlassianState.SignedIn);
+        app.Shell.CurrentPage = jira;
+        jira.SearchCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasResults && !jira.IsSearching);
+        foreach (JiraIssueRowViewModel row in jira.Results.Where(row => row.Key is "SOC-1050" or "SOC-1047" or "OPS-210"))
+        {
+            row.IsTicked = true;
+        }
+
+        Picture ticked = Draw(app.Shell, "jira-ticked");
+        jira.ChangeTickedCommand.Execute(null);
+        JiraChangeViewModel change = jira.Change!;
+        change.ChooseCommand.Execute(change.Assignees[1]);
+        change.StatusText = "Done";
+        change.AddLabels = "reviewed";
+        change.ReviewCommand.Execute(null);
+        UiThreadHost.Until(() => change.IsPlanned);
+
+        Picture planned = Draw(app.Shell, "jira-change");
+
+        AssertDrawn(ticked);
+
+        // The page scrolls as a whole, so its scroll bar is at the window's edge: the dim is
+        // checked beside it, and the card in the middle stands out from it.
+        Assert.AreEqual(RailColour, planned.ColourAt(4, 400));
+        Assert.AreEqual(DimmedPageColour, planned.ColourAt(Width - 40, 60));
+        Assert.AreNotEqual(DimmedPageColour, planned.ColourAt(216 + ((Width - 216) / 2), Height / 2));
+        Assert.AreEqual((LineTone.Change, LineTone.Problem, LineTone.Change), (change.Lines[0].Tone, change.Lines[1].Tone, change.Lines[2].Tone));
+    });
+
+    [TestMethod]
     public void The_command_palette_draws_over_the_page_with_what_matches_first() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();
@@ -997,7 +1032,7 @@ public sealed class ScreenTests
     [TestMethod]
     public void The_jira_page_draws_how_to_add_a_profile_when_there_is_none() => UiThreadHost.Run(() =>
     {
-        ShellViewModel shell = new([new JiraPageViewModel(null, null)], null, isDemo: false, "0.1.0");
+        ShellViewModel shell = new([new JiraPageViewModel(null, null, TimeProvider.System)], null, isDemo: false, "0.1.0");
 
         AssertDrawn(Draw(shell, "jira-none"));
     });

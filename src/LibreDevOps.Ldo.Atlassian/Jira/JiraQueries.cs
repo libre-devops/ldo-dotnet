@@ -32,12 +32,18 @@ public static partial class JiraQueries
     /// <param name="project">The project's key.</param>
     /// <returns>The query.</returns>
     /// <exception cref="InputException">It is not a project's key.</exception>
-    public static string ForProject(string project)
+    public static string ForProject(string project) => $"project = {RequireProject(project)} AND {Default}";
+
+    /// <summary>Gives a project's key, in capitals, once it is one.</summary>
+    /// <param name="project">The key typed.</param>
+    /// <returns>The key.</returns>
+    /// <exception cref="InputException">It is not a project's key.</exception>
+    public static string RequireProject(string project)
     {
         ArgumentNullException.ThrowIfNull(project);
         string key = project.Trim().ToUpperInvariant();
         return ProjectKey().IsMatch(key)
-            ? $"project = {key} AND {Default}"
+            ? key
             : throw new InputException(AtlassianTexts.ProjectKeyBad.With(new TextValue("key", project)), AtlassianTexts.ProjectKeyBadHint.With());
     }
 

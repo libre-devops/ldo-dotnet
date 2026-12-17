@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Jira: change the issue shown, or several ticked in a search, as `ldo jira assign`,
+  `transition`, `label` and `comment` do: give them to you, nobody or someone found by name or
+  email in each project, move them to a status by its transition, add and take away labels, and
+  add a comment. Each issue is read and the plan reviewed first; one that cannot be changed as
+  asked says why and can be left out. Each change is sent once, a refusal stops the rest, and the
+  search is run again afterwards. The demo's site has people and a workflow to try it on.
 - Jira: search issues with JQL, as `ldo jira issues` does, newest change first and the issues not
   done to start with; read the projects the account can see, as `ldo jira projects` does, and
   choose one to search its issues not done. Results show each issue's status, type, assignee,

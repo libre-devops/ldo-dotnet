@@ -11,7 +11,7 @@ namespace LibreDevOps.Ldo.Demo.Jira;
 /// <param name="Reporter">Who reported it.</param>
 /// <param name="Labels">Its labels.</param>
 /// <param name="CreatedDaysAgo">How many days ago it was made.</param>
-/// <param name="UpdatedHoursAgo">How many hours ago it last changed.</param>
+/// <param name="UpdatedHoursAgo">How many hours ago it last changed, until it is changed here.</param>
 internal sealed record DemoIssue(
     string Key,
     string Summary,
@@ -23,4 +23,13 @@ internal sealed record DemoIssue(
     string Reporter,
     IReadOnlyList<string> Labels,
     int CreatedDaysAgo,
-    int UpdatedHoursAgo);
+    int UpdatedHoursAgo)
+{
+    /// <summary>When it was changed here, which is its last change from then on; null until it is.</summary>
+    public DateTimeOffset? ChangedAt { get; init; }
+
+    /// <summary>When it last changed.</summary>
+    /// <param name="now">The time now.</param>
+    /// <returns>The time.</returns>
+    public DateTimeOffset Updated(DateTimeOffset now) => ChangedAt ?? now.AddHours(-UpdatedHoursAgo);
+}

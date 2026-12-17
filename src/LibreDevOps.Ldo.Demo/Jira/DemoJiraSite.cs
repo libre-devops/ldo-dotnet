@@ -27,7 +27,7 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     /// <summary>The issue the daily checks record in.</summary>
     public const string ChecksIssue = "SOC-1042";
 
-    private const string AccountId = "712020:aaaaaaaa-0000-0000-0000-0000000000a1";
+    private const string AccountId = DemoJiraPeople.AveryId;
     private const string Person = "Avery Quinn";
     private const int PageSize = 50;
 
@@ -80,6 +80,32 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
                 : null;
         }
 
+        if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/user/assignable/search")
+        {
+            Dictionary<string, string> asked = FixtureReplies.QueryOf(url);
+            string project = asked.GetValueOrDefault("project", string.Empty);
+            string query = asked.GetValueOrDefault("query", string.Empty);
+            return new DemoAnswer(200, new JsonArray([.. DemoJiraPeople.Assignable(project, query).Select(person => (JsonNode)DemoJiraPeople.Json(person))]).ToJsonString());
+        }
+
+        if (TransitionsPath().Match(url.AbsolutePath) is { Success: true } transitions)
+        {
+            string key = transitions.Groups[1].Value;
+            return method == HttpMethod.Get ? Transitions(key)
+                : method == HttpMethod.Post ? Move(key, body)
+                : null;
+        }
+
+        if (method == HttpMethod.Put && AssigneePath().Match(url.AbsolutePath) is { Success: true } assignee)
+        {
+            return Assign(assignee.Groups[1].Value, body);
+        }
+
+        if (method == HttpMethod.Put && IssuePath().Match(url.AbsolutePath) is { Success: true } edited)
+        {
+            return Label(edited.Groups[1].Value, body);
+        }
+
         if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/search/jql")
         {
             return Search(FixtureReplies.QueryOf(url));
@@ -117,9 +143,10 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             return Refusal(404, "Issue does not exist or you do not have permission to see it.");
         }
 
-        // The first read of comments is refused, twice since a refused token is sent once more, as a
-        // token that has run out would be: the record step fails the first time and works when run again.
-        if (Interlocked.Decrement(ref expiredReads) >= 0)
+        // The first read of the runbook's issue's comments is refused, twice since a refused token is
+        // sent once more, as a token that has run out would be: the record step fails the first time
+        // and works when run again. Other issues are read as they are, so a change elsewhere works.
+        if (key == ChecksIssue && Interlocked.Decrement(ref expiredReads) >= 0)
         {
             return Refusal(401, "Client must be authenticated to access this resource.");
         }
@@ -169,9 +196,116 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     }
 
     private DemoAnswer Issue(string key) =>
-        issues.TryGetValue(key, out DemoIssue? issue)
+        Find(key) is { } issue
             ? new DemoAnswer(200, Json(issue).ToJsonString())
-            : Refusal(404, "Issue does not exist or you do not have permission to see it.");
+            : Missing();
+
+    private DemoIssue? Find(string key)
+    {
+        lock (issues)
+        {
+            return issues.GetValueOrDefault(key);
+        }
+    }
+
+    // Makes a change to an issue, which changed it now: what the change gives, or why it is refused.
+    private DemoAnswer Change(string key, Func<DemoIssue, (DemoIssue? Changed, DemoAnswer? Refused)> change)
+    {
+        lock (issues)
+        {
+            if (!issues.TryGetValue(key, out DemoIssue? issue))
+            {
+                return Missing();
+            }
+
+            (DemoIssue? changed, DemoAnswer? refused) = change(issue);
+            if (refused is not null)
+            {
+                return refused;
+            }
+
+            issues[key] = changed! with { ChangedAt = clock.GetUtcNow() };
+            return new DemoAnswer(204, string.Empty);
+        }
+    }
+
+    private DemoAnswer Transitions(string key) =>
+        Find(key) is { } issue
+            ? new DemoAnswer(200, new JsonObject { ["transitions"] = new JsonArray([.. DemoJiraPeople.From(issue.Status).Select(move => (JsonNode)DemoJiraPeople.Json(move))]) }.ToJsonString())
+            : Missing();
+
+    // Takes a transition: one the issue has from where it stands, with a resolution when its screen needs one.
+    private DemoAnswer Move(string key, string? body) => Change(key, issue =>
+    {
+        JsonObject? request = Body(body);
+        string id = request?["transition"]?["id"]?.GetValue<string>() ?? string.Empty;
+        (string Id, string Name, string To, bool NeedsResolution)[] moves = DemoJiraPeople.From(issue.Status);
+        if (!moves.Any(move => move.Id == id))
+        {
+            return (null, Refusal(400, $"Transition id '{id}' is not valid for this issue."));
+        }
+
+        (string _, string _, string to, bool needsResolution) = moves.First(move => move.Id == id);
+        return needsResolution && request?["fields"]?["resolution"] is null
+            ? (null, new DemoAnswer(400, new JsonObject { ["errorMessages"] = new JsonArray(), ["errors"] = new JsonObject { ["resolution"] = "Resolution is required." } }.ToJsonString()))
+            : (issue with { Status = to, Category = DemoJiraPeople.Category(to) }, null);
+    });
+
+    // Gives an issue to someone who can be given the project's issues, or to nobody.
+    private DemoAnswer Assign(string key, string? body) => Change(key, issue =>
+    {
+        JsonNode? account = Body(body)?["accountId"];
+        if (account is null)
+        {
+            return (issue with { Assignee = null }, null);
+        }
+
+        string id = account.GetValue<string>();
+        string project = issue.Key.Split('-')[0];
+        return DemoJiraPeople.WithId(id) is { Active: true } person && person.Projects.Contains(project, StringComparer.Ordinal)
+            ? (issue with { Assignee = person.Name }, null)
+            : (null, new DemoAnswer(400, new JsonObject { ["errorMessages"] = new JsonArray(), ["errors"] = new JsonObject { ["assignee"] = $"User '{id}' cannot be assigned issues." } }.ToJsonString()));
+    });
+
+    // Adds and takes away labels, each on its own. The account may not edit the OPS project's
+    // issues, so that a refusal for want of a project's permission can be seen.
+    private DemoAnswer Label(string key, string? body) => Change(key, issue =>
+    {
+        if (issue.Key.StartsWith("OPS-", StringComparison.Ordinal))
+        {
+            return (null, Refusal(403, "You do not have permission to edit issues in this project."));
+        }
+
+        List<string> labels = [.. issue.Labels];
+        foreach (JsonNode? operation in Body(body)?["update"]?["labels"]?.AsArray() ?? [])
+        {
+            if (operation?["remove"]?.GetValue<string>() is { } removed)
+            {
+                labels.Remove(removed);
+            }
+
+            if (operation?["add"]?.GetValue<string>() is { } added && !labels.Contains(added))
+            {
+                labels.Add(added);
+            }
+        }
+
+        return (issue with { Labels = labels }, null);
+    });
+
+    private static DemoAnswer Missing() => Refusal(404, "Issue does not exist or you do not have permission to see it.");
+
+    private static JsonObject? Body(string? body)
+    {
+        try
+        {
+            return body is null ? null : JsonNode.Parse(body) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     // A search, as the made-up site reads JQL: clauses joined by AND, on a project, a status category, the
     // assignee being the caller, or a label; newest change first. A clause it cannot read is refused as Jira
@@ -185,7 +319,12 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         }
 
         string where = OrderBy().Split(jql)[0];
-        IEnumerable<DemoIssue> found = issues.Values;
+        IEnumerable<DemoIssue> found;
+        lock (issues)
+        {
+            found = [.. issues.Values];
+        }
+
         foreach (string clause in And().Split(where).Select(clause => clause.Trim()).Where(clause => clause.Length > 0))
         {
             if (Clause().Match(clause) is not { Success: true } match)
@@ -214,7 +353,8 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             found = [.. found.Where(issue => test(issue) != not)];
         }
 
-        List<DemoIssue> ordered = [.. found.OrderBy(issue => issue.UpdatedHoursAgo).ThenBy(issue => issue.Key, StringComparer.Ordinal)];
+        DateTimeOffset now = clock.GetUtcNow();
+        List<DemoIssue> ordered = [.. found.OrderByDescending(issue => issue.Updated(now)).ThenBy(issue => issue.Key, StringComparer.Ordinal)];
         int start = int.TryParse(query.GetValueOrDefault("nextPageToken", "0"), NumberStyles.None, CultureInfo.InvariantCulture, out int token) ? token : 0;
         int size = int.TryParse(query.GetValueOrDefault("maxResults", "50"), NumberStyles.None, CultureInfo.InvariantCulture, out int asked) ? Math.Clamp(asked, 1, 100) : 50;
         List<DemoIssue> page = [.. ordered.Skip(start).Take(size)];
@@ -245,12 +385,12 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             ["status"] = new JsonObject { ["name"] = issue.Status, ["statusCategory"] = new JsonObject { ["key"] = issue.Category } },
             ["issuetype"] = new JsonObject { ["name"] = issue.Type },
             ["priority"] = new JsonObject { ["name"] = issue.Priority },
-            ["assignee"] = issue.Assignee is null ? null : new JsonObject { ["accountId"] = issue.Assignee == Person ? AccountId : "712020:demo-" + issue.Assignee.Replace(' ', '-'), ["displayName"] = issue.Assignee },
+            ["assignee"] = DemoJiraPeople.Named(issue.Assignee) is { } assignee ? new JsonObject { ["accountId"] = assignee.AccountId, ["displayName"] = assignee.Name } : null,
             ["reporter"] = new JsonObject { ["displayName"] = issue.Reporter },
             ["project"] = new JsonObject { ["key"] = project, ["name"] = Projects.Single(known => known.Key == project).Name },
             ["labels"] = new JsonArray([.. issue.Labels.Select(label => (JsonNode)JsonValue.Create(label))]),
             ["created"] = Written(now.AddDays(-issue.CreatedDaysAgo)),
-            ["updated"] = Written(now.AddHours(-issue.UpdatedHoursAgo)),
+            ["updated"] = Written(issue.Updated(now)),
         };
         // A made-up id, the same each run: a string's hash code is not.
         int number = int.Parse(issue.Key.Split('-')[1], CultureInfo.InvariantCulture);
@@ -282,6 +422,12 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
 
     private static DemoAnswer Refusal(int status, string message) =>
         new(status, new JsonObject { ["errorMessages"] = new JsonArray(message), ["errors"] = new JsonObject() }.ToJsonString());
+
+    [GeneratedRegex("^/rest/api/3/issue/([A-Z][A-Z0-9_]*-[0-9]+)/transitions\\z")]
+    private static partial Regex TransitionsPath();
+
+    [GeneratedRegex("^/rest/api/3/issue/([A-Z][A-Z0-9_]*-[0-9]+)/assignee\\z")]
+    private static partial Regex AssigneePath();
 
     [GeneratedRegex("\\s+ORDER\\s+BY\\s+", RegexOptions.IgnoreCase)]
     private static partial Regex OrderBy();

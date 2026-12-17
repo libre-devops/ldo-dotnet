@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Jira;
 
 namespace LibreDevOps.Ldo.Desktop.Jira;
@@ -24,6 +26,15 @@ public sealed partial class JiraView : UserControl
                 after.PropertyChanged += OnPageChanged;
             }
         };
+    }
+
+    // The change panel takes the keyboard when it opens, as a dialogue would.
+    private void OnChangeShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+        {
+            _ = Dispatcher.BeginInvoke(() => ChangeLayer.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), DispatcherPriority.Input);
+        }
     }
 
     // An issue chosen from a search is shown in the card above the list: bring it into view.

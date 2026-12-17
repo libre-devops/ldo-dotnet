@@ -81,6 +81,16 @@ or more.
   and `--project` together.
 - **A query holding a control character is refused** before it is sent: a query is one line of
   text, and a pasted one with a line break in it is almost always a mistake.
+- **One form instead of `assign`, `transition`, `label` and `comment`.** Any of them can be asked
+  at once, of the issue shown or several ticked, and the plan is reviewed first, as the CLI's run
+  without `--write` is. An issue that cannot be changed as asked (nobody found, no transition to
+  the status) is marked on its line and can be left out, where the CLI stops the whole run.
+- **Each change to an issue counts as one of the 20.** The CLI counts issues towards
+  `--max-changes`; the app counts requests, so an issue given to someone and moved is two of its
+  20. Each request gets its own permit and is sent once.
+- **An assignee or labels are not sent again after a timeout either.** The CLI sends those two
+  again, as doing them twice does them once; the app keeps the rule every write follows here, and
+  sends nothing again unless Jira said it did not take it.
 
 ## Runbooks
 

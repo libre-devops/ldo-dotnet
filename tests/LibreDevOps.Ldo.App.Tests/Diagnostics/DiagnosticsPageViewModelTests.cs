@@ -131,5 +131,5 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
         return true;
     }
 
-    private JiraPageViewModel Jira() => new(new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)), null);
+    private JiraPageViewModel Jira() => new(new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)), null, clock);
 }

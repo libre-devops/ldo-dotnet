@@ -1,12 +1,17 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.Atlassian.Jira;
 
 namespace LibreDevOps.Ldo.App.Jira;
 
 /// <summary>One issue a search found: its key, summary and status, and in short what it is and who has it.</summary>
 /// <param name="issue">The issue.</param>
-public sealed class JiraIssueRowViewModel(JiraIssue issue)
+public sealed partial class JiraIssueRowViewModel(JiraIssue issue) : ObservableObject
 {
+    /// <summary>Whether it is ticked, to be changed with the others ticked.</summary>
+    [ObservableProperty]
+    public partial bool IsTicked { get; set; }
+
     /// <summary>The issue.</summary>
     public JiraIssue Issue { get; } = issue ?? throw new ArgumentNullException(nameof(issue));
 

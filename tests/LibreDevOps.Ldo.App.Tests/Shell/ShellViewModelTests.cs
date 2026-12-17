@@ -65,7 +65,7 @@ public sealed class ShellViewModelTests
     public void The_header_shows_the_jira_page_when_there_is_one_and_opens_it()
     {
         StubPage first = new("hunt", "Hunting");
-        JiraPageViewModel jira = new(null, null);
+        JiraPageViewModel jira = new(null, null, TimeProvider.System);
         ShellViewModel with = new([first, jira], null, isDemo: false, "1.2.3");
         ShellViewModel without = new([first], null, isDemo: false, "1.2.3");
 
@@ -103,8 +103,8 @@ public sealed class ShellViewModelTests
             new RunbookPageViewModel(SavedDemoRunbookTests.DailyChecks(session, jira, clock), new RunbookRunner(clock), clock, new RunHistory(null)),
             new HuntPageViewModel(session.Hunts, HuntPageViewModel.Starter),
             pim,
-            new JiraPageViewModel(jira, null),
-            new JiraPageViewModel(null, null),
+            new JiraPageViewModel(jira, null, clock),
+            new JiraPageViewModel(null, null, clock),
         ];
         ShellViewModel shell = new(pages, new SignInViewModel(session.SignIn, "contoso"), isDemo: true, "1.2.3");
 

@@ -18,6 +18,9 @@ public sealed record JiraIssue(string Key, string Summary, string Status, bool I
     /// <summary>Its priority, or empty when it has none.</summary>
     public string Priority { get; init; } = string.Empty;
 
+    /// <summary>The account it is assigned to, or null.</summary>
+    public string? AssigneeId { get; init; }
+
     /// <summary>Who reported it, or null.</summary>
     public string? Reporter { get; init; }
 

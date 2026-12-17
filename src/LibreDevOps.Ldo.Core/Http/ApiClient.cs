@@ -290,7 +290,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         try
         {
             using JsonDocument document = JsonDocument.Parse(answer.Body);
-            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            if (document.RootElement.ValueKind == JsonValueKind.Object || (document.RootElement.ValueKind == JsonValueKind.Array && sending.Request is ReadRequest { AnswerIsList: true }))
             {
                 return new ApiResponse(answer.Status, document.RootElement.Clone(), answer.RequestId, answer.Body.Length);
             }

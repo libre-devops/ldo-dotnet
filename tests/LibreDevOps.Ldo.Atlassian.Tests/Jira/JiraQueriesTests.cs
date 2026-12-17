@@ -50,4 +50,8 @@ public sealed class JiraQueriesTests
     [TestMethod]
     public void A_project_that_is_null_is_a_mistake() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => JiraQueries.ForProject(null!));
+
+    [TestMethod]
+    public void A_project_key_is_given_in_capitals() =>
+        Assert.AreEqual("SOC_2", JiraQueries.RequireProject(" soc_2 "));
 }

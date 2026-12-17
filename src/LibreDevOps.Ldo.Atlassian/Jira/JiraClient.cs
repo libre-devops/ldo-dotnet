@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text.Json;
+using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
@@ -17,6 +18,10 @@ public sealed class JiraClient(ApiClient api)
     private const string CommentTemplate = "/rest/api/3/issue/{key}/comment";
     private const string CommentPage = "100";
     private const string Search = "/rest/api/3/search/jql";
+    private const string Assignable = "/rest/api/3/user/assignable/search";
+
+    // The most people one search for an assignee gives.
+    private const string People = "50";
     private const string ProjectSearch = "/rest/api/3/project/search";
 
     // The most issues Jira gives in a page of a search, and projects in a page of theirs.
@@ -126,6 +131,89 @@ public sealed class JiraClient(ApiClient api)
         }
     }
 
+    /// <summary>Gives the people a search finds who can be given a project's issues: those whose name or email starts with it.</summary>
+    /// <param name="project">The project's key.</param>
+    /// <param name="query">The start of a name or an email.</param>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The people, as Jira gives them.</returns>
+    /// <exception cref="InputException">The project is not a key, or the query is not one line of text.</exception>
+    /// <exception cref="ApiException">Jira would not give them.</exception>
+    public async Task<IReadOnlyList<JiraPerson>> AssignableAsync(string project, string query, CancellationToken cancellationToken)
+    {
+        string key = JiraQueries.RequireProject(project);
+        ArgumentNullException.ThrowIfNull(query);
+        string text = query.Trim();
+        if (text.Length == 0 || text.Any(char.IsControl))
+        {
+            throw new InputException(AtlassianTexts.AskPerson.With());
+        }
+
+        KeyValuePair<string, string>[] asked = [new("project", key), new("query", text), new("maxResults", People)];
+        ApiResponse answer = await api.GetAsync(new ReadRequest(Assignable, Assignable, asked) { AnswerIsList = true }, cancellationToken).ConfigureAwait(false);
+        IEnumerable<JsonElement> found = answer.Body.ValueKind == JsonValueKind.Array ? answer.Body.EnumerateArray() : [];
+        return [.. found.Where(person => person.ValueKind == JsonValueKind.Object).Select(person => new JiraPerson(JsonFields.Text(person, "accountId"), JsonFields.Text(person, "displayName"), Optional(person, "emailAddress")) { Active = JsonFields.Flag(person, "active") ?? true })];
+    }
+
+    /// <summary>Gives the moves an issue can make from where it stands, as this account, each with the fields its screen will not go without.</summary>
+    /// <param name="key">The issue's key.</param>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The moves available.</returns>
+    /// <exception cref="InputException">It is not an issue key.</exception>
+    /// <exception cref="ApiException">Jira would not give them.</exception>
+    public async Task<IReadOnlyList<JiraTransition>> TransitionsAsync(string key, CancellationToken cancellationToken)
+    {
+        string path = $"/rest/api/3/issue/{IssueKeys.Require(key)}/transitions";
+        ApiResponse answer = await api.GetAsync(new ReadRequest(IssueTemplate + "/transitions", path, [new("expand", "transitions.fields")]), cancellationToken).ConfigureAwait(false);
+        return [.. JsonFields.Items(answer.Body, "transitions").Where(move => JsonFields.Flag(move, "isAvailable") != false).Select(Transition)];
+    }
+
+    // Gives an issue to someone, or to nobody with an empty account.
+    internal Task<ApiResponse> AssignAsync(string key, string accountId, WritePermit permit) =>
+        api.WriteAsync(new WriteRequest(HttpMethod.Put, IssueTemplate + "/assignee", $"/rest/api/3/issue/{IssueKeys.Require(key)}/assignee", Json(json =>
+        {
+            if (accountId.Length == 0)
+            {
+                json.WriteNull("accountId");
+            }
+            else
+            {
+                json.WriteString("accountId", accountId);
+            }
+        }), emptyAnswerAllowed: true), permit);
+
+    // Each label is its own operation, so a label someone else adds meanwhile is kept.
+    internal Task<ApiResponse> LabelAsync(string key, IReadOnlyList<string> removed, IReadOnlyList<string> added, WritePermit permit) =>
+        api.WriteAsync(new WriteRequest(HttpMethod.Put, IssueTemplate, $"/rest/api/3/issue/{IssueKeys.Require(key)}", Json(json =>
+        {
+            json.WriteStartObject("update");
+            json.WriteStartArray("labels");
+            foreach (string label in removed)
+            {
+                json.WriteStartObject();
+                json.WriteString("remove", label);
+                json.WriteEndObject();
+            }
+
+            foreach (string label in added)
+            {
+                json.WriteStartObject();
+                json.WriteString("add", label);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }), emptyAnswerAllowed: true), permit);
+
+    // Takes a transition by its id.
+    internal Task<ApiResponse> TransitionAsync(string key, string transitionId, WritePermit permit) =>
+        api.WriteAsync(new WriteRequest(HttpMethod.Post, IssueTemplate + "/transitions", $"/rest/api/3/issue/{IssueKeys.Require(key)}/transitions", Json(json =>
+        {
+            json.WriteStartObject("transition");
+            json.WriteString("id", transitionId);
+            json.WriteEndObject();
+        }), emptyAnswerAllowed: true), permit);
+
     /// <summary>Adds a comment to an issue: sent once, never again on a timeout, since a second would be a second comment.</summary>
     /// <param name="key">The issue's key.</param>
     /// <param name="text">The comment, cleaned (<see cref="JiraComments.Clean"/>).</param>
@@ -143,6 +231,36 @@ public sealed class JiraClient(ApiClient api)
 
         WriteRequest request = new(HttpMethod.Post, CommentTemplate, $"/rest/api/3/issue/{IssueKeys.Require(key)}/comment", buffer.WrittenMemory);
         return api.WriteAsync(request, permit);
+    }
+
+    private static JiraTransition Transition(JsonElement move)
+    {
+        JsonElement screen = JsonFields.Mapping(move, "fields");
+        List<string> needs = [];
+        if (screen.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty field in screen.EnumerateObject().Where(field => JsonFields.Flag(field.Value, "required") == true && JsonFields.Flag(field.Value, "hasDefaultValue") != true))
+            {
+                string name = JsonFields.Text(field.Value, "name");
+                needs.Add(name.Length > 0 ? name : field.Name);
+            }
+        }
+
+        return new JiraTransition(JsonFields.Text(move, "id"), JsonFields.Text(move, "name"), JsonFields.Text(JsonFields.Mapping(move, "to"), "name"), needs);
+    }
+
+    // A request's JSON body, an object holding what the writer puts in it.
+    private static ReadOnlyMemory<byte> Json(Action<Utf8JsonWriter> write)
+    {
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter json = new(buffer))
+        {
+            json.WriteStartObject();
+            write(json);
+            json.WriteEndObject();
+        }
+
+        return buffer.WrittenMemory;
     }
 
     private static JiraIssue Issue(JsonElement body)
@@ -163,6 +281,7 @@ public sealed class JiraClient(ApiClient api)
             Type = JsonFields.Text(JsonFields.Mapping(fields, "issuetype"), "name"),
             Priority = JsonFields.Text(JsonFields.Mapping(fields, "priority"), "name"),
             Reporter = Optional(JsonFields.Mapping(fields, "reporter"), "displayName"),
+            AssigneeId = Optional(assignee, "accountId"),
             Project = JsonFields.Text(JsonFields.Mapping(fields, "project"), "key"),
             Labels = [.. JsonFields.Items(fields, "labels").Where(label => label.ValueKind == JsonValueKind.String).Select(label => label.GetString() ?? string.Empty)],
             Created = JsonFields.When(fields, "created"),

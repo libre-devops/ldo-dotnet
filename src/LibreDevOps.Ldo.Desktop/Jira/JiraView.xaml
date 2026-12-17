@@ -45,7 +45,12 @@
     <ItemsPanelTemplate x:Key="Across">
       <WrapPanel />
     </ItemsPanelTemplate>
+    <!-- A choice on the change form: one chosen in its row -->
+    <DataTemplate x:Key="ChangeChip">
+      <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+    </DataTemplate>
   </UserControl.Resources>
+  <Grid>
   <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text jira.prompt}" />
@@ -164,6 +169,7 @@
             <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Style="{StaticResource Text.Body}" Text="{Binding UpdatedText}" />
           </Grid>
           <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding IssueFacts}" Visibility="{Binding HasIssue, Converter={StaticResource Show.WhenTrue}}" />
+          <Button Margin="0,12,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="JiraChangeIssue" Command="{Binding ChangeIssueCommand}" Content="{m:Text jira.change}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasIssue, Converter={StaticResource Show.WhenTrue}}" />
         </StackPanel>
       </Border>
       <!-- A search, as ldo jira issues -->
@@ -210,20 +216,25 @@
             <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding SearchProblemText}" TextWrapping="Wrap" />
             <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding SearchProblemHint}" TextWrapping="Wrap" />
           </StackPanel>
-          <TextBlock Margin="0,12,0,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SearchText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <DockPanel Margin="0,12,0,0">
+            <Button AutomationProperties.AutomationId="JiraChangeTicked" Command="{Binding ChangeTickedCommand}" Content="{Binding ChangeTickedText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}" />
+            <Button Margin="0,0,8,0" Command="{Binding UntickAllCommand}" Content="{m:Text jira.untick}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SearchText}" TextWrapping="Wrap" />
+          </DockPanel>
           <!-- The issues found, in the query's order -->
           <StackPanel Margin="0,8,0,0" Visibility="{Binding HasResults, Converter={StaticResource Show.WhenTrue}}">
             <Grid MinHeight="30">
               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="30" />
                 <ColumnDefinition Width="{DynamicResource Column.110}" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="{DynamicResource Column.128}" />
                 <ColumnDefinition Width="{DynamicResource Column.128}" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.key}" />
-              <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.summary}" />
-              <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.status}" />
-              <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.updated}" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.key}" />
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.summary}" />
+              <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.status}" />
+              <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.updated}" />
             </Grid>
             <ItemsControl Focusable="False" ItemsSource="{Binding Results}">
               <ItemsControl.ItemTemplate>
@@ -234,20 +245,22 @@
                     </Border.InputBindings>
                     <Grid Margin="0,6">
                       <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="30" />
                         <ColumnDefinition Width="{DynamicResource Column.110}" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="{DynamicResource Column.128}" />
                         <ColumnDefinition Width="{DynamicResource Column.128}" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Key}" />
-                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                      <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text jira.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Key}" />
+                      <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
                         <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding CaptionText}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <Border Grid.Column="2" Style="{StaticResource StatusBadge}">
+                      <Border Grid.Column="3" Style="{StaticResource StatusBadge}">
                         <TextBlock Style="{StaticResource StatusWord}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
                       </Border>
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding UpdatedText}" />
+                      <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding UpdatedText}" />
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -263,4 +276,143 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
+
+    <!-- Changing issues: the form, then the plan to review, then what became of each -->
+    <Grid x:Name="ChangeLayer" IsVisibleChanged="OnChangeShown" KeyboardNavigation.TabNavigation="Cycle" Visibility="{Binding HasChange, Converter={StaticResource Show.WhenTrue}}">
+      <Grid.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseChangeCommand}" />
+      </Grid.InputBindings>
+      <Border Background="{DynamicResource Scrim}" />
+      <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Change}" Style="{StaticResource Card}">
+        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
+          <StackPanel Margin="18,14,18,16">
+            <TextBlock FontSize="{DynamicResource Size.16}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextWrapping="Wrap" />
+
+            <!-- Each issue: what the plan will do with it, and afterwards what became of it -->
+            <ItemsControl Margin="0,10,0,0" Focusable="False" ItemsSource="{Binding Lines}" Visibility="{Binding ShowsLines, Converter={StaticResource Show.WhenTrue}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="0,8" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Margin="0,0,12,0">
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Mono}" Text="{Binding Row.Key}" />
+                        <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Row.Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.Summary}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
+                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
+                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsLeftOut}" Value="True">
+                      <Setter TargetName="LeaveOut" Property="Visibility" Value="Collapsed" />
+                      <Setter TargetName="PutBack" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Quiet">
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Danger.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Done">
+                      <Setter TargetName="What" Property="Foreground" Value="{DynamicResource Success.Text}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- The form: each part left as it is unless something is chosen or typed -->
+            <Grid Margin="0,12,0,0" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{DynamicResource Column.120}" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <TextBlock Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.assignee}" />
+              <StackPanel Grid.Column="1">
+                <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Assignees}" ItemTemplate="{StaticResource ChangeChip}" />
+                <TextBox Margin="0,4,0,8" AutomationProperties.Name="{m:Text jira.change.person.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.person.hint}" Text="{Binding PersonName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsPersonNamed, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+
+              <TextBlock Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.status}" />
+              <Grid Grid.Row="1" Grid.Column="1" Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.status.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.status.hint}" Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" AutomationProperties.Name="{m:Text jira.change.via.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.via.hint}" Text="{Binding ViaText, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <TextBlock Grid.Row="2" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.labels}" />
+              <Grid Grid.Row="2" Grid.Column="1" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.add.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.add.hint}" Text="{Binding AddLabels, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" AutomationProperties.Name="{m:Text jira.change.remove.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.remove.hint}" Text="{Binding RemoveLabels, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <TextBlock Grid.Row="3" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.comment}" />
+              <TextBox Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" AutomationProperties.Name="{m:Text jira.change.comment.hint}" Style="{StaticResource Input.Lines}" Tag="{m:Text jira.change.comment.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding AskProblem}" TextWrapping="Wrap" Visibility="{Binding HasAskProblem, Converter={StaticResource Show.WhenTrue}}" />
+
+            <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Soft}" Text="{Binding BusyText}" Visibility="{Binding IsBusy, Converter={StaticResource Show.WhenTrue}}" />
+            <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Bg.Base}" CornerRadius="8">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Visibility" Value="Visible" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Said}" Value="">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Good">
+                      <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Attention">
+                      <Setter Property="Background" Value="{DynamicResource Warning.Tint}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tone}" Value="Problem">
+                      <Setter Property="Background" Value="{DynamicResource Danger.Tint}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Said}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SaidHint}" TextWrapping="Wrap" Visibility="{Binding HasSaidHint, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+              <Button AutomationProperties.AutomationId="JiraReview" Command="{Binding ReviewCommand}" Content="{m:Text triage.review}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}" />
+              <Button AutomationProperties.AutomationId="JiraSend" Command="{Binding SendCommand}" Content="{Binding SendText}" Style="{StaticResource Button.Primary}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="10,0,0,0" Command="{Binding BackCommand}" Content="{m:Text triage.back}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsPlanned, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="10,0,0,0" Command="{Binding DataContext.CloseChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text approvals.close}" Style="{StaticResource Button.Quiet}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
 </UserControl>

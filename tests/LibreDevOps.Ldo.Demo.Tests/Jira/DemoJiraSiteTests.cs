@@ -205,6 +205,116 @@ public sealed class DemoJiraSiteTests : IDisposable
         Assert.AreEqual("OPS IT Operations service_desk, SOC Security Operations software", string.Join(", ", projects.Select(project => $"{project.Key} {project.Name} {project.Type}")));
     }
 
+    [TestMethod]
+    public async Task An_issue_is_given_to_someone_moved_labelled_and_commented_on_and_reads_so_afterwards()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        JiraAsk ask = new() { Assignee = "robin", Status = "In Progress", AddLabels = ["triaged"], RemoveLabels = ["expiry"], Comment = "Picked up." };
+
+        ChangeReport<JiraChange> report = await SendAsync(session, ["SOC-1050"], ask);
+
+        Assert.AreEqual("Changed Changed Changed Changed", string.Join(' ', report.Rows.Select(row => row.Outcome.Result)));
+        JiraIssue issue = await session.Jira.IssueAsync("SOC-1050", CancellationToken.None);
+        Assert.AreEqual(("Robin Shaw", "In Progress", "triaged"), (issue.Assignee, issue.Status, string.Join(',', issue.Labels)));
+        Assert.AreEqual(clock.GetUtcNow(), issue.Updated);
+        Assert.AreEqual("SOC-1050", (await session.Jira.SearchAsync(null, 50, CancellationToken.None)).Issues[0].Key);
+        Assert.AreEqual(PlannedState.AsAskedAlready, (await session.Plans.PlanAsync(["SOC-1050"], ask with { Status = "in progress" }, CancellationToken.None)).Rows.Single().State);
+    }
+
+    [TestMethod]
+    public async Task An_issue_goes_to_whoever_the_token_is_for_and_back_to_nobody()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        _ = await SendAsync(session, ["OPS-210"], new JiraAsk { AssigneeIsMe = true });
+        Assert.AreEqual("Avery Quinn", (await session.Jira.IssueAsync("OPS-210", CancellationToken.None)).Assignee);
+        _ = await SendAsync(session, ["OPS-210"], new JiraAsk { Assignee = string.Empty });
+
+        Assert.IsNull((await session.Jira.IssueAsync("OPS-210", CancellationToken.None)).Assignee);
+    }
+
+    [TestMethod]
+    [DataRow("sam", "jira.person.several")]
+    [DataRow("morgan", "jira.person.none")]
+    [DataRow("jordan", "jira.person.none")]
+    public async Task A_person_who_is_one_of_two_cannot_sign_in_or_is_not_in_the_project_is_not_given_it(string person, string code)
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        Plan<JiraChange> plan = await session.Plans.PlanAsync(["SOC-1049"], new JiraAsk { Assignee = person }, CancellationToken.None);
+
+        Assert.AreEqual((PlannedState.CannotPlan, code), (plan.Rows.Single().State, plan.Rows.Single().Problem?.Code));
+    }
+
+    [TestMethod]
+    public async Task A_person_found_by_their_email_or_the_start_of_a_later_name_is_found()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        Plan<JiraChange> byEmail = await session.Plans.PlanAsync(["SOC-1049"], new JiraAsk { Assignee = "sam.patel@" }, CancellationToken.None);
+        Plan<JiraChange> bySurname = await session.Plans.PlanAsync(["SOC-1049"], new JiraAsk { Assignee = "khan" }, CancellationToken.None);
+
+        Assert.AreEqual(("Sam Patel", "Samira Khan"), (byEmail.Rows.Single().AssigneeName, bySurname.Rows.Single().AssigneeName));
+    }
+
+    [TestMethod]
+    public async Task In_review_two_moves_lead_to_done_so_one_is_named_and_the_one_needing_a_resolution_is_left_to_jira()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        Plan<JiraChange> several = await session.Plans.PlanAsync(["SOC-1047"], new JiraAsk { Status = "Done" }, CancellationToken.None);
+        Plan<JiraChange> needs = await session.Plans.PlanAsync(["SOC-1047"], new JiraAsk { Status = "Done", Via = "Resolve with a reason" }, CancellationToken.None);
+        ChangeReport<JiraChange> approved = await SendAsync(session, ["SOC-1047"], new JiraAsk { Status = "Done", Via = "approve" });
+
+        Assert.AreEqual("Say which to take: Approve, Resolve with a reason.", several.Rows.Single().Problem?.Hint);
+        Assert.AreEqual("jira.move.needs", needs.Rows.Single().Problem?.Code);
+        Assert.AreEqual(ChangeResult.Changed, approved.Rows.Single().Outcome.Result);
+        Assert.IsTrue((await session.Jira.IssueAsync("SOC-1047", CancellationToken.None)).IsDone);
+        Assert.AreEqual("Reopen", (await session.Jira.TransitionsAsync("SOC-1047", CancellationToken.None)).Single().Name);
+    }
+
+    [TestMethod]
+    public async Task The_ops_project_will_not_let_the_account_edit_labels_and_says_what_that_takes()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        ChangeReport<JiraChange> report = await SendAsync(session, ["OPS-212", "SOC-1051"], new JiraAsk { AddLabels = ["weekend"] });
+
+        Assert.AreEqual((ChangeResult.Failed, ChangeResult.NotAttempted), (report.Rows[0].Outcome.Result, report.Rows[1].Outcome.Result));
+        Assert.AreEqual((403, "jira.hint.write"), (report.Rows[0].Outcome.Problem?.Status, report.Rows[0].Outcome.Problem?.HintCode));
+        Assert.DoesNotContain("weekend", (await session.Jira.IssueAsync("SOC-1051", CancellationToken.None)).Labels);
+    }
+
+    [TestMethod]
+    public async Task Changes_it_will_not_take_are_refused_as_jira_refuses_them()
+    {
+        using HttpRequestMessage badMove = Request(HttpMethod.Post, "/rest/api/3/issue/SOC-1050/transitions", """{"transition":{"id":"71"}}""");
+        using HttpRequestMessage noReason = Request(HttpMethod.Post, "/rest/api/3/issue/SOC-1047/transitions", """{"transition":{"id":"61"}}""");
+        using HttpRequestMessage withReason = Request(HttpMethod.Post, "/rest/api/3/issue/SOC-1047/transitions", """{"transition":{"id":"61"},"fields":{"resolution":{"name":"Done"}}}""");
+        using HttpRequestMessage gone = Request(HttpMethod.Put, "/rest/api/3/issue/SOC-1050/assignee", """{"accountId":"712020:aaaaaaaa-0000-0000-0000-0000000000a7"}""");
+        using HttpRequestMessage outside = Request(HttpMethod.Put, "/rest/api/3/issue/SOC-1050/assignee", """{"accountId":"712020:aaaaaaaa-0000-0000-0000-0000000000a5"}""");
+        using HttpRequestMessage broken = Request(HttpMethod.Put, "/rest/api/3/issue/SOC-1050", "{not json");
+        using HttpRequestMessage missing = Request(HttpMethod.Put, "/rest/api/3/issue/SOC-9/assignee", """{"accountId":null}""");
+        using HttpRequestMessage moves = Request(HttpMethod.Get, "/rest/api/3/issue/SOC-9/transitions", null);
+        using HttpRequestMessage other = Request(HttpMethod.Delete, "/rest/api/3/issue/SOC-1050/transitions", null);
+
+        Assert.AreEqual(400, (int)(await Send(badMove)).StatusCode);
+        Assert.AreEqual(400, (int)(await Send(noReason)).StatusCode);
+        Assert.AreEqual(204, (int)(await Send(withReason)).StatusCode);
+        Assert.AreEqual(400, (int)(await Send(gone)).StatusCode);
+        Assert.AreEqual(400, (int)(await Send(outside)).StatusCode);
+        Assert.AreEqual(204, (int)(await Send(broken)).StatusCode);
+        Assert.AreEqual(404, (int)(await Send(missing)).StatusCode);
+        Assert.AreEqual(404, (int)(await Send(moves)).StatusCode);
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Send(other));
+    }
+
+    private async Task<ChangeReport<JiraChange>> SendAsync(AtlassianSession session, IReadOnlyList<string> keys, JiraAsk ask)
+    {
+        Plan<JiraChange> plan = await session.Plans.PlanAsync(keys, ask, CancellationToken.None);
+        return await ChangeRunner.RunAsync(plan.Confirm(clock), session.Changes, new Progress<ChangeProgress>(), CancellationToken.None);
+    }
+
     private Task<HttpResponseMessage> Send(HttpRequestMessage request) => network.GetInvoker().SendAsync(request, CancellationToken.None);
 
     private static HttpRequestMessage Request(HttpMethod method, string path, string? body)
