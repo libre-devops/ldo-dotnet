@@ -23,7 +23,8 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
     /// <param name="appearance">The theme and the code's colours; Windows' own and the app's when null.</param>
     /// <param name="kql">The switch for Microsoft's KQL parser; off, and with no licence to show, when null.</param>
-    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null)
+    /// <param name="shift">The shift start; the part is not shown when null.</param>
+    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null, ShiftStartViewModel? shift = null)
         : base("settings", AppTexts.SettingsName.Format())
     {
         Zoom = zoom ?? throw new ArgumentNullException(nameof(zoom));
@@ -33,7 +34,23 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         VersionText = AppTexts.SettingsVersion.Format(new TextValue("version", version));
         RuntimeText = AppTexts.SettingsRuntime.Format(new TextValue("runtime", RuntimeInformation.FrameworkDescription), new TextValue("os", RuntimeInformation.OSDescription));
         SettingsFileText = settingsFile ?? AppTexts.SettingsFileNone.Format();
+        Shift = shift;
+
+        // The runbooks offered are those there are when the page is shown.
+        PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName == nameof(IsShown) && IsShown)
+            {
+                Shift?.Refresh();
+            }
+        };
     }
+
+    /// <summary>The shift start, or null when there is none to set.</summary>
+    public ShiftStartViewModel? Shift { get; }
+
+    /// <summary>Whether the shift start's part shows.</summary>
+    public bool HasShift => Shift is not null;
 
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }

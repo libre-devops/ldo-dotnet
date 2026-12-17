@@ -1,6 +1,10 @@
 using System.Runtime.InteropServices;
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Testing.Runbooks;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Settings;
 
@@ -54,5 +58,23 @@ public sealed class SettingsPageViewModelTests
 
         Assert.IsFalse(page.Kql.Checks.UsesMicrosoft);
         Assert.AreEqual(AppTexts.KqlParserLicenceMissing.Format(), page.Kql.LicenceText);
+    }
+
+    [TestMethod]
+    public void The_shift_start_shows_when_there_is_one_and_offers_the_runbooks_there_are_as_the_page_is_shown()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 17, 7, 0, 0, TimeSpan.Zero));
+        using RunHistory history = new(null);
+        using ShiftStartWatch watch = new(clock, ShiftStart.Off, _ => { }, _ => null, _ => { });
+        List<RunbookPageViewModel> pages = [];
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true, shift: new ShiftStartViewModel(watch, () => pages));
+        pages.Add(new RunbookPageViewModel(FakeStep.Book(FakeStep.Passing("a")), new RunbookRunner(clock), clock, history));
+
+        page.IsShown = true;
+
+        Assert.IsTrue(page.HasShift);
+        Assert.AreEqual("Off|A runbook for tests", string.Join('|', page.Shift!.Runbooks.Choices.Select(choice => choice.Text)));
+        page.IsShown = false;
+        Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasShift);
     }
 }

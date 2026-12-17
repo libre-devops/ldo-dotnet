@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Shift start: in Settings, choose a runbook and a time of day. From then, once a day while the app
+  is open, a runbook that only reads runs by itself and a note says so; one that changes something
+  (a PIM role, a Jira comment or issue) or asks for something at Run is offered in a note that stays,
+  and runs only when you press Run. It is not a scheduled task, and never signs you in by itself.
 - A runbook can raise a Jira issue: the "Raise a Jira issue" step (`jira-issue`) files a Task, or
   the kind you name, in a project with what the checks before it found, named for the runbook, what
   it was given at Run and the day, with labels of your own. It reads first and raises one a day, so

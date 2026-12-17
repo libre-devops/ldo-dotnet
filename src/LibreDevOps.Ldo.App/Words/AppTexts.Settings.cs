@@ -205,4 +205,43 @@ public static partial class AppTexts
 
     /// <summary>A shortcut: closing and clearing.</summary>
     public static readonly TextEntry KeysEscape = new("keys.escape", "Close the palette or the profile picker");
+
+    /// <summary>The heading of the shift start's part of Settings.</summary>
+    public static readonly TextEntry ShiftHeading = new("settings.shift", "shift start", kind: TextKind.Label);
+
+    /// <summary>The label of the runbook run at the start of a shift.</summary>
+    public static readonly TextEntry ShiftRunbook = new("settings.shift.runbook", "Runbook", kind: TextKind.Label);
+
+    /// <summary>The label of the time a shift starts.</summary>
+    public static readonly TextEntry ShiftAt = new("settings.shift.at", "From", kind: TextKind.Label);
+
+    /// <summary>An example of a time of day.</summary>
+    public static readonly TextEntry ShiftAtHint = new("settings.shift.at.hint", "08:00");
+
+    /// <summary>The chip for no runbook at the start of a shift.</summary>
+    public static readonly TextEntry ShiftOff = new("settings.shift.off", "Off");
+
+    /// <summary>A time typed that is not one.</summary>
+    public static readonly TextEntry ShiftAtBad = new("settings.shift.at.bad", "Give a time of day, such as 08:00.");
+
+    /// <summary>What the shift start does when it is off.</summary>
+    public static readonly TextEntry ShiftExplainOff = new("settings.shift.explain.off", "Off. Choose a runbook to run, or to be offered, each day at the start of your shift.");
+
+    /// <summary>What the shift start does for a runbook that only reads.</summary>
+    public static readonly TextEntry ShiftExplainRuns = new("settings.shift.explain.runs", "{name} only reads, so it runs by itself once a day from {at}. Next: {next}.");
+
+    /// <summary>What the shift start does for a runbook that waits for a person.</summary>
+    public static readonly TextEntry ShiftExplainOffered = new("settings.shift.explain.offered", "{name} {why}, so from {at} a note offers it once a day, and it runs when you press Run. Next: {next}.");
+
+    /// <summary>The shift start's runbook is not among those the app has now.</summary>
+    public static readonly TextEntry ShiftExplainGone = new("settings.shift.explain.gone", "The runbook chosen is no longer here: choose another, or Off.");
+
+    /// <summary>The next shift start, today.</summary>
+    public static readonly TextEntry ShiftNextToday = new("settings.shift.next.today", "today at {at}");
+
+    /// <summary>The next shift start, tomorrow.</summary>
+    public static readonly TextEntry ShiftNextTomorrow = new("settings.shift.next.tomorrow", "tomorrow at {at}");
+
+    /// <summary>What the shift start needs.</summary>
+    public static readonly TextEntry ShiftNote = new("settings.shift.note", "It happens only while the app is open on this computer, opened later than that or left open: it is not a scheduled task, and the run's sign-in step never signs you in by itself.");
 }

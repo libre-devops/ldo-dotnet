@@ -1381,6 +1381,39 @@ public sealed class ScreenTests
         Assert.IsTrue(File.Exists(picture.Path));
     });
 
+    // Chosen on the Settings page; the next morning, a runbook that changes things is offered in a
+    // note that stays, and not run.
+    [TestMethod]
+    public void The_shift_start_is_chosen_in_settings_and_a_runbook_that_changes_things_is_offered_in_a_note() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        app.Shell.CurrentPage = app.Settings;
+        ShiftStartViewModel shift = app.Settings.Shift!;
+        shift.Runbooks.ChooseCommand.Execute(shift.Runbooks.Choices.Single(choice => choice.Text == "Windows 11 daily checks"));
+        shift.AtText = "07:30";
+        ShellView view = new() { DataContext = app.Shell };
+        view.Measure(new Size(Width, Height));
+        view.Arrange(new Rect(0, 0, Width, Height));
+        view.UpdateLayout();
+        TextBox at = Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "ShiftAt");
+        at.BringIntoView(new Rect(0, 0, at.ActualWidth, Height - 200));
+
+        Picture settings = Picture.Of(view, Width, Height, "settings-shift");
+
+        Assert.AreEqual("Windows 11 daily checks changes something (a PIM role, a Jira comment or issue), so from 07:30 a note offers it once a day, and it runs when you press Run. Next: tomorrow at 07:30.", shift.Explained);
+        app.Start();
+        UiThreadHost.Advance(clock, TimeSpan.FromHours(22.5));
+        UiThreadHost.Until(() => app.Shell.Toasts.Items.Any(note => note.Text.StartsWith("Shift start", StringComparison.Ordinal)));
+        Picture note = Draw(app.Shell, "shift-note");
+
+        RunbookPageViewModel daily = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId));
+        Assert.AreEqual((false, false), (daily.IsRunning, daily.HasRun));
+        Assert.IsTrue(app.Shell.Toasts.Items.Single(item => item.Text.StartsWith("Shift start", StringComparison.Ordinal)).Stays);
+        Assert.IsTrue(File.Exists(settings.Path));
+        AssertDrawn(note);
+    });
+
     [TestMethod]
     public void Notes_stack_in_the_corner_newest_lowest_with_a_failure_marked() => UiThreadHost.Run(() =>
     {

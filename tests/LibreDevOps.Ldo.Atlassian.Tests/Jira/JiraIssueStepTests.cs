@@ -28,7 +28,7 @@ public sealed class JiraIssueStepTests : IDisposable
     {
         JiraIssueStep step = Step();
 
-        Assert.AreEqual((StepKind.Record, "fixes events", "SOC"), (step.Kind, string.Join(' ', step.DependsOn), step.Project));
+        Assert.AreEqual((StepKind.Record, "fixes events", "SOC", true), (step.Kind, string.Join(' ', step.DependsOn), step.Project, step.Changes));
         Assert.AreEqual(
             "site=contoso.atlassian.net project=SOC adds=a new Task of what was found, once a day",
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));

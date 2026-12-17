@@ -53,11 +53,12 @@ public sealed class ToastsViewModel
         }
     }
 
-    // A failure waits to be closed; anything else goes after a while, on the thread the notes live on.
+    // A failure, or a note asking something of the person, waits to be closed; anything else goes
+    // after a while, on the thread the notes live on.
     private void Time(ToastViewModel toast)
     {
         Untime(toast);
-        if (!toast.IsFailure && !toast.IsHeld)
+        if (!toast.Stays && !toast.IsHeld)
         {
             timers[toast] = clock.CreateTimer(_ => ui.Run(() => Close(toast)), null, Stay, Timeout.InfiniteTimeSpan);
         }

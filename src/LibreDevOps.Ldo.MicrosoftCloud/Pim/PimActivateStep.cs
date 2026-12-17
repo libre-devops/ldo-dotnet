@@ -36,6 +36,9 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
     public PimStepRole Role { get; } = role;
 
     /// <inheritdoc />
+    public override bool Changes => true;
+
+    /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan => Facts();
 
     /// <inheritdoc />

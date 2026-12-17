@@ -44,6 +44,9 @@ public sealed class JiraIssueStep : RunbookStep
     public string Project => raise.Project;
 
     /// <inheritdoc />
+    public override bool Changes => true;
+
+    /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan =>
     [
         new(AtlassianTexts.StepSite.With(), session.Profile.Site.Host),

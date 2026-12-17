@@ -401,6 +401,28 @@ and starts nothing more. What finished is kept; the steps that were stopped say 
 again runs them and whatever had not started. Only Stop does this: a request that times out
 inside a step fails that step, and the steps that do not need it carry on.
 
+## Shift start
+
+Settings has a **shift start**: a runbook, or Off, and a time of day, 08:00 until you type
+another. From that time, once a day, while the app is open on this computer:
+
+- A runbook that only reads (hunts, checks of incidents, alerts, devices, expiry, approvals,
+  tables, Defender for Cloud, and reading your PIM roles) runs by itself, and a note in the corner
+  says so.
+- A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
+  issue) or asks for something at Run is never run by itself. A note offers it and stays until you
+  close it; it runs when you press Run on its page. A step that changes something which you have
+  turned off on the page does not count.
+
+Opened later than the time, the app does it at once; left open, it does it when the time comes. A
+day done is kept, so opening the app again that day does nothing more. Choosing a runbook, or a
+time, already past today starts tomorrow, so a choice never runs anything there and then.
+
+It is not a scheduled task: nothing happens while the app is closed. The run's sign-in step never
+signs you in by itself, so a sign-in that has run out stops the run where it would stop a run you
+started, and says so. The choice is kept in `shift-start.json` in the app's local folder, on this
+computer only; the demo keeps it in memory.
+
 ## Notes in the corner
 
 A run that ends while you are on another page leaves a note at the bottom right saying how it

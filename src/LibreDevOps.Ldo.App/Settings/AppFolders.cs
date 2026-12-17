@@ -32,6 +32,9 @@ public sealed record AppFolders(string Settings, string Local)
     /// <summary>The file keeping the steps the person turned off in each runbook.</summary>
     public string TurnedOffFile => Path.Join(Local, "steps-off.json");
 
+    /// <summary>The runbook this computer runs or offers at the start of a shift, and when. It stays on this computer, as the app open here is what it waits for.</summary>
+    public string ShiftStartFile => Path.Join(Local, "shift-start.json");
+
     /// <summary>The person's own runbooks, made in the app: theirs, so kept with their settings, which roam with them.</summary>
     public string OwnRunbooksFile => Path.Join(Settings, "my-runbooks.json");
 

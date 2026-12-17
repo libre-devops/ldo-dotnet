@@ -81,4 +81,8 @@ public sealed class RunbookTests
 
     private static string Shape(Runbook runbook) =>
         string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id))));
+
+    [TestMethod]
+    public void A_step_changes_nothing_unless_it_says_it_does() =>
+        Assert.IsFalse(FakeStep.Passing("a").Changes);
 }

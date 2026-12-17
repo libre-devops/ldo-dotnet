@@ -120,6 +120,16 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Whether it asks for anything before it runs.</summary>
     public bool HasInputs => Inputs.Count > 0;
 
+    /// <summary>
+    /// Why it waits for a person to press Run at the start of a shift, or null when it may run by
+    /// itself: it asks for something at Run, or a step left on changes something.
+    /// </summary>
+    public string? WaitsForPerson => HasInputs
+        ? AppTexts.ShiftWaitsForInputs.Format()
+        : runbook.Steps.Any(step => step.Changes && !Steps.Single(shown => shown.Id == step.Id).IsOff)
+            ? AppTexts.ShiftWaitsForChanges.Format()
+            : null;
+
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyTableCommand))]

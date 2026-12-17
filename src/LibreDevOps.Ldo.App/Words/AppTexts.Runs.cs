@@ -332,4 +332,19 @@ public static partial class AppTexts
 
     /// <summary>Said when a step is turned back on.</summary>
     public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} is turned back on.");
+
+    /// <summary>Why a runbook waits for a person at the start of a shift: it changes something.</summary>
+    public static readonly TextEntry ShiftWaitsForChanges = new("runs.shift.waits.changes", "changes something (a PIM role, a Jira comment or issue)");
+
+    /// <summary>Why a runbook waits for a person at the start of a shift: it asks for something.</summary>
+    public static readonly TextEntry ShiftWaitsForInputs = new("runs.shift.waits.inputs", "asks for something at Run");
+
+    /// <summary>The note when the shift start's runbook runs by itself.</summary>
+    public static readonly TextEntry ShiftRunning = new("runs.shift.running", "Shift start: running {name}.");
+
+    /// <summary>The note when the shift start's runbook waits for the person.</summary>
+    public static readonly TextEntry ShiftReady = new("runs.shift.ready", "Shift start: {name} is ready. It {why}, so it waits for you to press Run on its page.");
+
+    /// <summary>The note when the shift start's runbook is gone.</summary>
+    public static readonly TextEntry ShiftGone = new("runs.shift.gone", "Shift start: its runbook is no longer here. Choose another in Settings.");
 }

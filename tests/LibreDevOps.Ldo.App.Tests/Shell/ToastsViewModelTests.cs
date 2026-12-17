@@ -29,6 +29,19 @@ public sealed class ToastsViewModelTests
     }
 
     [TestMethod]
+    public void A_note_asking_something_of_the_person_stays_until_it_is_closed_and_is_no_failure()
+    {
+        ToastsViewModel toasts = new(clock);
+        toasts.Show(new ToastEventArgs("Shift start: Morning is ready.", stays: true));
+
+        clock.Advance(TimeSpan.FromMinutes(10));
+
+        ToastViewModel note = toasts.Items.Single();
+        Assert.AreEqual((true, false), (note.Stays, note.IsFailure));
+        Assert.IsTrue(new ToastEventArgs("Failed.", isFailure: true).Stays, "A failure stays too.");
+    }
+
+    [TestMethod]
     public void A_note_stays_while_the_pointer_or_the_focus_is_on_it_and_its_time_starts_again_when_they_leave()
     {
         ToastsViewModel toasts = new(clock);

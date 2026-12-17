@@ -38,6 +38,7 @@ public sealed class PimActivateStepTests : IDisposable
         Assert.AreEqual("ends 10:30 UTC", Facts(first));
         Assert.AreEqual("Global Reader is active already, so nothing was sent.", second.Summary.ToString());
         Assert.AreEqual("ends 10:30 UTC", Facts(second));
+        Assert.IsTrue(step.Changes, "An activation changes something, so its runbook never runs by itself.");
     }
 
     [TestMethod]

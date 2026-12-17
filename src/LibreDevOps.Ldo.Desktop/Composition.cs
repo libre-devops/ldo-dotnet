@@ -108,6 +108,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private readonly Func<ProfileSession, List<PageViewModel>>? teamRunbooksFor;
     private readonly HuntLibrary huntLibrary = HuntLibrary.Empty;
     private readonly TimeProvider? clock;
+
+    // Runs or offers a runbook at the start of a shift, once the app has started; none on the welcome page.
+    private readonly ShiftStartWatch? shift;
     private readonly bool isDemo;
     private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
     private readonly Func<string?>? reload;
@@ -158,8 +161,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
 
-        // The demo's zoom lasts as long as it does.
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence));
+        // The demo's zoom, and its shift start, last as long as it does.
+        shift = new ShiftStartWatch(clock, ShiftStart.Off, _ => { }, RunbookPage, Say);
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new ShiftStartViewModel(shift, RunbookPages));
         Open(DemoTenant.Profile);
     }
 
@@ -203,7 +207,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
-        Settings = SettingsPage(folders);
+        shift = new ShiftStartWatch(clock, ShiftStartFile.Read(folders.ShiftStartFile), kept => _ = ShiftStartFile.Keep(folders.ShiftStartFile, kept), RunbookPage, Say);
+        Settings = SettingsPage(folders, new ShiftStartViewModel(shift, RunbookPages));
         Open(profile);
     }
 
@@ -250,6 +255,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Started = true;
         Jira?.CheckCommand.Execute(null);
         StartProfile();
+        shift?.Start();
     }
 
     /// <summary>
@@ -300,6 +306,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     public void Retire()
     {
         StopWatching();
+        shift?.Dispose();
         export?.Dispose();
         export = null;
         recorder?.Dispose();
@@ -426,6 +433,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     public void Dispose()
     {
         StopWatching();
+        shift?.Dispose();
         // What is waiting goes first, before the parts its spans came from.
         export?.Dispose();
         sessions?.Dispose();
@@ -444,6 +452,17 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             page.Dispose();
         }
     }
+
+    // A note in the corner of the frame on show.
+    private void Say(ToastEventArgs note) => Shell?.Toasts.Show(note);
+
+    // A runbook page by its id, in the frame on show.
+    private RunbookPageViewModel? RunbookPage(string id) => RunbookPages().FirstOrDefault(page => page.Id == id);
+
+    // The runbooks a shift can start with: the team's and the person's own, not the setup check.
+    // There is no frame yet while the app is put together, when Settings is made.
+    private IReadOnlyList<RunbookPageViewModel> RunbookPages() =>
+        [.. Shell?.Pages.OfType<RunbookPageViewModel>().Where(page => page.Id != RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)) ?? []];
 
     private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, AppTelemetry.Sources, CoreTelemetry.Meters);
 
@@ -499,7 +518,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         [.. System.Windows.Media.Fonts.SystemFontFamilies.Select(family => family.Source).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     // The look read from the person's own file, and kept there whenever a part of it changes.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders)
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, ShiftStartViewModel? shift = null)
     {
         LookKeeper keeper = new(folders.LookFile);
         Look look = keeper.Current;
@@ -507,7 +526,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         TextViewModel text = new(InstalledFonts, look.TextFont, look.CodeFont, look.TextSize, (textFont, codeFont, size) => _ = keeper.Change(kept => kept with { TextFont = textFont, CodeFont = codeFont, TextSize = size }));
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence));
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), shift);
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.

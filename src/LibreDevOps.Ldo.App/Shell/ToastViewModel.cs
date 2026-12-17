@@ -22,6 +22,7 @@ public sealed partial class ToastViewModel : ObservableObject
     {
         Text = note.Text;
         IsFailure = note.IsFailure;
+        Stays = note.Stays;
         this.close = close;
         this.held = held;
     }
@@ -31,6 +32,9 @@ public sealed partial class ToastViewModel : ObservableObject
 
     /// <summary>Whether it tells of a failure.</summary>
     public bool IsFailure { get; }
+
+    /// <summary>Whether it waits to be closed.</summary>
+    public bool Stays { get; }
 
     /// <summary>Whether the pointer is on it: it stays while it is.</summary>
     [ObservableProperty]

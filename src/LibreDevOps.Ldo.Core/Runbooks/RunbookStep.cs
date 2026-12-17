@@ -32,6 +32,12 @@ public abstract class RunbookStep(string id, StepKind kind, Phrase name, Phrase 
     /// <summary>What the step will send, as far as that is known before it runs.</summary>
     public virtual IReadOnlyList<StepFact> Plan => [];
 
+    /// <summary>
+    /// Whether running it may change something: a role activated, a comment or an issue written. A
+    /// runbook holding such a step only runs when a person presses Run, never by itself.
+    /// </summary>
+    public virtual bool Changes => false;
+
     /// <summary>Does the step's work.</summary>
     /// <param name="earlier">What each step this one depends on gave, by its id.</param>
     /// <param name="cancellationToken">Stops the work.</param>

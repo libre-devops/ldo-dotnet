@@ -25,7 +25,7 @@ public sealed class JiraRecordStepTests : IDisposable
     {
         JiraRecordStep step = Step("ops-7");
 
-        Assert.AreEqual((StepKind.Record, "updates admins"), (step.Kind, string.Join(' ', step.DependsOn)));
+        Assert.AreEqual((StepKind.Record, "updates admins", true), (step.Kind, string.Join(' ', step.DependsOn), step.Changes));
         Assert.AreEqual(
             "site=contoso.atlassian.net issue=OPS-7 adds=a comment of what was found, once",
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
