@@ -6,6 +6,10 @@
   tab-separated with their column names, and, on a hunt step, **Open in Hunting**, which shows its
   query on the Hunting page with its window and workspace, ready to run and take further. The
   step's name is now shortened where room runs short, where before its state was cut off.
+- Runbooks: each side of a step's panel scrolls, so what it sends and what came back are never
+  cut off in a short window, and its table shows the first 50 rows with a line saying how many
+  there are (Copy table copies them all). Before, a hunt's rows were all drawn into a panel that
+  cut them off.
 - Hunting: a query put aside when another is opened keeps its own window. Before, it took the
   window of the hunt opened over it.
 - My runbooks: a hunt step's query is checked as you type, as on the Hunting page, with Microsoft's

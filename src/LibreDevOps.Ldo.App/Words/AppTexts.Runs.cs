@@ -177,6 +177,9 @@ public static partial class AppTexts
     /// <summary>Said when the clipboard could not take a step's table.</summary>
     public static readonly TextEntry RunsTableCopyFailed = new("runs.table.copy.failed", "The clipboard is busy with another program. Try again.");
 
+    /// <summary>Under a step's table, when it shows only the first rows.</summary>
+    public static readonly TextEntry RunsRowsShown = new("runs.rows.shown", "The first {shown} of {count} rows. Copy table copies them all.");
+
     /// <summary>The button that opens a hunt step's query on the Hunting page.</summary>
     public static readonly TextEntry RunsOpenInHunting = new("runs.open.hunting", "Open in Hunting");
 

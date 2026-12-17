@@ -117,8 +117,9 @@ again" runs it. The run's summary and the runs kept say how many steps were turn
 
 ## Taking a step's results further
 
-A step opened under the diagram has buttons beside its name for what it found. **Copy table**
-puts its rows on the clipboard, tab-separated with the column names first, so they paste as a
+A step opened under the diagram has buttons beside its name for what it found. Its table shows
+the first 50 rows, and says how many there are when there are more. **Copy table** puts every row
+on the clipboard, tab-separated with the column names first, so they paste as a
 table into a spreadsheet, a Jira comment or a handover note. **Open in Hunting**, on a hunt step,
 shows the Hunting page with the step's query, how far back it looks and where it runs (the
 workspace, if the step names one), ready to run and change: to see every row, or to follow a

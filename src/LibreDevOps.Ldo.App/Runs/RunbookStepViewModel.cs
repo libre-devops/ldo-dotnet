@@ -103,10 +103,24 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<StepFactViewModel> ResultFacts { get; set; }
 
-    /// <summary>The table that came back, when there was one.</summary>
+    /// <summary>The most rows the step's panel shows: enough to see what came back, few enough to draw at once.</summary>
+    public const int MostRowsShown = 50;
+
+    /// <summary>The table that came back, when there was one: every row, as Copy table copies it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTable))]
+    [NotifyPropertyChangedFor(nameof(HasTable), nameof(ShownRows), nameof(MoreRowsText), nameof(HasMoreRows))]
     public partial StepTable? Table { get; set; }
+
+    /// <summary>The rows the panel shows: the first <see cref="MostRowsShown"/>.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> ShownRows => Table is { } table ? [.. table.Rows.Take(MostRowsShown)] : [];
+
+    /// <summary>Whether the table has more rows than the panel shows.</summary>
+    public bool HasMoreRows => Table is { } table && table.Rows.Count > MostRowsShown;
+
+    /// <summary>Says how many of the rows the panel shows, when not all of them.</summary>
+    public string MoreRowsText => Table is { } table && HasMoreRows
+        ? AppTexts.RunsRowsShown.Format(new TextValue("shown", MostRowsShown), new TextValue("count", table.Rows.Count))
+        : string.Empty;
 
     /// <summary>Whether the person turned the step off on this computer: a run passes over it, and the steps after it run as if it had done its part.</summary>
     [ObservableProperty]

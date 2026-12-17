@@ -61,6 +61,23 @@ public sealed class RunbookStepViewModelTests
         Assert.AreSame(table, step.Table);
         Assert.IsTrue(step.HasTable);
         Assert.IsFalse(step.IsFailed);
+        Assert.AreEqual(("web01", false, string.Empty), (step.ShownRows.Single()[0], step.HasMoreRows, step.MoreRowsText));
+    }
+
+    // A hunt can bring back thousands of rows: the panel draws the first ones, and says so.
+    [TestMethod]
+    public void A_table_with_more_rows_than_the_panel_shows_shows_the_first_and_says_how_many_there_are()
+    {
+        RunbookStepViewModel step = Step();
+        StepTable table = new(["Name"], [.. Enumerable.Range(1, RunbookStepViewModel.MostRowsShown + 1).Select(number => new[] { $"web{number}" })]);
+        Assert.IsEmpty(step.ShownRows);
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], table), null, TimeSpan.Zero));
+
+        Assert.HasCount(RunbookStepViewModel.MostRowsShown, step.ShownRows);
+        Assert.AreEqual("web50", step.ShownRows[^1][0]);
+        Assert.IsTrue(step.HasMoreRows);
+        Assert.AreEqual(AppTexts.RunsRowsShown.Format(new TextValue("shown", 50), new TextValue("count", 51)), step.MoreRowsText);
     }
 
     [TestMethod]
