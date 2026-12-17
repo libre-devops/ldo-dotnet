@@ -109,16 +109,8 @@ public sealed class KqlTextBlock : TextBlock
     // Whether a finding covers the part: true for an error, false for a warning alone, null for none.
     private bool? Marked(KqlToken token)
     {
-        bool? marked = null;
-        foreach (HuntFindingViewModel finding in Findings ?? [])
-        {
-            if (token.Start < finding.Start + finding.Length && finding.Start < token.Start + token.Length)
-            {
-                marked = finding.IsError || marked == true;
-            }
-        }
-
-        return marked;
+        List<HuntFindingViewModel> covering = [.. (Findings ?? []).Where(finding => token.Start < finding.Start + finding.Length && finding.Start < token.Start + token.Length)];
+        return covering.Count == 0 ? null : covering.Any(finding => finding.IsError);
     }
 
     private static TextDecorationCollection Marks(Brush colour)
