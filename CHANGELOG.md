@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A note in the corner about a page has an Open button that shows it: a run that ended while you
+  were elsewhere, a shift start, a runbook just saved, or a PIM role about to end.
 - Shift start: in Settings, choose a runbook and a time of day. From then, once a day while the app
   is open, a runbook that only reads runs by itself and a note says so; one that changes something
   (a PIM role, a Jira comment or issue) or asks for something at Run is offered in a note that stays,

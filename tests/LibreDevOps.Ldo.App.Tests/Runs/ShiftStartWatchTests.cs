@@ -34,7 +34,7 @@ public sealed class ShiftStartWatchTests : IDisposable
         await Ran(page);
 
         Assert.AreEqual(1, step.Runs);
-        Assert.AreEqual(("Shift start: running Daily.", false), (said.Single().Text, said.Single().Stays));
+        Assert.AreEqual(("Shift start: running Daily.", false, "runs/daily"), (said.Single().Text, said.Single().Stays, said.Single().Opens));
         Assert.AreEqual(Today, kept.Single().Done);
     }
 
@@ -69,7 +69,7 @@ public sealed class ShiftStartWatchTests : IDisposable
 
         Assert.AreEqual((0, false), (step.Runs, page.IsRunning));
         Assert.AreEqual("Shift start: Morning is ready. It changes something (a PIM role, a Jira comment or issue), so it waits for you to press Run on its page.", said.Single().Text);
-        Assert.IsTrue(said.Single().Stays);
+        Assert.AreEqual((true, "runs/morning"), (said.Single().Stays, said.Single().Opens));
     }
 
     [TestMethod]
@@ -171,7 +171,7 @@ public sealed class ShiftStartWatchTests : IDisposable
         watch.Start();
         clock.Advance(TimeSpan.FromHours(1));
 
-        Assert.AreEqual(("Shift start: its runbook is no longer here. Choose another in Settings.", true), (said.Single().Text, said.Single().Stays));
+        Assert.AreEqual(("Shift start: its runbook is no longer here. Choose another in Settings.", true, null), (said.Single().Text, said.Single().Stays, said.Single().Opens));
     }
 
     [TestMethod]

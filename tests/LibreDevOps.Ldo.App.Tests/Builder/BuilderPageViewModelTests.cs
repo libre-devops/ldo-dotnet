@@ -65,7 +65,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Saved", false, true), (page.StateText, page.IsDirty, page.IsSaved));
         Assert.AreEqual("Morning MDE check", page.Mine.Single().Name);
         Assert.IsTrue(page.Mine.Single().IsOpen);
-        Assert.AreEqual("Saved Morning MDE check. It is on the rail.", toasts.Single().Text);
+        Assert.AreEqual(("Saved Morning MDE check. It is on the rail.", "runs/morning-mde-check"), (toasts.Single().Text, toasts.Single().Opens));
         Assert.AreEqual(RunbookJson.Write([saved]), page.CodeText);
         SpokenLines.AssertEachSaysWhatItIs(page);
     }

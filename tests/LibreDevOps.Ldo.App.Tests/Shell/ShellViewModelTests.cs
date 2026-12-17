@@ -44,6 +44,22 @@ public sealed class ShellViewModelTests
     }
 
     [TestMethod]
+    public void A_notes_open_button_shows_the_page_it_is_about_and_nothing_once_that_page_has_gone()
+    {
+        ShellViewModel shell = Shell(isDemo: false);
+        StubPage one = (StubPage)shell.Pages[0];
+        one.Say(new ToastEventArgs("Saved two.", opens: "two"));
+        one.Say(new ToastEventArgs("Saved three.", opens: "three"));
+
+        shell.Toasts.Items[0].OpenCommand.Execute(null);
+        Assert.AreSame(shell.Pages[1], shell.CurrentPage);
+        shell.Toasts.Items[0].OpenCommand.Execute(null);
+
+        Assert.AreSame(shell.Pages[1], shell.CurrentPage);
+        Assert.IsEmpty(shell.Toasts.Items);
+    }
+
+    [TestMethod]
     public void Demo_mode_says_that_the_data_is_made_up()
     {
         ShellViewModel shell = Shell(isDemo: true);
@@ -198,5 +214,8 @@ public sealed class ShellViewModelTests
         return new([new StubPage("one", "Page one"), new StubPage("two", "Page two")], signIn, isDemo, "1.2.3");
     }
 
-    private sealed class StubPage(string id, string name) : PageViewModel(id, name);
+    private sealed class StubPage(string id, string name) : PageViewModel(id, name)
+    {
+        public void Say(ToastEventArgs note) => Toast(note);
+    }
 }

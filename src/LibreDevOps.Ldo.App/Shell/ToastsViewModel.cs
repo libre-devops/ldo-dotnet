@@ -16,12 +16,18 @@ public sealed class ToastsViewModel
     public static readonly TimeSpan Stay = TimeSpan.FromSeconds(6);
 
     private readonly TimeProvider clock;
+    private readonly Action<string>? open;
     private readonly UiThread ui = new();
     private readonly Dictionary<ToastViewModel, ITimer> timers = [];
 
     /// <summary>Starts with no notes.</summary>
     /// <param name="clock">Tells the time, for how long a note stays.</param>
-    public ToastsViewModel(TimeProvider clock) => this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    /// <param name="open">Shows a page by its id, for a note about one; null when there are no pages to show.</param>
+    public ToastsViewModel(TimeProvider clock, Action<string>? open = null)
+    {
+        this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        this.open = open;
+    }
 
     /// <summary>The notes showing, oldest first.</summary>
     public ObservableCollection<ToastViewModel> Items { get; } = [];
@@ -31,7 +37,7 @@ public sealed class ToastsViewModel
     public void Show(ToastEventArgs note)
     {
         ArgumentNullException.ThrowIfNull(note);
-        ToastViewModel toast = new(note, Close, Held);
+        ToastViewModel toast = new(note, Close, Held, open);
         Items.Add(toast);
         while (Items.Count > MostShown)
         {

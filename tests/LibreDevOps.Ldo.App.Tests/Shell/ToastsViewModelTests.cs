@@ -42,6 +42,33 @@ public sealed class ToastsViewModelTests
     }
 
     [TestMethod]
+    public void A_note_about_a_page_opens_it_and_goes_and_one_about_none_has_no_open_button()
+    {
+        List<string> opened = [];
+        ToastsViewModel toasts = new(clock, opened.Add);
+        toasts.Show(new ToastEventArgs("Saved Morning. It is on the rail.", opens: "runs/morning"));
+        toasts.Show(new ToastEventArgs("Copied."));
+        ToastViewModel about = toasts.Items[0];
+
+        Assert.AreEqual((true, false), (about.CanOpen, toasts.Items[1].CanOpen));
+        Assert.IsFalse(toasts.Items[1].OpenCommand.CanExecute(null));
+        Assert.AreEqual("Open the page of the note: Saved Morning. It is on the rail.", about.OpenName);
+        about.OpenCommand.Execute(null);
+
+        Assert.AreEqual("runs/morning", opened.Single());
+        Assert.AreEqual("Copied.", toasts.Items.Single().Text);
+    }
+
+    [TestMethod]
+    public void With_no_pages_to_show_a_note_about_one_has_no_open_button()
+    {
+        ToastsViewModel toasts = new(clock);
+        toasts.Show(new ToastEventArgs("Saved Morning.", opens: "runs/morning"));
+
+        Assert.IsFalse(toasts.Items.Single().CanOpen);
+    }
+
+    [TestMethod]
     public void A_note_stays_while_the_pointer_or_the_focus_is_on_it_and_its_time_starts_again_when_they_leave()
     {
         ToastsViewModel toasts = new(clock);

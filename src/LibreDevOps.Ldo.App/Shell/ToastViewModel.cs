@@ -15,17 +15,27 @@ public sealed partial class ToastViewModel : ObservableObject
     /// <summary>What a screen reader says for its close button, naming the note.</summary>
     public string CloseName => AppTexts.SpokenCloseNote.Format(new TextValue("text", Text));
 
+    /// <summary>What a screen reader says for its Open button, naming the note.</summary>
+    public string OpenName => AppTexts.SpokenOpenNote.Format(new TextValue("text", Text));
+
     private readonly Action<ToastViewModel> close;
     private readonly Action<ToastViewModel> held;
+    private readonly Action<string>? open;
+    private readonly string? opens;
 
-    internal ToastViewModel(ToastEventArgs note, Action<ToastViewModel> close, Action<ToastViewModel> held)
+    internal ToastViewModel(ToastEventArgs note, Action<ToastViewModel> close, Action<ToastViewModel> held, Action<string>? open)
     {
         Text = note.Text;
         IsFailure = note.IsFailure;
         Stays = note.Stays;
+        opens = note.Opens;
         this.close = close;
         this.held = held;
+        this.open = open;
     }
+
+    /// <summary>Whether it has an Open button: it is about a page, and the window can show pages.</summary>
+    public bool CanOpen => opens is not null && open is not null;
 
     /// <summary>What it says.</summary>
     public string Text { get; }
@@ -53,4 +63,12 @@ public sealed partial class ToastViewModel : ObservableObject
 
     [RelayCommand]
     private void Close() => close(this);
+
+    // Shows the page it is about, and goes: it has done what it was for.
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private void Open()
+    {
+        open!(opens!);
+        close(this);
+    }
 }

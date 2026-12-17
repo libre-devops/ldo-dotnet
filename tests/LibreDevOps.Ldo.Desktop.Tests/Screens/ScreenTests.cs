@@ -1409,9 +1409,12 @@ public sealed class ScreenTests
 
         RunbookPageViewModel daily = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId));
         Assert.AreEqual((false, false), (daily.IsRunning, daily.HasRun));
-        Assert.IsTrue(app.Shell.Toasts.Items.Single(item => item.Text.StartsWith("Shift start", StringComparison.Ordinal)).Stays);
+        ToastViewModel offer = app.Shell.Toasts.Items.Single(item => item.Text.StartsWith("Shift start", StringComparison.Ordinal));
+        Assert.AreEqual((true, true), (offer.Stays, offer.CanOpen));
         Assert.IsTrue(File.Exists(settings.Path));
         AssertDrawn(note);
+        offer.OpenCommand.Execute(null);
+        Assert.AreSame(daily, app.Shell.CurrentPage);
     });
 
     [TestMethod]

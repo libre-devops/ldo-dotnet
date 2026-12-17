@@ -138,6 +138,26 @@ public sealed class BuilderTests : DemoTest
         Assert.AreEqual("Task", Typed(App.Find(DemoApp.Id("BuilderJiraType"), "the type box")));
     }
 
+    // Saved, the note in the corner offers the runbook's own page, and its Open button shows it.
+    [TestMethod]
+    public void A_runbook_saved_is_opened_from_the_note_that_says_so()
+    {
+        OpenBuilder();
+        Click("Check alerts");
+        App.WaitUntil(() => Steps() == 1, "the check added");
+        AutomationElement name = App.InSight(App.Find(DemoApp.Id("BuilderName"), "the name box"));
+        App.Click(DemoApp.Centre(name), "clicking into the name box");
+        _ = App.WaitForKeyboard("BuilderName");
+        App.Type("Alerts at noon", "naming the runbook");
+        App.WaitUntil(() => NameTyped() == "Alerts at noon", "the name typed");
+
+        App.Press("Save");
+        Press("NoteOpen", "opening the runbook from the note");
+
+        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Alerts at noon")), "the runbook's own page");
+        Picture("opened-from-note");
+    }
+
     // Through Windows' own Save and Open dialogs, typed into as a person types a path.
     [TestMethod]
     public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()

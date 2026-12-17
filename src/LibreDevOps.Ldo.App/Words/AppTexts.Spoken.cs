@@ -52,4 +52,7 @@ public static partial class AppTexts
 
     /// <summary>The button that closes a note, naming the note.</summary>
     public static readonly TextEntry SpokenCloseNote = new("spoken.close.note", "Close the note: {text}");
+
+    /// <summary>The name a screen reader gives a note's Open button, which shows the page it is about.</summary>
+    public static readonly TextEntry SpokenOpenNote = new("spoken.open.note", "Open the page of the note: {text}");
 }

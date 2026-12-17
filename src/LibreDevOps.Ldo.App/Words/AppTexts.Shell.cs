@@ -64,4 +64,7 @@ public static partial class AppTexts
 
     /// <summary>The name a screen reader gives the button that closes a note in the corner.</summary>
     public static readonly TextEntry ToastClose = new("toast.close", "Close this note");
+
+    /// <summary>The button on a note that shows the page it is about.</summary>
+    public static readonly TextEntry ToastOpen = new("toast.open", "Open");
 }

@@ -73,6 +73,10 @@ public sealed class RunbookPageViewModelTests : IDisposable
         tries = 0;
         await page.RunCommand.ExecuteAsync(null);
         Assert.IsTrue(shell.Toasts.Items[^1].IsFailure);
+
+        // Its Open button goes back to the run.
+        shell.Toasts.Items[^1].OpenCommand.Execute(null);
+        Assert.AreSame(page, shell.CurrentPage);
     }
 
     [TestMethod]

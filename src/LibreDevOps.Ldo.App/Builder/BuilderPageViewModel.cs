@@ -454,7 +454,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         IsDirty = false;
         ReadMine();
         shelf.Put(draft);
-        Toast(new ToastEventArgs(AppTexts.BuilderSaved.Format(new TextValue("name", draft.Name)), false));
+        Toast(new ToastEventArgs(AppTexts.BuilderSaved.Format(new TextValue("name", draft.Name)), opens: RunbookPageViewModel.IdFor(id)));
     }
 
     private bool CanSave() => IsDirty && !HasProblem && !HasFileProblem && !HasCodeProblem;

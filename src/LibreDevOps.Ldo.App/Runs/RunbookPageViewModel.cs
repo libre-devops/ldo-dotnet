@@ -314,7 +314,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         // Someone who moved to another page while it ran is told how it went.
         if (!IsShown)
         {
-            Toast(new ToastEventArgs(AppTexts.RunsToast.Format(new TextValue("name", Name), new TextValue("summary", SummaryText)), Steps.Any(step => step.IsFailed)));
+            Toast(new ToastEventArgs(AppTexts.RunsToast.Format(new TextValue("name", Name), new TextValue("summary", SummaryText)), Steps.Any(step => step.IsFailed), opens: Id));
         }
     }
 

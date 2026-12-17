@@ -112,11 +112,11 @@ public sealed class ShiftStartWatch : IDisposable
 
         if (page.WaitsForPerson is { } why)
         {
-            say(new ToastEventArgs(AppTexts.ShiftReady.Format(name, new TextValue("why", why)), stays: true));
+            say(new ToastEventArgs(AppTexts.ShiftReady.Format(name, new TextValue("why", why)), stays: true, opens: page.Id));
             return;
         }
 
         page.RunCommand.Execute(null);
-        say(new ToastEventArgs(AppTexts.ShiftRunning.Format(name)));
+        say(new ToastEventArgs(AppTexts.ShiftRunning.Format(name), opens: page.Id));
     }
 }

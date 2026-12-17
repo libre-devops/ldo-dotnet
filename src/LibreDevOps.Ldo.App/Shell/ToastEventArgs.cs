@@ -7,11 +7,13 @@ public sealed class ToastEventArgs : EventArgs
     /// <param name="text">What it says.</param>
     /// <param name="isFailure">Whether it tells of something that failed, which stays until it is closed.</param>
     /// <param name="stays">Whether it waits to be closed though nothing failed, as one asking the person to do something does.</param>
-    public ToastEventArgs(string text, bool isFailure = false, bool stays = false)
+    /// <param name="opens">The id of the page it is about, which its Open button shows; null when it is about none.</param>
+    public ToastEventArgs(string text, bool isFailure = false, bool stays = false, string? opens = null)
     {
         Text = text;
         IsFailure = isFailure;
         Stays = stays || isFailure;
+        Opens = opens;
     }
 
     /// <summary>What it says.</summary>
@@ -22,4 +24,7 @@ public sealed class ToastEventArgs : EventArgs
 
     /// <summary>Whether it waits to be closed: one that tells of a failure, or asks something of the person.</summary>
     public bool Stays { get; }
+
+    /// <summary>The id of the page it is about, which its Open button shows; null when it is about none.</summary>
+    public string? Opens { get; }
 }

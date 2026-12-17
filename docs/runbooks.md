@@ -411,7 +411,7 @@ another. From that time, once a day, while the app is open on this computer:
   says so.
 - A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
   issue) or asks for something at Run is never run by itself. A note offers it and stays until you
-  close it; it runs when you press Run on its page. A step that changes something which you have
+  close it; its Open button shows the runbook's page, and it runs when you press Run there. A step that changes something which you have
   turned off on the page does not count.
 
 Opened later than the time, the app does it at once; left open, it does it when the time comes. A
@@ -429,6 +429,9 @@ A run that ends while you are on another page leaves a note at the bottom right 
 went, and so does each role a PIM request was sent for. A note goes after six seconds, or stays
 while the pointer or the keyboard is on it; a note about a failure stays until you close it. At
 most three show. Each says what the page it came from also says, so closing one loses nothing.
+
+A note about a page has an **Open** button that shows it: the run that ended, the runbook a shift
+start ran or offers, the runbook just saved in the builder, or PIM for a role about to end.
 
 ## The runs kept
 

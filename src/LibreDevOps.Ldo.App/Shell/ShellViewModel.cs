@@ -28,7 +28,7 @@ public sealed partial class ShellViewModel : ObservableObject
         shown = [.. pages];
         Pages = new ReadOnlyObservableCollection<PageViewModel>(shown);
         Zoom = zoom ?? new ZoomViewModel();
-        Toasts = new ToastsViewModel(clock ?? TimeProvider.System);
+        Toasts = new ToastsViewModel(clock ?? TimeProvider.System, Open);
         foreach (PageViewModel page in pages)
         {
             page.Toasted += OnToasted;
@@ -171,6 +171,17 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [RelayCommand]
     private void Show(PageViewModel page) => CurrentPage = page;
+
+    // A note's Open button: the page by its id, as it is now (one saved again is a new page), and
+    // nothing when it has left the rail since.
+    private void Open(string id)
+    {
+        int at = IndexOf(id);
+        if (at >= 0)
+        {
+            CurrentPage = shown[at];
+        }
+    }
 
     // Each page knows whether it is on show, so it can tell what the person has seen.
     // The first page is set in the constructor, when there is no page before it.

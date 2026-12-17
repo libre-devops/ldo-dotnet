@@ -60,7 +60,7 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions, I
         this.session = session;
         this.copy = copy ?? (_ => false);
         this.clock = clock;
-        endings = new PimEndingWatch(clock, note => Toast(new ToastEventArgs(note, false)));
+        endings = new PimEndingWatch(clock, note => Toast(new ToastEventArgs(note, opens: Id)));
         endings.Changed += (_, _) => MarkEndings();
         FilterText = string.Empty;
         ShowAzure = ShowEntra = ShowGroups = true;

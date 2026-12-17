@@ -235,6 +235,23 @@ public sealed class PimPageViewModelTests : IDisposable
         Assert.AreEqual(("The clipboard was busy, so the roles were not copied. Try again.", true), (toasts[^1].Text, toasts[^1].IsFailure));
     }
 
+    // The note that a role is about to end offers this page, where it can be activated again.
+    [TestMethod]
+    public async Task A_role_about_to_end_says_so_in_a_note_about_this_page()
+    {
+        using PimPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
+        List<ToastEventArgs> toasts = [];
+        page.Toasted += (_, toast) => toasts.Add(toast);
+        await page.RefreshCommand.ExecuteAsync(null);
+
+        for (int step = 0; step < 24 * 12 && toasts.Count == 0; step++)
+        {
+            clock.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        Assert.AreEqual((page.Id, false), (toasts[0].Opens, toasts[0].IsFailure));
+    }
+
     [TestMethod]
     public async Task A_request_in_flight_is_not_closed_or_replaced()
     {
