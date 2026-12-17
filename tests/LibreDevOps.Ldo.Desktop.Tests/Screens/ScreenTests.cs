@@ -884,6 +884,28 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
+    public void The_jira_page_draws_its_projects_a_search_and_the_issue_chosen_from_it() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        JiraPageViewModel jira = app.Jira ?? throw new AssertFailedException("The demo has a Jira page.");
+        UiThreadHost.Until(() => jira.State == AtlassianState.SignedIn);
+        app.Shell.CurrentPage = jira;
+        jira.ReadProjectsCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasProjects);
+        jira.SearchCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasResults && !jira.IsSearching);
+        jira.ChooseIssueCommand.Execute(jira.Results[0]);
+
+        // Tall enough for the search card under the issue: the page scrolls in the window.
+        Picture picture = Picture.Of(new ShellView { DataContext = app.Shell }, Width, 1500, "jira-search");
+
+        Assert.IsTrue(File.Exists(picture.Path));
+        Assert.AreEqual(RailColour, picture.ColourAt(4, 400));
+        Assert.IsGreaterThan(200, picture.Colours);
+        Assert.AreEqual(("SOC-1051", 7), (jira.Issue?.Key, jira.Results.Count));
+    });
+
+    [TestMethod]
     public void The_command_palette_draws_over_the_page_with_what_matches_first() => UiThreadHost.Run(() =>
     {
         using ComposedApp app = Compose();

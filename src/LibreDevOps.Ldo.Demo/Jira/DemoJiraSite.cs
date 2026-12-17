@@ -34,18 +34,27 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     private readonly Dictionary<string, List<JsonNode>> said = new(StringComparer.Ordinal);
     private int expiredReads = 2;
 
-    private readonly Dictionary<string, (string Summary, string Status, string Category)> issues = new(StringComparer.Ordinal)
+    // The made-up site's issues: two projects, the runbook's issue first, and a little of everything a search shows.
+    private readonly Dictionary<string, DemoIssue> issues = new DemoIssue[]
     {
-        [ChecksIssue] = ("Windows 11 daily checks: findings", "In Progress", "indeterminate"),
-        ["SOC-1001"] = ("Onboard the new hunting workspace", "Done", "done"),
-    };
+        new(ChecksIssue, "Windows 11 daily checks: findings", "In Progress", "indeterminate", "Task", "Medium", Person, Person, ["daily-checks", "windows"], 40, 3),
+        new("SOC-1001", "Onboard the new hunting workspace", "Done", "done", "Story", "High", Person, "Robin Shaw", ["sentinel"], 90, 300),
+        new("SOC-1051", "Phishing campaign against finance: contain and report", "In Progress", "indeterminate", "Incident", "Highest", "Sam Patel", Person, ["phishing", "finance"], 2, 1),
+        new("SOC-1050", "Renew the Defender API client secret before it ends", "To Do", "new", "Task", "High", null, Person, ["expiry"], 3, 5),
+        new("SOC-1049", "Tune the impossible travel detection", "To Do", "new", "Task", "Low", Person, "Sam Patel", ["detections"], 8, 30),
+        new("SOC-1047", "Review Conditional Access changes from last week", "In Review", "indeterminate", "Task", "Medium", "Robin Shaw", Person, ["conditional-access"], 6, 20),
+        new("SOC-1040", "Quarterly access review for admins", "Done", "done", "Task", "Medium", Person, "Robin Shaw", ["pim"], 50, 200),
+        new("OPS-212", "Patch Tuesday: pilot ring reboots", "In Progress", "indeterminate", "Change", "Medium", "Jordan Lee", "Jordan Lee", ["patching"], 1, 6),
+        new("OPS-210", "Laptop for the new starter in HR", "To Do", "new", "Service request", "Low", null, "Casey Morgan", [], 4, 50),
+        new("OPS-205", "Printer on floor 3 drops off the network", "Done", "done", "Incident", "Low", "Jordan Lee", "Casey Morgan", ["printers"], 20, 100),
+    }.ToDictionary(issue => issue.Key, StringComparer.Ordinal);
 
-    /// <summary>Answers a request for the site, or null when it is for another host.</summary>
-    /// <param name="method">The request's method.</param>
-    /// <param name="url">Its address.</param>
-    /// <param name="authorization">Its Authorization header, or null.</param>
-    /// <param name="body">Its body, or null.</param>
-    /// <returns>The answer, or null.</returns>
+    private static readonly (string Key, string Id, string Name, string Type)[] Projects =
+    [
+        ("OPS", "10001", "IT Operations", "service_desk"),
+        ("SOC", "10000", "Security Operations", "software"),
+    ];
+
     internal DemoAnswer? Answer(HttpMethod method, Uri url, string? authorization, string? body)
     {
         if (url.Host != Host)
@@ -69,6 +78,20 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             return method == HttpMethod.Get ? Comments(key, url.Query)
                 : method == HttpMethod.Post ? AddComment(key, body)
                 : null;
+        }
+
+        if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/search/jql")
+        {
+            return Search(FixtureReplies.QueryOf(url));
+        }
+
+        if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/project/search")
+        {
+            return new DemoAnswer(200, new JsonObject
+            {
+                ["values"] = new JsonArray([.. Projects.Select(project => (JsonNode)new JsonObject { ["key"] = project.Key, ["id"] = project.Id, ["name"] = project.Name, ["projectTypeKey"] = project.Type })]),
+                ["isLast"] = true,
+            }.ToJsonString());
         }
 
         return method == HttpMethod.Get && IssuePath().Match(url.AbsolutePath) is { Success: true } match
@@ -145,22 +168,97 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         return new DemoAnswer(201, new JsonObject { ["id"] = id.ToString(CultureInfo.InvariantCulture), ["body"] = document.DeepClone() }.ToJsonString());
     }
 
-    private DemoAnswer Issue(string key)
+    private DemoAnswer Issue(string key) =>
+        issues.TryGetValue(key, out DemoIssue? issue)
+            ? new DemoAnswer(200, Json(issue).ToJsonString())
+            : Refusal(404, "Issue does not exist or you do not have permission to see it.");
+
+    // A search, as the made-up site reads JQL: clauses joined by AND, on a project, a status category, the
+    // assignee being the caller, or a label; newest change first. A clause it cannot read is refused as Jira
+    // refuses a field it does not have.
+    private DemoAnswer Search(Dictionary<string, string> query)
     {
-        if (!issues.TryGetValue(key, out (string Summary, string Status, string Category) issue))
+        string jql = query.GetValueOrDefault("jql", string.Empty).Trim();
+        if (jql.Length == 0)
         {
-            return Refusal(404, "Issue does not exist or you do not have permission to see it.");
+            return Refusal(400, "Unbounded JQL queries are not allowed here. Please add a search restriction to your query.");
         }
 
+        string where = OrderBy().Split(jql)[0];
+        IEnumerable<DemoIssue> found = issues.Values;
+        foreach (string clause in And().Split(where).Select(clause => clause.Trim()).Where(clause => clause.Length > 0))
+        {
+            if (Clause().Match(clause) is not { Success: true } match)
+            {
+                return Refusal(400, $"Error in the JQL Query: Expecting operator but got '{clause}'.");
+            }
+
+            string field = match.Groups["field"].Value.ToUpperInvariant();
+            bool not = match.Groups["op"].Value == "!=";
+            string value = match.Groups["value"].Value.Trim('"');
+            Func<DemoIssue, bool>? test = field switch
+            {
+                "PROJECT" => issue => string.Equals(issue.Key.Split('-')[0], value, StringComparison.OrdinalIgnoreCase),
+                "STATUSCATEGORY" => issue => string.Equals(Category(issue.Category), value, StringComparison.OrdinalIgnoreCase),
+                "STATUS" => issue => string.Equals(issue.Status, value, StringComparison.OrdinalIgnoreCase),
+                "ASSIGNEE" when value.Equals("currentUser()", StringComparison.OrdinalIgnoreCase) => issue => issue.Assignee == Person,
+                "ASSIGNEE" when value.Equals("EMPTY", StringComparison.OrdinalIgnoreCase) => issue => issue.Assignee is null,
+                "LABELS" => issue => issue.Labels.Contains(value, StringComparer.OrdinalIgnoreCase),
+                _ => null,
+            };
+            if (test is null)
+            {
+                return Refusal(400, $"Field '{match.Groups["field"].Value}' does not exist or you do not have permission to view it.");
+            }
+
+            found = [.. found.Where(issue => test(issue) != not)];
+        }
+
+        List<DemoIssue> ordered = [.. found.OrderBy(issue => issue.UpdatedHoursAgo).ThenBy(issue => issue.Key, StringComparer.Ordinal)];
+        int start = int.TryParse(query.GetValueOrDefault("nextPageToken", "0"), NumberStyles.None, CultureInfo.InvariantCulture, out int token) ? token : 0;
+        int size = int.TryParse(query.GetValueOrDefault("maxResults", "50"), NumberStyles.None, CultureInfo.InvariantCulture, out int asked) ? Math.Clamp(asked, 1, 100) : 50;
+        List<DemoIssue> page = [.. ordered.Skip(start).Take(size)];
+        bool last = start + page.Count >= ordered.Count;
+        JsonObject answer = new() { ["issues"] = new JsonArray([.. page.Select(issue => (JsonNode)Json(issue))]), ["isLast"] = last };
+        if (!last)
+        {
+            answer["nextPageToken"] = (start + page.Count).ToString(CultureInfo.InvariantCulture);
+        }
+
+        return new DemoAnswer(200, answer.ToJsonString());
+    }
+
+    private static string Category(string key) => key switch
+    {
+        "new" => "To Do",
+        "indeterminate" => "In Progress",
+        _ => "Done",
+    };
+
+    private JsonObject Json(DemoIssue issue)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        string project = issue.Key.Split('-')[0];
         JsonObject fields = new()
         {
             ["summary"] = issue.Summary,
             ["status"] = new JsonObject { ["name"] = issue.Status, ["statusCategory"] = new JsonObject { ["key"] = issue.Category } },
-            ["assignee"] = new JsonObject { ["accountId"] = AccountId, ["displayName"] = Person },
-            ["updated"] = clock.GetUtcNow().AddHours(-3).ToString("yyyy-MM-dd'T'HH:mm:ss.fffzzz", CultureInfo.InvariantCulture),
+            ["issuetype"] = new JsonObject { ["name"] = issue.Type },
+            ["priority"] = new JsonObject { ["name"] = issue.Priority },
+            ["assignee"] = issue.Assignee is null ? null : new JsonObject { ["accountId"] = issue.Assignee == Person ? AccountId : "712020:demo-" + issue.Assignee.Replace(' ', '-'), ["displayName"] = issue.Assignee },
+            ["reporter"] = new JsonObject { ["displayName"] = issue.Reporter },
+            ["project"] = new JsonObject { ["key"] = project, ["name"] = Projects.Single(known => known.Key == project).Name },
+            ["labels"] = new JsonArray([.. issue.Labels.Select(label => (JsonNode)JsonValue.Create(label))]),
+            ["created"] = Written(now.AddDays(-issue.CreatedDaysAgo)),
+            ["updated"] = Written(now.AddHours(-issue.UpdatedHoursAgo)),
         };
-        return new DemoAnswer(200, new JsonObject { ["key"] = key, ["fields"] = fields }.ToJsonString());
+        // A made-up id, the same each run: a string's hash code is not.
+        int number = int.Parse(issue.Key.Split('-')[1], CultureInfo.InvariantCulture);
+        string id = ((project == "SOC" ? 20000 : 30000) + number).ToString(CultureInfo.InvariantCulture);
+        return new JsonObject { ["id"] = id, ["key"] = issue.Key, ["fields"] = fields };
     }
+
+    private static string Written(DateTimeOffset time) => time.ToString("yyyy-MM-dd'T'HH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
 
     // The comment's document, or null for a body that holds none.
     private static JsonObject? Document(string? body)
@@ -184,6 +282,15 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
 
     private static DemoAnswer Refusal(int status, string message) =>
         new(status, new JsonObject { ["errorMessages"] = new JsonArray(message), ["errors"] = new JsonObject() }.ToJsonString());
+
+    [GeneratedRegex("\\s+ORDER\\s+BY\\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex OrderBy();
+
+    [GeneratedRegex("\\s+AND\\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex And();
+
+    [GeneratedRegex("^(?<field>[A-Za-z]+)\\s*(?<op>!=|=)\\s*(?<value>\"[^\"]*\"|[^\\s]+)\\z")]
+    private static partial Regex Clause();
 
     [GeneratedRegex("^/rest/api/3/issue/([A-Z][A-Z0-9_]*-[0-9]+)\\z")]
     private static partial Regex IssuePath();

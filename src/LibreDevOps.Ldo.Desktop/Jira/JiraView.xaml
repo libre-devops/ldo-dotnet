@@ -3,6 +3,49 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:jira="clr-namespace:LibreDevOps.Ldo.App.Jira;assembly=LibreDevOps.Ldo.App"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+  <UserControl.Resources>
+    <!-- An issue's status: grey to do, blue in progress, green done, as Jira colours them -->
+    <Style x:Key="StatusBadge" TargetType="Border">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="{StaticResource Corner.Tag}" />
+      <Setter Property="Background" Value="{DynamicResource Neutral.Tint}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StatusKey}" Value="DOING">
+          <Setter Property="Background" Value="{DynamicResource Info.Tint}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="DONE">
+          <Setter Property="Background" Value="{DynamicResource Success.Tint}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="StatusWord" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StatusKey}" Value="DOING">
+          <Setter Property="Foreground" Value="{DynamicResource Info.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="DONE">
+          <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="Fact">
+      <Grid Margin="0,6,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="{DynamicResource Column.120}" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource Text.Label}" Text="{Binding Label}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="Across">
+      <WrapPanel />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
   <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text jira.prompt}" />
@@ -84,8 +127,8 @@
         </Grid>
       </Border>
 
-      <!-- An issue looked up by its key -->
-      <Border Margin="0,16,0,0" Style="{StaticResource Card}" Visibility="{Binding HasProfile, Converter={StaticResource Show.WhenTrue}}">
+      <!-- An issue looked up by its key, or chosen from a search -->
+      <Border x:Name="IssueCard" Margin="0,16,0,0" Style="{StaticResource Card}" Visibility="{Binding HasProfile, Converter={StaticResource Show.WhenTrue}}">
         <StackPanel Margin="18,14">
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text jira.issue}" />
           <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
@@ -120,6 +163,102 @@
             <TextBlock Grid.Row="3" Margin="0,6,0,0" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.updated}" />
             <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,6,0,0" Style="{StaticResource Text.Body}" Text="{Binding UpdatedText}" />
           </Grid>
+          <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding IssueFacts}" Visibility="{Binding HasIssue, Converter={StaticResource Show.WhenTrue}}" />
+        </StackPanel>
+      </Border>
+      <!-- A search, as ldo jira issues -->
+      <Border Margin="0,16,0,0" Style="{StaticResource Card}" Visibility="{Binding HasProfile, Converter={StaticResource Show.WhenTrue}}">
+        <StackPanel Margin="18,14">
+          <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text jira.search.label}" />
+          <DockPanel Margin="0,8,0,0">
+            <Button Margin="10,0,0,0" AutomationProperties.AutomationId="JiraSearch" Command="{Binding SearchCommand}" Content="{m:Text jira.search}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+            <TextBox AutomationProperties.Name="{m:Text jira.search.hint}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.search.hint}" Text="{Binding JqlText, UpdateSourceTrigger=PropertyChanged}">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+          </DockPanel>
+          <WrapPanel Margin="0,10,0,0">
+            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Mosts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseMostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Margin="12,0,0,0" Command="{Binding ReadProjectsCommand}" Content="{m:Text jira.projects.read}" Style="{StaticResource Button.Quiet}" />
+          </WrapPanel>
+          <!-- The projects: one chosen searches its issues not done -->
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding HasProjects, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text jira.projects}" />
+            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Projects}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Margin="0,0,8,6" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.ChooseProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource Button.Quiet}">
+                    <TextBlock>
+                      <Run FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Accent}" Text="{Binding Key, Mode=OneWay}" />
+                      <Run Text=" " />
+                      <Run Text="{Binding Name, Mode=OneWay}" />
+                    </TextBlock>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsSearching, Converter={StaticResource Show.WhenTrue}}" />
+          <StackPanel Margin="0,10,0,0" Visibility="{Binding HasSearchProblem, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding SearchProblemText}" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding SearchProblemHint}" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Margin="0,12,0,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SearchText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- The issues found, in the query's order -->
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding HasResults, Converter={StaticResource Show.WhenTrue}}">
+            <Grid MinHeight="30">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{DynamicResource Column.110}" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="{DynamicResource Column.128}" />
+                <ColumnDefinition Width="{DynamicResource Column.128}" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.key}" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.summary}" />
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.status}" />
+              <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text jira.issue.updated}" />
+            </Grid>
+            <ItemsControl Focusable="False" ItemsSource="{Binding Results}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                    <Border.InputBindings>
+                      <MouseBinding Command="{Binding DataContext.ChooseIssueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                    </Border.InputBindings>
+                    <Grid Margin="0,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{DynamicResource Column.110}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{DynamicResource Column.128}" />
+                        <ColumnDefinition Width="{DynamicResource Column.128}" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Key}" />
+                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding CaptionText}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Style="{StaticResource StatusBadge}">
+                        <TextBlock Style="{StaticResource StatusWord}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding UpdatedText}" />
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>

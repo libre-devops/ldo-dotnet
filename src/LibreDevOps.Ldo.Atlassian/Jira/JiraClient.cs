@@ -16,7 +16,16 @@ public sealed class JiraClient(ApiClient api)
     private const string IssueTemplate = "/rest/api/3/issue/{key}";
     private const string CommentTemplate = "/rest/api/3/issue/{key}/comment";
     private const string CommentPage = "100";
-    private static readonly KeyValuePair<string, string>[] IssueFields = [new("fields", "summary,status,assignee,updated")];
+    private const string Search = "/rest/api/3/search/jql";
+    private const string ProjectSearch = "/rest/api/3/project/search";
+
+    // The most issues Jira gives in a page of a search, and projects in a page of theirs.
+    private const int SearchPage = 100;
+    private const string ProjectPage = "50";
+
+    // What the other ldo tools read of an issue.
+    private const string Fields = "summary,status,issuetype,priority,assignee,reporter,created,updated,labels,project";
+    private static readonly KeyValuePair<string, string>[] IssueFields = [new("fields", Fields)];
 
     /// <summary>Who the API token reads as.</summary>
     /// <param name="cancellationToken">Stops the read.</param>
@@ -40,6 +49,58 @@ public sealed class JiraClient(ApiClient api)
         string checkedKey = IssueKeys.Require(key);
         ApiResponse answer = await api.GetAsync(new ReadRequest(IssueTemplate, $"/rest/api/3/issue/{checkedKey}", IssueFields), cancellationToken).ConfigureAwait(false);
         return Issue(answer.Body);
+    }
+
+    /// <summary>Gives the issues a JQL query finds, in its order, up to the most asked for, as <c>ldo jira issues</c> does.</summary>
+    /// <param name="jql">The query; empty for the issues not done, newest change first.</param>
+    /// <param name="most">The most to read.</param>
+    /// <param name="cancellationToken">Ends the search.</param>
+    /// <returns>The issues, and whether there are more.</returns>
+    /// <exception cref="InputException">The query holds a control character.</exception>
+    /// <exception cref="ApiException">Jira would not search, such as for a query it cannot read.</exception>
+    public async Task<JiraSearch> SearchAsync(string? jql, int most, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(most, 1);
+        string query = JiraQueries.Require(jql);
+        List<JiraIssue> found = [];
+        string token = string.Empty;
+        while (true)
+        {
+            List<KeyValuePair<string, string>> page = [new("jql", query), new("fields", Fields), new("maxResults", Math.Min(SearchPage, most - found.Count).ToString(CultureInfo.InvariantCulture))];
+            if (token.Length > 0)
+            {
+                page.Add(new("nextPageToken", token));
+            }
+
+            ApiResponse answer = await api.GetAsync(new ReadRequest(Search, Search, page), cancellationToken).ConfigureAwait(false);
+            found.AddRange(JsonFields.Items(answer.Body, "issues").Select(Issue));
+            token = JsonFields.Text(answer.Body, "nextPageToken");
+            bool further = !(JsonFields.Flag(answer.Body, "isLast") ?? true) && token.Length > 0;
+            if (!further || found.Count >= most)
+            {
+                return new JiraSearch([.. found.Take(most)], further || found.Count > most);
+            }
+        }
+    }
+
+    /// <summary>Gives every project the account can see, as <c>ldo jira projects</c> does.</summary>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The projects, by key.</returns>
+    /// <exception cref="ApiException">Jira would not give them.</exception>
+    public async Task<IReadOnlyList<JiraProject>> ProjectsAsync(CancellationToken cancellationToken)
+    {
+        List<JiraProject> found = [];
+        while (true)
+        {
+            KeyValuePair<string, string>[] page = [new("startAt", found.Count.ToString(CultureInfo.InvariantCulture)), new("maxResults", ProjectPage)];
+            ApiResponse answer = await api.GetAsync(new ReadRequest(ProjectSearch, ProjectSearch, page), cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<JsonElement> values = JsonFields.Items(answer.Body, "values");
+            found.AddRange(values.Select(project => new JiraProject(JsonFields.Text(project, "key"), JsonFields.Text(project, "id"), JsonFields.Text(project, "name"), JsonFields.Text(project, "projectTypeKey"))));
+            if (values.Count == 0 || (JsonFields.Flag(answer.Body, "isLast") ?? true))
+            {
+                return [.. found.OrderBy(project => project.Key, StringComparer.Ordinal)];
+            }
+        }
     }
 
     /// <summary>The text of every comment on an issue, oldest first, each as plain lines (<see cref="AdfText.Text"/>).</summary>
@@ -96,7 +157,16 @@ public sealed class JiraClient(ApiClient api)
             JsonFields.Text(status, "name"),
             JsonFields.Text(category, "key") == "done",
             Optional(assignee, "displayName"),
-            JsonFields.When(fields, "updated"));
+            JsonFields.When(fields, "updated"))
+        {
+            StatusCategory = JsonFields.Text(category, "key"),
+            Type = JsonFields.Text(JsonFields.Mapping(fields, "issuetype"), "name"),
+            Priority = JsonFields.Text(JsonFields.Mapping(fields, "priority"), "name"),
+            Reporter = Optional(JsonFields.Mapping(fields, "reporter"), "displayName"),
+            Project = JsonFields.Text(JsonFields.Mapping(fields, "project"), "key"),
+            Labels = [.. JsonFields.Items(fields, "labels").Where(label => label.ValueKind == JsonValueKind.String).Select(label => label.GetString() ?? string.Empty)],
+            Created = JsonFields.When(fields, "created"),
+        };
     }
 
     private static string? Optional(JsonElement item, string name) => JsonFields.Text(item, name) is { Length: > 0 } text ? text : null;

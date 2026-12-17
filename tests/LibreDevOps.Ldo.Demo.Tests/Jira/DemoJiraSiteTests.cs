@@ -69,7 +69,7 @@ public sealed class DemoJiraSiteTests : IDisposable
     [TestMethod]
     public async Task A_request_it_has_no_answer_for_is_not_answered_for_it()
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, $"https://{DemoJiraSite.Host}/rest/api/3/project/search");
+        using HttpRequestMessage request = new(HttpMethod.Get, $"https://{DemoJiraSite.Host}/rest/api/3/filter/search");
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{DemoJiraSite.Email}:{DemoJiraSite.Token}")));
 
         // A strict network throws for what nothing answers: the site did not claim it.
@@ -122,6 +122,87 @@ public sealed class DemoJiraSiteTests : IDisposable
         Assert.AreEqual(400, (int)(await Send(none)).StatusCode);
         Assert.AreEqual(400, (int)(await Send(broken)).StatusCode);
         _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Send(other));
+    }
+
+    [TestMethod]
+    public async Task Its_search_gives_the_issues_not_done_newest_change_first()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        JiraSearch found = await session.Jira.SearchAsync(null, 50, CancellationToken.None);
+
+        Assert.AreEqual("SOC-1051 SOC-1042 SOC-1050 OPS-212 SOC-1047 SOC-1049 OPS-210", string.Join(' ', found.Issues.Select(issue => issue.Key)));
+        Assert.IsFalse(found.More);
+        JiraIssue first = found.Issues[0];
+        Assert.AreEqual(("Incident", "Highest", "Sam Patel", "Avery Quinn", "SOC", "indeterminate"), (first.Type, first.Priority, first.Assignee, first.Reporter, first.Project, first.StatusCategory));
+        Assert.AreEqual("phishing finance", string.Join(' ', first.Labels));
+        Assert.AreEqual((clock.GetUtcNow().AddDays(-2), clock.GetUtcNow().AddHours(-1)), (first.Created, first.Updated));
+        Assert.IsNull(found.Issues.Single(issue => issue.Key == "SOC-1050").Assignee);
+    }
+
+    [TestMethod]
+    [DataRow("project = OPS AND statusCategory != Done ORDER BY updated DESC", "OPS-212 OPS-210")]
+    [DataRow("assignee = currentUser() order by updated", "SOC-1042 SOC-1049 SOC-1040 SOC-1001")]
+    [DataRow("assignee = EMPTY", "SOC-1050 OPS-210")]
+    [DataRow("labels = \"Finance\"", "SOC-1051")]
+    [DataRow("status = \"In Review\"", "SOC-1047")]
+    [DataRow("statusCategory = Done and project != soc", "OPS-205")]
+    [DataRow("labels = nothing-has-this", "")]
+    public async Task Its_search_reads_the_clauses_a_person_would_try(string jql, string keys)
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        JiraSearch found = await session.Jira.SearchAsync(jql, 50, CancellationToken.None);
+
+        Assert.AreEqual(keys, string.Join(' ', found.Issues.Select(issue => issue.Key)));
+    }
+
+    [TestMethod]
+    [DataRow("colour = red", "Field 'colour' does not exist")]
+    [DataRow("summary ~ phishing", "Expecting operator")]
+    public async Task A_query_it_cannot_read_is_refused_as_jira_refuses_it(string jql, string said)
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => session.Jira.SearchAsync(jql, 50, CancellationToken.None));
+
+        Assert.AreEqual(400, refused.Status);
+        Assert.Contains(said, refused.Message);
+    }
+
+    [TestMethod]
+    public async Task Its_search_reads_no_more_than_asked_and_says_there_are_more()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        JiraSearch found = await session.Jira.SearchAsync(null, 3, CancellationToken.None);
+
+        Assert.AreEqual(("SOC-1051 SOC-1042 SOC-1050", true), (string.Join(' ', found.Issues.Select(issue => issue.Key)), found.More));
+    }
+
+    [TestMethod]
+    public async Task Its_search_pages_by_token_and_refuses_a_query_with_no_restriction()
+    {
+        using HttpRequestMessage second = Request(HttpMethod.Get, "/rest/api/3/search/jql?jql=project%20%3D%20SOC&maxResults=4&nextPageToken=4", null);
+        using HttpRequestMessage unbounded = Request(HttpMethod.Get, "/rest/api/3/search/jql?maxResults=4", null);
+
+        using HttpResponseMessage page = await Send(second);
+        string body = await page.Content.ReadAsStringAsync();
+
+        Assert.Contains("\"isLast\":true", body);
+        Assert.Contains("SOC-1040", body);
+        Assert.DoesNotContain("nextPageToken", body);
+        Assert.AreEqual(400, (int)(await Send(unbounded)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Its_projects_are_its_two()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        IReadOnlyList<JiraProject> projects = await session.Jira.ProjectsAsync(CancellationToken.None);
+
+        Assert.AreEqual("OPS IT Operations service_desk, SOC Security Operations software", string.Join(", ", projects.Select(project => $"{project.Key} {project.Name} {project.Type}")));
     }
 
     private Task<HttpResponseMessage> Send(HttpRequestMessage request) => network.GetInvoker().SendAsync(request, CancellationToken.None);

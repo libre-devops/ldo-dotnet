@@ -12,6 +12,9 @@ public sealed class JiraClientTests : IDisposable
 {
     private readonly FakeTransport network = new();
 
+    // The fields every read asks for, as ldo's own Jira commands ask, escaped as in a URL.
+    private const string Fields = "summary%2Cstatus%2Cissuetype%2Cpriority%2Cassignee%2Creporter%2Ccreated%2Cupdated%2Clabels%2Cproject";
+
     public void Dispose() => network.Dispose();
 
     [TestMethod]
@@ -47,7 +50,7 @@ public sealed class JiraClientTests : IDisposable
 
         Assert.AreEqual(("OPS-123", "Windows 11 daily checks", "Done", true, "Ada Fraser"), (issue.Key, issue.Summary, issue.Status, issue.IsDone, issue.Assignee));
         Assert.AreEqual(new DateTimeOffset(2026, 12, 16, 9, 15, 42, 123, TimeSpan.Zero), issue.Updated);
-        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/issue/OPS-123?fields=summary%2Cstatus%2Cassignee%2Cupdated", network.Sent.Single().Url.AbsoluteUri);
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/issue/OPS-123?fields=" + Fields, network.Sent.Single().Url.AbsoluteUri);
     }
 
     [TestMethod]
@@ -87,5 +90,136 @@ public sealed class JiraClientTests : IDisposable
         Assert.AreEqual("atlassian.token.none", none.Code);
         Assert.Contains(JiraApi.TokenPage, none.Hint!.ToString());
         Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    public async Task An_issue_brings_its_type_priority_reporter_project_labels_and_when_it_was_made()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"key":"OPS-7","fields":{"summary":"s","status":{"name":"To Do","statusCategory":{"key":"new"}},
+             "issuetype":{"name":"Bug"},"priority":{"name":"High"},"reporter":{"displayName":"Robin Shaw"},
+             "project":{"key":"OPS","name":"IT Operations"},"labels":["printers","floor-3",7],"created":"2026-12-01T08:00:00.000+0000"}}
+            """);
+
+        JiraIssue issue = await Sites.Session(network, Sites.WithToken()).Jira.IssueAsync("OPS-7", CancellationToken.None);
+
+        Assert.AreEqual(("new", "Bug", "High", "Robin Shaw", "OPS"), (issue.StatusCategory, issue.Type, issue.Priority, issue.Reporter, issue.Project));
+        Assert.AreEqual("printers, floor-3", string.Join(", ", issue.Labels));
+        Assert.AreEqual(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero), issue.Created);
+    }
+
+    [TestMethod]
+    public async Task An_issue_with_none_of_them_has_empty_ones()
+    {
+        network.Answer(HttpStatusCode.OK, """{"key":"OPS-8","fields":{"summary":"s","status":{"name":"To Do"},"priority":null,"reporter":null}}""");
+
+        JiraIssue issue = await Sites.Session(network, Sites.WithToken()).Jira.IssueAsync("OPS-8", CancellationToken.None);
+
+        Assert.AreEqual((string.Empty, string.Empty, string.Empty, null, string.Empty, 0, null), (issue.StatusCategory, issue.Type, issue.Priority, issue.Reporter, issue.Project, issue.Labels.Count, issue.Created));
+    }
+
+    [TestMethod]
+    public async Task A_search_sends_the_query_with_the_fields_and_reads_the_pages_until_the_last()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-2","fields":{"summary":"two"}}],"nextPageToken":"tok en/1","isLast":false}""");
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-1","fields":{"summary":"one"}}],"isLast":true}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("  project = OPS ORDER BY created  ", 50, CancellationToken.None);
+
+        Assert.AreEqual("OPS-2 OPS-1", string.Join(' ', found.Issues.Select(issue => issue.Key)));
+        Assert.IsFalse(found.More);
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/search/jql?jql=project%20%3D%20OPS%20ORDER%20BY%20created&fields=" + Fields + "&maxResults=50", network.Sent[0].Url.AbsoluteUri);
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/search/jql?jql=project%20%3D%20OPS%20ORDER%20BY%20created&fields=" + Fields + "&maxResults=49&nextPageToken=tok%20en%2F1", network.Sent[1].Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task An_empty_query_asks_for_the_issues_not_done_newest_change_first()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[],"isLast":true}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync(" ", 10, CancellationToken.None);
+
+        Assert.AreEqual((0, false), (found.Issues.Count, found.More));
+        Assert.Contains("jql=statusCategory%20%21%3D%20Done%20ORDER%20BY%20updated%20DESC&", network.Sent.Single().Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task A_search_reads_no_more_than_the_most_asked_for_and_says_there_are_more()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-3"},{"key":"OPS-2"}],"nextPageToken":"next","isLast":false}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 2, CancellationToken.None);
+
+        Assert.AreEqual((2, true), (found.Issues.Count, found.More));
+        Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_site_that_gives_more_than_asked_is_cut_to_the_most()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-3"},{"key":"OPS-2"},{"key":"OPS-1"}],"isLast":true}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 2, CancellationToken.None);
+
+        Assert.AreEqual((2, true), (found.Issues.Count, found.More));
+    }
+
+    [TestMethod]
+    public async Task A_page_that_says_it_is_not_the_last_but_gives_no_token_ends_the_search()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-1"}],"isLast":false}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 50, CancellationToken.None);
+
+        Assert.AreEqual((1, false), (found.Issues.Count, found.More));
+        Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_query_holding_a_control_character_never_reaches_the_site()
+    {
+        InputException bad = await Assert.ThrowsExactlyAsync<InputException>(() => Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS\nAND x", 50, CancellationToken.None));
+
+        Assert.AreEqual("jira.query.control", bad.Code);
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_search_asking_for_none_is_a_mistake() =>
+        _ = await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 0, CancellationToken.None));
+
+    [TestMethod]
+    public async Task A_query_jira_cannot_read_says_what_jira_said()
+    {
+        network.Answer(HttpStatusCode.BadRequest, """{"errorMessages":["Field 'colour' does not exist or you do not have permission to view it."],"errors":{}}""");
+
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("colour = red", 50, CancellationToken.None));
+
+        Assert.AreEqual(400, refused.Status);
+        Assert.Contains("Field 'colour' does not exist", refused.Message);
+    }
+
+    [TestMethod]
+    public async Task Projects_are_read_page_by_page_and_given_by_key()
+    {
+        network.Answer(HttpStatusCode.OK, """{"values":[{"key":"SOC","id":"10000","name":"Security Operations","projectTypeKey":"software"}],"isLast":false}""");
+        network.Answer(HttpStatusCode.OK, """{"values":[{"key":"OPS","id":"10001","name":"IT Operations","projectTypeKey":"service_desk"}],"isLast":true}""");
+
+        IReadOnlyList<JiraProject> projects = await Sites.Session(network, Sites.WithToken()).Jira.ProjectsAsync(CancellationToken.None);
+
+        CollectionAssert.AreEqual(
+            new[] { new JiraProject("OPS", "10001", "IT Operations", "service_desk"), new JiraProject("SOC", "10000", "Security Operations", "software") },
+            projects.ToArray());
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/project/search?startAt=0&maxResults=50", network.Sent[0].Url.AbsoluteUri);
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/project/search?startAt=1&maxResults=50", network.Sent[1].Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task An_empty_page_of_projects_ends_the_read()
+    {
+        network.Answer(HttpStatusCode.OK, """{"values":[],"isLast":false}""");
+
+        Assert.IsEmpty(await Sites.Session(network, Sites.WithToken()).Jira.ProjectsAsync(CancellationToken.None));
+        Assert.HasCount(1, network.Sent);
     }
 }

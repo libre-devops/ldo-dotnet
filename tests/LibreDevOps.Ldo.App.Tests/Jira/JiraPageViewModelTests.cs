@@ -2,6 +2,7 @@ using LibreDevOps.Ldo.App.Jira;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Secrets;
@@ -106,6 +107,150 @@ public sealed class JiraPageViewModelTests : IDisposable
 
         Assert.AreEqual((AtlassianState.Refused, SignInTone.Attention, AppTexts.JiraStateRefused.Format()), (page.State, page.Tone, page.Text));
         Assert.Contains("did not take the email and API token", page.Detail);
+    }
+
+    [TestMethod]
+    public async Task A_search_lists_what_it_found_and_says_how_many()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        Assert.AreEqual(("statusCategory != Done ORDER BY updated DESC", false, false), (page.JqlText, page.SearchCommand.CanExecute(null), page.ReadProjectsCommand.CanExecute(null)));
+        await page.CheckCommand.ExecuteAsync(null);
+
+        await page.SearchCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((true, "7 issues found.", false, false), (page.HasResults, page.SearchText, page.HasSearchProblem, page.IsSearching));
+        JiraIssueRowViewModel first = page.Results[0];
+        Assert.AreEqual(("SOC-1051", "Phishing campaign against finance: contain and report", "In Progress", "DOING"), (first.Key, first.Summary, first.StatusText, first.StatusKey));
+        Assert.AreEqual(("Incident · Sam Patel · Highest", "2026-12-16 08:00"), (first.CaptionText, first.UpdatedText));
+        Assert.AreEqual("Task · Unassigned · High", page.Results.Single(row => row.Key == "SOC-1050").CaptionText);
+        Assert.AreEqual("TODO", page.Results.Single(row => row.Key == "SOC-1050").StatusKey);
+    }
+
+    [TestMethod]
+    public async Task A_search_reads_at_most_the_number_chosen_and_says_there_are_more()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        Assert.AreEqual("First 50|First 200|First 1000", string.Join('|', page.Mosts.Select(most => most.Text)));
+
+        page.ChooseMostCommand.Execute(page.Mosts[2]);
+        Assert.AreEqual("False True", $"{page.Mosts[0].IsChosen} {page.Mosts[2].IsChosen}");
+        page.ChooseMostCommand.Execute(null);
+        Assert.IsTrue(page.Mosts[0].IsChosen);
+        page.JqlText = "project = SOC ORDER BY updated DESC";
+        await page.SearchCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("7 issues found.", page.SearchText);
+        page.JqlText = "labels = finance";
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual("1 issue found.", page.SearchText);
+        page.JqlText = "labels = nothing-has-this";
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual((false, "No issues match the query."), (page.HasResults, page.SearchText));
+    }
+
+    [TestMethod]
+    public void A_search_that_finds_more_than_it_reads_says_so()
+    {
+        JiraIssue issue = new("OPS-1", "s", "To Do", false, null, null);
+
+        Assert.AreEqual("The first 2 issues found: there are more. Narrow the query, or read more.", JiraPageViewModel.Said(new JiraSearch([issue, issue], More: true)));
+        Assert.AreEqual("2 issues found.", JiraPageViewModel.Said(new JiraSearch([issue, issue], More: false)));
+        Assert.AreEqual("No issues match the query.", JiraPageViewModel.Said(new JiraSearch([], More: true)));
+        Assert.ThrowsExactly<ArgumentNullException>(() => JiraPageViewModel.Said(null!));
+    }
+
+    [TestMethod]
+    public async Task A_query_jira_will_not_read_says_why_and_keeps_what_was_found_before()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        await page.SearchCommand.ExecuteAsync(null);
+
+        page.JqlText = "colour = red";
+        await page.SearchCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((true, 7), (page.HasSearchProblem, page.Results.Count));
+        Assert.Contains("Field 'colour' does not exist", page.SearchProblemText);
+        page.JqlText = "project = OPS\nAND x";
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual("A JQL query is text: it cannot hold control characters.", page.SearchProblemText);
+        Assert.IsNotEmpty(page.SearchProblemHint);
+        page.JqlText = "labels = finance";
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual((false, string.Empty), (page.HasSearchProblem, page.SearchProblemHint));
+    }
+
+    [TestMethod]
+    public async Task The_projects_are_read_and_one_chosen_searches_its_issues_not_done()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        Assert.IsFalse(page.HasProjects);
+
+        await page.ReadProjectsCommand.ExecuteAsync(null);
+        Assert.AreEqual((true, "OPS SOC"), (page.HasProjects, string.Join(' ', page.Projects.Select(project => project.Key))));
+        await page.ChooseProjectCommand.ExecuteAsync(page.Projects[0]);
+
+        Assert.AreEqual("project = OPS AND statusCategory != Done ORDER BY updated DESC", page.JqlText);
+        Assert.AreEqual("OPS-212 OPS-210", string.Join(' ', page.Results.Select(row => row.Key)));
+        await page.ChooseProjectCommand.ExecuteAsync(null);
+        Assert.AreEqual(2, page.Results.Count);
+        await page.ReadProjectsCommand.ExecuteAsync(null);
+        Assert.HasCount(2, page.Projects);
+    }
+
+    [TestMethod]
+    public async Task An_issue_chosen_from_a_search_is_shown_with_all_that_is_known_of_it()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        page.IssueKey = "SOC-9";
+        await page.LookUpCommand.ExecuteAsync(null);
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.IsEmpty(page.IssueFacts);
+
+        page.ChooseIssueCommand.Execute(page.Results[0]);
+
+        Assert.AreEqual(("SOC-1051", "SOC-1051", false), (page.Issue?.Key, page.IssueKey, page.HasLookUpProblem));
+        Assert.AreEqual(
+            "type: Incident|priority: Highest|project: SOC|reporter: Avery Quinn|labels: phishing, finance|created: 2026-12-14 09:00 UTC",
+            string.Join('|', page.IssueFacts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        page.ChooseIssueCommand.Execute(null);
+        Assert.AreEqual("SOC-1051", page.Issue?.Key);
+    }
+
+    [TestMethod]
+    public async Task An_issue_with_no_labels_leaves_that_fact_out()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network));
+        await page.CheckCommand.ExecuteAsync(null);
+        page.JqlText = "project = OPS AND assignee = EMPTY";
+        await page.SearchCommand.ExecuteAsync(null);
+
+        page.ChooseIssueCommand.Execute(page.Results.Single());
+
+        Assert.AreEqual("type|priority|project|reporter|created", string.Join('|', page.IssueFacts.Select(fact => fact.Label)));
+    }
+
+    [TestMethod]
+    public async Task Forgetting_the_token_clears_what_was_found()
+    {
+        JiraPageViewModel page = Page(DemoTenant.JiraParts(clock, network) with { Secrets = new MemorySecretStore() });
+        await page.UseTokenCommand.ExecuteAsync(DemoJiraSite.Token);
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.HasResults);
+
+        page.ForgetCommand.Execute(null);
+
+        Assert.AreEqual((false, 0, string.Empty, false), (page.HasResults, page.Results.Count, page.SearchText, page.SearchCommand.CanExecute(null)));
+    }
+
+    [TestMethod]
+    public void The_palette_offers_a_check_and_a_search_with_a_profile_and_nothing_without()
+    {
+        Assert.AreEqual("Check the Jira sign-in again|Search Jira issues", string.Join('|', Page(DemoTenant.JiraParts(clock, network)).PaletteActions.Select(item => item.Name)));
+        Assert.IsEmpty(new JiraPageViewModel(null, null).PaletteActions);
     }
 
     [TestMethod]

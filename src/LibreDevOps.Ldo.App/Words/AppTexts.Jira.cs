@@ -9,7 +9,7 @@ public static partial class AppTexts
     public static readonly TextEntry JiraName = new("jira.name", "Jira");
 
     /// <summary>The Jira page's prompt line.</summary>
-    public static readonly TextEntry JiraPrompt = new("jira.prompt", "$ ldo jira whoami", kind: TextKind.Decoration);
+    public static readonly TextEntry JiraPrompt = new("jira.prompt", "$ ldo jira whoami; ldo jira issues", kind: TextKind.Decoration);
 
     /// <summary>The Jira page's title.</summary>
     public static readonly TextEntry JiraTitle = new("jira.title", "Jira");
@@ -70,4 +70,61 @@ public static partial class AppTexts
 
     /// <summary>The label of when an issue changed.</summary>
     public static readonly TextEntry JiraIssueUpdated = new("jira.issue.updated", "updated", kind: TextKind.Label);
+
+    /// <summary>The search's label.</summary>
+    public static readonly TextEntry JiraSearchLabel = new("jira.search.label", "search issues", kind: TextKind.Label);
+
+    /// <summary>The query box's hint.</summary>
+    public static readonly TextEntry JiraSearchHint = new("jira.search.hint", "A JQL query, such as project = OPS AND statusCategory != Done ORDER BY updated DESC");
+
+    /// <summary>The search button.</summary>
+    public static readonly TextEntry JiraSearch = new("jira.search", "Search");
+
+    /// <summary>The palette's entry for a search.</summary>
+    public static readonly TextEntry PaletteJiraSearch = new("palette.jira.search", "Search Jira issues");
+
+    /// <summary>How many to read, on a chip.</summary>
+    public static readonly TextEntry JiraFirst = new("jira.first", "First {count}");
+
+    /// <summary>The projects' label.</summary>
+    public static readonly TextEntry JiraProjects = new("jira.projects", "projects", kind: TextKind.Label);
+
+    /// <summary>The button that reads the projects.</summary>
+    public static readonly TextEntry JiraProjectsRead = new("jira.projects.read", "Read projects");
+
+    /// <summary>How many a search found.</summary>
+    public static readonly TextEntry JiraFound = new("jira.found", "{count} issue found.", "{count} issues found.");
+
+    /// <summary>A search that found more than were read.</summary>
+    public static readonly TextEntry JiraFoundMore = new("jira.found.more", "The first {count} issues found: there are more. Narrow the query, or read more.");
+
+    /// <summary>A search that found nothing.</summary>
+    public static readonly TextEntry JiraFoundNone = new("jira.found.none", "No issues match the query.");
+
+    /// <summary>An issue no one has.</summary>
+    public static readonly TextEntry JiraUnassigned = new("jira.unassigned", "Unassigned");
+
+    /// <summary>A column, and a fact.</summary>
+    public static readonly TextEntry JiraIssueKey = new("jira.issue.key", "key", kind: TextKind.Label);
+
+    /// <summary>A column.</summary>
+    public static readonly TextEntry JiraIssueSummary = new("jira.issue.summary", "summary", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssueType = new("jira.issue.type", "type", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssuePriority = new("jira.issue.priority", "priority", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssueProject = new("jira.issue.project", "project", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssueReporter = new("jira.issue.reporter", "reporter", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssueLabels = new("jira.issue.labels", "labels", kind: TextKind.Label);
+
+    /// <summary>A fact.</summary>
+    public static readonly TextEntry JiraIssueCreated = new("jira.issue.created", "created", kind: TextKind.Label);
 }

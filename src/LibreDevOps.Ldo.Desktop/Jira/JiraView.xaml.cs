@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using LibreDevOps.Ldo.App.Jira;
@@ -8,7 +9,31 @@ namespace LibreDevOps.Ldo.Desktop.Jira;
 public sealed partial class JiraView : UserControl
 {
     /// <summary>Makes the view.</summary>
-    public JiraView() => InitializeComponent();
+    public JiraView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, change) =>
+        {
+            if (change.OldValue is JiraPageViewModel before)
+            {
+                before.PropertyChanged -= OnPageChanged;
+            }
+
+            if (change.NewValue is JiraPageViewModel after)
+            {
+                after.PropertyChanged += OnPageChanged;
+            }
+        };
+    }
+
+    // An issue chosen from a search is shown in the card above the list: bring it into view.
+    private void OnPageChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName == nameof(JiraPageViewModel.Issue) && sender is JiraPageViewModel { HasIssue: true })
+        {
+            IssueCard.BringIntoView();
+        }
+    }
 
     // A password box never gives its text to a binding, so it is handed over here, once, and the
     // box is cleared at once: the token is not left in the page.

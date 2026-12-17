@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Jira: search issues with JQL, as `ldo jira issues` does, newest change first and the issues not
+  done to start with; read the projects the account can see, as `ldo jira projects` does, and
+  choose one to search its issues not done. Results show each issue's status, type, assignee,
+  priority and last change; choose one to see it in full, with its reporter, labels and when it
+  was made. The demo's Jira site has ten issues in two projects.
 - Expiry: a new page listing the credentials that end, soonest first: the secrets and
   certificates on the tenant's app registrations, as `ldo entra app-credentials` does (enterprise
   apps' SAML certificates too when asked), and the secrets, certificates and keys in the Key Vaults

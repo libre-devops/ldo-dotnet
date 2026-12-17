@@ -111,7 +111,7 @@ public sealed class ShellViewModelTests
         shell.Palette.OpenCommand.Execute(null);
 
         Assert.AreEqual(
-            "Go to Windows 11 daily checks|Go to Hunting|Go to PIM|Go to Jira|Go to Jira|Run Windows 11 daily checks|Run the hunting query|Open a hunt from the library or from earlier|Refresh PIM roles|Check the Jira sign-in again|Sign in to Azure|Sign out of Azure",
+            "Go to Windows 11 daily checks|Go to Hunting|Go to PIM|Go to Jira|Go to Jira|Run Windows 11 daily checks|Run the hunting query|Open a hunt from the library or from earlier|Refresh PIM roles|Check the Jira sign-in again|Search Jira issues|Sign in to Azure|Sign out of Azure",
             string.Join('|', shell.Palette.Matches.Select(item => item.Name)));
     }
 

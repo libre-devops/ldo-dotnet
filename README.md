@@ -62,7 +62,7 @@ edges in a real one.
 | Hunting | A KQL editor that colours the query and checks its shape as you type, and runs it in Defender's advanced hunting over the window you choose. The team's hunts are a Ctrl+O away; results sort, narrow the query from a right-click, copy as a table, save as CSV, or go on a Jira issue as a comment. |
 | PIM | Your roles in Azure, Entra and PIM for Groups: eligible, active and pending, filtered and grouped. Activate or deactivate several at once. |
 | Approvals | The PIM requests in every area waiting on you, who asked and for what, and approving or denying them. |
-| Jira | The Jira site the runbooks record in, and whether its token still works. |
+| Jira | The Jira site the runbooks record in, and whether its token still works. Search issues with JQL or by project, and open one to see its type, priority, reporter, labels and dates. |
 | Diagnostics | Every request the app sent, how long it took and what came back, and any one copied as a curl command. |
 | Settings | Zoom, the theme (as Windows, light or dark), the code colours, the fonts and text size, the version, and every key the settings file takes. |
 
@@ -194,6 +194,8 @@ just screens       # draw every page off screen, with no window, and list the pi
   and what reading them needs.
 - [Expiry](docs/expiry.md): app credentials and Key Vault items ending soon, the vaults read and
   why only those named, and what reading each needs.
+- [Jira](docs/jira.md): the site and its token, searching issues with JQL or by project, and
+  what the demo's site reads.
 - [Detections](docs/detections.md): the tenant's custom detection rules, those Defender turned
   off, and exporting them as YAML for Terraform.
 - [Hunting](docs/hunting.md): the KQL editor, its checks, the team's hunts, and copying or saving

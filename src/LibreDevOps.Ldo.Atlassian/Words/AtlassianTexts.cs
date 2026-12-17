@@ -32,6 +32,18 @@ public static class AtlassianTexts
     /// <summary>What an issue key looks like.</summary>
     public static readonly TextEntry IssueKeyBadHint = new("jira.issue.key.bad.hint", "An issue key is a project's key, a hyphen and a number, such as OPS-123.");
 
+    /// <summary>A query holding a control character.</summary>
+    public static readonly TextEntry QueryControl = new("jira.query.control", "A JQL query is text: it cannot hold control characters.");
+
+    /// <summary>What a query looks like.</summary>
+    public static readonly TextEntry QueryHint = new("jira.query.hint", "Write it on one line, such as project = OPS AND statusCategory != Done ORDER BY updated DESC.");
+
+    /// <summary>Text that is not a project key.</summary>
+    public static readonly TextEntry ProjectKeyBad = new("jira.project.key.bad", "{key} is not a project key.");
+
+    /// <summary>What a project key looks like.</summary>
+    public static readonly TextEntry ProjectKeyBadHint = new("jira.project.key.bad.hint", "A project key is letters, digits and underscores, starting with a letter, such as OPS.");
+
     /// <summary>A comment with nothing in it.</summary>
     public static readonly TextEntry CommentEmpty = new("jira.comment.empty", "A comment cannot be empty.");
 

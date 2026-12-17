@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,7 +23,9 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(JiraPageViewModel));
 
     /// <inheritdoc />
-    public IEnumerable<PaletteItem> PaletteActions => HasProfile ? [new(AppTexts.PaletteJira.Format(), Name, this, CheckCommand)] : [];
+    public IEnumerable<PaletteItem> PaletteActions => HasProfile
+        ? [new(AppTexts.PaletteJira.Format(), Name, this, CheckCommand), new(AppTexts.PaletteJiraSearch.Format(), Name, this, SearchCommand)]
+        : [];
 
     /// <summary>An Atlassian profile as the settings file holds it: laid out as the CLI's config, with its keys.</summary>
     public const string Example = /*lang=json,strict*/ """
@@ -57,6 +60,10 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
         IssueKey = string.Empty;
         LookUpText = string.Empty;
         LookUpHint = string.Empty;
+        Mosts = Choice.Siblings(
+            new Choice(50, AppTexts.JiraFirst.Format(new TextValue("count", 50))) { IsChosen = true },
+            new Choice(200, AppTexts.JiraFirst.Format(new TextValue("count", 200))),
+            new Choice(1000, AppTexts.JiraFirst.Format(new TextValue("count", 1000))));
         if (session is not null)
         {
             session.SignIn.StatusChanged += (_, _) => page.Run(() => Show(session.SignIn.Status));
@@ -116,7 +123,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>Whether the site has taken the token.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LookUpCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LookUpCommand), nameof(SearchCommand), nameof(ReadProjectsCommand))]
     public partial bool IsSignedIn { get; private set; }
 
     /// <summary>Whether a token is kept for the profile.</summary>
@@ -131,8 +138,11 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>The issue looked up, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasIssue), nameof(UpdatedText))]
+    [NotifyPropertyChangedFor(nameof(HasIssue), nameof(UpdatedText), nameof(IssueFacts))]
     public partial JiraIssue? Issue { get; private set; }
+
+    /// <summary>What else is known of the issue shown: its type, priority, project, reporter, labels and when it was made.</summary>
+    public IReadOnlyList<Pim.DetailFact> IssueFacts => Issue is { } issue ? JiraWords.Facts(issue) : [];
 
     /// <summary>Whether an issue has been looked up.</summary>
     public bool HasIssue => Issue is not null;
@@ -151,6 +161,58 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     /// <summary>What to do about it, or empty.</summary>
     [ObservableProperty]
     public partial string LookUpHint { get; private set; }
+
+    /// <summary>The JQL query a search sends; the issues not done, newest change first, to start with.</summary>
+    [ObservableProperty]
+    public partial string JqlText { get; set; } = JiraQueries.Default;
+
+    /// <summary>How many issues a search reads at most.</summary>
+    public IReadOnlyList<Choice> Mosts { get; }
+
+    /// <summary>The projects the account can see, once read: choosing one searches its issues not done.</summary>
+    public ObservableCollection<JiraProject> Projects { get; } = [];
+
+    /// <summary>Whether the projects have been read.</summary>
+    [ObservableProperty]
+    public partial bool HasProjects { get; private set; }
+
+    /// <summary>The issues the last search found.</summary>
+    public ObservableCollection<JiraIssueRowViewModel> Results { get; } = [];
+
+    /// <summary>Whether the last search found any.</summary>
+    [ObservableProperty]
+    public partial bool HasResults { get; private set; }
+
+    /// <summary>How many the last search found, or that it found none; empty before one.</summary>
+    [ObservableProperty]
+    public partial string SearchText { get; private set; } = string.Empty;
+
+    /// <summary>Whether a search or a read of the projects is under way.</summary>
+    [ObservableProperty]
+    public partial bool IsSearching { get; private set; }
+
+    /// <summary>Why the last search or read of the projects failed, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearchProblem))]
+    public partial string SearchProblemText { get; private set; } = string.Empty;
+
+    /// <summary>What to do about it, or empty.</summary>
+    [ObservableProperty]
+    public partial string SearchProblemHint { get; private set; } = string.Empty;
+
+    /// <summary>Whether the last search or read of the projects failed.</summary>
+    public bool HasSearchProblem => SearchProblemText.Length > 0;
+
+    /// <summary>What a search found, in words: how many, none, or that there are more than were read.</summary>
+    /// <param name="found">What it found.</param>
+    /// <returns>The words.</returns>
+    public static string Said(JiraSearch found) => found switch
+    {
+        null => throw new ArgumentNullException(nameof(found)),
+        { Issues.Count: 0 } => AppTexts.JiraFoundNone.Format(),
+        { More: true } => AppTexts.JiraFoundMore.Format(new TextValue("count", found.Issues.Count)),
+        _ => AppTexts.JiraFound.FormatCount(found.Issues.Count),
+    };
 
     /// <summary>Tone and words for a sign-in state.</summary>
     /// <param name="state">The state.</param>
@@ -193,6 +255,8 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     {
         session?.SignIn.Forget();
         Issue = null;
+        Results.Clear();
+        (HasResults, SearchText) = (false, string.Empty);
     }
 
     [RelayCommand(CanExecute = nameof(CanLookUp))]
@@ -212,6 +276,106 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     }
 
     private bool CanLookUp() => IsSignedIn && IssueKey.Trim().Length > 0;
+
+    /// <summary>Searches with the query typed, as <c>ldo jira issues</c> does, reading at most the number chosen.</summary>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <returns>When it is done.</returns>
+    [RelayCommand(CanExecute = nameof(IsSignedIn))]
+    private async Task SearchAsync(CancellationToken cancellationToken)
+    {
+        using RootSpan command = Spans.StartRoot("jira issues");
+        int most = Mosts.First(choice => choice.IsChosen).Value;
+        await ReadAsync(
+            async token =>
+            {
+                JiraSearch found = await session!.Jira.SearchAsync(JqlText, most, token);
+                Results.Clear();
+                foreach (JiraIssue issue in found.Issues)
+                {
+                    Results.Add(new JiraIssueRowViewModel(issue));
+                }
+
+                HasResults = Results.Count > 0;
+                SearchText = Said(found);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Reads the projects the account can see, as <c>ldo jira projects</c> does.</summary>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>When it is done.</returns>
+    [RelayCommand(CanExecute = nameof(IsSignedIn))]
+    private async Task ReadProjectsAsync(CancellationToken cancellationToken)
+    {
+        using RootSpan command = Spans.StartRoot("jira projects");
+        await ReadAsync(
+            async token =>
+            {
+                IReadOnlyList<JiraProject> projects = await session!.Jira.ProjectsAsync(token);
+                Projects.Clear();
+                foreach (JiraProject project in projects)
+                {
+                    Projects.Add(project);
+                }
+
+                HasProjects = true;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Searches a project's issues not done, as <c>ldo jira issues --project</c> does.</summary>
+    /// <param name="project">The project.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <returns>When it is done.</returns>
+    [RelayCommand]
+    private async Task ChooseProjectAsync(JiraProject? project, CancellationToken cancellationToken)
+    {
+        if (project is not null)
+        {
+            JqlText = JiraQueries.ForProject(project.Key);
+            await SearchAsync(cancellationToken);
+        }
+    }
+
+    [RelayCommand]
+    private void ChooseMost(Choice? choice)
+    {
+        foreach (Choice most in Mosts)
+        {
+            most.IsChosen = ReferenceEquals(most, choice ?? Mosts[0]);
+        }
+    }
+
+    /// <summary>Shows an issue the search found, as a look-up would.</summary>
+    /// <param name="row">The issue.</param>
+    [RelayCommand]
+    private void ChooseIssue(JiraIssueRowViewModel? row)
+    {
+        if (row is not null)
+        {
+            (Issue, IssueKey, LookUpText, LookUpHint) = (row.Issue, row.Key, string.Empty, string.Empty);
+        }
+    }
+
+    // A search or a read of the projects: one at a time, and what goes wrong said under the query.
+    private async Task ReadAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
+    {
+        IsSearching = true;
+        (SearchProblemText, SearchProblemHint) = (string.Empty, string.Empty);
+        try
+        {
+            await read(cancellationToken);
+        }
+        catch (LdoException error)
+        {
+            Problem problem = Problem.From(error);
+            (SearchProblemText, SearchProblemHint) = (problem.Text, problem.Hint ?? string.Empty);
+        }
+        finally
+        {
+            IsSearching = false;
+        }
+    }
 
     private void Show(AtlassianStatus status)
     {
