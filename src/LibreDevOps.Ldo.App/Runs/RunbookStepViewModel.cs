@@ -177,9 +177,12 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         get
         {
             TimeZoneInfo zone = clock?.LocalTimeZone ?? TimeZoneInfo.Utc;
-            return [.. FirstRows.Select(row => (IReadOnlyList<string>)[.. row.Select(cell => TimeCells.Shown(cell, zone))])];
+            return [.. FirstRows.Select(row => Shown(row, zone))];
         }
     }
+
+    // A row as the panel draws it: each time in UTC in the zone chosen for times.
+    private static IReadOnlyList<string> Shown(IReadOnlyList<string> row, TimeZoneInfo zone) => [.. row.Select(cell => TimeCells.Shown(cell, zone))];
 
     /// <summary>The first <see cref="MostRowsShown"/> rows as the step gave them, times in UTC: what a report holds.</summary>
     internal IReadOnlyList<IReadOnlyList<string>> FirstRows => Table is { } table ? [.. table.Rows.Take(MostRowsShown)] : [];
