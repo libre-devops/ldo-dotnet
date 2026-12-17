@@ -58,16 +58,11 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
         ApiResponse answer = await resourceManager.GetAsync(
             ReadRequest.Post(ResourceGraph, ResourceGraph, Body(Query, MostListed), [new("api-version", ResourceGraphApi)]),
             cancellationToken).ConfigureAwait(false);
-        List<Workspace> found = [];
-        foreach (JsonElement row in JsonFields.Items(answer.Body, "data").Where(row => row.ValueKind == JsonValueKind.Object))
-        {
-            if (Guid.TryParseExact(JsonFields.Text(JsonFields.Mapping(row, "properties"), "customerId"), "D", out Guid workspaceId))
-            {
-                found.Add(new Workspace(JsonFields.Text(row, "name"), JsonFields.Text(row, "id"), workspaceId.ToString("D")));
-            }
-        }
-
-        return found;
+        return [.. JsonFields.Items(answer.Body, "data")
+            .Where(row => row.ValueKind == JsonValueKind.Object)
+            .Select(row => (Row: row, Id: JsonFields.Text(JsonFields.Mapping(row, "properties"), "customerId")))
+            .Where(found => Guid.TryParseExact(found.Id, "D", out _))
+            .Select(found => new Workspace(JsonFields.Text(found.Row, "name"), JsonFields.Text(found.Row, "id"), Guid.ParseExact(found.Id, "D").ToString("D")))];
     }
 
     private async Task<Workspace> ByIdAsync(WorkspaceRef named, CancellationToken cancellationToken)

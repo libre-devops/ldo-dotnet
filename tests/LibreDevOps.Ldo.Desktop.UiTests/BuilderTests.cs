@@ -128,13 +128,13 @@ public sealed class BuilderTests : DemoTest
             Thread.Sleep(800);
         }
 
-        Pick("BuilderJiraProject", "SOC, Security Operations");
-        AutomationElement type = App.Find(DemoApp.Id("BuilderJiraType"), "the issue type list");
-        App.WaitUntil(() => Picked(type) == "Task", "Task picked as the issue type");
+        Pick("BuilderJiraProject", "SOC");
+
+        _ = App.Find(DemoApp.Named("Creates a Task in SOC"), "the step's summary");
         Picture("raise");
     }
 
-    // The role is picked from those the profile is eligible for, never typed.
+    // The role is picked from those the profile is eligible for, never typed in as text.
     [TestMethod]
     public void A_pim_step_picks_its_role_from_the_eligible_roles()
     {
@@ -142,7 +142,7 @@ public sealed class BuilderTests : DemoTest
         Click("Activate PIM role");
         App.WaitUntil(() => Steps() == 1, "the PIM step added");
 
-        Pick("BuilderPimRole", "owner of Contoso Platform Admins, Groups");
+        Pick("BuilderPimRole", "owner");
 
         _ = App.Find(DemoApp.Named("Activates owner (Contoso Platform Admins) in PIM for Groups"), "the step's summary");
         Picture("pim-role");
@@ -215,21 +215,17 @@ public sealed class BuilderTests : DemoTest
         App.Click(DemoApp.Centre(button), step);
     }
 
-    // A choice in a list: opened with the mouse, then the choice clicked once it is in sight.
-    private void Pick(string id, string choice)
+    // A choice in a list, picked with the keyboard as a person can: the list given the keyboard once
+    // it is read, then the start of the choice's name typed.
+    private void Pick(string id, string start)
     {
+        AutomationElement refresh = App.Find(DemoApp.Id(id + "Refresh"), $"the list {id}'s Refresh");
+        App.WaitUntil(() => refresh.Current.IsEnabled, $"the list {id} read");
         AutomationElement box = App.InSight(App.Find(DemoApp.Id(id), $"the list {id}"));
-        App.Click(DemoApp.Centre(box), $"opening the list {id}");
-        AutomationElement item = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.ListItem), DemoApp.Named(choice)), $"'{choice}' in the list {id}"));
-        App.Click(DemoApp.Centre(item), $"picking {choice}");
-        App.WaitUntil(() => Picked(box) == choice, $"{choice} picked");
+        box.SetFocus();
+        _ = App.WaitForKeyboard(id);
+        App.Type(start, $"typing {start} to pick it");
     }
-
-    // What a list has picked, as a screen reader says it.
-    private static string Picked(AutomationElement box) =>
-        box.TryGetCurrentPattern(SelectionPattern.Pattern, out object pattern) && ((SelectionPattern)pattern).Current.GetSelection() is [AutomationElement chosen, ..]
-            ? chosen.Current.Name
-            : string.Empty;
 
     // A new runbook, with no steps.
     private void OpenBuilder()
