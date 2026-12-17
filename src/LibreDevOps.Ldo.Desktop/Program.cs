@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Desktop.Themes;
 
 namespace LibreDevOps.Ldo.Desktop;
@@ -22,9 +24,39 @@ internal static class Program
         // there is nothing to read again.
         bool demo = args.Contains(DemoSwitch, StringComparer.OrdinalIgnoreCase);
         AppFolders folders = AppFolders.ForThisUser();
+
+        // A failure nothing else caught leaves a report. On the window's thread the app carries
+        // on and says where the report is, unless it keeps failing; elsewhere it cannot.
+        CrashReports crashes = new(folders.Crashes, TimeProvider.System, ComposedApp.Stamp.Full);
+        Action<ToastEventArgs>? notify = null;
+        app.DispatcherUnhandledException += (_, failure) =>
+        {
+            CrashRecord record = crashes.Record(failure.Exception, CrashPlace.Window);
+            failure.Handled = record.CarryOn;
+            if (record.CarryOn)
+            {
+                notify?.Invoke(new ToastEventArgs(record.Note, isFailure: true));
+            }
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, failure) =>
+        {
+            if (failure.ExceptionObject is Exception error)
+            {
+                _ = crashes.Record(error, CrashPlace.Process);
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, failure) =>
+        {
+            _ = crashes.Record(failure.Exception, CrashPlace.Task);
+            failure.SetObserved();
+        };
+
         using AppHost host = new(reload => demo
             ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
             : Composition.FromSettings(folders, TimeProvider.System, OpenDemo, reload));
+        // The shell of the moment: a switch of profile brings another.
+        void Notify(ToastEventArgs note) => host.Shell.Toasts.Show(note);
+        notify = Notify;
         host.Current.Start();
 
         // The look chosen, drawn before the window is made, and the title bar to match it.

@@ -67,6 +67,17 @@ The status bar counts every request since the app opened and how many failed (a 
 400, or no answer); a click opens the Diagnostics page. A failure you have not looked at yet puts
 a red dot beside Diagnostics in the list of pages, which goes once the page has been on show.
 
+## Crash reports
+
+A failure nothing in the app caught is written to a text file in
+`%LOCALAPPDATA%\ldo-dotnet\crashes` (or `local\crashes` under `LDO_DOTNET_HOME`), the last 20
+kept: when it came, from where, which build on which Windows, and the error with its stack.
+Anything shaped like a token, a password or a client secret is taken out first, although the
+app never puts one in an error. A failure on the window's own thread leaves the app running, with
+a note in the corner saying where the report is; more than three in ten seconds close it, as it
+is then failing over and over. A failure anywhere else closes the app, as .NET does, and still
+leaves its report. Nothing is sent anywhere: send the file with a report if you want it looked at.
+
 ## What is never sent
 
 What never goes on a span or a measurement: a token or a key, a request's whole address (its path with ids, or

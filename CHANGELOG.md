@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A failure the app did not expect now leaves a crash report in its local folder, with tokens
+  and passwords taken out, and on the window's thread the app carries on and says where the
+  report is, rather than closing without a word.
 - A Defender for Cloud step for runbooks, in the builder's blocks and the settings file
   (`defender-for-cloud`): it reads each subscription's secure score and plans, and lists the
   recommendations failing at High (or Medium, or any severity) with the resource each is about,
