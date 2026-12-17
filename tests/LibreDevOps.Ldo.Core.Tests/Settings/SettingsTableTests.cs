@@ -62,12 +62,12 @@ public sealed class SettingsTableTests
         ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => Read(prod, key));
 
         Assert.AreEqual("settings.bad.field", refused.Code);
-        Assert.AreEqual($"In the settings file, vendor.profiles.prod.{key} should be {shape}.", refused.Message);
+        Assert.AreEqual($"Settings file: vendor.profiles.prod.{key} must be {shape}.", refused.Message);
     }
 
     [TestMethod]
     public void A_choice_of_one_is_named_alone() =>
-        Assert.EndsWith("should be a.", Assert.ThrowsExactly<ConfigException>(() => Profiles.Tables()[1].OneOf("kind", ["a"])).Message);
+        Assert.EndsWith("must be a.", Assert.ThrowsExactly<ConfigException>(() => Profiles.Tables()[1].OneOf("kind", ["a"])).Message);
 
     [TestMethod]
     public void Text_that_is_not_text_is_refused() =>
@@ -80,9 +80,9 @@ public sealed class SettingsTableTests
         ConfigException missingAtTop = Assert.ThrowsExactly<ConfigException>(() => File.Required("tenant"));
         ConfigException unknown = Assert.ThrowsExactly<ConfigException>(() => Profiles.Tables()[0].AllowOnly(["id", "site", "on"]));
 
-        Assert.AreEqual("In the settings file, vendor.profiles.dev has no tenant.", missing.Message);
-        Assert.AreEqual("In the settings file, the top level has no tenant.", missingAtTop.Message);
-        Assert.AreEqual("The settings file settings.json has a key the app does not know: vendor.profiles.dev.kind.", unknown.Message);
+        Assert.AreEqual("Settings file: vendor.profiles.dev is missing tenant.", missing.Message);
+        Assert.AreEqual("Settings file: the top level is missing tenant.", missingAtTop.Message);
+        Assert.AreEqual("Settings file settings.json: unknown key vendor.profiles.dev.kind.", unknown.Message);
     }
 
     [TestMethod]
@@ -136,12 +136,12 @@ public sealed class SettingsTableTests
 
         ConfigException wrong = Assert.ThrowsExactly<ConfigException>(reading);
 
-        Assert.AreEqual($"In the settings file, r.k should be {shape}.", wrong.Message);
+        Assert.AreEqual($"Settings file: r.k must be {shape}.", wrong.Message);
     }
 
     [TestMethod]
     public void An_item_of_a_list_of_tables_that_is_not_one_is_named_by_its_place() =>
-        Assert.Contains("r.steps[1] should be an object", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"r":{"steps":[{},"x"]}}""", "s").Table("r")!.TableList("steps")).Message);
+        Assert.Contains("r.steps[1] must be an object", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"r":{"steps":[{},"x"]}}""", "s").Table("r")!.TableList("steps")).Message);
 
     private static object? Read(SettingsTable table, string key) => key switch
     {

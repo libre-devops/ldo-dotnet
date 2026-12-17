@@ -6,16 +6,16 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Words;
 public static partial class CloudTexts
 {
     /// <summary>The alerts read: those not yet resolved.</summary>
-    public static readonly TextEntry AlertStepOpen = new("alert.step.open", "not resolved: new or in progress");
+    public static readonly TextEntry AlertStepOpen = new("alert.step.open", "unresolved (new or in progress)");
 
     /// <summary>The alerts read: every status.</summary>
-    public static readonly TextEntry AlertStepAny = new("alert.step.any", "any status");
+    public static readonly TextEntry AlertStepAny = new("alert.step.any", "all");
 
     /// <summary>What an alerts check expects: none.</summary>
-    public static readonly TextEntry AlertStepExpectNone = new("alert.step.expect.none", "none: any alert needs a look");
+    public static readonly TextEntry AlertStepExpectNone = new("alert.step.expect.none", "none (warning if any found)");
 
     /// <summary>What an alerts check expects: some.</summary>
-    public static readonly TextEntry AlertStepExpectSome = new("alert.step.expect.some", "at least one: none needs a look");
+    public static readonly TextEntry AlertStepExpectSome = new("alert.step.expect.some", "at least one (warning if none found)");
 
     /// <summary>No alerts found.</summary>
     public static readonly TextEntry AlertStepNone = new("alert.step.none", "No alerts.");
@@ -27,17 +27,17 @@ public static partial class CloudTexts
     public static readonly TextEntry AlertStepFoundMany = new("alert.step.found.many", "{count} alerts.");
 
     /// <summary>One alert found where none was expected.</summary>
-    public static readonly TextEntry AlertStepUnexpectedOne = new("alert.step.unexpected.one", "1 alert, where none was expected.");
+    public static readonly TextEntry AlertStepUnexpectedOne = new("alert.step.unexpected.one", "1 alert found, expected none.");
 
     /// <summary>Some alerts found where none were expected.</summary>
-    public static readonly TextEntry AlertStepUnexpectedMany = new("alert.step.unexpected.many", "{count} alerts, where none were expected.");
+    public static readonly TextEntry AlertStepUnexpectedMany = new("alert.step.unexpected.many", "{count} alerts found, expected none.");
 
     /// <summary>No alerts found where some were expected.</summary>
-    public static readonly TextEntry AlertStepMissing = new("alert.step.missing", "No alerts, where some were expected.");
+    public static readonly TextEntry AlertStepMissing = new("alert.step.missing", "No alerts found, expected at least one.");
 
     /// <summary>The label of the note that the read stopped at its most.</summary>
     public static readonly TextEntry AlertStepCappedLabel = new("alert.step.capped.label", "note", kind: TextKind.Label);
 
     /// <summary>The read stopped at its most.</summary>
-    public static readonly TextEntry AlertStepCapped = new("alert.step.capped", "Read the newest {most} alerts in the window; there may be more. A shorter window reads them all.");
+    public static readonly TextEntry AlertStepCapped = new("alert.step.capped", "Showing the newest {most} alerts in the time range. There may be more: use a shorter time range to see them all.");
 }

@@ -12,16 +12,16 @@ public static partial class AppTexts
     public static readonly TextEntry AlertsPrompt = new("alerts.prompt", "$ ldo xdr alerts", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry AlertsTitle = new("alerts.title", "Alerts in Defender for Endpoint");
+    public static readonly TextEntry AlertsTitle = new("alerts.title", "Defender for Endpoint alerts");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry AlertsIntro = new("alerts.intro", "The alerts Defender for Endpoint raised lately on the devices you can see, the newest first. Choose one to see the rest of it. Nothing here changes an alert.");
+    public static readonly TextEntry AlertsIntro = new("alerts.intro", "Defender for Endpoint alerts on devices you have access to, newest first. This page is read-only.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PaletteAlerts = new("palette.alerts", "Read the alerts Defender for Endpoint raised lately");
+    public static readonly TextEntry PaletteAlerts = new("palette.alerts", "Load Defender for Endpoint alerts");
 
     /// <summary>The window's label.</summary>
-    public static readonly TextEntry AlertsWindowLabel = new("alerts.window.label", "Raised in the last");
+    public static readonly TextEntry AlertsWindowLabel = new("alerts.window.label", "Time range");
 
     /// <summary>A day.</summary>
     public static readonly TextEntry AlertsWindowDay = new("alerts.window.day", "24 hours");
@@ -36,31 +36,31 @@ public static partial class AppTexts
     public static readonly TextEntry AlertsSeverityLabel = new("alerts.severity.label", "Severity");
 
     /// <summary>Any severity.</summary>
-    public static readonly TextEntry AlertsSeverityAny = new("alerts.severity.any", "Any");
+    public static readonly TextEntry AlertsSeverityAny = new("alerts.severity.any", "All");
 
     /// <summary>Medium and up.</summary>
-    public static readonly TextEntry AlertsSeverityMedium = new("alerts.severity.medium", "Medium and up");
+    public static readonly TextEntry AlertsSeverityMedium = new("alerts.severity.medium", "Medium and above");
 
     /// <summary>High only.</summary>
     public static readonly TextEntry AlertsSeverityHigh = new("alerts.severity.high", "High");
 
     /// <summary>The resolved toggle.</summary>
-    public static readonly TextEntry AlertsResolved = new("alerts.resolved", "Resolved too");
+    public static readonly TextEntry AlertsResolved = new("alerts.resolved", "Include resolved");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry AlertsFilterHint = new("alerts.filter.hint", "Filter by words in the alert");
+    public static readonly TextEntry AlertsFilterHint = new("alerts.filter.hint", "Filter alerts");
 
     /// <summary>The read button.</summary>
-    public static readonly TextEntry AlertsRead = new("alerts.read", "Read alerts");
+    public static readonly TextEntry AlertsRead = new("alerts.read", "Load alerts");
 
     /// <summary>Before a read.</summary>
-    public static readonly TextEntry AlertsNotRead = new("alerts.not.read", "Read the alerts raised lately.");
+    public static readonly TextEntry AlertsNotRead = new("alerts.not.read", "Not loaded yet.");
 
     /// <summary>What was read and is shown.</summary>
-    public static readonly TextEntry AlertsCount = new("alerts.count", "{count} alert raised in the last {window}, {open} open. {shown} shown.", "{count} alerts raised in the last {window}, {open} open. {shown} shown.");
+    public static readonly TextEntry AlertsCount = new("alerts.count", "{count} alert in the last {window}, {open} open. {shown} shown.", "{count} alerts in the last {window}, {open} open. {shown} shown.");
 
     /// <summary>More than were read.</summary>
-    public static readonly TextEntry AlertsCapped = new("alerts.capped", "Only the newest {most} were read: choose a shorter window to see the rest.");
+    public static readonly TextEntry AlertsCapped = new("alerts.capped", "Limited to the newest {most} alerts. Choose a shorter time range.");
 
     /// <summary>The rail's mark.</summary>
     public static readonly TextEntry AlertsMark = new("alerts.mark", "{count} open high-severity alert", "{count} open high-severity alerts");
@@ -78,7 +78,7 @@ public static partial class AppTexts
     public static readonly TextEntry AlertsStatus = new("alerts.status", "Status");
 
     /// <summary>The raised column and fact.</summary>
-    public static readonly TextEntry AlertsRaised = new("alerts.raised", "Raised");
+    public static readonly TextEntry AlertsRaised = new("alerts.raised", "Created");
 
     /// <summary>The incident an alert is in.</summary>
     public static readonly TextEntry AlertsIncident = new("alerts.incident", "Incident {id}");
@@ -90,7 +90,7 @@ public static partial class AppTexts
     public static readonly TextEntry AlertsFactCategory = new("alerts.fact.category", "Category");
 
     /// <summary>The source fact.</summary>
-    public static readonly TextEntry AlertsFactSource = new("alerts.fact.source", "Raised by");
+    public static readonly TextEntry AlertsFactSource = new("alerts.fact.source", "Detection source");
 
     /// <summary>The techniques fact.</summary>
     public static readonly TextEntry AlertsFactTechniques = new("alerts.fact.techniques", "Techniques");

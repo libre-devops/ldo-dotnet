@@ -59,7 +59,7 @@ public sealed class JiraAskTests
     [TestMethod]
     public void A_label_cannot_be_both_added_and_taken_away_and_capitals_count()
     {
-        Assert.AreEqual("A label cannot be both added and taken away: b.", new JiraAsk { AddLabels = ["a", " b"], RemoveLabels = ["b ", "c"] }.Problem()?.ToString());
+        Assert.AreEqual("Labels can't be both added and removed: b.", new JiraAsk { AddLabels = ["a", " b"], RemoveLabels = ["b ", "c"] }.Problem()?.ToString());
         Assert.IsNull(new JiraAsk { AddLabels = ["B"], RemoveLabels = ["b"] }.Problem());
     }
 }

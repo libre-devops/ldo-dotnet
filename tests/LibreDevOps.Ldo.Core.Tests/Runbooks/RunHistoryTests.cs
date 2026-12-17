@@ -76,7 +76,7 @@ public sealed class RunHistoryTests : IDisposable
         RunRecord run = new("daily", Morning, TimeSpan.FromSeconds(4.25), Again: true,
         [
             new StepRecord("sign-in", StepState.Succeeded, "Signed in as Avery.", null, TimeSpan.FromSeconds(0.5)),
-            new StepRecord("admins", StepState.Succeeded, "The query gave 1 row, where none were expected.", null, TimeSpan.FromSeconds(0.25), NeedsAttention: true),
+            new StepRecord("admins", StepState.Succeeded, "The query returned 1 result, expected none.", null, TimeSpan.FromSeconds(0.25), NeedsAttention: true),
             new StepRecord("jira", StepState.Failed, null, "Jira refused the comment.", TimeSpan.FromSeconds(1.125)),
             new StepRecord("record", StepState.Skipped, null, null, TimeSpan.Zero),
             new StepRecord("late", StepState.Waiting, null, null, TimeSpan.Zero),

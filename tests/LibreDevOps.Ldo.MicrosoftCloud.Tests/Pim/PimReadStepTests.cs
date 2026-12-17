@@ -28,7 +28,7 @@ public sealed class PimReadStepTests
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         // The made-up tenant: 14 roles, of which 12 can be activated and 5 are held now.
-        Assert.AreEqual(("step.pim.read.all", "Read your roles in every area: 12 eligible, 5 active."), (outcome.Summary.Code, outcome.Summary.ToString()));
+        Assert.AreEqual(("step.pim.read.all", "Roles in all areas: 12 eligible, 5 active."), (outcome.Summary.Code, outcome.Summary.ToString()));
         Assert.AreEqual("Azure Entra Groups", string.Join(' ', outcome.Facts.Select(fact => fact.Label.ToString())));
         Assert.IsTrue(outcome.Facts.All(fact => fact.Value.EndsWith(" active", StringComparison.Ordinal)));
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
@@ -51,12 +51,12 @@ public sealed class PimReadStepTests
         ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => Step(sessions.For(contoso)).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
 
         Assert.AreEqual("step.pim.read.missing", refused.Code);
-        Assert.StartsWith("Azure, Entra, Groups could not be read: ", refused.Message);
+        Assert.StartsWith("Couldn't read roles in Azure, Entra, Groups: ", refused.Message);
         Assert.AreEqual(403, refused.Status);
     }
 
     private static PimReadStep Step(ProfileSession session) =>
-        new("pim", Words("Read your PIM roles"), Words("Reads."), ["sign-in"], session);
+        new("pim", Words("List PIM roles"), Words("Reads."), ["sign-in"], session);
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
 }

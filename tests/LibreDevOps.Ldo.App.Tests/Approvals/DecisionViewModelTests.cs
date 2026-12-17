@@ -39,19 +39,19 @@ public sealed class DecisionViewModelTests : IDisposable
         Assert.AreEqual(("Approve Sam Okafor's request", "Approve", DecisionStage.Asking), (decision.Title, decision.SendText, decision.Stage));
 
         await decision.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual(("Give a reason: PIM records it with your decision.", DecisionStage.Asking), (decision.ReasonProblem, decision.Stage));
+        Assert.AreEqual(("Reason is required. PIM records it with your decision.", DecisionStage.Asking), (decision.ReasonProblem, decision.Stage));
 
         decision.Reason = "On the rota for the agent update";
         await decision.ReviewCommand.ExecuteAsync(null);
         Assert.AreEqual((DecisionStage.Planned, true, false), (decision.Stage, decision.CanSend, decision.HasReasonProblem));
-        Assert.AreEqual("Your step of the approval waits on you: this approves Sam Okafor's request.", decision.Said);
+        Assert.AreEqual("Ready to approve Sam Okafor's request.", decision.Said);
         Assert.IsEmpty(network.Approvals.Decisions);
 
         await decision.SendCommand.ExecuteAsync(null);
 
         Assert.AreEqual((DecisionStage.Sent, PageMark.Good, "Approved Sam Okafor's request."), (decision.Stage, decision.Tone, decision.Said));
         Assert.AreEqual("Approve: On the rota for the agent update", network.Approvals.Decisions.Single());
-        Assert.AreEqual(("2 requests wait on you.", 2), (page.CountText, page.Rows.Count));
+        Assert.AreEqual(("2 pending requests.", 2), (page.CountText, page.Rows.Count));
         Assert.IsFalse(decision.SendCommand.CanExecute(null));
         page.CloseDecisionCommand.Execute(null);
         Assert.IsFalse(page.HasDecision);
@@ -71,7 +71,7 @@ public sealed class DecisionViewModelTests : IDisposable
         await again.ReviewCommand.ExecuteAsync(null);
 
         Assert.AreEqual(("Deny Jordan Blake's request", "Denied Jordan Blake's request."), (first.Title, first.Said));
-        Assert.AreEqual((PageMark.Attention, false, "You decided it already, as asked: nothing is sent."), (again.Tone, again.CanSend, again.Said));
+        Assert.AreEqual((PageMark.Attention, false, "Already decided. Nothing to send."), (again.Tone, again.CanSend, again.Said));
         Assert.HasCount(1, network.Approvals.Decisions);
     }
 
@@ -92,7 +92,7 @@ public sealed class DecisionViewModelTests : IDisposable
         clock.Advance(TimeSpan.FromMinutes(6));
         await stale.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((PageMark.Problem, "Another approver decided it first. Refresh to see where it stands."), (late.Tone, late.SaidHint));
+        Assert.AreEqual((PageMark.Problem, "Another approver has already approved or denied it. Refresh to see its current status."), (late.Tone, late.SaidHint));
         Assert.AreEqual((DecisionStage.Asking, false), (stale.Stage, stale.CanSend));
         Assert.StartsWith("This plan is more than", stale.Said);
         Assert.HasCount(1, network.Approvals.Decisions);
@@ -129,18 +129,18 @@ public sealed class DecisionViewModelTests : IDisposable
 
         decision.Reason = "Agent update window";
         await decision.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual(("This approves 3 requests, one at a time, each sent once.", true), (decision.Said, decision.CanSend));
-        Assert.IsTrue(decision.Lines.All(line => line is { What: "Your step waits on you: this approves it", Tone: LineTone.Change, CanLeaveOut: true }));
+        Assert.AreEqual(("Ready to approve 3 requests, one at a time.", true), (decision.Said, decision.CanSend));
+        Assert.IsTrue(decision.Lines.All(line => line is { What: "Will be approved", Tone: LineTone.Change, CanLeaveOut: true }));
 
         decision.LeaveOutCommand.Execute(decision.Lines[1]);
-        Assert.AreEqual(("This approves 2 requests, one at a time, each sent once.", "Left out: not sent this time", "Approve 2"), (decision.Said, decision.Lines[1].What, decision.SendText));
+        Assert.AreEqual(("Ready to approve 2 requests, one at a time.", "Left out", "Approve 2"), (decision.Said, decision.Lines[1].What, decision.SendText));
         decision.PutBackCommand.Execute(decision.Lines[1]);
         Assert.AreEqual(LineTone.Change, decision.Lines[1].Tone);
         decision.LeaveOutCommand.Execute(decision.Lines[1]);
         await decision.SendCommand.ExecuteAsync(null);
 
         Assert.AreEqual((PageMark.Good, "Approved 2 requests."), (decision.Tone, decision.Said));
-        Assert.AreEqual("Approved|Left out: not sent this time|Approved", string.Join('|', decision.Lines.Select(line => line.What)));
+        Assert.AreEqual("Approved|Left out|Approved", string.Join('|', decision.Lines.Select(line => line.What)));
         Assert.AreEqual("Approve: Agent update window|Approve: Agent update window", string.Join('|', network.Approvals.Decisions));
         Assert.AreEqual(("Sam Okafor", true, 1), (page.Rows.Single().Who, page.Rows[0].IsTicked, page.TickedCount));
     }
@@ -157,11 +157,11 @@ public sealed class DecisionViewModelTests : IDisposable
 
         await many.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((PageMark.Problem, "1 of 3 sent before PIM refused one; the rest were not sent."), (many.Tone, many.Said));
+        Assert.AreEqual((PageMark.Problem, "1 of 3 sent before a request failed. The rest weren't sent."), (many.Tone, many.Said));
         Assert.AreEqual(
-            "Denied|Done|Not sent: one before it was refused|Quiet",
+            "Denied|Done|Not sent: an earlier request failed|Quiet",
             string.Join('|', new[] { many.Lines[0], many.Lines[2] }.SelectMany(line => new[] { line.What, line.Tone.ToString() })));
-        Assert.AreEqual((LineTone.Problem, "Another approver decided it first. Refresh to see where it stands."), (many.Lines[1].Tone, many.Lines[1].Hint));
+        Assert.AreEqual((LineTone.Problem, "Another approver has already approved or denied it. Refresh to see its current status."), (many.Lines[1].Tone, many.Lines[1].Hint));
         Assert.IsFalse(many.Lines.Any(line => line.CanLeaveOut));
     }
 
@@ -177,15 +177,15 @@ public sealed class DecisionViewModelTests : IDisposable
 
         await many.ReviewCommand.ExecuteAsync(null);
         Assert.AreEqual((PageMark.Problem, false), (many.Tone, many.CanSend));
-        Assert.AreEqual("A request's approval could not be read, so nothing is sent yet.", many.Said);
-        Assert.AreEqual(("You decided it already, as asked: nothing is sent.", false), (many.Lines[0].What, many.Lines[0].CanLeaveOut));
+        Assert.AreEqual("Couldn't load the approval for a request. Nothing has been sent.", many.Said);
+        Assert.AreEqual(("Already decided. Nothing to send.", false), (many.Lines[0].What, many.Lines[0].CanLeaveOut));
         Assert.AreEqual((LineTone.Problem, true), (many.Lines[2].Tone, many.Lines[2].CanLeaveOut));
         Assert.IsFalse(many.LeaveOutCommand.CanExecute(many.Lines[0]));
 
         many.LeaveOutCommand.Execute(many.Lines[2]);
-        Assert.AreEqual(("This approves 1 request, sent once.", true), (many.Said, many.CanSend));
+        Assert.AreEqual(("Ready to approve 1 request.", true), (many.Said, many.CanSend));
         many.LeaveOutCommand.Execute(many.Lines[1]);
-        Assert.AreEqual((PageMark.Attention, "None of these waits on you now: nothing is sent.", false), (many.Tone, many.Said, many.CanSend));
+        Assert.AreEqual((PageMark.Attention, "None of these requests is pending your approval. Nothing to send.", false), (many.Tone, many.Said, many.CanSend));
 
         Assert.AreEqual("Approve 3", many.SendText);
         many.BackCommand.Execute(null);

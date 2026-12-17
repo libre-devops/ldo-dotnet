@@ -231,10 +231,10 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
     // Each test in words, naming the step it asks about.
     [TestMethod]
-    [DataRow(StepTest.FoundSome, "Check alerts found some")]
-    [DataRow(StepTest.FoundNone, "Check alerts found none")]
-    [DataRow(StepTest.NeedsLook, "Check alerts needs a look")]
-    [DataRow(StepTest.LooksFine, "Check alerts looks fine")]
+    [DataRow(StepTest.FoundSome, "Check alerts has results")]
+    [DataRow(StepTest.FoundNone, "Check alerts has no results")]
+    [DataRow(StepTest.NeedsLook, "Check alerts has a warning")]
+    [DataRow(StepTest.LooksFine, "Check alerts passed")]
     public void A_condition_is_said_in_words_naming_its_step(StepTest test, string said) =>
         Assert.AreEqual(said, RunbookPageViewModel.ConditionWords(test, "Check alerts"));
 
@@ -508,7 +508,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         page.SaveReportCommand.Execute(null);
 
         string report = copied.Single().ReplaceLineEndings("\n");
-        Assert.StartsWith("# A runbook for tests\n\nRun at 2026-12-16 07:30, taking 0 s. ", report);
+        Assert.StartsWith("# A runbook for tests\n\nStarted 2026-12-16 07:30, duration 0 s. ", report);
         StringAssert.Contains(report, "| Step a | ", StringComparison.Ordinal);
         Assert.AreEqual(("book-20261216-0730.md", "md", copied[0]), (saver.Offered!.Name, saver.Offered.Extension, saver.Offered.Text));
         Assert.AreEqual(
@@ -550,7 +550,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         await page.RunAgainCommand.ExecuteAsync(null);
         page.CopyReportCommand.Execute(null);
 
-        StringAssert.Contains(copied.Single(), "Run at 2026-12-16 07:30", StringComparison.Ordinal);
+        StringAssert.Contains(copied.Single(), "Started 2026-12-16 07:30", StringComparison.Ordinal);
         Assert.IsFalse(page.CanSaveReports);
         Assert.IsFalse(page.SaveReportCommand.CanExecute(null));
     }
@@ -575,7 +575,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.IsTrue(page.HasInputs);
         Assert.IsFalse(Page(FakeStep.Passing("a")).HasInputs);
         Assert.AreEqual(("device", "Device", "IP address, optional"), (device.Name, device.Label, ip.Label));
-        Assert.AreEqual((false, "Fill in what it asks for to run it.", string.Empty), (page.RunCommand.CanExecute(null), page.SummaryText, device.Problem));
+        Assert.AreEqual((false, "Enter the required inputs to run.", string.Empty), (page.RunCommand.CanExecute(null), page.SummaryText, device.Problem));
 
         device.Text = "lt con";
         Assert.AreEqual((true, false), (device.HasProblem, page.RunCommand.CanExecute(null)));
@@ -593,7 +593,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual(2, changed.Count(name => name == nameof(RunbookPageViewModel.CanEditInputs)), "Locked as it ran, and open again after.");
         Assert.IsTrue(page.CanEditInputs);
         device.Text = string.Empty;
-        Assert.AreNotEqual("Fill in what it asks for to run it.", page.SummaryText, "Once it has run, the summary is the run's.");
+        Assert.AreNotEqual("Enter the required inputs to run.", page.SummaryText, "Once it has run, the summary is the run's.");
     }
 
     private RunbookPageViewModel Page(params RunbookStep[] steps) => new(FakeStep.Book(steps), new RunbookRunner(clock), clock, history);

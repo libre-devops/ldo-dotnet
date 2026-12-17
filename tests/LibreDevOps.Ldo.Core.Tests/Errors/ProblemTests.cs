@@ -48,7 +48,7 @@ public sealed class ProblemTests
     {
         Problem problem = Problem.From(new InvalidOperationException("secret detail"));
 
-        Assert.AreEqual("Something went wrong that the app did not expect (InvalidOperationException).", problem.Text);
+        Assert.AreEqual("Unexpected error (InvalidOperationException).", problem.Text);
         Assert.AreEqual(ProblemKind.Other, problem.Kind);
         Assert.DoesNotContain("secret", problem.Text);
     }

@@ -48,7 +48,7 @@ public sealed class NetworkProbeTests : IDisposable
         ProbeResult result = await Probe().ProbeAsync(GraphTarget, CancellationToken.None);
 
         Assert.AreEqual((false, 403, "probe.unexpected", "probe.unexpected.hint"), (result.Reached, result.Status, result.Detail.Code, result.Hint?.Code));
-        Assert.AreEqual("HTTP 403, which Microsoft Graph does not answer with", result.Detail.ToString());
+        Assert.AreEqual("HTTP 403, not expected from Microsoft Graph", result.Detail.ToString());
     }
 
     [TestMethod]
@@ -59,7 +59,7 @@ public sealed class NetworkProbeTests : IDisposable
         ProbeResult result = await Probe(new WebProxy("http://proxy.contoso.example:8080")).ProbeAsync(GraphTarget, CancellationToken.None);
 
         Assert.AreEqual(("proxy.contoso.example:8080", "probe.proxy.sign.in", "probe.proxy.sign.in.hint"), (result.Via, result.Detail.Code, result.Hint?.Code));
-        Assert.AreEqual("the proxy proxy.contoso.example:8080 wants a sign-in of its own", result.Detail.ToString());
+        Assert.AreEqual("proxy proxy.contoso.example:8080 requires authentication", result.Detail.ToString());
     }
 
     [TestMethod]
@@ -94,7 +94,7 @@ public sealed class NetworkProbeTests : IDisposable
         ProbeResult result = await Probe(new WebProxy("http://proxy.contoso.example:8080")).ProbeAsync(GraphTarget, CancellationToken.None);
 
         Assert.AreEqual(
-            ("the proxy proxy.contoso.example:8080 would not open the way, and answered 403", "The proxy may block graph.microsoft.com: ask for it to be let through."),
+            ("proxy proxy.contoso.example:8080 rejected the tunnel: HTTP 403", "The proxy may be blocking graph.microsoft.com. Ask your network team to allow it."),
             (result.Detail.ToString(), result.Hint?.ToString()));
     }
 
@@ -130,7 +130,7 @@ public sealed class NetworkProbeTests : IDisposable
 
         ProbeResult result = await new NetworkProbe(witnessed, new WebProxy(), clock, "ldo-dotnet/test").ProbeAsync(GraphTarget, CancellationToken.None);
 
-        Assert.AreEqual(("the certificate presented, from Contoso Inspection CA, was not trusted", "probe.certificate.hint"), (result.Detail.ToString(), result.Hint?.Code));
+        Assert.AreEqual(("untrusted certificate issued by Contoso Inspection CA", "probe.certificate.hint"), (result.Detail.ToString(), result.Hint?.Code));
     }
 
     [TestMethod]
@@ -165,7 +165,7 @@ public sealed class NetworkProbeTests : IDisposable
         Task<ProbeResult> proxied = Probe(new WebProxy("http://proxy.contoso.example:8080")).ProbeAsync(GraphTarget, CancellationToken.None);
         clock.Advance(NetworkProbe.Patience);
 
-        Assert.AreEqual(("no answer within 10 s", "probe.no.way.out.hint"), ((await direct).Detail.ToString(), (await direct).Hint?.Code));
+        Assert.AreEqual(("timed out after 10 s", "probe.no.way.out.hint"), ((await direct).Detail.ToString(), (await direct).Hint?.Code));
         Assert.AreEqual("probe.proxy.hint", (await proxied).Hint?.Code);
     }
 

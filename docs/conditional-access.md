@@ -21,10 +21,10 @@ second longer.
 
 ## Reading them
 
-**Read policies** reads every policy, following Graph's pages, and lists them by name. What is
+**Load policies** reads every policy, following Graph's pages, and lists them by name. What is
 read is then shown without reading again:
 
-- **All** states, or only those **On**, in **Report-only** or **Off**.
+- **All** states, or only those **Runtime**, in **Report-only** or **Off**.
 - The filter keeps the policies holding every word typed, in their name, state, who and what
   they apply to, what they require or their session controls.
 
@@ -45,4 +45,4 @@ apps or user actions, client apps, platforms, locations, sign-in and user risk l
 filter, what it requires, its session controls, when it was made and changed, and its id. The
 ids are named as soon as the names are read (a person, a group, a role, an app or a named
 location), and names once read are kept, so choosing another policy reads only what is new.
-**Copy id** puts the policy's id on the clipboard. Choosing it again closes it.
+**Copy ID** puts the policy's id on the clipboard. Choosing it again closes it.

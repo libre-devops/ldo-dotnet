@@ -22,24 +22,24 @@ public sealed class DurationsTests
         Assert.AreEqual(TimeSpan.FromMinutes(minutes), Durations.Parse(text));
 
     [TestMethod]
-    [DataRow("8", "'8' has no unit.")]
-    [DataRow(" 30 ", "' 30 ' has no unit.")]
-    [DataRow("soon", "Cannot read the duration 'soon'.")]
-    [DataRow("P", "Cannot read the duration 'P'.")]
-    [DataRow("PT", "Cannot read the duration 'PT'.")]
-    [DataRow("8 hours", "Cannot read the duration '8 hours'.")]
-    [DataRow("", "Cannot read the duration ''.")]
-    [DataRow("P1Y", "Cannot read the duration 'P1Y'.")]
-    [DataRow("99999999999999999999h", "Cannot read the duration '99999999999999999999h'.")]
-    [DataRow("9999999999999d", "Cannot read the duration '9999999999999d'.")]
-    [DataRow("8h\n1h", "Cannot read the duration '8h\n1h'.")]
-    [DataRow("0h", "The duration '0h' must be more than zero.")]
+    [DataRow("8", "Duration '8' has no unit.")]
+    [DataRow(" 30 ", "Duration ' 30 ' has no unit.")]
+    [DataRow("soon", "Invalid duration 'soon'.")]
+    [DataRow("P", "Invalid duration 'P'.")]
+    [DataRow("PT", "Invalid duration 'PT'.")]
+    [DataRow("8 hours", "Invalid duration '8 hours'.")]
+    [DataRow("", "Invalid duration ''.")]
+    [DataRow("P1Y", "Invalid duration 'P1Y'.")]
+    [DataRow("99999999999999999999h", "Invalid duration '99999999999999999999h'.")]
+    [DataRow("9999999999999d", "Invalid duration '9999999999999d'.")]
+    [DataRow("8h\n1h", "Invalid duration '8h\n1h'.")]
+    [DataRow("0h", "Duration '0h' must be greater than zero.")]
     public void Text_that_is_not_a_duration_is_refused_with_how_to_write_one(string text, string message)
     {
         InputException error = Assert.ThrowsExactly<InputException>(() => Durations.Parse(text));
 
         Assert.AreEqual(message, error.Message);
-        Assert.AreEqual("Use, for example, 8h, 30m or 1h30m.", error.Hint?.ToString());
+        Assert.AreEqual("Use a format such as 8h, 30m or 1h30m.", error.Hint?.ToString());
     }
 
     [TestMethod]

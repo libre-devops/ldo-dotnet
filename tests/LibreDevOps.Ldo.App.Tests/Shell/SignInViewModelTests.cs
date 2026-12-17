@@ -38,7 +38,7 @@ public sealed class SignInViewModelTests : IDisposable
         SignInViewModel signIn = new(Session, DemoTenant.ProfileName);
 
         Assert.AreEqual((SignInState.NotChecked, SignInTone.Quiet, "not checked", false), (signIn.State, signIn.Tone, signIn.Text, signIn.CanSignIn));
-        Assert.AreEqual("Click to look at the sign-in again.", signIn.Detail);
+        Assert.AreEqual("Click to check the sign-in again.", signIn.Detail);
         Assert.AreEqual(DemoTenant.ProfileName, signIn.ProfileName);
         Assert.IsFalse(signIn.SignInCommand.CanExecute(null));
     }
@@ -56,7 +56,7 @@ public sealed class SignInViewModelTests : IDisposable
 
     [TestMethod]
     [DataRow(TokenAnswer.NeedsPerson, SignInState.SignedOut, "signed out")]
-    [DataRow(TokenAnswer.Lapsed, SignInState.Lapsed, "sign in again")]
+    [DataRow(TokenAnswer.Lapsed, SignInState.Lapsed, "sign-in expired")]
     public async Task A_sign_in_the_person_must_make_offers_the_button_and_the_button_signs_in(TokenAnswer answer, SignInState state, string text)
     {
         credentials.Answer = answer;
@@ -81,8 +81,8 @@ public sealed class SignInViewModelTests : IDisposable
 
         await signIn.CheckCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((SignInState.Failed, SignInTone.Bad, "cannot sign in", false), (signIn.State, signIn.Tone, signIn.Text, signIn.CanSignIn));
-        Assert.AreEqual("Sign in to tenant nowhere to go on.", signIn.Detail);
+        Assert.AreEqual((SignInState.Failed, SignInTone.Bad, "can't sign in", false), (signIn.State, signIn.Tone, signIn.Text, signIn.CanSignIn));
+        Assert.AreEqual("Sign in to tenant nowhere to continue.", signIn.Detail);
     }
 
     [TestMethod]

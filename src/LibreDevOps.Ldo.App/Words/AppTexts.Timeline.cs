@@ -12,61 +12,61 @@ public static partial class AppTexts
     public static readonly TextEntry TimelinePrompt = new("timeline.prompt", "$ ldo xdr timeline", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry TimelineTitle = new("timeline.title", "A device's timeline");
+    public static readonly TextEntry TimelineTitle = new("timeline.title", "Device timeline");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry TimelineIntro = new("timeline.intro", "What a device did lately, newest first, from Advanced Hunting, which keeps 30 days. Each read is a hunt. Nothing here changes a device.");
+    public static readonly TextEntry TimelineIntro = new("timeline.intro", "Events and alerts for a device from advanced hunting, newest first. Advanced hunting keeps 30 days of data.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PaletteTimeline = new("palette.timeline", "Read a device's timeline from Advanced Hunting");
+    public static readonly TextEntry PaletteTimeline = new("palette.timeline", "Open device timeline");
 
     /// <summary>The device box's label.</summary>
     public static readonly TextEntry TimelineDeviceLabel = new("timeline.device.label", "Device");
 
     /// <summary>The device box's hint.</summary>
-    public static readonly TextEntry TimelineDeviceHint = new("timeline.device.hint", "Its FQDN or host name");
+    public static readonly TextEntry TimelineDeviceHint = new("timeline.device.hint", "lt-con-0142.contoso.example");
 
     /// <summary>The window's label.</summary>
-    public static readonly TextEntry TimelineWindowLabel = new("timeline.window.label", "In the last");
+    public static readonly TextEntry TimelineWindowLabel = new("timeline.window.label", "Time range");
 
     /// <summary>An hour.</summary>
-    public static readonly TextEntry TimelineWindowHour = new("timeline.window.hour", "hour");
+    public static readonly TextEntry TimelineWindowHour = new("timeline.window.hour", "1 hour");
 
     /// <summary>The kinds' label.</summary>
-    public static readonly TextEntry TimelineKindsLabel = new("timeline.kinds.label", "Events");
+    public static readonly TextEntry TimelineKindsLabel = new("timeline.kinds.label", "Event types");
 
     /// <summary>The read button.</summary>
-    public static readonly TextEntry TimelineRead = new("timeline.read", "Read timeline");
+    public static readonly TextEntry TimelineRead = new("timeline.read", "Load timeline");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry TimelineFilterHint = new("timeline.filter.hint", "Filter by words in the events");
+    public static readonly TextEntry TimelineFilterHint = new("timeline.filter.hint", "Filter events");
 
     /// <summary>Before a read.</summary>
-    public static readonly TextEntry TimelineNotRead = new("timeline.not.read", "Type a device's name and read its timeline.");
+    public static readonly TextEntry TimelineNotRead = new("timeline.not.read", "Enter a device name to load its timeline.");
 
     /// <summary>What was read and is shown.</summary>
     public static readonly TextEntry TimelineCount = new("timeline.count", "{count} event on {device} in the last {window}. {shown} shown.", "{count} events on {device} in the last {window}. {shown} shown.");
 
     /// <summary>The limit reached.</summary>
-    public static readonly TextEntry TimelineTruncated = new("timeline.truncated", "Only the newest {limit} were read: choose a shorter window or fewer kinds to see further back.");
+    public static readonly TextEntry TimelineTruncated = new("timeline.truncated", "Limited to the newest {limit} events. Select fewer event types or a shorter time range.");
 
     /// <summary>A name devices share.</summary>
-    public static readonly TextEntry TimelineShared = new("timeline.shared", "These come from {count} device with the name: {devices}.", "These come from {count} devices with the name, as a rebuilt device keeps its name and gets a new id: {devices}.");
+    public static readonly TextEntry TimelineShared = new("timeline.shared", "{count} device has this name: {devices}.", "{count} devices share this name (a rebuilt device keeps its name but gets a new ID): {devices}.");
 
     /// <summary>Kinds turned on since the read.</summary>
-    public static readonly TextEntry TimelineReadAgain = new("timeline.read.again", "Read again to add {kinds}.");
+    public static readonly TextEntry TimelineReadAgain = new("timeline.read.again", "Load the timeline again to include {kinds}.");
 
     /// <summary>The time column and fact.</summary>
     public static readonly TextEntry TimelineTime = new("timeline.time", "Time");
 
     /// <summary>The kind column and fact.</summary>
-    public static readonly TextEntry TimelineKindLabel = new("timeline.kind", "Kind");
+    public static readonly TextEntry TimelineKindLabel = new("timeline.kind", "Type");
 
     /// <summary>The action column and fact.</summary>
-    public static readonly TextEntry TimelineAction = new("timeline.action", "Action");
+    public static readonly TextEntry TimelineAction = new("timeline.action", "Action type");
 
     /// <summary>The detail column and fact.</summary>
-    public static readonly TextEntry TimelineDetail = new("timeline.detail", "Detail");
+    public static readonly TextEntry TimelineDetail = new("timeline.detail", "Details");
 
     /// <summary>An alert's severity fact.</summary>
     public static readonly TextEntry TimelineFactSeverity = new("timeline.fact.severity", "Severity");
@@ -93,13 +93,13 @@ public static partial class AppTexts
     public static readonly TextEntry TimelineFactAlertId = new("timeline.fact.alert.id", "Alert ID");
 
     /// <summary>The copy button.</summary>
-    public static readonly TextEntry TimelineCopyDetail = new("timeline.copy.detail", "Copy detail");
+    public static readonly TextEntry TimelineCopyDetail = new("timeline.copy.detail", "Copy details");
 
     /// <summary>The toast after copying.</summary>
-    public static readonly TextEntry TimelineDetailCopied = new("timeline.detail.copied", "Event detail copied.");
+    public static readonly TextEntry TimelineDetailCopied = new("timeline.detail.copied", "Event details copied.");
 
     /// <summary>The Devices page's button.</summary>
-    public static readonly TextEntry DevicesOpenTimeline = new("devices.open.timeline", "Timeline");
+    public static readonly TextEntry DevicesOpenTimeline = new("devices.open.timeline", "Open timeline");
 
     /// <summary>A process event.</summary>
     public static readonly TextEntry TimelineKindProcess = new("timeline.kind.process", "Process");

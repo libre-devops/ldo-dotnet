@@ -24,7 +24,7 @@ Only the vaults named are read: there is no search of every vault in the tenant,
 request to a vault you cannot read is refused and logged, and Defender for Key Vault can take a
 sweep of them for someone looking around.
 
-The **Vaults** box takes names (`kv-app-prd`) or addresses (`https://kv-app-prd.vault.azure.net/`),
+The **Key vaults** box takes names (`kv-app-prd`) or addresses (`https://kv-app-prd.vault.azure.net/`),
 separated by commas, spaces or semicolons; the same vault named twice is read once. An address
 must be a vault's own on the profile's cloud's Key Vault domain, so a token is never sent anywhere
 else. The box starts with the vaults the profile names in its settings, so a team can share the
@@ -48,7 +48,7 @@ vault's name), and the others are shown as read. So is a refusal to read app reg
 
 ## Reading them
 
-**Read credentials** reads the apps and every vault named, at once. **Enterprise apps too** adds
+**Load credentials** reads the apps and every vault named, at once. **Include enterprise apps** adds
 service principals, whose credentials are mostly SAML signing certificates; the tenant can hold
 many, so they are read only when asked for, as the CLI's `--service-principals` does.
 
@@ -71,7 +71,7 @@ the rail marks the page while any have ended or are ending.
 
 Choose a credential to see all of it: where it is, what holds it, its kind and name, when it
 starts and ends, and for an app its app id, object id and key id, or for a vault item when it last
-changed, whether it is turned on, its content type and its identifier. **Copy id** puts the app's
+changed, whether it is turned on, its content type and its identifier. **Copy ID** puts the app's
 id, or the vault item's identifier, on the clipboard. Choosing it again closes it.
 
 ## In the demo

@@ -39,7 +39,7 @@ public sealed class CurlTextTests
         string text = CurlText.Of(Read with { Method = "POST", AuthScheme = null, RequestJson = "{", RequestJsonCut = true });
 
         Assert.AreEqual(
-            "# The body was cut at 16 KB: this is not all of it.\ncurl -X POST 'https://graph.microsoft.com/v1.0/me?$select=id' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{'",
+            "# Body truncated at 16 KB.\ncurl -X POST 'https://graph.microsoft.com/v1.0/me?$select=id' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{'",
             text);
     }
 

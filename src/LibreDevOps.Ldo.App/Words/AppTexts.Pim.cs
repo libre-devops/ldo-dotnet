@@ -15,7 +15,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimTitle = new("pim.title", "Privileged Identity Management");
 
     /// <summary>What the page is for.</summary>
-    public static readonly TextEntry PimIntro = new("pim.intro", "The roles you can activate, and the ones that are active now.");
+    public static readonly TextEntry PimIntro = new("pim.intro", "Your eligible and active assignments for Entra roles, Azure resources and groups, and your pending requests. Select roles to activate or deactivate them.");
 
     /// <summary>The hint inside the filter box.</summary>
     public static readonly TextEntry PimFilter = new("pim.filter", "Filter roles");
@@ -66,7 +66,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimTabPending = new("pim.tab.pending", "Pending {count}");
 
     /// <summary>The tabs' tooltip when an area could not be read.</summary>
-    public static readonly TextEntry PimTabUncounted = new("pim.tab.uncounted", "Not counting {areas}, which could not be read");
+    public static readonly TextEntry PimTabUncounted = new("pim.tab.uncounted", "Excludes {areas}, which couldn't be loaded");
 
     /// <summary>Two areas named together.</summary>
     public static readonly TextEntry PimAreasTwo = new("pim.areas.two", "{first} and {second}");
@@ -75,7 +75,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimPermanent = new("pim.permanent", "Permanent only");
 
     /// <summary>What Permanent only does.</summary>
-    public static readonly TextEntry PimPermanentHint = new("pim.permanent.hint", "Only standing access: roles with no end date");
+    public static readonly TextEntry PimPermanentHint = new("pim.permanent.hint", "Shows only permanent assignments, with no end date");
 
     /// <summary>What the Eligible tab shows when something is filtered out.</summary>
     public static readonly TextEntry PimShownEligible = new("pim.shown.eligible", "{shown} of {count} eligible roles shown");
@@ -87,7 +87,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimShownPending = new("pim.shown.pending", "{shown} of {count} pending requests shown");
 
     /// <summary>What an area's heading does when clicked.</summary>
-    public static readonly TextEntry PimFoldTip = new("pim.fold.tip", "Fold this area's rows away, or open them again");
+    public static readonly TextEntry PimFoldTip = new("pim.fold.tip", "Collapse or expand this section");
 
     /// <summary>The button that clears the filter, the area chips and Permanent only.</summary>
     public static readonly TextEntry PimClearFilters = new("pim.clear.filters", "Clear filters");
@@ -102,7 +102,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimEndsNever = new("pim.ends.never", "not active");
 
     /// <summary>A role whose activation waits for approval.</summary>
-    public static readonly TextEntry PimWaiting = new("pim.state.waiting", "Waiting for approval");
+    public static readonly TextEntry PimWaiting = new("pim.state.waiting", "Pending approval");
 
     /// <summary>An Entra role's scope when it is the whole directory.</summary>
     public static readonly TextEntry PimScopeDirectory = new("pim.scope.directory", "Directory");
@@ -111,7 +111,7 @@ public static partial class AppTexts
     public static readonly TextEntry PimAssigned = new("pim.state.assigned", "Assigned");
 
     /// <summary>When a role held without an end ends.</summary>
-    public static readonly TextEntry PimEndsNoEnd = new("pim.ends.no.end", "no end");
+    public static readonly TextEntry PimEndsNoEnd = new("pim.ends.no.end", "permanent");
 
     /// <summary>A group's member access.</summary>
     public static readonly TextEntry PimAccessMember = new("pim.access.member", "Member");
@@ -120,10 +120,10 @@ public static partial class AppTexts
     public static readonly TextEntry PimAccessOwner = new("pim.access.owner", "Owner");
 
     /// <summary>Shown while the roles are read.</summary>
-    public static readonly TextEntry PimLoading = new("pim.loading", "Reading your roles");
+    public static readonly TextEntry PimLoading = new("pim.loading", "Loading roles...");
 
     /// <summary>An area that could not be read.</summary>
-    public static readonly TextEntry PimWarning = new("pim.warning", "{area} could not be read: {problem}");
+    public static readonly TextEntry PimWarning = new("pim.warning", "Couldn't load {area}: {problem}");
 
     /// <summary>The request panel's title for an activation.</summary>
     public static readonly TextEntry PimRequestActivate = new("pim.request.activate", "Activate {role}");
@@ -138,19 +138,19 @@ public static partial class AppTexts
     public static readonly TextEntry PimFieldReason = new("pim.field.reason", "Reason");
 
     /// <summary>The hint inside the reason field.</summary>
-    public static readonly TextEntry PimFieldReasonHint = new("pim.field.reason.hint", "What you need it for. PIM keeps it, and approvers see it.");
+    public static readonly TextEntry PimFieldReasonHint = new("pim.field.reason.hint", "Investigating incident 4021");
 
     /// <summary>The duration field's label.</summary>
-    public static readonly TextEntry PimFieldDuration = new("pim.field.duration", "For how long");
+    public static readonly TextEntry PimFieldDuration = new("pim.field.duration", "Duration");
 
     /// <summary>The hint inside the duration field.</summary>
-    public static readonly TextEntry PimFieldDurationHint = new("pim.field.duration.hint", "The longest it allows");
+    public static readonly TextEntry PimFieldDurationHint = new("pim.field.duration.hint", "Default: maximum");
 
     /// <summary>The ticket field's label.</summary>
-    public static readonly TextEntry PimFieldTicket = new("pim.field.ticket", "Ticket");
+    public static readonly TextEntry PimFieldTicket = new("pim.field.ticket", "Ticket number");
 
     /// <summary>The hint inside the ticket field.</summary>
-    public static readonly TextEntry PimFieldTicketHint = new("pim.field.ticket.hint", "If the role wants one");
+    public static readonly TextEntry PimFieldTicketHint = new("pim.field.ticket.hint", "Only if required");
 
     /// <summary>The ticket system field's label.</summary>
     public static readonly TextEntry PimFieldSystem = new("pim.field.system", "Ticket system");
@@ -168,19 +168,19 @@ public static partial class AppTexts
     public static readonly TextEntry PimClose = new("pim.close", "Close");
 
     /// <summary>Shown while a change is planned.</summary>
-    public static readonly TextEntry PimReading = new("pim.reading", "Reading what the change needs");
+    public static readonly TextEntry PimReading = new("pim.reading", "Checking roles...");
 
     /// <summary>Shown while a change is sent.</summary>
-    public static readonly TextEntry PimSending = new("pim.sending", "Sending");
+    public static readonly TextEntry PimSending = new("pim.sending", "Sending...");
 
     /// <summary>What the panel says before anything is sent.</summary>
-    public static readonly TextEntry PimSentOnce = new("pim.sent.once", "Nothing has been sent yet. Each request is sent once, and never again after a timeout or a server error.");
+    public static readonly TextEntry PimSentOnce = new("pim.sent.once", "Nothing sent yet. Requests aren't retried after a timeout or server error.");
 
     /// <summary>What the panel says once the request was sent.</summary>
-    public static readonly TextEntry PimSentDone = new("pim.sent.done", "Sent once. Your roles have been read again.");
+    public static readonly TextEntry PimSentDone = new("pim.sent.done", "Sent. Roles refreshed.");
 
     /// <summary>How many roles a plan changes.</summary>
-    public static readonly TextEntry PimPlanCount = new("pim.plan.count", "{count} to change, {already} as asked already");
+    public static readonly TextEntry PimPlanCount = new("pim.plan.count", "{count} to change, {already} already done");
 
     /// <summary>A plan too old to send.</summary>
     public static readonly TextEntry PimPlanStale = new("pim.plan.stale", "This plan is more than five minutes old. Review it again before sending.");
@@ -189,34 +189,34 @@ public static partial class AppTexts
     public static readonly TextEntry PimLineActivate = new("pim.line.activate", "Activate for {duration}");
 
     /// <summary>A planned activation for the role's longest.</summary>
-    public static readonly TextEntry PimLineActivateLongest = new("pim.line.activate.longest", "Activate for {duration}, the longest it allows");
+    public static readonly TextEntry PimLineActivateLongest = new("pim.line.activate.longest", "Activate for {duration} (maximum)");
 
     /// <summary>A planned deactivation.</summary>
     public static readonly TextEntry PimLineDeactivate = new("pim.line.deactivate", "Deactivate");
 
     /// <summary>An activation of a role active already.</summary>
-    public static readonly TextEntry PimLineActiveAlready = new("pim.line.active.already", "Active already: nothing to send");
+    public static readonly TextEntry PimLineActiveAlready = new("pim.line.active.already", "Already active, skipped");
 
     /// <summary>A deactivation of a role not active.</summary>
-    public static readonly TextEntry PimLineInactiveAlready = new("pim.line.inactive.already", "Not active: nothing to send");
+    public static readonly TextEntry PimLineInactiveAlready = new("pim.line.inactive.already", "Not active, skipped");
 
     /// <summary>A role whose activation waits already.</summary>
-    public static readonly TextEntry PimLineWaiting = new("pim.line.waiting", "Waiting for approval already: left alone");
+    public static readonly TextEntry PimLineWaiting = new("pim.line.waiting", "Pending approval, skipped");
 
     /// <summary>A role held outright.</summary>
-    public static readonly TextEntry PimLineAssigned = new("pim.line.assigned", "Assigned outright, not activated: left alone");
+    public static readonly TextEntry PimLineAssigned = new("pim.line.assigned", "Assigned (not activated), skipped");
 
     /// <summary>A role activated too recently to deactivate.</summary>
-    public static readonly TextEntry PimLineTooSoon = new("pim.line.too.soon", "Activated less than five minutes ago: left alone");
+    public static readonly TextEntry PimLineTooSoon = new("pim.line.too.soon", "Activated less than 5 minutes ago, skipped");
 
     /// <summary>A change PIM made.</summary>
-    public static readonly TextEntry PimResultChanged = new("pim.result.changed", "Done");
+    public static readonly TextEntry PimResultChanged = new("pim.result.changed", "Succeeded");
 
     /// <summary>A change waiting for approval.</summary>
-    public static readonly TextEntry PimResultWaiting = new("pim.result.waiting", "Sent: waiting for approval");
+    public static readonly TextEntry PimResultWaiting = new("pim.result.waiting", "Pending approval");
 
     /// <summary>A change taken whose answer could not be read.</summary>
-    public static readonly TextEntry PimResultUnread = new("pim.result.unread", "Sent and taken, but its answer could not be read");
+    public static readonly TextEntry PimResultUnread = new("pim.result.unread", "Accepted, but the response couldn't be read");
 
     /// <summary>A change that failed.</summary>
     public static readonly TextEntry PimResultFailed = new("pim.result.failed", "Failed");
@@ -225,10 +225,10 @@ public static partial class AppTexts
     public static readonly TextEntry PimResultNotAttempted = new("pim.result.not.attempted", "Not sent: an earlier request failed");
 
     /// <summary>A change not sent after a stop.</summary>
-    public static readonly TextEntry PimResultStopped = new("pim.result.stopped", "Not sent: stopped");
+    public static readonly TextEntry PimResultStopped = new("pim.result.stopped", "Cancelled");
 
     /// <summary>What PIM answered.</summary>
-    public static readonly TextEntry PimResultStatus = new("pim.result.status", "PIM answered {status}");
+    public static readonly TextEntry PimResultStatus = new("pim.result.status", "PIM status: {status}");
 
     /// <summary>The note in the corner for each role a request was sent for.</summary>
     public static readonly TextEntry PimToast = new("pim.toast", "{role}: {result}");
@@ -254,8 +254,8 @@ public static partial class AppTexts
     /// <summary>A label in the details panel.</summary>
     public static readonly TextEntry PimDetailsScope = new("pim.details.scope", "Scope");
 
-    /// <summary>A label in the details panel: Scope id.</summary>
-    public static readonly TextEntry PimDetailsScopeId = new("pim.details.scope.id", "Scope id");
+    /// <summary>A label in the details panel: Scope ID.</summary>
+    public static readonly TextEntry PimDetailsScopeId = new("pim.details.scope.id", "Scope ID");
 
     /// <summary>A label in the details panel: Membership.</summary>
     public static readonly TextEntry PimDetailsMembership = new("pim.details.membership", "Membership");
@@ -275,20 +275,20 @@ public static partial class AppTexts
     /// <summary>A time that nothing ends.</summary>
     public static readonly TextEntry PimDetailsNoEnd = new("pim.details.no.end", "No end date");
 
-    /// <summary>A label in the details panel: Longest activation.</summary>
-    public static readonly TextEntry PimDetailsLongest = new("pim.details.longest", "Longest activation");
+    /// <summary>A label in the details panel: Maximum activation duration.</summary>
+    public static readonly TextEntry PimDetailsLongest = new("pim.details.longest", "Maximum activation duration");
 
-    /// <summary>A label in the details panel: Needs MFA.</summary>
-    public static readonly TextEntry PimDetailsMfa = new("pim.details.mfa", "Needs MFA");
+    /// <summary>A label in the details panel: Require MFA.</summary>
+    public static readonly TextEntry PimDetailsMfa = new("pim.details.mfa", "Require MFA");
 
-    /// <summary>A label in the details panel: Needs a reason.</summary>
-    public static readonly TextEntry PimDetailsReason = new("pim.details.reason", "Needs a reason");
+    /// <summary>A label in the details panel: Require reason.</summary>
+    public static readonly TextEntry PimDetailsReason = new("pim.details.reason", "Require reason");
 
-    /// <summary>A label in the details panel: Needs a ticket.</summary>
-    public static readonly TextEntry PimDetailsTicket = new("pim.details.ticket", "Needs a ticket");
+    /// <summary>A label in the details panel: Require ticket information.</summary>
+    public static readonly TextEntry PimDetailsTicket = new("pim.details.ticket", "Require ticket information");
 
-    /// <summary>A label in the details panel: Needs approval.</summary>
-    public static readonly TextEntry PimDetailsApproval = new("pim.details.approval", "Needs approval");
+    /// <summary>A label in the details panel: Require approval.</summary>
+    public static readonly TextEntry PimDetailsApproval = new("pim.details.approval", "Require approval");
 
     /// <summary>A label in the details panel: Approvers.</summary>
     public static readonly TextEntry PimDetailsApprovers = new("pim.details.approvers", "Approvers");
@@ -296,11 +296,11 @@ public static partial class AppTexts
     /// <summary>A label in the details panel: Authentication context.</summary>
     public static readonly TextEntry PimDetailsContext = new("pim.details.context", "Authentication context");
 
-    /// <summary>A label in the details panel: Eligible assignments.</summary>
-    public static readonly TextEntry PimDetailsEligibleExpiry = new("pim.details.eligible.expiry", "Eligible assignments");
+    /// <summary>A label in the details panel: Eligible assignment expires after.</summary>
+    public static readonly TextEntry PimDetailsEligibleExpiry = new("pim.details.eligible.expiry", "Eligible assignment expires after");
 
-    /// <summary>A label in the details panel: Active assignments.</summary>
-    public static readonly TextEntry PimDetailsActiveExpiry = new("pim.details.active.expiry", "Active assignments");
+    /// <summary>A label in the details panel: Active assignment expires after.</summary>
+    public static readonly TextEntry PimDetailsActiveExpiry = new("pim.details.active.expiry", "Active assignment expires after");
 
     /// <summary>A setting that is on.</summary>
     public static readonly TextEntry PimDetailsYes = new("pim.details.yes", "yes");
@@ -317,17 +317,17 @@ public static partial class AppTexts
     /// <summary>A label in the details panel: Status.</summary>
     public static readonly TextEntry PimDetailsStatus = new("pim.details.status", "Status");
 
-    /// <summary>A label in the details panel: Asked.</summary>
-    public static readonly TextEntry PimDetailsAsked = new("pim.details.asked", "Asked");
+    /// <summary>A label in the details panel: Requested.</summary>
+    public static readonly TextEntry PimDetailsAsked = new("pim.details.asked", "Requested");
 
-    /// <summary>A label in the details panel: For.</summary>
-    public static readonly TextEntry PimDetailsFor = new("pim.details.for", "For");
+    /// <summary>A label in the details panel: Duration.</summary>
+    public static readonly TextEntry PimDetailsFor = new("pim.details.for", "Duration");
 
-    /// <summary>A label in the details panel: Starts.</summary>
-    public static readonly TextEntry PimDetailsStarts = new("pim.details.starts", "Starts");
+    /// <summary>A label in the details panel: Start time.</summary>
+    public static readonly TextEntry PimDetailsStarts = new("pim.details.starts", "Start time");
 
-    /// <summary>A label in the details panel: Ends.</summary>
-    public static readonly TextEntry PimDetailsEnds = new("pim.details.ends", "Ends");
+    /// <summary>A label in the details panel: End time.</summary>
+    public static readonly TextEntry PimDetailsEnds = new("pim.details.ends", "End time");
 
     /// <summary>A label in the details panel: Reason.</summary>
     public static readonly TextEntry PimDetailsReasonGiven = new("pim.details.reason.given", "Reason");
@@ -335,17 +335,17 @@ public static partial class AppTexts
     /// <summary>A label in the details panel: Ticket.</summary>
     public static readonly TextEntry PimDetailsTicketGiven = new("pim.details.ticket.given", "Ticket");
 
-    /// <summary>A label in the details panel: Request id.</summary>
-    public static readonly TextEntry PimDetailsRequestId = new("pim.details.request.id", "Request id");
+    /// <summary>A label in the details panel: Request ID.</summary>
+    public static readonly TextEntry PimDetailsRequestId = new("pim.details.request.id", "Request ID");
 
     /// <summary>Under an Entra role at an administrative unit: PIM keeps one policy for the directory.</summary>
-    public static readonly TextEntry PimDetailsDirectory = new("pim.details.directory", "Settings are those of the whole directory.");
+    public static readonly TextEntry PimDetailsDirectory = new("pim.details.directory", "These settings apply directory-wide.");
 
     /// <summary>While a role's settings are read.</summary>
-    public static readonly TextEntry PimDetailsReading = new("pim.details.reading", "Reading settings...");
+    public static readonly TextEntry PimDetailsReading = new("pim.details.reading", "Loading settings...");
 
     /// <summary>When a role's settings could not be read.</summary>
-    public static readonly TextEntry PimDetailsUnread = new("pim.details.unread", "Settings could not be read: {problem}");
+    public static readonly TextEntry PimDetailsUnread = new("pim.details.unread", "Couldn't load settings: {problem}");
 
     /// <summary>A label in the details panel: Try again.</summary>
     public static readonly TextEntry PimDetailsTryAgain = new("pim.details.try.again", "Try again");
@@ -360,16 +360,16 @@ public static partial class AppTexts
     public static readonly TextEntry PimDetailsShowRaw = new("pim.details.show.raw", "Show raw");
 
     /// <summary>What a screen reader calls the box holding the record as the service sent it.</summary>
-    public static readonly TextEntry PimDetailsRaw = new("pim.details.raw", "The record as the service sent it");
+    public static readonly TextEntry PimDetailsRaw = new("pim.details.raw", "Raw JSON");
 
-    /// <summary>A label in the details panel: Copied..</summary>
+    /// <summary>A label in the details panel: Copied.</summary>
     public static readonly TextEntry PimDetailsCopied = new("pim.details.copied", "Copied.");
 
     /// <summary>A label in the details panel: Not copied: another program has the clipboard..</summary>
-    public static readonly TextEntry PimDetailsCopyFailed = new("pim.details.copy.failed", "The clipboard was busy. Try again.");
+    public static readonly TextEntry PimDetailsCopyFailed = new("pim.details.copy.failed", "Couldn't copy: the clipboard is in use. Try again.");
 
     /// <summary>The name a screen reader gives the panel's close button.</summary>
-    public static readonly TextEntry PimDetailsClose = new("pim.details.close", "Close the details");
+    public static readonly TextEntry PimDetailsClose = new("pim.details.close", "Close details");
 
     /// <summary>A request's title, activating more than one role.</summary>
     public static readonly TextEntry PimRequestActivateMany = new("pim.request.activate.many", "Activate {count} role", "Activate {count} roles");
@@ -387,22 +387,22 @@ public static partial class AppTexts
     public static readonly TextEntry PimSendDeactivate = new("pim.send.deactivate", "Deactivate {count} role", "Deactivate {count} roles");
 
     /// <summary>Why nothing can be sent: more than one go allows.</summary>
-    public static readonly TextEntry PimPlanTooMany = new("pim.plan.too.many", "{count} roles would change, and the most in one go is {most}. Leave {over} out.");
+    public static readonly TextEntry PimPlanTooMany = new("pim.plan.too.many", "{count} roles to change, but the maximum per request is {most}. Leave out {over}.");
 
     /// <summary>Why nothing can be sent: a role could not be planned.</summary>
-    public static readonly TextEntry PimPlanProblems = new("pim.plan.problems", "{count} role cannot be planned. Leave it out to send the rest.", "{count} roles cannot be planned. Leave them out to send the rest.");
+    public static readonly TextEntry PimPlanProblems = new("pim.plan.problems", "{count} role can't be changed. Leave it out to send the rest.", "{count} roles can't be changed. Leave them out to send the rest.");
 
     /// <summary>Why nothing can be sent: nothing would change.</summary>
-    public static readonly TextEntry PimPlanNothing = new("pim.plan.nothing", "Nothing to send: every role is as asked already, left alone or left out.");
+    public static readonly TextEntry PimPlanNothing = new("pim.plan.nothing", "No changes to send.");
 
     /// <summary>A plan line taken out of the plan.</summary>
-    public static readonly TextEntry PimLineLeftOut = new("pim.line.left.out", "Left out: not sent this time");
+    public static readonly TextEntry PimLineLeftOut = new("pim.line.left.out", "Left out");
 
     /// <summary>The button that takes a role out of the plan.</summary>
     public static readonly TextEntry PimLeaveOut = new("pim.leave.out", "Leave out");
 
     /// <summary>The button that puts a role back in the plan.</summary>
-    public static readonly TextEntry PimPutBack = new("pim.put.back", "Put back");
+    public static readonly TextEntry PimPutBack = new("pim.put.back", "Include");
 
     /// <summary>How many roles are ticked.</summary>
     public static readonly TextEntry PimSelected = new("pim.selected", "{count} selected");
@@ -417,23 +417,23 @@ public static partial class AppTexts
     public static readonly TextEntry PimClearSelection = new("pim.clear.selection", "Clear selection");
 
     /// <summary>What a row's tick box is for, as a screen reader says it.</summary>
-    public static readonly TextEntry PimTick = new("pim.tick", "Choose this role, to ask for it with others in one request");
+    public static readonly TextEntry PimTick = new("pim.tick", "Select to activate or deactivate this role with others");
 
     /// <summary>Said once the ticked roles are copied.</summary>
     public static readonly TextEntry PimCopiedRows = new("pim.copied.rows", "Copied {count} role as tab-separated text.", "Copied {count} roles as tab-separated text.");
 
     /// <summary>Said when the clipboard was busy.</summary>
-    public static readonly TextEntry PimCopyRowsFailed = new("pim.copy.rows.failed", "The clipboard was busy, so the roles were not copied. Try again.");
+    public static readonly TextEntry PimCopyRowsFailed = new("pim.copy.rows.failed", "Couldn't copy the roles: the clipboard is in use. Try again.");
 
     /// <summary>A note that an activated role ends soon.</summary>
-    public static readonly TextEntry PimEndingSoon = new("pim.ending.soon", "{role} in {area} ends at {time}, in {minutes} min. Activate it again on the PIM page if you still need it.");
+    public static readonly TextEntry PimEndingSoon = new("pim.ending.soon", "{role} ({area}) expires at {time}, in {minutes} min. Activate it again on the PIM page if you still need it.");
 
     /// <summary>A note that an activated role has ended.</summary>
-    public static readonly TextEntry PimEnded = new("pim.ended", "{role} in {area} ended at {time}.");
+    public static readonly TextEntry PimEnded = new("pim.ended", "{role} ({area}) expired at {time}.");
 
     /// <summary>The PIM page's mark while one role ends soon.</summary>
-    public static readonly TextEntry PimEndingMark = new("pim.ending.mark", "{role} ends at {time}");
+    public static readonly TextEntry PimEndingMark = new("pim.ending.mark", "{role} expires at {time}");
 
     /// <summary>The PIM page's mark while several roles end soon.</summary>
-    public static readonly TextEntry PimEndingMarkMany = new("pim.ending.mark.many", "{count} of your roles end by {time}");
+    public static readonly TextEntry PimEndingMarkMany = new("pim.ending.mark.many", "{count} roles expire by {time}");
 }

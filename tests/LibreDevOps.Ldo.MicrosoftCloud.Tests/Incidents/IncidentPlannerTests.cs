@@ -102,7 +102,7 @@ public sealed class IncidentPlannerTests : IDisposable
     {
         IncidentChange row = IncidentPlanner.Plan(Read with { Status = "redirected", RedirectedTo = "9" }, new IncidentAsk { Comment = "Hello." }).Single();
 
-        Assert.AreEqual((PlannedState.LeftAlone, "Incident 7 was merged into 9: change that one instead."), (row.State, row.Problem?.Text));
+        Assert.AreEqual((PlannedState.LeftAlone, "Incident 7 was merged into 9. Update 9 instead."), (row.State, row.Problem?.Text));
     }
 
     [TestMethod]

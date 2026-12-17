@@ -14,12 +14,12 @@ public sealed class TimesTests : DemoTest
         App.Invoke(App.Line("RailPage", "Settings"), "showing Settings");
 
         App.Click(DemoApp.Centre(App.InSight(Choice("UTC"))), "choosing UTC");
-        App.WaitUntil(() => Chosen(Choice("UTC")) && !Chosen(Choice("As Windows")), "UTC chosen");
+        App.WaitUntil(() => Chosen(Choice("UTC")) && !Chosen(Choice("Local time")), "UTC chosen");
         Picture("utc");
 
-        App.Click(DemoApp.Centre(App.InSight(Choice("As Windows"))), "choosing Windows' own time zone");
-        App.WaitUntil(() => Chosen(Choice("As Windows")) && !Chosen(Choice("UTC")), "Windows' own chosen");
-        StringAssert.StartsWith(App.Find(DemoApp.Id("TimesAbout"), "what the choice does").Current.Name, "As Windows is this computer's time zone", StringComparison.Ordinal);
+        App.Click(DemoApp.Centre(App.InSight(Choice("Local time"))), "choosing Windows' own time zone");
+        App.WaitUntil(() => Chosen(Choice("Local time")) && !Chosen(Choice("UTC")), "Windows' own chosen");
+        StringAssert.StartsWith(App.Find(DemoApp.Id("TimesAbout"), "what the choice does").Current.Name, "Local time uses this device's time zone", StringComparison.Ordinal);
     }
 
     private AutomationElement Choice(string name) =>

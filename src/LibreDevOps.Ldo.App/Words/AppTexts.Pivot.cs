@@ -12,16 +12,16 @@ public static partial class AppTexts
     public static readonly TextEntry PivotPrompt = new("pivot.prompt", "$ ldo xdr pivot", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry PivotTitle = new("pivot.title", "Where an indicator was seen");
+    public static readonly TextEntry PivotTitle = new("pivot.title", "Indicator search");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry PivotIntro = new("pivot.intro", "One hunt over every Defender XDR table with a column for the addresses, hashes or users given. Choose a sighting for a hunt of its events.");
+    public static readonly TextEntry PivotIntro = new("pivot.intro", "Search every Defender XDR table that has a column for the given IP addresses, file hashes or users, in one hunting query. Select a result to get a query for its events.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PalettePivot = new("palette.pivot", "Find where an address, a file's hash or a user was seen");
+    public static readonly TextEntry PalettePivot = new("palette.pivot", "Search for an IP address, file hash or user");
 
     /// <summary>The kind's label.</summary>
-    public static readonly TextEntry PivotKindLabel = new("pivot.kind.label", "Look for");
+    public static readonly TextEntry PivotKindLabel = new("pivot.kind.label", "Indicator type");
 
     /// <summary>Addresses.</summary>
     public static readonly TextEntry PivotKindIp = new("pivot.kind.ip", "IP addresses");
@@ -33,37 +33,37 @@ public static partial class AppTexts
     public static readonly TextEntry PivotKindUser = new("pivot.kind.user", "Users");
 
     /// <summary>The window's label.</summary>
-    public static readonly TextEntry PivotWindowLabel = new("pivot.window.label", "In the last");
+    public static readonly TextEntry PivotWindowLabel = new("pivot.window.label", "Time range");
 
     /// <summary>The indicators box's label.</summary>
     public static readonly TextEntry PivotIndicatorsLabel = new("pivot.indicators.label", "Indicators");
 
     /// <summary>The indicators box's hint.</summary>
-    public static readonly TextEntry PivotIndicatorsHint = new("pivot.indicators.hint", "One a line, or separated by commas");
+    public static readonly TextEntry PivotIndicatorsHint = new("pivot.indicators.hint", "One per line or comma-separated");
 
     /// <summary>The search button.</summary>
-    public static readonly TextEntry PivotFind = new("pivot.find", "Find");
+    public static readonly TextEntry PivotFind = new("pivot.find", "Search");
 
     /// <summary>Before a search.</summary>
-    public static readonly TextEntry PivotNotRead = new("pivot.not.read", "Paste addresses, file hashes (MD5, SHA-1 or SHA-256) or user principal names, and find them.");
+    public static readonly TextEntry PivotNotRead = new("pivot.not.read", "Enter IP addresses, file hashes (MD5, SHA-1 or SHA-256) or UPNs to search for.");
 
     /// <summary>What was seen and searched.</summary>
-    public static readonly TextEntry PivotCount = new("pivot.count", "{seen} of {count} indicator seen in the last {window}: searched {columns} columns in {tables} tables.", "{seen} of {count} indicators seen in the last {window}: searched {columns} columns in {tables} tables.");
+    public static readonly TextEntry PivotCount = new("pivot.count", "{seen} of {count} indicator found in the last {window}. Searched {columns} columns in {tables} tables.", "{seen} of {count} indicators found in the last {window}. Searched {columns} columns in {tables} tables.");
 
     /// <summary>The indicators seen nowhere.</summary>
-    public static readonly TextEntry PivotNotSeen = new("pivot.not.seen", "Not seen: {indicators}.");
+    public static readonly TextEntry PivotNotSeen = new("pivot.not.seen", "Not found: {indicators}.");
 
     /// <summary>The first few, and how many more.</summary>
     public static readonly TextEntry PivotAndMore = new("pivot.and.more", "{named} and {more} more");
 
     /// <summary>Tables the tenant does not have.</summary>
-    public static readonly TextEntry PivotMissingTables = new("pivot.missing.tables", "Not in this tenant, so not searched: {tables}.");
+    public static readonly TextEntry PivotMissingTables = new("pivot.missing.tables", "Skipped tables not in this tenant: {tables}.");
 
     /// <summary>Columns its tables lack.</summary>
-    public static readonly TextEntry PivotMissingColumns = new("pivot.missing.columns", "Not in this tenant's tables, so not searched: {columns}.");
+    public static readonly TextEntry PivotMissingColumns = new("pivot.missing.columns", "Skipped columns not in this tenant: {columns}.");
 
     /// <summary>No table searched at all.</summary>
-    public static readonly TextEntry PivotNothingSearched = new("pivot.nothing.searched", "None of the tables to search are in this tenant: {tables}. Check the profile is for the right tenant.");
+    public static readonly TextEntry PivotNothingSearched = new("pivot.nothing.searched", "None of these tables exist in this tenant: {tables}. Check that the profile uses the right tenant.");
 
     /// <summary>The indicator column and fact.</summary>
     public static readonly TextEntry PivotIndicator = new("pivot.indicator", "Indicator");
@@ -84,7 +84,7 @@ public static partial class AppTexts
     public static readonly TextEntry PivotEvents = new("pivot.events", "{count} event", "{count} events");
 
     /// <summary>The kind fact.</summary>
-    public static readonly TextEntry PivotFactKind = new("pivot.fact.kind", "Kind");
+    public static readonly TextEntry PivotFactKind = new("pivot.fact.kind", "Type");
 
     /// <summary>The events fact.</summary>
     public static readonly TextEntry PivotFactEvents = new("pivot.fact.events", "Events");
@@ -102,14 +102,14 @@ public static partial class AppTexts
     public static readonly TextEntry PivotFamilyUser = new("pivot.family.user", "User");
 
     /// <summary>The hunt's label.</summary>
-    public static readonly TextEntry PivotHuntLabel = new("pivot.hunt.label", "Its events");
+    public static readonly TextEntry PivotHuntLabel = new("pivot.hunt.label", "Hunting query");
 
     /// <summary>The copy button.</summary>
-    public static readonly TextEntry PivotCopyQuery = new("pivot.copy.query", "Copy hunt");
+    public static readonly TextEntry PivotCopyQuery = new("pivot.copy.query", "Copy query");
 
     /// <summary>The open button.</summary>
     public static readonly TextEntry PivotOpenHunt = new("pivot.open.hunt", "Open in Hunting");
 
     /// <summary>The toast after copying.</summary>
-    public static readonly TextEntry PivotQueryCopied = new("pivot.query.copied", "Hunt copied.");
+    public static readonly TextEntry PivotQueryCopied = new("pivot.query.copied", "Query copied.");
 }

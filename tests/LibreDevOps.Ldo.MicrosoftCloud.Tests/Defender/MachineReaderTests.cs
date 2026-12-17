@@ -133,7 +133,7 @@ public sealed class MachineReaderTests : IDisposable
 
         ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => china.FindAsync("web01", CancellationToken.None));
 
-        Assert.AreEqual(("Defender for Endpoint has no API in the china cloud.", "defender.no.cloud.hint"), (error.What.ToString(), error.Hint?.Code));
+        Assert.AreEqual(("The Defender for Endpoint API isn't available in the china cloud.", "defender.no.cloud.hint"), (error.What.ToString(), error.Hint?.Code));
         Assert.IsEmpty(network.Sent);
     }
 

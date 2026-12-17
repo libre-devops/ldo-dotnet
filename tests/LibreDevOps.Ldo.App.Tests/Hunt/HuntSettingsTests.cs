@@ -36,12 +36,12 @@ public sealed class HuntSettingsTests
         Assert.IsEmpty(HuntSettings.AllFrom(SettingsFile.Parse("{}", "settings.json")));
 
     [TestMethod]
-    [DataRow("""{"Risky":{"name":"R","query":"T"}}""", "A hunt is named Risky, which the app does not take.", DisplayName = "an id")]
-    [DataRow("""{"r":{"query":"T"}}""", "In the settings file, hunts.r has no name.", DisplayName = "no name")]
-    [DataRow("""{"r":{"name":"R"}}""", "hunts.r has no query.", DisplayName = "no query")]
-    [DataRow("""{"r":{"name":"R","query":["  "]}}""", "hunts.r.query should be a KQL query.", DisplayName = "an empty query")]
+    [DataRow("""{"Risky":{"name":"R","query":"T"}}""", "Hunt ID Risky isn't valid.", DisplayName = "an id")]
+    [DataRow("""{"r":{"query":"T"}}""", "Settings file: hunts.r is missing name.", DisplayName = "no name")]
+    [DataRow("""{"r":{"name":"R"}}""", "hunts.r is missing query.", DisplayName = "no query")]
+    [DataRow("""{"r":{"name":"R","query":["  "]}}""", "hunts.r.query must be a KQL query.", DisplayName = "an empty query")]
     [DataRow("""{"r":{"name":"R","query":"T","owner":"x"}}""", "hunts.r.owner.", DisplayName = "a key it does not know")]
-    [DataRow("""{"r":{"name":"R","query":"T","window":"2d"}}""", "hunts.r.window should be 30d, 7d, 24h or 1h.", DisplayName = "a window it does not know")]
+    [DataRow("""{"r":{"name":"R","query":"T","window":"2d"}}""", "hunts.r.window must be 30d, 7d, 24h or 1h.", DisplayName = "a window it does not know")]
     public void A_hunt_that_cannot_be_used_is_refused_naming_the_key_in_full(string hunts, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => HuntSettings.AllFrom(File(hunts))).Message);
 

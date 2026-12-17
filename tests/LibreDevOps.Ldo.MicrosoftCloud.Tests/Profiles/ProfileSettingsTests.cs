@@ -90,7 +90,7 @@ public sealed class ProfileSettingsTests
     [TestMethod]
     public void A_refusal_names_the_key_as_the_file_has_it() =>
         Assert.AreEqual(
-            "In the settings file, microsoft.profiles.p.cloud should be public, usgov or china.",
+            "Settings file: microsoft.profiles.p.cloud must be public, usgov or china.",
             Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles":{"p":{"tenant_id":"TENANT","cloud":"mars"}}}""")).Message);
 
     [TestMethod]
@@ -111,8 +111,8 @@ public sealed class ProfileSettingsTests
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "workspace": "law soc"}}}"""));
 
-        Assert.AreEqual("The profile soc has workspace law soc, which is not a Log Analytics workspace's Workspace ID, resource id or name.", error.Message);
-        Assert.StartsWith("Give the workspace's Workspace ID", error.Hint!.ToString());
+        Assert.AreEqual("Profile soc: workspace is set to law soc, which isn't a Log Analytics Workspace ID, resource ID or workspace name.", error.Message);
+        Assert.StartsWith("Use the Workspace ID", error.Hint!.ToString());
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class ProfileSettingsTests
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "vaults": [VAULT]}}}""".Replace("VAULT", vault, StringComparison.Ordinal)));
 
         Assert.AreEqual(("settings.microsoft.bad.vault", hint), (error.Code, error.Hint?.Code));
-        Assert.StartsWith("The profile soc has ", error.Message);
+        Assert.StartsWith("Profile soc: ", error.Message);
     }
 
     [TestMethod]

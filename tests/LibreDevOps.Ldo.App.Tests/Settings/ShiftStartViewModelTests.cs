@@ -29,7 +29,7 @@ public sealed class ShiftStartViewModelTests : IDisposable
 
         Assert.AreEqual("Off Daily checks Weekly", string.Join(' ', shift.Runbooks.Choices.Select(choice => choice.Text)));
         Assert.AreEqual((ShiftStartViewModel.OffValue, "08:00", false), (shift.Runbooks.Value, shift.AtText, shift.HasProblem));
-        Assert.AreEqual("Off. Choose a runbook to run, or to be offered, each day at the start of your shift.", shift.Explained);
+        Assert.AreEqual("Off. Select a runbook to run at the start of each shift.", shift.Explained);
         Assert.IsEmpty(kept);
     }
 
@@ -43,11 +43,11 @@ public sealed class ShiftStartViewModelTests : IDisposable
         shift.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         Choose(shift.Runbooks, "runs/daily");
-        Assert.AreEqual("Daily checks only reads, so it runs by itself once a day from 08:00. Next: today at 08:00.", shift.Explained);
+        Assert.AreEqual("Daily checks is read-only, so it runs automatically once a day from 08:00. Next run: today at 08:00.", shift.Explained);
         shift.AtText = "6:45";
 
         Assert.AreEqual(new ShiftStart("runs/daily", new TimeOnly(6, 45), new DateOnly(2026, 12, 17)), watch.Current);
-        Assert.AreEqual("Daily checks only reads, so it runs by itself once a day from 06:45. Next: tomorrow at 06:45.", shift.Explained);
+        Assert.AreEqual("Daily checks is read-only, so it runs automatically once a day from 06:45. Next run: tomorrow at 06:45.", shift.Explained);
         Assert.HasCount(2, kept);
         CollectionAssert.Contains(changed, nameof(ShiftStartViewModel.Explained));
     }
@@ -59,7 +59,7 @@ public sealed class ShiftStartViewModelTests : IDisposable
         using ShiftStartWatch watch = Watch(new ShiftStart("runs/daily", ShiftStart.DefaultAt));
         ShiftStartViewModel shift = new(watch, () => pages) { AtText = "25:00" };
 
-        Assert.AreEqual(("Give a time of day, such as 08:00.", true), (shift.Problem, shift.HasProblem));
+        Assert.AreEqual(("Enter a time, such as 08:00.", true), (shift.Problem, shift.HasProblem));
         Assert.AreEqual(ShiftStart.DefaultAt, watch.Current.At);
         Assert.IsEmpty(kept);
     }
@@ -73,7 +73,7 @@ public sealed class ShiftStartViewModelTests : IDisposable
         ShiftStartViewModel shift = new(watch, () => pages);
 
         Assert.AreEqual("runs/morning", shift.Runbooks.Value);
-        Assert.AreEqual("Morning changes something (a PIM role, a Jira comment or issue), so from 08:00 a note offers it once a day, and it runs when you press Run. Next: today at 08:00.", shift.Explained);
+        Assert.AreEqual("Morning makes changes (PIM activation, Jira comment or issue), so from 08:00 a notification prompts you to run it once a day. Next run: today at 08:00.", shift.Explained);
     }
 
     [TestMethod]
@@ -81,7 +81,7 @@ public sealed class ShiftStartViewModelTests : IDisposable
     {
         using ShiftStartWatch watch = Watch(new ShiftStart("runs/gone", ShiftStart.DefaultAt));
         ShiftStartViewModel shift = new(watch, () => pages);
-        Assert.AreEqual("The runbook chosen is no longer here: choose another, or Off.", shift.Explained);
+        Assert.AreEqual("The selected runbook no longer exists. Choose another, or Off.", shift.Explained);
 
         pages.Add(Page("daily", "Daily checks", FakeStep.Passing("a")));
         shift.Refresh();

@@ -36,17 +36,17 @@ public sealed class DevicesPageViewModelTests : IDisposable
     public async Task Names_pasted_are_looked_up_each_with_its_record_and_one_not_found_marks_the_rail()
     {
         DevicesPageViewModel page = Page();
-        Assert.AreEqual(("Look a device up, or list those not seen lately.", false), (page.CountText, page.HasRows));
+        Assert.AreEqual(("Search for a device, or list devices not seen recently.", false), (page.CountText, page.HasRows));
         page.NamesText = "lt-con-0142.contoso.example\r\nweb01, web02.contoso.example nope";
 
         await page.LookUpCommand.ExecuteAsync(null);
 
         Assert.AreEqual("3 of 4 found in Defender.", page.CountText);
         Assert.AreEqual(
-            "lt-con-0142.contoso.example Active Good|web01.contoso.example Active Good|web02 Active Good|nope Not in Defender Problem",
+            "lt-con-0142.contoso.example Active Good|web01.contoso.example Active Good|web02 Active Good|nope Not found Problem",
             string.Join('|', page.Rows.Select(row => $"{row.Name} {row.HealthText} {row.Tone}")));
-        Assert.AreEqual(("asked as web01", "2 records", "Windows 11 24H2"), (page.Rows[1].AskedText, page.Rows[1].RecordsText, page.Rows[0].OsText));
-        Assert.AreEqual((PageMark.Attention, "1 name not in Defender"), (page.Mark, page.MarkText));
+        Assert.AreEqual(("Searched as web01", "2 records", "Windows 11 24H2"), (page.Rows[1].AskedText, page.Rows[1].RecordsText, page.Rows[0].OsText));
+        Assert.AreEqual((PageMark.Attention, "1 device not found in Defender"), (page.Mark, page.MarkText));
 
         page.ChooseCommand.Execute(page.Rows[1]);
         Assert.IsTrue(page.Selected!.HasOthers);
@@ -72,8 +72,8 @@ public sealed class DevicesPageViewModelTests : IDisposable
         page.NamesText = "web01 bad'name";
         await page.LookUpCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("Give a device name to look up, or paste a list.", none);
-        Assert.StartsWith("'bad'name' is not a device name that can go in a query. Use the host name or FQDN", page.NamesProblem);
+        Assert.AreEqual("Enter at least one device name.", none);
+        Assert.StartsWith("'bad'name' isn't a valid device name. Use the host name or FQDN", page.NamesProblem);
         Assert.IsFalse(page.HasRows);
     }
 
@@ -88,13 +88,13 @@ public sealed class DevicesPageViewModelTests : IDisposable
         await page.ChooseStaleCommand.ExecuteAsync(page.StaleChoices[0]);
 
         Assert.AreEqual("web01.contoso.example lt-con-0077.contoso.example", month);
-        Assert.AreEqual("2 devices not seen for 30 days.", monthCount);
-        Assert.AreEqual(("3 devices not seen for 7 days.", "7 days", true), (page.CountText, page.StaleChoices[0].Text, page.StaleChoices[0].IsChosen));
-        Assert.AreEqual((PageMark.Attention, "3 devices not seen lately"), (page.Mark, page.MarkText));
+        Assert.AreEqual("2 devices not seen in 30 days.", monthCount);
+        Assert.AreEqual(("3 devices not seen in 7 days.", "7 days", true), (page.CountText, page.StaleChoices[0].Text, page.StaleChoices[0].IsChosen));
+        Assert.AreEqual((PageMark.Attention, "3 devices not seen recently"), (page.Mark, page.MarkText));
 
         // The second record of web01 has been quiet for 95 days.
         await page.ChooseStaleCommand.ExecuteAsync(page.StaleChoices[2]);
-        Assert.AreEqual(("1 device not seen for 90 days.", "1 device not seen lately"), (page.CountText, page.MarkText));
+        Assert.AreEqual(("1 device not seen in 90 days.", "1 device not seen recently"), (page.CountText, page.MarkText));
         network.Defender.RefusesReads = false;
         await page.ReadStaleCommand.ExecuteAsync(null);
         Assert.AreEqual("web01.contoso.example", page.Rows.Single().Name);
@@ -133,7 +133,7 @@ public sealed class DevicesPageViewModelTests : IDisposable
             string.Join('|', laptop.Alerts.Select(alert => $"{alert.Severity} {alert.SeverityText} {alert.Title} ({alert.Caption})")));
         Assert.AreEqual("High 2 · Low 1", laptop.VulnerabilitiesText);
         Assert.AreEqual(
-            "CVE-2026-21188 8.8 exploit verified|CVE-2026-20977 7.8 public exploit|CVE-2026-19044 3.3 ",
+            "CVE-2026-21188 8.8 exploit verified|CVE-2026-20977 7.8 exploit available|CVE-2026-19044 3.3 ",
             string.Join('|', laptop.Vulnerabilities.Select(found => $"{found.Id} {found.Score} {found.ExploitText}")));
         Assert.AreEqual("Web browser use after free in the rendering engine", laptop.Vulnerabilities[0].Description);
 
@@ -168,21 +168,21 @@ public sealed class DevicesPageViewModelTests : IDisposable
         await page.FindingsRead;
         DeviceRecordsViewModel missing = page.Rows[2].Records!;
 
-        Assert.AreEqual("Fine Its records in Defender, Entra and Intune look right.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.AreEqual("Fine No issues found in Defender, Entra or Intune.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
         EntraLineViewModel joined = laptop.EntraLines.Single();
-        Assert.AreEqual(("Entra joined · enabled", "Windows 10.0.26100.2605 · signed in 2 h 0 min ago"), (joined.Title, joined.Caption));
+        Assert.AreEqual(("Entra joined · enabled", "Windows 10.0.26100.2605 · last sign-in 2 h 0 min ago"), (joined.Title, joined.Caption));
         Assert.AreEqual("Groups: All Windows devices (dynamic), Defender pilot ring, Finance laptops", joined.GroupsText);
         IntuneLineViewModel managed = laptop.IntuneLines.Single();
-        Assert.AreEqual(("Compliant", true, "MDM · synced 2 h 0 min ago · Company", "morgan.lee@contoso.example · serial PF4K2X01"), (managed.ComplianceText, managed.IsCompliant, managed.Caption, managed.UserText));
+        Assert.AreEqual(("Compliant", true, "MDM · last sync 2 h 0 min ago · Company", "morgan.lee@contoso.example · serial PF4K2X01"), (managed.ComplianceText, managed.IsCompliant, managed.Caption, managed.UserText));
 
         Assert.AreEqual(
-            "2 Entra objects share this name: the older ones are likely stale registrations.|Entra object 0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a03 is disabled.|Intune's compliance state is noncompliant.",
+            "2 Entra objects have this name. The older ones are likely stale registrations.|Entra object 0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a03 is disabled.|Intune compliance state: noncompliant.",
             string.Join('|', twice.Notes.Select(note => note.Text)));
         Assert.AreEqual("Entra joined · enabled|Entra joined · disabled", string.Join('|', twice.EntraLines.Select(line => line.Title)));
-        Assert.AreEqual(("In no groups.", true), (twice.EntraLines[1].GroupsText, twice.EntraLines[1].IsDisabled));
+        Assert.AreEqual(("No group memberships.", true), (twice.EntraLines[1].GroupsText, twice.EntraLines[1].IsDisabled));
         Assert.AreEqual("Not compliant", twice.IntuneLines.Single().ComplianceText);
 
-        Assert.AreEqual("Warning No Defender record.", string.Join('|', missing.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.AreEqual("Warning Not found in Defender.", string.Join('|', missing.Notes.Select(note => $"{note.Level} {note.Text}")));
         Assert.HasCount(1, missing.EntraLines);
         Assert.AreEqual(string.Empty, missing.IntuneText);
     }
@@ -202,11 +202,11 @@ public sealed class DevicesPageViewModelTests : IDisposable
         await page.FindingsRead;
         DeviceRecordsViewModel server = page.Rows[1].Records!;
 
-        Assert.AreEqual("Warning Intune could not be read: see below.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.AreEqual("Warning Couldn't load Intune data. See below.", string.Join('|', laptop.Notes.Select(note => $"{note.Level} {note.Text}")));
         Assert.IsTrue(laptop.HasIntuneProblem);
         Assert.Contains("DeviceManagementManagedDevices.Read.All", laptop.IntuneProblem);
         Assert.HasCount(1, laptop.EntraLines);
-        Assert.AreEqual(("No device object has this name.", "Not in Entra.|2 Defender records: the newest is shown.|Defender has no Entra device ID for it: it is not Entra joined or registered."), (server.EntraText, string.Join('|', server.Notes.Skip(1).Select(note => note.Text))));
+        Assert.AreEqual(("No Entra ID device with this name.", "Not found in Entra.|2 Defender records. Showing the newest.|Defender has no Entra device ID for this device. It isn't Entra joined or registered."), (server.EntraText, string.Join('|', server.Notes.Skip(1).Select(note => note.Text))));
     }
 
     [TestMethod]
@@ -242,9 +242,9 @@ public sealed class DevicesPageViewModelTests : IDisposable
         page.CopyIdCommand.Execute(page.Rows[0]);
 
         Assert.AreEqual(page.Rows[0].Machine!.Id, copied.Single());
-        Assert.AreEqual(("Copied the Defender ID of web02.", false), (toasts[0].Text, toasts[0].IsFailure));
+        Assert.AreEqual(("Defender ID of web02 copied.", false), (toasts[0].Text, toasts[0].IsFailure));
         Assert.IsTrue(toasts[1].IsFailure);
-        Assert.AreEqual("List devices not seen lately", page.PaletteActions.Single().Name);
+        Assert.AreEqual("List devices not seen recently", page.PaletteActions.Single().Name);
     }
 
     [TestMethod]
@@ -270,10 +270,10 @@ public sealed class DevicesPageViewModelTests : IDisposable
 
     // Opened from a runbook's devices gone quiet check: the longest "not seen for" within its days, read again.
     [TestMethod]
-    [DataRow(14, 7, "3 devices not seen for 7 days.")]
-    [DataRow(30, 30, "2 devices not seen for 30 days.")]
-    [DataRow(365, 90, "1 device not seen for 90 days.")]
-    [DataRow(3, 7, "3 devices not seen for 7 days.")]
+    [DataRow(14, 7, "3 devices not seen in 7 days.")]
+    [DataRow(30, 30, "2 devices not seen in 30 days.")]
+    [DataRow(365, 90, "1 device not seen in 90 days.")]
+    [DataRow(3, 7, "3 devices not seen in 7 days.")]
     public async Task Opened_from_a_devices_check_it_reads_the_devices_quiet_as_long_as_the_check_said(int days, int chosen, string count)
     {
         DevicesPageViewModel page = Page();

@@ -17,7 +17,7 @@ public sealed class HuntRecordTests
         string[] lines = HuntRecord.Text(Now, "Devices\n\n  | take 25  \n", HuntWindow.LastDay, table).Split('\n');
 
         Assert.AreEqual("Hunt results, 2026-12-17", lines[0]);
-        Assert.AreEqual("Looked back over the last 24 hours.", lines[1]);
+        Assert.AreEqual("Time range: the last 24 hours.", lines[1]);
         Assert.AreEqual("Devices|  | take 25|25 rows.", string.Join('|', lines[3..6]));
         Assert.AreEqual("- Device: dev-01; Note: line break", lines[6]);
         Assert.AreEqual(("- Device: dev-20; Note: line break", "and 5 more"), (lines[25], lines[26]));
@@ -34,7 +34,7 @@ public sealed class HuntRecordTests
 
         string[] lines = HuntRecord.Text(Now, "Devices", HuntWindow.LastHour, table).Split('\n');
 
-        Assert.AreEqual("Looked back over the last hour.", lines[1]);
-        Assert.AreEqual("2 rows holding \"web\".|- Device: web02|- Device: web01", string.Join('|', lines[4..]));
+        Assert.AreEqual("Time range: the last hour.", lines[1]);
+        Assert.AreEqual("2 rows matching \"web\".|- Device: web02|- Device: web01", string.Join('|', lines[4..]));
     }
 }

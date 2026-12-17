@@ -8,7 +8,7 @@ hunting API (`POST /v1.0/security/runHuntingQuery`). It only reads: nothing on t
 device.
 
 Open it from the rail and type a device's name, or choose a device on the [Devices](devices.md)
-page and press **Timeline**, which opens this page on that device and reads it.
+page and press **Open timeline**, which opens this page on that device and reads it.
 
 ## What it needs
 
@@ -53,7 +53,7 @@ When the events come from more than one device of the name, the page says which,
 device ID: a rebuilt device keeps its name and gets a new ID.
 
 Choose an event to see the rest of it: its time, kind, action and detail (an alert's severity and
-title), account, process, device, device ID, and its report ID (an alert's ID). **Copy detail**
+title), account, process, device, device ID, and its report ID (an alert's ID). **Copy details**
 puts the detail on the clipboard, for a hunt or a ticket. Choosing it again closes it.
 
 What the portal adds on top of the events, such as flags set on its timeline and its grouping of

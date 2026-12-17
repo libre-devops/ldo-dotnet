@@ -47,10 +47,10 @@ public sealed class IncidentsStepTests : IDisposable
     [TestMethod]
     [DataRow("""{"value": []}""", HuntExpect.Anything, "No incidents.", false)]
     [DataRow("""{"value": []}""", HuntExpect.NoRows, "No incidents.", false)]
-    [DataRow("""{"value": []}""", HuntExpect.SomeRows, "No incidents, where some were expected.", true)]
+    [DataRow("""{"value": []}""", HuntExpect.SomeRows, "No incidents found, expected at least one.", true)]
     [DataRow("""{"value": [{"id": "1", "alerts": []}]}""", HuntExpect.Anything, "1 incident.", false)]
-    [DataRow("""{"value": [{"id": "1", "alerts": []}]}""", HuntExpect.NoRows, "1 incident, where none was expected.", true)]
-    [DataRow(Two, HuntExpect.NoRows, "2 incidents, where none were expected.", true)]
+    [DataRow("""{"value": [{"id": "1", "alerts": []}]}""", HuntExpect.NoRows, "1 incident found, expected none.", true)]
+    [DataRow(Two, HuntExpect.NoRows, "2 incidents found, expected none.", true)]
     public async Task What_it_found_is_weighed_against_what_it_expected(string answer, HuntExpect expect, string said, bool look)
     {
         network.Answer(HttpStatusCode.OK, answer);
@@ -64,10 +64,10 @@ public sealed class IncidentsStepTests : IDisposable
     public void Its_plan_says_how_far_back_which_statuses_which_severities_and_what_it_expects()
     {
         Assert.AreEqual(
-            "looks back over the last 7 days|status any status|severity high and above|expects none: any incident needs a look",
+            "time range the last 7 days|status all|severity high and above|expected none (warning if any found)",
             string.Join('|', Step(HuntWindow.LastWeek, "high", openOnly: false, HuntExpect.NoRows).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         Assert.AreEqual(
-            "looks back over the last 24 hours|status open only: active, in progress or awaiting action|severity every severity",
+            "time range the last 24 hours|status open (active, in progress or awaiting action)|severity all",
             string.Join('|', Step(HuntWindow.LastDay, null, openOnly: true, HuntExpect.Anything).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 

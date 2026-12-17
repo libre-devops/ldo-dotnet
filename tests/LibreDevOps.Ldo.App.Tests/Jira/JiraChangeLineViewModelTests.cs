@@ -17,7 +17,7 @@ public sealed class JiraChangeLineViewModelTests
 
         line.Planned([Row(JiraChangeKind.Assignee), Row(JiraChangeKind.Labels) with { LabelsRemoved = ["a", "b"] }, Row(null)]);
 
-        Assert.AreEqual("no assignee  ·  labels a, b taken away", line.What);
+        Assert.AreEqual("unassign  ·  remove labels a, b", line.What);
         Assert.AreEqual("SOC-7 assignee|SOC-7 labels|SOC-7 x", string.Join('|', line.Keys));
     }
 

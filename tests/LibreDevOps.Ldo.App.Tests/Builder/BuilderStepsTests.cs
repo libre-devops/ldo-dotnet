@@ -14,13 +14,13 @@ public sealed class BuilderStepsTests
     {
         HuntStepViewModel hunt = new("devices") { Name = "Devices", Number = 2 };
         Assert.IsFalse(hunt.HasFindings, "Nothing typed, nothing found: the step asks for a query instead.");
-        Assert.AreEqual("Step 2: write the hunt's query.", hunt.Problem());
+        Assert.AreEqual("Step 2: Query is required.", hunt.Problem());
 
         hunt.Query = "DeviceInfo\n| where DeviceName == \"web01";
 
         HuntFindingViewModel open = hunt.Findings.Single();
         Assert.AreEqual(("kql.literal.open", true), (open.Code, open.IsError));
-        Assert.AreEqual($"Step 2: the query has a mistake at 2:23: {open.Message}", hunt.Problem());
+        Assert.AreEqual($"Step 2: query error at 2:23: {open.Message}", hunt.Problem());
 
         hunt.Query = "DeviceInfo\n| where DeviceName == \"web01\"";
         Assert.IsFalse(hunt.HasFindings);
@@ -52,8 +52,8 @@ public sealed class BuilderStepsTests
 
         deep.AddUseCommand.Execute(null);
 
-        Assert.AreEqual(("alerts_Device: the Device column of 2. Check alerts", 1), (deep.Uses.Single().Text, changed));
-        Assert.AreEqual("Remove alerts_Device: the Device column of 2. Check alerts", deep.Uses.Single().RemoveName);
+        Assert.AreEqual(("alerts_Device: Device column from 2. Check alerts", 1), (deep.Uses.Single().Text, changed));
+        Assert.AreEqual("Remove alerts_Device: Device column from 2. Check alerts", deep.Uses.Single().RemoveName);
         Assert.IsFalse(deep.HasFindings, string.Join('\n', deep.Findings.Select(finding => finding.Message)));
         Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "A name is used once.");
         HuntStepSettings settings = (HuntStepSettings)deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");
@@ -119,13 +119,13 @@ public sealed class BuilderStepsTests
         deep.Number = 1;
 
         deep.Offer([]);
-        Assert.AreEqual("a_D: the Device column of alerts", deep.Uses.Single().Text);
-        Assert.AreEqual("Step 1 uses a column of a step that is no longer before it: take it out, or move the step back.", deep.Problem());
+        Assert.AreEqual("a_D: Device column from alerts", deep.Uses.Single().Text);
+        Assert.AreEqual("Step 1 uses a column from a step that's no longer before it. Remove the column, or reorder the steps.", deep.Problem());
         Assert.IsTrue(deep.ShowsUses);
 
         deep.Number = 2;
         deep.Offer([alerts]);
-        Assert.AreEqual("a_D: the Device column of 1. Check alerts", deep.Uses.Single().Text);
+        Assert.AreEqual("a_D: Device column from 1. Check alerts", deep.Uses.Single().Text);
         Assert.IsNull(deep.Problem());
         Assert.AreEqual(RunbookJson.Write([read]), RunbookJson.Write([new RunbookSettings("d", "D", null, [alerts.ToSettings([], read.Steps[0].Basics.Place), deep.ToSettings(["alerts"], read.Steps[1].Basics.Place)])]));
     }
@@ -165,14 +165,14 @@ public sealed class BuilderStepsTests
     public void An_alerts_step_starts_as_a_daily_check_and_keeps_what_it_was_given()
     {
         AlertsStepViewModel fresh = new("alerts");
-        Assert.AreEqual("Unresolved alerts, high · over 24h · expects none", fresh.Summary);
+        Assert.AreEqual("Unresolved alerts, high · last 24h · expects no results", fresh.Summary);
         AlertsStepSettings made = (AlertsStepSettings)fresh.ToSettings(["sign-in"], "here");
         Assert.AreEqual((HuntWindow.LastDay, "high", true, HuntExpect.NoRows, "sign-in"), (made.Window, made.Severity, made.OpenOnly, made.Expect, made.Basics.After.Single()));
 
         AlertsStepViewModel written = new("alerts", new AlertsStepSettings(new StepBasics("alerts", "Mine", null, [], "here"), HuntWindow.LastWeek, null, OpenOnly: false, HuntExpect.Anything));
-        Assert.AreEqual(("Mine", "All alerts, any severity · over 7d"), (written.Name, written.Summary));
+        Assert.AreEqual(("Mine", "All alerts, any severity · last 7d"), (written.Name, written.Summary));
         written.Severity.ChooseCommand.Execute(written.Severity.Choices.Single(choice => choice.Value == "medium"));
-        Assert.AreEqual("All alerts, medium and above · over 7d", written.Summary);
+        Assert.AreEqual("All alerts, medium and above · last 7d", written.Summary);
         AlertsStepSettings kept = (AlertsStepSettings)written.ToSettings([], "here");
         Assert.AreEqual((HuntWindow.LastWeek, "medium", false, HuntExpect.Anything), (kept.Window, kept.Severity, kept.OpenOnly, kept.Expect));
         Assert.IsTrue(written.IsCheck);
@@ -183,16 +183,16 @@ public sealed class BuilderStepsTests
     public void An_expiry_step_starts_a_month_ahead_on_the_app_registrations_and_keeps_what_it_was_given()
     {
         ExpiryStepViewModel fresh = new("expiry");
-        Assert.AreEqual("Ended or ending within 30 days", fresh.Summary);
+        Assert.AreEqual("Expired or expiring within 30 days", fresh.Summary);
         ExpiryStepSettings made = (ExpiryStepSettings)fresh.ToSettings([], "here");
         Assert.AreEqual((30, false), (made.Days, made.ServicePrincipals));
 
         ExpiryStepViewModel written = new("expiry", new ExpiryStepSettings(new StepBasics("expiry", null, null, [], "here"), 7, ServicePrincipals: true));
-        Assert.AreEqual("Ended or ending within 7 days · enterprise apps too", written.Summary);
+        Assert.AreEqual("Expired or expiring within 7 days · including enterprise apps", written.Summary);
         written.Days.ChooseCommand.Execute(written.Days.Choices.Single(choice => choice.Value == "90"));
         written.Apps.ChooseCommand.Execute(written.Apps.Choices.Single(choice => choice.Value == "registrations"));
         ExpiryStepSettings kept = (ExpiryStepSettings)written.ToSettings([], "here");
-        Assert.AreEqual((90, false, "Ended or ending within 90 days"), (kept.Days, kept.ServicePrincipals, written.Summary));
+        Assert.AreEqual((90, false, "Expired or expiring within 90 days"), (kept.Days, kept.ServicePrincipals, written.Summary));
         Assert.IsTrue(written.IsCheck);
         Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.From(kept));
         Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("expiry"), "expiry-2"));
@@ -203,7 +203,7 @@ public sealed class BuilderStepsTests
     {
         BuilderStepViewModel approvals = BuilderStepViewModel.New(StepBlock.Of("approvals"), "approvals");
 
-        Assert.AreEqual(("Lists the PIM requests waiting on you to approve them, and expects none.", true), (approvals.Summary, approvals.IsCheck));
+        Assert.AreEqual(("Lists PIM requests pending your approval and warns when any are found. Read-only.", true), (approvals.Summary, approvals.IsCheck));
         _ = Assert.IsInstanceOfType<ApprovalsStepSettings>(approvals.ToSettings([], "here"));
         _ = Assert.IsInstanceOfType<PlainStepViewModel>(BuilderStepViewModel.From(new ApprovalsStepSettings(new StepBasics("approvals", null, null, [], "here"))));
     }
@@ -212,23 +212,23 @@ public sealed class BuilderStepsTests
     public void A_step_that_raises_an_issue_needs_a_project_and_a_kind_and_takes_labels_apart_by_spaces()
     {
         JiraIssueStepViewModel raise = new("raise") { Number = 5 };
-        Assert.AreEqual(("Task", "Give the project to raise it in"), (raise.Type, raise.Summary));
-        Assert.AreEqual("Step 5: give a project's key, such as SOC.", raise.Problem());
+        Assert.AreEqual(("Task", "No project key set"), (raise.Type, raise.Summary));
+        Assert.AreEqual("Step 5: enter a valid project key, such as SOC.", raise.Problem());
         int changed = 0;
         raise.Changed += (_, _) => changed++;
 
         raise.Project = "soc";
         raise.Type = " ";
-        Assert.AreEqual("Step 5: give the kind of issue to raise, such as Task.", raise.Problem());
+        Assert.AreEqual("Step 5: Issue type is required, such as Task.", raise.Problem());
         raise.Type = new string('t', 61);
-        Assert.AreEqual("Step 5: give the kind of issue to raise, such as Task.", raise.Problem());
+        Assert.AreEqual("Step 5: Issue type is required, such as Task.", raise.Problem());
         raise.Type = "Bug";
         raise.Labels = string.Join(' ', Enumerable.Range(1, 11).Select(number => $"l{number}"));
-        Assert.AreEqual("Step 5: labels are up to 10 words, each with no spaces.", raise.Problem());
+        Assert.AreEqual("Step 5: up to 10 labels, with no spaces in a label.", raise.Problem());
         raise.Labels = "  device-review   weekly ";
 
         Assert.IsNull(raise.Problem());
-        Assert.AreEqual(("Raises a Bug in SOC", 6), (raise.Summary, changed));
+        Assert.AreEqual(("Creates a Bug in SOC", 6), (raise.Summary, changed));
         JiraIssueStepSettings settings = (JiraIssueStepSettings)raise.ToSettings(["fixes"], "runbooks.d.steps[4]");
         Assert.AreEqual(("SOC", "Bug", "device-review weekly", "fixes"), (settings.Project, settings.Type, string.Join(' ', settings.Labels!), string.Join(' ', settings.Basics.After)));
     }
@@ -246,6 +246,6 @@ public sealed class BuilderStepsTests
         Assert.AreEqual(("OPS", "Incident", "a b", "Raise it", true), (raise.Project, raise.Type, raise.Labels, raise.Name, raise.IsRecord));
         JiraIssueStepSettings settings = (JiraIssueStepSettings)fresh.ToSettings(["fixes"], "runbooks.d.steps[5]");
         Assert.AreEqual(("Task", null), (settings.Type, settings.Labels));
-        Assert.AreEqual("Raises a Task in SOC", fresh.Summary);
+        Assert.AreEqual("Creates a Task in SOC", fresh.Summary);
     }
 }

@@ -6,8 +6,8 @@ namespace LibreDevOps.Ldo.App.Tests.Settings;
 public sealed class TextViewModelTests
 {
     private static readonly string[] Installed = ["Wingdings", "Verdana", "arial", "Consolas", "Segoe UI", "Comic Sans MS"];
-    private static readonly string[] TextOrder = ["The app's (Segoe UI Variable)", "Segoe UI", "Verdana", "Arial"];
-    private static readonly string[] CodeOrder = ["The app's (Cascadia Mono)", "Consolas"];
+    private static readonly string[] TextOrder = ["Default (Segoe UI Variable)", "Segoe UI", "Verdana", "Arial"];
+    private static readonly string[] CodeOrder = ["Default (Cascadia Mono)", "Consolas"];
 
     [TestMethod]
     public void The_apps_own_comes_first_then_only_the_fonts_made_for_reading_that_the_computer_has()
@@ -74,7 +74,7 @@ public sealed class TextViewModelTests
         Assert.AreEqual((100, true, "100%"), (text.Size, text.FollowsWindows, text.SizeText));
 
         text.WindowsSize = 125;
-        Assert.AreEqual((125, "As Windows (125%)"), (text.Size, text.WindowsText));
+        Assert.AreEqual((125, "Use system size (125%)"), (text.Size, text.WindowsText));
 
         text.WindowsSize = 225;
         Assert.AreEqual(TextViewModel.Largest, text.Size);

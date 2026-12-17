@@ -15,18 +15,18 @@ public sealed class JiraTests : DemoTest
         AutomationElement search = App.Find(DemoApp.Id("JiraSearch"), "Search");
         App.WaitUntil(() => search.Current.IsEnabled, "Jira signed in");
         App.Press("Search");
-        App.Tick("Choose SOC-1050: Renew the Defender API client secret before it ends");
-        App.Tick("Choose SOC-1049: Tune the impossible travel detection");
-        App.Press("Change 2 ticked");
+        App.Tick("Select SOC-1050: Renew the Defender API client secret before it ends");
+        App.Tick("Select SOC-1049: Tune the impossible travel detection");
+        App.Press("Edit 2 issue...");
 
-        AutomationElement comment = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Added to each issue, unless it has one that says exactly this")), "the comment"));
+        AutomationElement comment = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Optional. Not added where the issue already has the same comment.")), "the comment"));
         App.Click(DemoApp.Centre(comment), "clicking into the comment");
         App.Type("Picked up in the morning checks", "typing a comment");
         App.Press("Review");
         Picture("planned");
 
-        App.Press("Send 2 changes");
-        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Text), DemoApp.Named("Sent 2 changes.")), "the changes sent");
+        App.Press("Apply 2 changes");
+        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Text), DemoApp.Named("Applied 2 changes.")), "the changes sent");
         Picture("sent");
     }
 }

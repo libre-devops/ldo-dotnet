@@ -16,7 +16,7 @@ public sealed class DeviceNotesTests
     {
         IReadOnlyList<DeviceNote> notes = DeviceNotes.Of(Defender(Machine(Linked)), [Entra(Linked)], [Intune("compliant", Linked)], Now);
 
-        Assert.AreEqual("Fine: Its records in Defender, Entra and Intune look right.", Said(notes));
+        Assert.AreEqual("Fine: No issues found in Defender, Entra or Intune.", Said(notes));
     }
 
     [TestMethod]
@@ -24,7 +24,7 @@ public sealed class DeviceNotesTests
     {
         IReadOnlyList<DeviceNote> notes = DeviceNotes.Of(new MachineLookup("x", null, []), [], [], Now);
 
-        Assert.AreEqual("Warning: Not in Entra.|Warning: No Defender record.|Info: Not enrolled in Intune.", Said(notes));
+        Assert.AreEqual("Warning: Not found in Entra.|Warning: Not found in Defender.|Info: Not enrolled in Intune.", Said(notes));
     }
 
     [TestMethod]
@@ -36,16 +36,16 @@ public sealed class DeviceNotesTests
         IReadOnlyList<DeviceNote> notes = DeviceNotes.Of(twice, [Entra(Linked), Entra("older") with { Enabled = false, Id = "o2" }], [Intune("inGracePeriod", "elsewhere"), Intune("compliant", Linked)], Now);
 
         Assert.AreEqual(
-            "Warning: 2 Entra objects share this name: the older ones are likely stale registrations."
+            "Warning: 2 Entra objects have this name. The older ones are likely stale registrations."
             + "|Warning: Entra object o2 is disabled."
-            + "|Warning: 2 Defender records: the newest is shown."
-            + "|Warning: Defender's onboarding status is InsufficientInfo."
-            + "|Warning: Defender's health is Inactive."
-            + "|Warning: Defender last saw it 12 days ago."
-            + "|Warning: Defender links it to Entra device other-entra-id, which is not one of the Entra objects with this name."
-            + "|Warning: 2 Intune records: the most recently synced is shown."
-            + "|Warning: Intune's compliance state is inGracePeriod."
-            + "|Warning: Intune links it to Entra device elsewhere, which is not one of the Entra objects with this name.",
+            + "|Warning: 2 Defender records. Showing the newest."
+            + "|Warning: Defender onboarding status: InsufficientInfo."
+            + "|Warning: Defender health status: Inactive."
+            + "|Warning: Last seen by Defender 12 days ago."
+            + "|Warning: Defender links this device to Entra device other-entra-id, which doesn't match any Entra object with this name."
+            + "|Warning: 2 Intune records. Showing the most recently synced."
+            + "|Warning: Intune compliance state: inGracePeriod."
+            + "|Warning: Intune links this device to Entra device elsewhere, which doesn't match any Entra object with this name.",
             Said(notes));
     }
 
@@ -54,7 +54,7 @@ public sealed class DeviceNotesTests
     {
         IReadOnlyList<DeviceNote> notes = DeviceNotes.Of(Defender(Machine(string.Empty) with { Health = "active", Onboarding = "onboarded" }), null, null, Now);
 
-        Assert.AreEqual("Info: Defender has no Entra device ID for it: it is not Entra joined or registered.|Fine: Its records in Defender, Entra and Intune look right.", Said(notes));
+        Assert.AreEqual("Info: Defender has no Entra device ID for this device. It isn't Entra joined or registered.|Fine: No issues found in Defender, Entra or Intune.", Said(notes));
     }
 
     [TestMethod]
@@ -62,7 +62,7 @@ public sealed class DeviceNotesTests
     {
         IReadOnlyList<DeviceNote> notes = DeviceNotes.Of(Defender(Machine("anything")), null, [Intune("", "anything")], Now);
 
-        Assert.AreEqual("Warning: Intune's compliance state is -.", Said(notes));
+        Assert.AreEqual("Warning: Intune compliance state: -.", Said(notes));
     }
 
     private static MachineLookup Defender(Machine machine) => new(machine.Name, machine.Name, [machine]);

@@ -93,7 +93,7 @@ public sealed class IncidentReaderTests : IDisposable
 
         Assert.AreEqual("/v1.0/security/incidents/7?$expand=alerts", Uri.UnescapeDataString(network.Sent[0].Url.PathAndQuery));
         Assert.AreEqual(("One", false, "Done."), (one.Title, one.IsOpen, one.ResolvingComment));
-        Assert.AreEqual("There is no incident 8.", missing.Message);
+        Assert.AreEqual("Incident 8 not found.", missing.Message);
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public sealed class IncidentReaderTests : IDisposable
     {
         InputException refused = Assert.ThrowsExactly<InputException>(() => IncidentReader.Id(id));
 
-        Assert.EndsWith("is not an incident ID: they are numbers.", refused.Message);
+        Assert.EndsWith("isn't a valid incident ID. Incident IDs are numeric.", refused.Message);
         Assert.IsEmpty(network.Sent);
     }
 

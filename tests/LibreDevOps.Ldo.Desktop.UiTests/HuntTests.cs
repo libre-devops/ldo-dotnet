@@ -23,7 +23,7 @@ public sealed class HuntTests : DemoTest
         App.Click(DemoApp.Centre(editor), "clicking into the editor");
         App.Keys("^a", "choosing the whole query");
         App.Type("DeviceLogonEvents | where AccountName == \"a.fraser", "typing a query with a string left open");
-        App.WaitUntil(() => !RunButton().Current.IsEnabled, "Run query to be turned off");
+        App.WaitUntil(() => !RunButton().Current.IsEnabled, "Run query to be disabled");
         Picture("broken");
     }
 
@@ -33,7 +33,7 @@ public sealed class HuntTests : DemoTest
     public void Microsofts_parser_turned_on_in_settings_checks_the_query_as_it_is_typed()
     {
         App.Invoke(App.Line("RailPage", "Settings"), "showing Settings");
-        App.Tick("Check queries with Microsoft's KQL parser");
+        App.Tick("Validate queries with Microsoft's KQL parser");
         Picture("parser-on");
 
         App.Invoke(App.Line("RailPage", "Hunting"), "opening Hunting");
@@ -41,7 +41,7 @@ public sealed class HuntTests : DemoTest
         App.Click(DemoApp.Centre(editor), "clicking into the editor");
         App.Keys("^a", "choosing the whole query");
         App.Type("DeviceLogonEvents | where", "typing an operator with nothing after it");
-        App.WaitUntil(() => !RunButton().Current.IsEnabled, "Run query to be turned off");
+        App.WaitUntil(() => !RunButton().Current.IsEnabled, "Run query to be disabled");
 
         App.Type(" Colour == 1", "typing a column the table does not have");
         App.WaitUntil(() => RunButton().Current.IsEnabled, "Run query to be turned on again");
@@ -54,7 +54,7 @@ public sealed class HuntTests : DemoTest
     public void A_query_used_in_a_runbook_opens_the_builder_with_it_as_a_hunt_step()
     {
         App.Invoke(App.Line("RailPage", "Hunting"), "opening Hunting");
-        AutomationElement use = App.InSight(App.Find(DemoApp.Id("HuntUseInRunbook"), "Use in a runbook"));
+        AutomationElement use = App.InSight(App.Find(DemoApp.Id("HuntUseInRunbook"), "Add to runbook"));
         App.Click(DemoApp.Centre(use), "using the query in a runbook");
 
         AutomationElement query = App.Find(DemoApp.All(DemoApp.Of(ControlType.Edit), DemoApp.Named("Query")), "the hunt step's query");

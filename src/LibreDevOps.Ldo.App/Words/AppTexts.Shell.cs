@@ -24,7 +24,7 @@ public static partial class AppTexts
     public static readonly TextEntry ShellPaletteKeys = new("shell.palette.keys", "Ctrl+K", kind: TextKind.Label);
 
     /// <summary>What a screen reader calls the Jira button in the header, which shows the Jira page.</summary>
-    public static readonly TextEntry ShellJira = new("shell.jira", "Jira and its token", kind: TextKind.Label);
+    public static readonly TextEntry ShellJira = new("shell.jira", "Jira connection", kind: TextKind.Label);
 
     /// <summary>What a screen reader calls the profile button in the header, which opens the profiles.</summary>
     public static readonly TextEntry ShellProfile = new("shell.profile", "Profile and sign-in", kind: TextKind.Label);
@@ -33,7 +33,7 @@ public static partial class AppTexts
     public static readonly TextEntry ShellDemoBadge = new("shell.demo.badge", "demo", kind: TextKind.Label);
 
     /// <summary>The status bar's standing note in demo mode.</summary>
-    public static readonly TextEntry ShellDemo = new("shell.demo", "Demo data: a made-up tenant. Nothing here is real, and nothing is sent.");
+    public static readonly TextEntry ShellDemo = new("shell.demo", "Demo mode: sample tenant data. No requests are sent.");
 
     /// <summary>The app's name and version, at the end of the status bar.</summary>
     public static readonly TextEntry ShellVersion = new("shell.version", "ldo-dotnet {version}", kind: TextKind.Label);
@@ -51,22 +51,22 @@ public static partial class AppTexts
     public static readonly TextEntry ShellSignInSignedOut = new("shell.signin.signed.out", "signed out", kind: TextKind.Label);
 
     /// <summary>Signed in before, and Entra ID wants the person again.</summary>
-    public static readonly TextEntry ShellSignInLapsed = new("shell.signin.lapsed", "sign in again", kind: TextKind.Label);
+    public static readonly TextEntry ShellSignInLapsed = new("shell.signin.lapsed", "sign-in expired", kind: TextKind.Label);
 
     /// <summary>Signing in cannot work as things are.</summary>
-    public static readonly TextEntry ShellSignInFailed = new("shell.signin.failed", "cannot sign in", kind: TextKind.Label);
+    public static readonly TextEntry ShellSignInFailed = new("shell.signin.failed", "can't sign in", kind: TextKind.Label);
 
     /// <summary>Who is signed in, and to which tenant.</summary>
     public static readonly TextEntry ShellSignInAs = new("shell.signin.as", "Signed in to tenant {tenant} as {name}.");
 
     /// <summary>What a click on the sign-in does, when there is nothing more to say.</summary>
-    public static readonly TextEntry ShellSignInCheck = new("shell.signin.check", "Click to look at the sign-in again.");
+    public static readonly TextEntry ShellSignInCheck = new("shell.signin.check", "Click to check the sign-in again.");
 
     /// <summary>The button that signs in.</summary>
     public static readonly TextEntry ShellSignInAction = new("shell.signin.action", "Sign in");
 
     /// <summary>The name a screen reader gives the button that closes a note in the corner.</summary>
-    public static readonly TextEntry ToastClose = new("toast.close", "Close this note");
+    public static readonly TextEntry ToastClose = new("toast.close", "Close notification");
 
     /// <summary>The button on a note that shows the page it is about.</summary>
     public static readonly TextEntry ToastOpen = new("toast.open", "Open");

@@ -160,14 +160,14 @@ public sealed class RunbookStepViewModelTests
     [TestMethod]
     public void A_step_with_an_only_if_shows_it_first_in_what_it_sends_and_says_why_it_was_not_needed()
     {
-        RunbookStepViewModel step = new(FakeStep.Passing("deep", "alerts"), stage: 1, lane: 0, lanesInStage: 1, onlyIf: "Read the alerts found some");
-        Assert.AreEqual((true, "Read the alerts found some"), (step.HasOnlyIf, step.OnlyIfText));
-        Assert.AreEqual(("only if", "Read the alerts found some"), (step.PlanFacts[0].Label, step.PlanFacts[0].Value));
+        RunbookStepViewModel step = new(FakeStep.Passing("deep", "alerts"), stage: 1, lane: 0, lanesInStage: 1, onlyIf: "Read the alerts has results");
+        Assert.AreEqual((true, "Read the alerts has results"), (step.HasOnlyIf, step.OnlyIfText));
+        Assert.AreEqual(("run condition", "Read the alerts has results"), (step.PlanFacts[0].Label, step.PlanFacts[0].Value));
 
         step.Apply(new StepReport("deep", StepState.NotNeeded, null, null, TimeSpan.Zero));
 
         Assert.AreEqual((StepState.NotNeeded, AppTexts.RunsStateNotNeeded.Format()), (step.State, step.StatusLine));
-        Assert.AreEqual(AppTexts.RunsWhyNotNeeded.Format(new TextValue("condition", "Read the alerts found some")), step.Summary);
+        Assert.AreEqual(AppTexts.RunsWhyNotNeeded.Format(new TextValue("condition", "Read the alerts has results")), step.Summary);
         Assert.IsFalse(step.IsLeftOver || step.IsFailed);
         Assert.IsFalse(Step().HasOnlyIf);
     }

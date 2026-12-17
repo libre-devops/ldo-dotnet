@@ -37,7 +37,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
     public async Task Nothing_is_read_until_asked_then_the_weeks_open_incidents_come_most_severe_first_and_mark_the_rail()
     {
         IncidentsPageViewModel page = Page();
-        Assert.AreEqual(("incidents", "Incidents", "Not read yet.", PageMark.None, HuntWindow.LastWeek), (page.Id, page.Name, page.CountText, page.Mark, page.Window));
+        Assert.AreEqual(("incidents", "Incidents", "Not loaded yet.", PageMark.None, HuntWindow.LastWeek), (page.Id, page.Name, page.CountText, page.Mark, page.Window));
         Assert.IsEmpty(network.Asked);
 
         await page.RefreshCommand.ExecuteAsync(null);
@@ -45,7 +45,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         Assert.AreEqual(
             "4127|High|Active|Unassigned|38 min ago / 4126|High|Active|Unassigned|2 h 10 min ago / 4124|Medium|In progress|avery.quinn@contoso.example|5 h 0 min ago / 4121|Medium|Active|Unassigned|9 h 0 min ago / 4118|Low|Active|Unassigned|20 h 0 min ago / 4112|Informational|Active|Unassigned|2 d ago",
             string.Join(" / ", page.Rows.Select(row => string.Join('|', row.Id, row.SeverityText, row.StatusText, row.Owner, row.RaisedText))));
-        Assert.AreEqual(("6 open incidents raised over the last 7 days.", PageMark.Attention, "2 open high incidents"), (page.CountText, page.Mark, page.MarkText));
+        Assert.AreEqual(("6 open incidents created in the last 7 days.", PageMark.Attention, "2 open high-severity incidents"), (page.CountText, page.Mark, page.MarkText));
         Assert.AreEqual("High 2|Medium 2|Low 1|Informational 1", string.Join('|', page.Severities.Select(chip => chip.Text)));
         Assert.AreEqual("Endpoint 3  ·  Cloud Apps 1  ·  Office 365 1  ·  Sentinel 1", page.SourcesText);
         Assert.AreEqual(("Endpoint", "high"), (page.Rows[0].SourcesText, page.Rows[0].Severity));
@@ -87,15 +87,15 @@ public sealed class IncidentsPageViewModelTests : IDisposable
 
         page.ChooseWindowCommand.Execute(page.Windows.Single(choice => choice.Window == HuntWindow.LastDay));
         await WaitAsync(page);
-        Assert.AreEqual(("4127 4126 4124 4121 4118", "5 open incidents raised over the last 24 hours."), (Ids(page), page.CountText));
+        Assert.AreEqual(("4127 4126 4124 4121 4118", "5 open incidents created in the last 24 hours."), (Ids(page), page.CountText));
 
         page.OpenOnly = false;
         await WaitAsync(page);
         page.ChooseWindowCommand.Execute(page.Windows.Single(choice => choice.Window == HuntWindow.LastWeek));
         await WaitAsync(page);
 
-        Assert.AreEqual(("4127 4126 4109 4124 4121 4101 4118 4112", "8 incidents raised over the last 7 days."), (Ids(page), page.CountText));
-        Assert.AreEqual("Incidents raised over the last 7 days", page.Windows.Single(choice => choice.IsChosen).Tip);
+        Assert.AreEqual(("4127 4126 4109 4124 4121 4101 4118 4112", "8 incidents created in the last 7 days."), (Ids(page), page.CountText));
+        Assert.AreEqual("Show incidents created in the last 7 days", page.Windows.Single(choice => choice.IsChosen).Tip);
         Assert.AreEqual("30d 7d 24h", string.Join(' ', page.Windows.Select(choice => choice.Text)));
     }
 
@@ -112,7 +112,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         IncidentRowViewModel chosen = page.Selected!;
         Assert.AreEqual(("4109", "Resolved", true), (chosen.Id, chosen.StatusText, page.HasSelected));
         Assert.AreEqual(
-            "ID 4109|Severity High|Status Resolved|Owner avery.quinn@contoso.example|Raised 2026-12-13 09:30|Last changed 2026-12-14 09:30|Classification True positive|Determination Malware|Raised by Endpoint|Devices lt-con-0087.contoso.example|Users jordan.blake@contoso.example|Tags -|Resolved because The device was isolated and rebuilt.",
+            "ID 4109|Severity High|Status Resolved|Owner avery.quinn@contoso.example|Created 2026-12-13 09:30|Last updated 2026-12-14 09:30|Classification True positive|Determination Malware|Service sources Endpoint|Devices lt-con-0087.contoso.example|Users jordan.blake@contoso.example|Tags -|Resolving comment The device was isolated and rebuilt.",
             string.Join('|', chosen.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         IncidentAlertViewModel alert = chosen.Alerts.Single();
         Assert.AreEqual(("Ransomware behaviour was detected in the file system", "Endpoint, High, 2026-12-13 09:30", "lt-con-0087.contoso.example, jordan.blake@contoso.example"), (alert.Title, alert.Line, alert.Named));
@@ -136,7 +136,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         page.CopyLinkCommand.Execute(page.Rows[1]);
 
         Assert.AreEqual($"https://security.microsoft.com/incidents/4127?tid={DemoTenant.TenantId}", copied.Single());
-        Assert.AreEqual(("Copied the link to incident 4127.", false), (toasts[0].Text, toasts[0].IsFailure));
+        Assert.AreEqual(("Link to incident 4127 copied.", false), (toasts[0].Text, toasts[0].IsFailure));
         Assert.IsTrue(toasts[1].IsFailure);
     }
 
@@ -148,7 +148,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
 
         await page.RefreshCommand.ExecuteAsync(null);
         Assert.IsTrue(page.HasWarning);
-        Assert.StartsWith("The queue could not be read: ", page.WarningText);
+        Assert.StartsWith("Couldn't load incidents: ", page.WarningText);
         Assert.Contains("SecurityIncident.Read.All", page.WarningText);
 
         network.Incidents.RefusesReads = false;
@@ -162,7 +162,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         IncidentsPageViewModel page = Page();
 
         PaletteItem item = page.PaletteActions.Single();
-        Assert.AreEqual(("Read the incident queue", page.RefreshCommand), (item.Name, item.Action));
+        Assert.AreEqual(("Refresh incidents", page.RefreshCommand), (item.Name, item.Action));
     }
 
     // Opened from a runbook's incidents check: set as the check was, with nothing typed, and read again once.

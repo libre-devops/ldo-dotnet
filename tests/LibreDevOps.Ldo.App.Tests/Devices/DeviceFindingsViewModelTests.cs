@@ -26,7 +26,7 @@ public sealed class DeviceFindingsViewModelTests : IDisposable
         await findings.ReadAsync(CancellationToken.None);
 
         Assert.HasCount(DeviceFindingsViewModel.VulnerabilitiesShown, findings.Vulnerabilities);
-        Assert.AreEqual(("And 4 more, less severe.", true), (findings.MoreVulnerabilitiesText, findings.HasMoreVulnerabilities));
+        Assert.AreEqual(("4 more with lower severity.", true), (findings.MoreVulnerabilitiesText, findings.HasMoreVulnerabilities));
         Assert.AreEqual("Critical 1 · Medium 28", findings.VulnerabilitiesText);
         Assert.AreEqual(("CRITICAL", "Critical", "", false), (findings.Vulnerabilities[0].Severity, findings.Vulnerabilities[0].SeverityText, findings.Vulnerabilities[0].Score, findings.Vulnerabilities[0].HasExploit));
         Assert.AreEqual("CVE-0", findings.Vulnerabilities[0].Description, "with no description its name stands in");

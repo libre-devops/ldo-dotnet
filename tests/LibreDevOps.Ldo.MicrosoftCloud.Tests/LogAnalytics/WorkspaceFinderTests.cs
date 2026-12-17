@@ -51,7 +51,7 @@ public sealed class WorkspaceFinderTests : IDisposable
 
         NotFoundException error = await Assert.ThrowsExactlyAsync<NotFoundException>(() => finder.FindAsync(WorkspaceRef.Parse(ResourceId), CancellationToken.None));
 
-        Assert.AreEqual($"No Log Analytics workspace was found with the resource id {ResourceId}.", error.Message);
+        Assert.AreEqual($"No Log Analytics workspace found with resource ID {ResourceId}.", error.Message);
     }
 
     [TestMethod]
@@ -77,8 +77,8 @@ public sealed class WorkspaceFinderTests : IDisposable
         NotFoundException none = await Assert.ThrowsExactlyAsync<NotFoundException>(() => finder.FindAsync(WorkspaceRef.Parse("law-soc"), CancellationToken.None));
         InputException two = await Assert.ThrowsExactlyAsync<InputException>(() => finder.FindAsync(WorkspaceRef.Parse("law-soc"), CancellationToken.None));
 
-        Assert.AreEqual("No Log Analytics workspace was found with the name law-soc.", none.Message);
-        Assert.StartsWith("Check the name, and that you have Reader on the workspace", none.Hint!.ToString());
+        Assert.AreEqual("No Log Analytics workspace found with name law-soc.", none.Message);
+        Assert.StartsWith("Check the name and that you have Reader on the workspace", none.Hint!.ToString());
         Assert.AreEqual("2 workspaces are named law-soc: /subscriptions/cccccccc-0000-0000-0000-000000000003/resourceGroups/rg-dev/providers/Microsoft.OperationalInsights/workspaces/law-soc, " + ResourceId + ".", two.Message);
     }
 
@@ -89,7 +89,7 @@ public sealed class WorkspaceFinderTests : IDisposable
 
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => finder.FindAsync(WorkspaceRef.Parse(ResourceId), CancellationToken.None));
 
-        Assert.AreEqual(("Azure Resource Manager", $"Resource Manager gave no Workspace ID for {ResourceId}."), (error.Api, error.Message));
+        Assert.AreEqual(("Azure Resource Manager", $"Azure Resource Manager returned no Workspace ID for {ResourceId}."), (error.Api, error.Message));
     }
 
     [TestMethod]

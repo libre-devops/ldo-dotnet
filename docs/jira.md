@@ -23,7 +23,7 @@ the account's email:
 
 Make an API token at id.atlassian.com, under Security, API tokens, and give it on the page. It is
 kept as `ldo-dotnet/atlassian/<profile>` in Credential Manager. A token the site refuses is
-forgotten at once, so it is never sent again, and **Forget the token** removes it when you
+forgotten at once, so it is never sent again, and **Remove token** removes it when you
 choose.
 
 ## Searching
@@ -45,7 +45,7 @@ status (grey to do, blue in progress, green done), type, assignee, priority and 
 changed, in UTC as Jira gives it. Choose one to see it in the card above, with its project,
 reporter, labels and when it was made.
 
-**Read projects** lists the projects the account can see, from `/rest/api/3/project/search`, as
+**Load projects** lists the projects the account can see, from `/rest/api/3/project/search`, as
 `ldo jira projects` does. Choose one to search its issues not done:
 
 ```text
@@ -57,7 +57,7 @@ A project's key is checked before it goes into a query, and a query holding a co
 
 ## Changing issues
 
-**Change** on the issue shown, or **Change N ticked** for the issues ticked in a search, opens a
+**Edit...** on the issue shown, or **Edit N issues...** for the issues ticked in a search, opens a
 form, as `ldo jira assign`, `transition`, `label` and `comment` do between them. Each part is left
 as it is unless something is chosen or typed:
 

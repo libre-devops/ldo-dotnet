@@ -144,6 +144,34 @@ segment must not be `Microsoft`, `Azure` or `System`: it breaks name lookup.
 - Do not hide findings from an analyser or a scanner by renaming things; fix the code, or
   say in place why the rule does not fit.
 
+## Words on screen
+
+Write the app's text as a product's engineering team writes UI copy: short, plain and
+conventional. The people using it are SOC analysts and engineers who use Defender, Entra, Azure
+and Jira all day. Every label should be a word they already know from those products.
+
+- Labels and headings are short nouns in sentence case: Name, Description, Inputs, Time range,
+  Minimum severity, Status. A button is a verb: Save, Run, Add input, Run from this step. A
+  button or menu item that opens a dialog or asks to confirm ends in "...".
+- Use the services' and the industry's own terms: input, parameter, result, response, request,
+  sign in, activate, eligible, incident, alert, severity, status, succeeded, failed, skipped,
+  cancelled, warning, enabled, disabled, optional, required, read-only.
+- A message says what happened, then what to do: "Couldn't save the runbook: the file is
+  read-only." "Step 3: Role is required." Explain how the app works only when it changes what
+  the person should do.
+- Contractions are fine (can't, couldn't, isn't, doesn't). Prefer "Couldn't ..." to "... could
+  not be ...".
+- No conversational or personified phrasing: not "looks fine", "needs a look", "put right",
+  "carries on", "lets go", "as it should be", "something", "the app did not expect", "what came
+  back", "how it went", "the service would not take", "a person". No explanation of the obvious.
+- A placeholder is an example value (Security Reader, OPS-123) or "Optional". A tooltip is one
+  sentence saying what the control does.
+- A page's description, behind its (?), is one or two sentences.
+- Names of steps, checks and runbooks are short noun phrases (Incident queue, Stale devices),
+  and a step's description is one sentence ending "Read-only." when it changes nothing.
+- UK spelling (colour, organisation, licence as a noun), straight quotes, and never an em or en
+  dash.
+
 ## Docs
 
 - `README.md` is a short front page. `CHANGELOG.md` gets an `Unreleased` line for every

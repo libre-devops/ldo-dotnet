@@ -39,16 +39,16 @@ public sealed class ExpiryPageViewModelTests : IDisposable
     public async Task A_read_shows_what_has_ended_or_ends_within_30_days_soonest_first_and_marks_the_rail()
     {
         ExpiryPageViewModel page = Page();
-        Assert.AreEqual(("Read the tenant's app credentials, and what the vaults named hold.", "kv-contoso-app, kv-contoso-soc, kv-contoso-finance"), (page.CountText, page.VaultsText));
+        Assert.AreEqual(("Load credentials to see expiry dates for app registrations and the key vaults listed.", "kv-contoso-app, kv-contoso-soc, kv-contoso-finance"), (page.CountText, page.VaultsText));
 
         await page.ReadCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("16 credentials read: 2 ended, 6 end within 30 days. 8 shown.", page.CountText);
+        Assert.AreEqual("16 credentials: 2 expired, 6 expiring within 30 days. 8 shown.", page.CountText);
         Assert.AreEqual(
             "Before the move 15 days ago|legacy-api-key 3 days ago|defender-api-client-secret in 5 days|Production in 9 days|sql-admin-password in 12 days|app-contoso-com in 21 days|Runbooks in 26 days|soc-automation in 28 days",
             string.Join('|', page.Rows.Select(row => $"{row.NameText} {row.LeftText}")));
-        Assert.AreEqual((PageMark.Attention, "8 credentials ended or ending within 30 days"), (page.Mark, page.MarkText));
-        Assert.StartsWith("kv-contoso-finance could not be read: ", page.WarningText);
+        Assert.AreEqual((PageMark.Attention, "8 credentials expired or expiring within 30 days"), (page.Mark, page.MarkText));
+        Assert.StartsWith("Couldn't load kv-contoso-finance: ", page.WarningText);
         Assert.Contains("Key Vault Reader", page.WarningText);
         Assert.IsTrue(page.HasWarning);
         SpokenLines.AssertEachSaysWhatItIs(page);
@@ -61,16 +61,16 @@ public sealed class ExpiryPageViewModelTests : IDisposable
         await page.ReadCommand.ExecuteAsync(null);
 
         page.ChooseWindowCommand.Execute(page.Windows[0]);
-        Assert.AreEqual(("16 credentials read: 2 ended, 1 end within 7 days. 3 shown.", "3 credentials ended or ending within 7 days"), (page.CountText, page.MarkText));
+        Assert.AreEqual(("16 credentials: 2 expired, 1 expiring within 7 days. 3 shown.", "3 credentials expired or expiring within 7 days"), (page.CountText, page.MarkText));
 
         page.ChooseWindowCommand.Execute(page.Windows[2]);
-        Assert.AreEqual("16 credentials read: 2 ended, 8 end within 90 days. 10 shown.", page.CountText);
+        Assert.AreEqual("16 credentials: 2 expired, 8 expiring within 90 days. 10 shown.", page.CountText);
 
         page.ChooseWindowCommand.Execute(page.Windows[3]);
-        Assert.AreEqual("16 credentials read: 2 ended, 6 end within 30 days. 16 shown.", page.CountText);
+        Assert.AreEqual("16 credentials: 2 expired, 6 expiring within 30 days. 16 shown.", page.CountText);
         Assert.AreEqual("old-ftp-password Disabled", $"{page.Rows[0].NameText} {page.Rows[0].StateText}");
-        Assert.AreEqual("signing-2025 No end", $"{page.Rows[^1].NameText} {page.Rows[^1].StateText}");
-        Assert.AreEqual("begins Bv4", page.Rows.Single(row => row.OwnerText == "Build pipeline").NameText);
+        Assert.AreEqual("signing-2025 No expiry", $"{page.Rows[^1].NameText} {page.Rows[^1].StateText}");
+        Assert.AreEqual("starts with Bv4", page.Rows.Single(row => row.OwnerText == "Build pipeline").NameText);
 
         page.ChooseWindowCommand.Execute(page.Windows[3]);
         page.ChooseWindowCommand.Execute(null);
@@ -103,7 +103,7 @@ public sealed class ExpiryPageViewModelTests : IDisposable
 
         await page.ReadCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("18 credentials read: 2 ended, 7 end within 30 days. 9 shown.", page.CountText);
+        Assert.AreEqual("18 credentials: 2 expired, 7 expiring within 30 days. 9 shown.", page.CountText);
         Assert.AreEqual("Certificate · Contoso HR (SAML) · Enterprise app", page.Rows.Single(row => row.SourceText == "Enterprise app").CaptionText);
     }
 
@@ -113,13 +113,13 @@ public sealed class ExpiryPageViewModelTests : IDisposable
         ExpiryPageViewModel page = Page();
         page.VaultsText = " kv-contoso-soc ;kv-contoso-soc\n";
         await page.ReadCommand.ExecuteAsync(null);
-        Assert.AreEqual(("9 credentials read: 1 ended, 4 end within 30 days. 5 shown.", false), (page.CountText, page.HasWarning));
+        Assert.AreEqual(("9 credentials: 1 expired, 4 expiring within 30 days. 5 shown.", false), (page.CountText, page.HasWarning));
         Assert.AreEqual(3, VaultReads());
 
         ExpiryPageViewModel apps = new(sessions.For(DemoTenant.Profile with { Vaults = [] }), clock, _ => true);
         Assert.AreEqual(string.Empty, apps.VaultsText);
         await apps.ReadCommand.ExecuteAsync(null);
-        Assert.AreEqual("6 credentials read: 1 ended, 2 end within 30 days. 3 shown.", apps.CountText);
+        Assert.AreEqual("6 credentials: 1 expired, 2 expiring within 30 days. 3 shown.", apps.CountText);
         Assert.AreEqual(3, VaultReads());
     }
 
@@ -131,7 +131,7 @@ public sealed class ExpiryPageViewModelTests : IDisposable
 
         await page.ReadCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("kv_wrong could not be read: kv_wrong is not a Key Vault's name. A vault's name is 3 to 24 letters, digits and hyphens, starting with a letter, such as kv-app-prd; or give its address.", page.WarningText);
+        Assert.AreEqual("Couldn't load kv_wrong: kv_wrong isn't a valid Key Vault name. A vault name is 3 to 24 letters, digits and hyphens and starts with a letter, such as kv-app-prd. You can also use the vault URI.", page.WarningText);
         Assert.IsFalse(network.Asked.Any(asked => asked.Contains("kv_wrong", StringComparison.Ordinal)));
     }
 
@@ -145,10 +145,10 @@ public sealed class ExpiryPageViewModelTests : IDisposable
 
         string[] lines = page.WarningText.Split(Environment.NewLine);
         Assert.HasCount(2, lines);
-        Assert.StartsWith("App credentials could not be read: ", lines[0]);
+        Assert.StartsWith("Couldn't load app credentials: ", lines[0]);
         Assert.Contains("Application.Read.All", lines[0]);
-        Assert.StartsWith("kv-contoso-finance could not be read: ", lines[1]);
-        Assert.AreEqual("10 credentials read: 1 ended, 4 end within 30 days. 5 shown.", page.CountText);
+        Assert.StartsWith("Couldn't load kv-contoso-finance: ", lines[1]);
+        Assert.AreEqual("10 credentials: 1 expired, 4 expiring within 30 days. 5 shown.", page.CountText);
         Assert.IsFalse(page.IsLoading);
     }
 

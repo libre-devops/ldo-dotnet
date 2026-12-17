@@ -33,7 +33,7 @@ public sealed class JiraPlannerTests : IDisposable
         (JiraPerson? person, Problem? problem) = JiraPlanner.Chosen([gone], "sam", "SOC");
         Assert.IsNull(person);
         Assert.AreEqual(("jira.person.none", "jira.person.none.hint"), (problem?.Code, problem?.HintCode));
-        Assert.AreEqual("Nobody who can be given issues in SOC matches sam.", problem?.Text);
+        Assert.AreEqual("No assignable user in SOC matches sam.", problem?.Text);
     }
 
     [TestMethod]
@@ -43,9 +43,9 @@ public sealed class JiraPlannerTests : IDisposable
 
         Problem? problem = JiraPlanner.Chosen(found, "sam", "SOC").Problem;
 
-        Assert.AreEqual("12 people who can be given issues in SOC match sam.", problem?.Text);
-        Assert.AreEqual("Give more of the name, or the email: Sam 01, Sam 02, Sam 03, Sam 04, Sam 05, Sam 06, Sam 07, Sam 08, Sam 09, Sam 10, and 2 more.", problem?.Hint);
-        Assert.AreEqual("Give more of the name, or the email: Sam 01, Sam 02.", JiraPlanner.Chosen(found[..2], "sam", "SOC").Problem?.Hint);
+        Assert.AreEqual("12 assignable users in SOC match sam.", problem?.Text);
+        Assert.AreEqual("Enter more of the name, or the email address: Sam 01, Sam 02, Sam 03, Sam 04, Sam 05, Sam 06, Sam 07, Sam 08, Sam 09, Sam 10, and 2 more.", problem?.Hint);
+        Assert.AreEqual("Enter more of the name, or the email address: Sam 01, Sam 02.", JiraPlanner.Chosen(found[..2], "sam", "SOC").Problem?.Hint);
     }
 
     [TestMethod]
@@ -53,7 +53,7 @@ public sealed class JiraPlannerTests : IDisposable
     {
         Problem? problem = JiraPlanner.Chosen([Person("Sam Patel", "a@contoso.example"), Person("Sam Patel", "b@contoso.example"), Person("Sam Patelson", null)], "Sam Patel", "SOC").Problem;
 
-        Assert.AreEqual("2 people who can be given issues in SOC match Sam Patel.", problem?.Text);
+        Assert.AreEqual("2 assignable users in SOC match Sam Patel.", problem?.Text);
     }
 
     [TestMethod]
@@ -71,8 +71,8 @@ public sealed class JiraPlannerTests : IDisposable
 
         Problem? several = JiraPlanner.Move(InReview, "Done", null, moves).Problem;
 
-        Assert.AreEqual("2 transitions take OPS-7 from In Review to Done.", several?.Text);
-        Assert.AreEqual("Say which to take: Approve, Resolve.", several?.Hint);
+        Assert.AreEqual("OPS-7 has 2 transitions from In Review to Done.", several?.Text);
+        Assert.AreEqual("Enter the transition to use: Approve, Resolve.", several?.Hint);
         Assert.AreEqual("51", JiraPlanner.Move(InReview, "Done", "approve", moves).Move?.Id);
     }
 
@@ -81,7 +81,7 @@ public sealed class JiraPlannerTests : IDisposable
     {
         Problem? needs = JiraPlanner.Move(InReview, "Done", "Resolve", [new("61", "Resolve", "Done", ["Resolution", "Fix versions"])]).Problem;
 
-        Assert.AreEqual("OPS-7: Resolve will not go without Resolution, Fix versions.", needs?.Text);
+        Assert.AreEqual("OPS-7: transition Resolve requires Resolution, Fix versions.", needs?.Text);
         Assert.AreEqual("jira.move.needs.hint", needs?.HintCode);
     }
 
@@ -92,8 +92,8 @@ public sealed class JiraPlannerTests : IDisposable
         Problem? notBy = JiraPlanner.Move(InReview, "In Progress", "Approve", [new("21", "Start work", "In Progress", [])]).Problem;
         Problem? nowhere = JiraPlanner.Move(InReview, "Done", null, []).Problem;
 
-        Assert.AreEqual(("OPS-7 cannot go from In Review to Closed.", "From there it can go to: In Progress (by Start work)."), (none?.Text, none?.Hint));
-        Assert.AreEqual("OPS-7 cannot go from In Review to In Progress by Approve.", notBy?.Text);
+        Assert.AreEqual(("OPS-7 has no transition from In Review to Closed.", "Available transitions: In Progress (Start work)."), (none?.Text, none?.Hint));
+        Assert.AreEqual("OPS-7 has no transition Approve from In Review to In Progress.", notBy?.Text);
         Assert.AreEqual("jira.move.nowhere", nowhere?.HintCode);
     }
 

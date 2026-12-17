@@ -76,7 +76,7 @@ The theme, the times, the code colours, the fonts and the text size are kept wit
 
 ## Checking KQL
 
-**Check queries with Microsoft's KQL parser** has the Hunting page check each query with
+**Validate queries with Microsoft's KQL parser** has the Hunting page check each query with
 Kusto.Language, Microsoft's own parser, in place of the app's lighter checks: see
 [Hunting](hunting.md#with-microsofts-parser) for what it finds. It is off until you turn it on.
 Beside the switch the page says whose code it is (Microsoft's, built into the app from its open

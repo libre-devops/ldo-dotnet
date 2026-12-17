@@ -34,23 +34,23 @@ public sealed class UsersPageViewModelTests : IDisposable
     public async Task Someone_looked_up_shows_their_account_groups_roles_and_the_last_days_sign_ins()
     {
         UsersPageViewModel page = new(sessions.For(DemoTenant.Profile), clock);
-        Assert.AreEqual(("Look someone up by their user principal name, object id or display name.", false), (page.StatusText, page.LookUpCommand.CanExecute(null)));
+        Assert.AreEqual(("Enter a user principal name, object ID or display name.", false), (page.StatusText, page.LookUpCommand.CanExecute(null)));
 
         page.Query = " avery.quinn@contoso.example ";
         await page.LookUpCommand.ExecuteAsync(null);
 
         Assert.AreEqual(("Avery Quinn, avery.quinn@contoso.example", true, false), (page.StatusText, page.HasUser, page.IsDisabled));
         Assert.AreEqual(
-            "object id: bbbbbbbb-0000-0000-0000-000000000001|account: enabled|type: Member|comes from: on-premises Active Directory|mail: avery.quinn@contoso.example",
+            "object id: bbbbbbbb-0000-0000-0000-000000000001|account: enabled|type: Member|source: on-premises Active Directory|mail: avery.quinn@contoso.example",
             string.Join('|', page.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
         Assert.AreEqual(
-            "All staff, through a group, dynamic, not security|PIM: Security Reader, through a group, assigned, security|SOC analysts, directly, assigned, security|Tier 1 responders, through a group, assigned, security",
+            "All staff, nested, dynamic, non-security|PIM: Security Reader, nested, assigned, security|SOC analysts, direct, assigned, security|Tier 1 responders, nested, assigned, security",
             string.Join('|', page.Groups.Select(group => $"{group.Name}, {group.Membership}, {group.Kind}")));
-        Assert.AreEqual("4 groups, 1 directly", page.GroupsText);
+        Assert.AreEqual("4 groups, 1 direct", page.GroupsText);
         Assert.AreEqual(
-            "Security Reader active whole tenant permanent|Exchange Administrator eligible whole tenant permanent|Global Reader eligible whole tenant permanent|Security Administrator eligible whole tenant 2027-03-31 09:30",
+            "Security Reader active directory permanent|Exchange Administrator eligible directory permanent|Global Reader eligible directory permanent|Security Administrator eligible directory 2027-03-31 09:30",
             string.Join('|', page.Roles.Select(role => $"{role.Name} {role.State} {role.Scope} {role.Ends}")));
-        Assert.AreEqual(("1 held now, 3 eligible through PIM", string.Empty), (page.RolesText, page.RolesNote));
+        Assert.AreEqual(("1 active, 3 eligible", string.Empty), (page.RolesText, page.RolesNote));
         Assert.AreEqual("3 sign-ins in the last 24h, 1 failed", page.SignInsText);
         Assert.AreEqual(
             new SignInRow("2026-12-16 09:12", "Microsoft Defender XDR", "success", false, "203.0.113.24 (Leeds, GB)", "LT-CON-0042 (Windows)", "success"),
@@ -86,9 +86,9 @@ public sealed class UsersPageViewModelTests : IDisposable
 
         await page.LookUpCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((true, PageMark.Attention, "disabled: cannot sign in"), (page.IsDisabled, page.Mark, page.MarkText));
-        Assert.AreEqual("object id: bbbbbbbb-0000-0000-0000-000000000003|account: disabled: cannot sign in|type: Member|comes from: Entra ID (cloud only)", string.Join('|', page.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
-        Assert.AreEqual("No directory role held now, and none eligible.", page.RolesText);
+        Assert.AreEqual((true, PageMark.Attention, "disabled (sign-in blocked)"), (page.IsDisabled, page.Mark, page.MarkText));
+        Assert.AreEqual("object id: bbbbbbbb-0000-0000-0000-000000000003|account: disabled (sign-in blocked)|type: Member|source: Entra ID (cloud only)", string.Join('|', page.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual("No active or eligible directory roles.", page.RolesText);
         Assert.AreEqual("1 sign-in in the last 24h, 1 failed", page.SignInsText);
         Assert.StartsWith("50057: User account is disabled.", page.SignIns[0].Result);
         Assert.AreEqual(("198.51.100.90 (London, GB)", "SRV-BACKUP-01 (Windows)"), (page.SignIns[0].Address, page.SignIns[0].Device));
@@ -100,11 +100,11 @@ public sealed class UsersPageViewModelTests : IDisposable
         UsersPageViewModel page = new(sessions.For(DemoTenant.Profile), clock) { Query = "Sam Taylor" };
 
         await page.LookUpCommand.ExecuteAsync(null);
-        Assert.AreEqual(("2 Entra users are called Sam Taylor. Give the one meant by their user principal name or object id.", false), (page.WarningText, page.HasUser));
+        Assert.AreEqual(("2 Entra users match Sam Taylor. Use the user principal name or object ID instead.", false), (page.WarningText, page.HasUser));
 
         page.Query = "nobody@contoso.example";
         await page.LookUpCommand.ExecuteAsync(null);
-        Assert.AreEqual("No Entra user is nobody@contoso.example.", page.WarningText);
+        Assert.AreEqual("No Entra user matches nobody@contoso.example.", page.WarningText);
     }
 
     [TestMethod]
@@ -116,7 +116,7 @@ public sealed class UsersPageViewModelTests : IDisposable
 
         Assert.AreEqual("Kim Lee, kim_fabrikam.example#EXT#@contoso.example", page.StatusText);
         Assert.AreEqual("Guest", page.Facts[2].Value);
-        Assert.AreEqual(("0 groups, 0 directly", "0 sign-ins in the last 24h, 0 failed"), (page.GroupsText, page.SignInsText));
+        Assert.AreEqual(("0 groups, 0 direct", "0 sign-ins in the last 24h, 0 failed"), (page.GroupsText, page.SignInsText));
         Assert.HasCount(0, page.Groups);
     }
 
@@ -131,10 +131,10 @@ public sealed class UsersPageViewModelTests : IDisposable
 
         Assert.HasCount(4, page.Groups);
         Assert.AreEqual("Security Reader", page.Roles.Single().Name);
-        Assert.AreEqual("1 held now, 0 eligible through PIM", page.RolesText);
-        Assert.StartsWith("The roles PIM makes them eligible for could not be read: ", page.RolesNote);
+        Assert.AreEqual("1 active, 0 eligible", page.RolesText);
+        Assert.StartsWith("Couldn't load eligible roles: ", page.RolesNote);
         Assert.Contains("Entra ID P2", page.RolesNote);
-        Assert.Contains("Sign-in logs can be read through Graph only in a tenant with Entra ID P1 or P2.", page.SignInsText);
+        Assert.Contains("Reading sign-in logs through Microsoft Graph requires an Entra ID P1 or P2 licence in the tenant.", page.SignInsText);
         Assert.IsEmpty(page.SignIns);
         Assert.IsFalse(page.HasWarning);
     }

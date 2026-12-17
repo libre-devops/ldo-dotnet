@@ -36,7 +36,7 @@ public static partial class AppTexts
     public static readonly TextEntry SpokenFinding = new("spoken.finding", "{severity}: {check}");
 
     /// <summary>The tick on a line, named for it.</summary>
-    public static readonly TextEntry SpokenTick = new("spoken.tick", "Choose {item}");
+    public static readonly TextEntry SpokenTick = new("spoken.tick", "Select {item}");
 
     /// <summary>A button on a line, named for what it does to that line.</summary>
     public static readonly TextEntry SpokenAct = new("spoken.act", "{action} {item}");
@@ -51,8 +51,8 @@ public static partial class AppTexts
     public static readonly TextEntry SpokenSighting = new("spoken.sighting", "{indicator} in {table}, {column}");
 
     /// <summary>The button that closes a note, naming the note.</summary>
-    public static readonly TextEntry SpokenCloseNote = new("spoken.close.note", "Close the note: {text}");
+    public static readonly TextEntry SpokenCloseNote = new("spoken.close.note", "Close notification: {text}");
 
     /// <summary>The name a screen reader gives a note's Open button, which shows the page it is about.</summary>
-    public static readonly TextEntry SpokenOpenNote = new("spoken.open.note", "Open the page of the note: {text}");
+    public static readonly TextEntry SpokenOpenNote = new("spoken.open.note", "Open page for notification: {text}");
 }

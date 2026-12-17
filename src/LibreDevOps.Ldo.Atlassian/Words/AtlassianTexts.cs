@@ -5,50 +5,50 @@ namespace LibreDevOps.Ldo.Atlassian.Words;
 /// <summary>The Atlassian layer's sentences.</summary>
 public static class AtlassianTexts
 {
-    /// <summary>A profile's name the app does not take.</summary>
-    public static readonly TextEntry SettingsBadName = new("settings.atlassian.bad.name", "An Atlassian profile is named {name}, which the app does not take.");
+    /// <summary>A profile name that is not valid.</summary>
+    public static readonly TextEntry SettingsBadName = new("settings.atlassian.bad.name", "Invalid Atlassian profile name: {name}.");
 
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry SettingsBadNameHint = new("settings.atlassian.bad.name.hint", "Use letters, digits, dots, hyphens and underscores, starting with a letter or digit.");
 
     /// <summary>A default that is not a profile.</summary>
-    public static readonly TextEntry SettingsNoDefault = new("settings.atlassian.no.default", "atlassian.default_profile names {name}, which is not a profile in the file.");
+    public static readonly TextEntry SettingsNoDefault = new("settings.atlassian.no.default", "atlassian.default_profile is set to {name}, but there's no profile with that name.");
 
     /// <summary>No API token kept for a profile.</summary>
-    public static readonly TextEntry TokenNone = new("atlassian.token.none", "There is no API token for Atlassian profile {profile}.");
+    public static readonly TextEntry TokenNone = new("atlassian.token.none", "No API token saved for Atlassian profile {profile}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry TokenNoneHint = new("atlassian.token.none.hint", "Make one at " + Jira.JiraApi.TokenPage + " and give it to the app. It is kept in your own credential store, never in the settings file.");
+    public static readonly TextEntry TokenNoneHint = new("atlassian.token.none.hint", "Create one at " + Jira.JiraApi.TokenPage + " and add it on the Jira page. It's stored in Windows Credential Manager, not the settings file.");
 
     /// <summary>What to do when the site does not take the email and token.</summary>
-    public static readonly TextEntry HintNotAccepted = new("atlassian.hint.not.accepted", "The site did not take the email and API token together: check the profile's email, and that the token is current, and give the app a new one on the Jira page if it is not.");
+    public static readonly TextEntry HintNotAccepted = new("atlassian.hint.not.accepted", "Jira rejected the email address and API token. Check the profile's email address and that the token hasn't expired or been revoked, then enter a new token on the Jira page if needed.");
 
     /// <summary>What to do when the account may not see something.</summary>
-    public static readonly TextEntry HintNotAllowed = new("atlassian.hint.not.allowed", "The account can sign in but may not see this: ask for the project.");
+    public static readonly TextEntry HintNotAllowed = new("atlassian.hint.not.allowed", "The account signed in but doesn't have permission. Ask a Jira admin for access to the project.");
 
     /// <summary>Something that is not an issue key.</summary>
-    public static readonly TextEntry IssueKeyBad = new("jira.issue.key.bad", "{key} is not an issue key.");
+    public static readonly TextEntry IssueKeyBad = new("jira.issue.key.bad", "{key} isn't a valid issue key.");
 
     /// <summary>What an issue key looks like.</summary>
-    public static readonly TextEntry IssueKeyBadHint = new("jira.issue.key.bad.hint", "An issue key is a project's key, a hyphen and a number, such as OPS-123.");
+    public static readonly TextEntry IssueKeyBadHint = new("jira.issue.key.bad.hint", "An issue key is a project key, a hyphen and a number, for example OPS-123.");
 
     /// <summary>A query holding a control character.</summary>
-    public static readonly TextEntry QueryControl = new("jira.query.control", "A JQL query is text: it cannot hold control characters.");
+    public static readonly TextEntry QueryControl = new("jira.query.control", "The JQL query can't contain control characters.");
 
     /// <summary>What a query looks like.</summary>
-    public static readonly TextEntry QueryHint = new("jira.query.hint", "Write it on one line, such as project = OPS AND statusCategory != Done ORDER BY updated DESC.");
+    public static readonly TextEntry QueryHint = new("jira.query.hint", "Enter the query on one line, for example project = OPS AND statusCategory != Done ORDER BY updated DESC.");
 
     /// <summary>Text that is not a project key.</summary>
-    public static readonly TextEntry ProjectKeyBad = new("jira.project.key.bad", "{key} is not a project key.");
+    public static readonly TextEntry ProjectKeyBad = new("jira.project.key.bad", "{key} isn't a valid project key.");
 
     /// <summary>What a project key looks like.</summary>
-    public static readonly TextEntry ProjectKeyBadHint = new("jira.project.key.bad.hint", "A project key is letters, digits and underscores, starting with a letter, such as OPS.");
+    public static readonly TextEntry ProjectKeyBadHint = new("jira.project.key.bad.hint", "A project key contains letters, digits and underscores and starts with a letter, for example OPS.");
 
     /// <summary>A comment with nothing in it.</summary>
-    public static readonly TextEntry CommentEmpty = new("jira.comment.empty", "A comment cannot be empty.");
+    public static readonly TextEntry CommentEmpty = new("jira.comment.empty", "Comment can't be empty.");
 
     /// <summary>A comment holding a control character.</summary>
-    public static readonly TextEntry CommentControl = new("jira.comment.control", "A comment is text: it cannot hold control characters.");
+    public static readonly TextEntry CommentControl = new("jira.comment.control", "Comment can't contain control characters.");
 
     /// <summary>A record's first line.</summary>
     public static readonly TextEntry RecordHeading = new("jira.record.heading", "{title}, {date}");
@@ -68,38 +68,38 @@ public static class AtlassianTexts
     /// <summary>Label: the issue.</summary>
     public static readonly TextEntry StepIssue = new("step.jira.issue", "issue", kind: TextKind.Label);
 
-    /// <summary>Label: what the step adds.</summary>
-    public static readonly TextEntry StepAdds = new("step.jira.adds", "adds", kind: TextKind.Label);
+    /// <summary>Label: what the step does.</summary>
+    public static readonly TextEntry StepAdds = new("step.jira.adds", "action", kind: TextKind.Label);
 
     /// <summary>What the record step adds.</summary>
-    public static readonly TextEntry StepAddsComment = new("step.jira.adds.comment", "a comment of what was found, once");
+    public static readonly TextEntry StepAddsComment = new("step.jira.adds.comment", "add comment with results (skipped if already added)");
 
     /// <summary>Label: the issue's address.</summary>
     public static readonly TextEntry StepLink = new("step.jira.link", "link", kind: TextKind.Label);
 
     /// <summary>The record was added.</summary>
-    public static readonly TextEntry StepRecorded = new("step.jira.recorded", "Added the record to {issue}. Checks: {checks}. Findings: {findings}.");
+    public static readonly TextEntry StepRecorded = new("step.jira.recorded", "Added comment to {issue}. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The issue had the record already.</summary>
-    public static readonly TextEntry StepAlready = new("step.jira.already", "{issue} has this record already, so nothing was sent. Checks: {checks}. Findings: {findings}.");
+    public static readonly TextEntry StepAlready = new("step.jira.already", "{issue} already has this comment, so none was added. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The comment was not taken.</summary>
-    public static readonly TextEntry StepRefused = new("step.jira.refused", "{issue} did not get the record: {problem}");
+    public static readonly TextEntry StepRefused = new("step.jira.refused", "Couldn't add comment to {issue}: {problem}");
 
     /// <summary>The label of the project an issue is raised in.</summary>
     public static readonly TextEntry StepProject = new("step.jira.project", "project", kind: TextKind.Label);
 
     /// <summary>What raising an issue adds.</summary>
-    public static readonly TextEntry StepAddsIssue = new("step.jira.adds.issue", "a new {type} of what was found, once a day");
+    public static readonly TextEntry StepAddsIssue = new("step.jira.adds.issue", "create {type} with results (one per day)");
 
     /// <summary>The issue was raised.</summary>
-    public static readonly TextEntry StepRaised = new("step.jira.raised", "Raised {issue} in {project}. Checks: {checks}. Findings: {findings}.");
+    public static readonly TextEntry StepRaised = new("step.jira.raised", "Created {issue} in {project}. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The issue was raised today already.</summary>
-    public static readonly TextEntry StepRaisedAlready = new("step.jira.raised.already", "{issue} was raised for this today already, so nothing was sent. Checks: {checks}. Findings: {findings}.");
+    public static readonly TextEntry StepRaisedAlready = new("step.jira.raised.already", "{issue} was already created for this today, so no new issue was created. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The issue was not taken.</summary>
-    public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "{project} did not take the issue: {problem}");
+    public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "Couldn't create issue in {project}: {problem}");
 
     /// <summary>A raised issue's summary.</summary>
     public static readonly TextEntry RaiseSummary = new("jira.raise.summary", "{title}, {date}");
@@ -108,98 +108,98 @@ public static class AtlassianTexts
     public static readonly TextEntry RaiseSummaryGiven = new("jira.raise.summary.given", "{title} ({given}), {date}");
 
     /// <summary>The project has no kind of issue of the name given.</summary>
-    public static readonly TextEntry RaiseNoType = new("jira.raise.no.type", "{project} has no kind of issue called {type}. It has {types}.");
+    public static readonly TextEntry RaiseNoType = new("jira.raise.no.type", "Project {project} has no issue type {type}. Available issue types: {types}.");
 
     /// <summary>What to do about a kind of issue the project does not have.</summary>
-    public static readonly TextEntry RaiseNoTypeHint = new("jira.raise.no.type.hint", "Change the step's type, in the builder or the runbook's file, to one of those.");
+    public static readonly TextEntry RaiseNoTypeHint = new("jira.raise.no.type.hint", "Set the step's issue type to one of these in the builder or the runbook file.");
 
     /// <summary>A label Jira would not take.</summary>
-    public static readonly TextEntry RaiseLabelBad = new("jira.raise.label.bad", "\"{label}\" is not a label Jira takes: one word, with no spaces.");
+    public static readonly TextEntry RaiseLabelBad = new("jira.raise.label.bad", "\"{label}\" isn't a valid Jira label: labels can't contain spaces.");
 
     /// <summary>The Jira check, when the site takes the token.</summary>
-    public static readonly TextEntry StepChecked = new("step.jira.checked", "{site} takes the token kept, as {person}.");
+    public static readonly TextEntry StepChecked = new("step.jira.checked", "Signed in to {site} as {person}.");
 
     /// <summary>The Jira check, when no token is kept.</summary>
-    public static readonly TextEntry StepNoToken = new("step.jira.no.token", "No Jira token is kept for {site}.");
+    public static readonly TextEntry StepNoToken = new("step.jira.no.token", "No API token saved for {site}.");
 
     /// <summary>What to do with no token kept, or one refused.</summary>
-    public static readonly TextEntry StepTokenHint = new("step.jira.token.hint", "Give one on the Jira page, then run again from this step.");
+    public static readonly TextEntry StepTokenHint = new("step.jira.token.hint", "Add an API token on the Jira page, then re-run from this step.");
 
     /// <summary>The Jira check, when the site refused the token or could not be asked.</summary>
-    public static readonly TextEntry StepNotChecked = new("step.jira.not.checked", "{site} did not take the token kept: {problem}");
+    public static readonly TextEntry StepNotChecked = new("step.jira.not.checked", "Couldn't sign in to {site}: {problem}");
 
-    /// <summary>A fact of the Jira check: who the token reads as.</summary>
-    public static readonly TextEntry StepPerson = new("step.jira.person", "as", kind: TextKind.Label);
+    /// <summary>A fact of the Jira check: who the token signs in as.</summary>
+    public static readonly TextEntry StepPerson = new("step.jira.person", "signed in as", kind: TextKind.Label);
 
     /// <summary>An ask with nothing in it.</summary>
-    public static readonly TextEntry AskNothing = new("jira.ask.nothing", "Nothing is asked: choose who gets them, a status, labels or a comment.");
+    public static readonly TextEntry AskNothing = new("jira.ask.nothing", "No changes: choose an assignee, status, labels or a comment.");
 
     /// <summary>An ask for two assignees.</summary>
-    public static readonly TextEntry AskTwoAssignees = new("jira.ask.two.assignees", "An issue goes to one person: you, or the one named.");
+    public static readonly TextEntry AskTwoAssignees = new("jira.ask.two.assignees", "An issue can have only one assignee.");
 
     /// <summary>A person named with a control character.</summary>
-    public static readonly TextEntry AskPerson = new("jira.ask.person", "Name the person by the start of their name, or their email, on one line.");
+    public static readonly TextEntry AskPerson = new("jira.ask.person", "Enter the assignee's name or email address on one line.");
 
     /// <summary>A transition named with no status.</summary>
-    public static readonly TextEntry AskViaAlone = new("jira.ask.via.alone", "A transition is named only with the status it leads to.");
+    public static readonly TextEntry AskViaAlone = new("jira.ask.via.alone", "A transition needs a status: enter the status it leads to.");
 
     /// <summary>A status that is not a name.</summary>
-    public static readonly TextEntry AskStatus = new("jira.ask.status", "A status is a name on one line, such as Done.");
+    public static readonly TextEntry AskStatus = new("jira.ask.status", "Enter the status name on one line, for example Done.");
 
     /// <summary>A transition that is not a name.</summary>
-    public static readonly TextEntry AskVia = new("jira.ask.via", "A transition is a name on one line, such as Start work.");
+    public static readonly TextEntry AskVia = new("jira.ask.via", "Enter the transition name on one line, for example Start work.");
 
     /// <summary>A label that is not one.</summary>
-    public static readonly TextEntry AskLabel = new("jira.ask.label", "{label} is not a label: a label is one word of at most 255 characters, with no spaces.");
+    public static readonly TextEntry AskLabel = new("jira.ask.label", "{label} isn't a valid label: labels can't contain spaces and can be at most 255 characters.");
 
     /// <summary>A label both added and taken away.</summary>
-    public static readonly TextEntry AskLabelBoth = new("jira.ask.label.both", "A label cannot be both added and taken away: {labels}.");
+    public static readonly TextEntry AskLabelBoth = new("jira.ask.label.both", "Labels can't be both added and removed: {labels}.");
 
     /// <summary>A change row's name.</summary>
     public static readonly TextEntry ChangeName = new("jira.change.name", "{key} {summary}");
 
     /// <summary>Nobody found to give issues to.</summary>
-    public static readonly TextEntry PersonNone = new("jira.person.none", "Nobody who can be given issues in {project} matches {text}.");
+    public static readonly TextEntry PersonNone = new("jira.person.none", "No assignable user in {project} matches {text}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry PersonNoneHint = new("jira.person.none.hint", "Give the start of their name, or their email, as Jira shows it. An email its owner hides is not found by: use the name.");
+    public static readonly TextEntry PersonNoneHint = new("jira.person.none.hint", "Enter the start of their name or their email address as Jira shows it. Users who hide their email address can only be found by name.");
 
     /// <summary>Several people found.</summary>
-    public static readonly TextEntry PersonSeveral = new("jira.person.several", "{count} people who can be given issues in {project} match {text}.");
+    public static readonly TextEntry PersonSeveral = new("jira.person.several", "{count} assignable users in {project} match {text}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry PersonSeveralHint = new("jira.person.several.hint", "Give more of the name, or the email: {names}.");
+    public static readonly TextEntry PersonSeveralHint = new("jira.person.several.hint", "Enter more of the name, or the email address: {names}.");
 
     /// <summary>How many more people than are named.</summary>
     public static readonly TextEntry PersonMore = new("jira.person.more", "and {count} more");
 
     /// <summary>No transition to the status.</summary>
-    public static readonly TextEntry MoveNone = new("jira.move.none", "{issue} cannot go from {from} to {to}.");
+    public static readonly TextEntry MoveNone = new("jira.move.none", "{issue} has no transition from {from} to {to}.");
 
     /// <summary>No transition to the status by the one named.</summary>
-    public static readonly TextEntry MoveNoneBy = new("jira.move.none.by", "{issue} cannot go from {from} to {to} by {via}.");
+    public static readonly TextEntry MoveNoneBy = new("jira.move.none.by", "{issue} has no transition {via} from {from} to {to}.");
 
     /// <summary>Where it can go instead.</summary>
-    public static readonly TextEntry MoveNoneHint = new("jira.move.none.hint", "From there it can go to: {ways}.");
+    public static readonly TextEntry MoveNoneHint = new("jira.move.none.hint", "Available transitions: {ways}.");
 
     /// <summary>A way it can go.</summary>
-    public static readonly TextEntry MoveWay = new("jira.move.way", "{to} (by {name})");
+    public static readonly TextEntry MoveWay = new("jira.move.way", "{to} ({name})");
 
     /// <summary>Nowhere it can go.</summary>
-    public static readonly TextEntry MoveNowhere = new("jira.move.nowhere", "Nothing moves it from there for this account: that takes Transition Issues in the project, and a workflow that allows it.");
+    public static readonly TextEntry MoveNowhere = new("jira.move.nowhere", "No transitions are available from this status for this account. This needs the Transition Issues permission in the project and a workflow that allows it.");
 
     /// <summary>Several transitions to the status.</summary>
-    public static readonly TextEntry MoveSeveral = new("jira.move.several", "{count} transitions take {issue} from {from} to {to}.");
+    public static readonly TextEntry MoveSeveral = new("jira.move.several", "{issue} has {count} transitions from {from} to {to}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry MoveSeveralHint = new("jira.move.several.hint", "Say which to take: {names}.");
+    public static readonly TextEntry MoveSeveralHint = new("jira.move.several.hint", "Enter the transition to use: {names}.");
 
     /// <summary>A transition whose screen needs a field.</summary>
-    public static readonly TextEntry MoveNeeds = new("jira.move.needs", "{issue}: {move} will not go without {fields}.");
+    public static readonly TextEntry MoveNeeds = new("jira.move.needs", "{issue}: transition {move} requires {fields}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry MoveNeedsHint = new("jira.move.needs.hint", "Make that move in Jira, where its screen asks for them.");
+    public static readonly TextEntry MoveNeedsHint = new("jira.move.needs.hint", "Make this transition in Jira, where its screen asks for those fields.");
 
     /// <summary>A change refused for want of the project's permission.</summary>
-    public static readonly TextEntry HintWrite = new("jira.hint.write", "Changing an issue takes the project's own permission for it (Add Comments, Assign Issues, Transition Issues or Edit Issues): ask whoever administers the project.");
+    public static readonly TextEntry HintWrite = new("jira.hint.write", "Updating an issue requires the matching project permission (Add Comments, Assign Issues, Transition Issues or Edit Issues). Ask a Jira project admin.");
 }

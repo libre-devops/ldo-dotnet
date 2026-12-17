@@ -18,9 +18,9 @@ public sealed class TimesViewModelTests
     {
         TimesViewModel times = new(new ShownClock(inner, TimesChoice.Utc), kept.Add);
 
-        Assert.AreEqual("As Windows UTC", string.Join(' ', times.Options.Select(option => option.Name)));
+        Assert.AreEqual("Local time UTC", string.Join(' ', times.Options.Select(option => option.Name)));
         Assert.AreEqual((TimesChoice.Utc, false, true), (times.Chosen, times.Options[0].IsChosen, times.Options[1].IsChosen));
-        StringAssert.StartsWith(times.About, "As Windows is this computer's time zone: (UTC+02:00) Two ahead.", StringComparison.Ordinal);
+        StringAssert.StartsWith(times.About, "Local time uses this device's time zone ((UTC+02:00) Two ahead).", StringComparison.Ordinal);
         Assert.IsEmpty(kept);
     }
 

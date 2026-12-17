@@ -11,7 +11,7 @@ namespace LibreDevOps.Ldo.App.Tests.Runs;
 [TestClass]
 public sealed class RunReportTests
 {
-    private static readonly TextEntry Found = new("test.report.found", "The query gave 1 row, where none were expected.");
+    private static readonly TextEntry Found = new("test.report.found", "The query returned 1 result, expected none.");
     private static readonly TextEntry What = new("test.report.what", "The sign-in has expired.");
     private static readonly TextEntry Fix = new("test.report.fix", "Sign in again.");
 
@@ -29,15 +29,15 @@ public sealed class RunReportTests
         quiet.Apply(new StepReport("quiet", StepState.Succeeded, new StepOutcome(Found.With(), [], new StepTable(["Device"], [])), null, TimeSpan.FromSeconds(1)));
         Assert.IsTrue(jira.HasHint);
 
-        string report = RunReport.Markdown("Morning *checks*", "Run at 2026-12-17 09:00, taking 4 s.", "3 of 4 steps done.", [signIn, hunt, jira, quiet]);
+        string report = RunReport.Markdown("Morning *checks*", "Started 2026-12-17 09:00, duration 4 s.", "3 of 4 steps done.", [signIn, hunt, jira, quiet]);
 
         string[] expected =
         [
             @"# Morning \*checks\*",
             string.Empty,
-            "Run at 2026-12-17 09:00, taking 4 s. 3 of 4 steps done.",
+            "Started 2026-12-17 09:00, duration 4 s. 3 of 4 steps done.",
             string.Empty,
-            "| Step | How it went | What came back |",
+            "| Step | Status | Result |",
             "| --- | --- | --- |",
             $"| Step sign-in | {signIn.StatusLine} | Step sign-in is done. |",
             $"| Step hunt | {AppTexts.RunsLineAttention.Format(new TextValue("seconds", 2.0))} | {Found.Format()} |",
@@ -63,9 +63,9 @@ public sealed class RunReportTests
         StepTable table = new(["Device"], [.. Enumerable.Range(1, RunbookStepViewModel.MostRowsShown + 3).Select(number => new[] { $"web{number}" })]);
         hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), [], table), null, TimeSpan.Zero));
 
-        string report = RunReport.Markdown("Checks", "Run at 2026-12-17 09:00, taking 1 s.", "All done.", [hunt]).ReplaceLineEndings("\n");
+        string report = RunReport.Markdown("Checks", "Started 2026-12-17 09:00, duration 1 s.", "All done.", [hunt]).ReplaceLineEndings("\n");
 
-        StringAssert.Contains(report, "| web50 |\n\nThe first 50 of 53 rows.\n", StringComparison.Ordinal);
+        StringAssert.Contains(report, "| web50 |\n\nShowing the first 50 of 53 rows.\n", StringComparison.Ordinal);
         Assert.DoesNotContain("web51", report);
         Assert.ThrowsExactly<ArgumentNullException>(() => RunReport.Markdown("Checks", "when", "summary", null!));
     }

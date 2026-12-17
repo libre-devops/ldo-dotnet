@@ -36,7 +36,7 @@ public sealed class PimActivateStepTests : IDisposable
 
         Assert.AreEqual("Activated Global Reader for 1h.", first.Summary.ToString());
         Assert.AreEqual("ends 10:30 UTC", Facts(first));
-        Assert.AreEqual("Global Reader is active already, so nothing was sent.", second.Summary.ToString());
+        Assert.AreEqual("Global Reader is already active. No request sent.", second.Summary.ToString());
         Assert.AreEqual("ends 10:30 UTC", Facts(second));
         Assert.IsTrue(step.Changes, "An activation changes something, so its runbook never runs by itself.");
     }
@@ -67,7 +67,7 @@ public sealed class PimActivateStepTests : IDisposable
     {
         StepOutcome outcome = await Step(new PimStepRole(PimArea.Azure, "Reader", "sub-contoso-platform-dev", "Hunts", null)).RunAsync(Earlier, CancellationToken.None);
 
-        Assert.AreEqual("ends no end", Facts(outcome));
+        Assert.AreEqual("ends permanent", Facts(outcome));
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public sealed class PimActivateStepTests : IDisposable
         AuthException refused = await Assert.ThrowsExactlyAsync<AuthException>(() => step.RunAsync(Earlier, CancellationToken.None));
 
         Assert.AreEqual("step.pim.refused", refused.Code);
-        StringAssert.Contains(refused.Message, "Contributor wants a ticket.", StringComparison.Ordinal);
+        StringAssert.Contains(refused.Message, "Contributor requires ticket information.", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -99,7 +99,7 @@ public sealed class PimActivateStepTests : IDisposable
         StepOutcome outcome = await Step(new PimStepRole(PimArea.Entra, "Global Administrator", null, "Hunts", null)).RunAsync(Earlier, CancellationToken.None);
 
         Assert.AreEqual(("step.pim.not.held", true), (outcome.Summary.Code, outcome.NeedsAttention));
-        Assert.StartsWith("You hold no Global Administrator in Entra, active or eligible", outcome.Summary.ToString());
+        Assert.StartsWith("You have no active or eligible Global Administrator assignment in Entra", outcome.Summary.ToString());
         Assert.IsEmpty(outcome.Facts);
     }
 
@@ -109,7 +109,7 @@ public sealed class PimActivateStepTests : IDisposable
         InputException several = await Assert.ThrowsExactlyAsync<InputException>(() => Step(new PimStepRole(PimArea.Azure, "Reader", null, "Hunts", null)).RunAsync(Earlier, CancellationToken.None));
         StepOutcome chosen = await Step(new PimStepRole(PimArea.Azure, "Reader", "Contoso Landing Zones", "Hunts", null)).RunAsync(Earlier, CancellationToken.None);
 
-        Assert.AreEqual("2 of your roles are named Reader.", several.Message);
+        Assert.AreEqual("2 of your roles match Reader.", several.Message);
         Assert.AreEqual("step.pim.already", chosen.Summary.Code);
     }
 
@@ -127,10 +127,10 @@ public sealed class PimActivateStepTests : IDisposable
     public void The_plan_names_the_role_where_it_is_how_long_and_why()
     {
         Assert.AreEqual(
-            "role Security Reader | area Entra | lasts 1h | reason Hunts",
+            "role Security Reader | area Entra | duration 1h | reason Hunts",
             string.Join(" | ", Step(new PimStepRole(PimArea.Entra, "Security Reader", null, "Hunts", "1h")).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         Assert.AreEqual(
-            "role Reader | area Azure | scope Contoso Landing Zones | lasts the longest it allows | reason Hunts",
+            "role Reader | area Azure | scope Contoso Landing Zones | duration maximum allowed | reason Hunts",
             string.Join(" | ", Step(new PimStepRole(PimArea.Azure, "Reader", "Contoso Landing Zones", "Hunts", null)).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 

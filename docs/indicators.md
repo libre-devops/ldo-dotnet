@@ -20,10 +20,10 @@ public and US Government clouds; a profile in the China cloud is told so before 
 
 ## Reading them
 
-**Read indicators** reads every indicator the sign-in can see, following Defender's pages, and
+**Load indicators** reads every indicator the sign-in can see, following Defender's pages, and
 shows them the newest first. What is read is then shown without reading again:
 
-- **All** types, or only **Files** (SHA-1, SHA-256 and MD5 hashes), **Addresses**, **Domains**,
+- **All** types, or only **File hashes** (SHA-1, SHA-256 and MD5 hashes), **IP addresses**, **Domains**,
   **URLs** or **Certificates**.
 - The filter keeps the indicators holding every word typed, in their value, title, description,
   type, action or who made them.

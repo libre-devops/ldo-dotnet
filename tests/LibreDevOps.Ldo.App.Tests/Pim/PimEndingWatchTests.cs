@@ -29,14 +29,14 @@ public sealed class PimEndingWatchTests : IDisposable
         Assert.IsEmpty(watch.EndingSoon);
 
         clock.Advance(TimeSpan.FromMinutes(20));
-        Assert.AreEqual("Security Reader in Entra ends at 09:30, in 10 min. Activate it again on the PIM page if you still need it.", said.Single());
+        Assert.AreEqual("Security Reader (Entra) expires at 09:30, in 10 min. Activate it again on the PIM page if you still need it.", said.Single());
         Assert.AreEqual(("Security Reader", 1), (watch.EndingSoon.Single().Role, changes));
 
         // Reading the roles again says nothing new.
         watch.Watch([Ending("Security Reader", minutes: 30)]);
         clock.Advance(TimeSpan.FromMinutes(10));
 
-        Assert.AreEqual("Security Reader in Entra ended at 09:30.", said[^1]);
+        Assert.AreEqual("Security Reader (Entra) expired at 09:30.", said[^1]);
         Assert.HasCount(2, said);
         Assert.AreEqual((0, 2), (watch.EndingSoon.Count, changes));
         clock.Advance(TimeSpan.FromHours(1));
@@ -49,7 +49,7 @@ public sealed class PimEndingWatchTests : IDisposable
         clock.AdjustTime(Nine.AddMinutes(55));
         watch.Watch([Ending("Security Reader", minutes: 60), Ending("Global Reader", minutes: 50)]);
 
-        Assert.AreEqual("Security Reader in Entra ends at 10:00, in 5 min. Activate it again on the PIM page if you still need it.", said.Single());
+        Assert.AreEqual("Security Reader (Entra) expires at 10:00, in 5 min. Activate it again on the PIM page if you still need it.", said.Single());
         Assert.AreEqual("Security Reader", watch.EndingSoon.Single().Role);
     }
 
@@ -65,7 +65,7 @@ public sealed class PimEndingWatchTests : IDisposable
         Assert.IsEmpty(watch.EndingSoon);
         clock.Advance(TimeSpan.FromMinutes(65));
 
-        Assert.AreEqual("Security Reader in Entra ends at 10:15, in 10 min. Activate it again on the PIM page if you still need it.", said[^1]);
+        Assert.AreEqual("Security Reader (Entra) expires at 10:15, in 10 min. Activate it again on the PIM page if you still need it.", said[^1]);
         Assert.HasCount(3, said);
     }
 
@@ -77,7 +77,7 @@ public sealed class PimEndingWatchTests : IDisposable
         List<string> notes = [];
         using PimEndingWatch local = new(london, notes.Add);
         local.Watch([Ending("Security Reader", minutes: 5)]);
-        Assert.StartsWith("Security Reader in Entra ends at 11:05", notes.Single());
+        Assert.StartsWith("Security Reader (Entra) expires at 11:05", notes.Single());
 
         local.Dispose();
         london.Advance(TimeSpan.FromMinutes(10));

@@ -12,31 +12,31 @@ public static partial class AppTexts
     public static readonly TextEntry ApprovalsPrompt = new("approvals.prompt", "$ ldo pim approvals", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry ApprovalsTitle = new("approvals.title", "Waiting on you");
+    public static readonly TextEntry ApprovalsTitle = new("approvals.title", "Approve requests");
 
     /// <summary>What the page is.</summary>
-    public static readonly TextEntry ApprovalsIntro = new("approvals.intro", "Requests for a role, in every area, that PIM asks you to approve. Choose one to see everything it asked for.");
+    public static readonly TextEntry ApprovalsIntro = new("approvals.intro", "PIM requests pending your approval, across Entra roles, Azure resources and groups.");
 
     /// <summary>How many wait.</summary>
-    public static readonly TextEntry ApprovalsCount = new("approvals.count", "{count} request waits on you.", "{count} requests wait on you.");
+    public static readonly TextEntry ApprovalsCount = new("approvals.count", "{count} pending request.", "{count} pending requests.");
 
     /// <summary>None wait.</summary>
-    public static readonly TextEntry ApprovalsNone = new("approvals.none", "Nothing waits on you.");
+    public static readonly TextEntry ApprovalsNone = new("approvals.none", "No pending requests.");
 
     /// <summary>Not read yet.</summary>
-    public static readonly TextEntry ApprovalsNotRead = new("approvals.not.read", "Not read yet.");
+    public static readonly TextEntry ApprovalsNotRead = new("approvals.not.read", "Not loaded yet.");
 
     /// <summary>The rail's words for the count.</summary>
-    public static readonly TextEntry ApprovalsMark = new("approvals.mark", "{count} waiting on you");
+    public static readonly TextEntry ApprovalsMark = new("approvals.mark", "{count} pending");
 
     /// <summary>The refresh button.</summary>
     public static readonly TextEntry ApprovalsRefresh = new("approvals.refresh", "Refresh");
 
     /// <summary>The palette's entry.</summary>
-    public static readonly TextEntry PaletteApprovals = new("palette.approvals", "Read the PIM requests waiting on you");
+    public static readonly TextEntry PaletteApprovals = new("palette.approvals", "Load pending PIM approvals");
 
     /// <summary>The column of who asked.</summary>
-    public static readonly TextEntry ApprovalsWho = new("approvals.who", "Who", kind: TextKind.Label);
+    public static readonly TextEntry ApprovalsWho = new("approvals.who", "Requestor", kind: TextKind.Label);
 
     /// <summary>The column of the role.</summary>
     public static readonly TextEntry ApprovalsRole = new("approvals.role", "Role", kind: TextKind.Label);
@@ -45,10 +45,10 @@ public static partial class AppTexts
     public static readonly TextEntry ApprovalsScope = new("approvals.scope", "Scope", kind: TextKind.Label);
 
     /// <summary>The column of how long.</summary>
-    public static readonly TextEntry ApprovalsFor = new("approvals.for", "For", kind: TextKind.Label);
+    public static readonly TextEntry ApprovalsFor = new("approvals.for", "Duration", kind: TextKind.Label);
 
     /// <summary>The column of when.</summary>
-    public static readonly TextEntry ApprovalsAsked = new("approvals.asked", "Asked", kind: TextKind.Label);
+    public static readonly TextEntry ApprovalsAsked = new("approvals.asked", "Requested", kind: TextKind.Label);
 
     /// <summary>Asked minutes ago.</summary>
     public static readonly TextEntry ApprovalsAskedMinutes = new("approvals.asked.minutes", "{minutes} min ago");
@@ -60,16 +60,16 @@ public static partial class AppTexts
     public static readonly TextEntry ApprovalsAskedDays = new("approvals.asked.days", "{days} d ago");
 
     /// <summary>Who asked, in the details.</summary>
-    public static readonly TextEntry ApprovalsDetailsWho = new("approvals.details.who", "Asked by");
+    public static readonly TextEntry ApprovalsDetailsWho = new("approvals.details.who", "Requested by");
 
     /// <summary>Their id, in the details.</summary>
-    public static readonly TextEntry ApprovalsDetailsWhoId = new("approvals.details.who.id", "Their object ID");
+    public static readonly TextEntry ApprovalsDetailsWhoId = new("approvals.details.who.id", "Requestor object ID");
 
     /// <summary>The area, in the details.</summary>
-    public static readonly TextEntry ApprovalsDetailsArea = new("approvals.details.area", "Area");
+    public static readonly TextEntry ApprovalsDetailsArea = new("approvals.details.area", "Type");
 
     /// <summary>The details heading when nothing is chosen.</summary>
-    public static readonly TextEntry ApprovalsChoose = new("approvals.choose", "Choose a request to see what it asked for.");
+    public static readonly TextEntry ApprovalsChoose = new("approvals.choose", "Select a request to see its details.");
 
     /// <summary>The approve button.</summary>
     public static readonly TextEntry DecisionApprove = new("approvals.approve", "Approve");
@@ -84,31 +84,31 @@ public static partial class AppTexts
     public static readonly TextEntry DecisionDenyTitle = new("approvals.deny.title", "Deny {who}'s request");
 
     /// <summary>The reason's label.</summary>
-    public static readonly TextEntry DecisionReason = new("approvals.reason", "Reason, recorded with your decision", kind: TextKind.Label);
+    public static readonly TextEntry DecisionReason = new("approvals.reason", "Reason", kind: TextKind.Label);
 
     /// <summary>The review button.</summary>
     public static readonly TextEntry DecisionReview = new("approvals.review", "Review");
 
     /// <summary>The back button.</summary>
-    public static readonly TextEntry DecisionBack = new("approvals.back", "Change the reason");
+    public static readonly TextEntry DecisionBack = new("approvals.back", "Edit reason");
 
     /// <summary>The close button.</summary>
     public static readonly TextEntry DecisionClose = new("approvals.close", "Close");
 
     /// <summary>Reading the approval.</summary>
-    public static readonly TextEntry DecisionReading = new("approvals.reading", "Reading the request's approval...");
+    public static readonly TextEntry DecisionReading = new("approvals.reading", "Checking the request...");
 
     /// <summary>The plan, to approve.</summary>
-    public static readonly TextEntry DecisionWillApprove = new("approvals.will.approve", "Your step of the approval waits on you: this approves {who}'s request.");
+    public static readonly TextEntry DecisionWillApprove = new("approvals.will.approve", "Ready to approve {who}'s request.");
 
     /// <summary>The plan, to deny.</summary>
-    public static readonly TextEntry DecisionWillDeny = new("approvals.will.deny", "Your step of the approval waits on you: this denies {who}'s request.");
+    public static readonly TextEntry DecisionWillDeny = new("approvals.will.deny", "Ready to deny {who}'s request.");
 
     /// <summary>Sent once.</summary>
-    public static readonly TextEntry DecisionOnce = new("approvals.once", "It is sent once, and cannot be taken back here.");
+    public static readonly TextEntry DecisionOnce = new("approvals.once", "This can't be undone.");
 
     /// <summary>Decided already as asked.</summary>
-    public static readonly TextEntry DecisionAsAsked = new("approvals.as.asked", "You decided it already, as asked: nothing is sent.");
+    public static readonly TextEntry DecisionAsAsked = new("approvals.as.asked", "Already decided. Nothing to send.");
 
     /// <summary>Approved.</summary>
     public static readonly TextEntry DecisionApproved = new("approvals.approved", "Approved {who}'s request.");
@@ -117,13 +117,13 @@ public static partial class AppTexts
     public static readonly TextEntry DecisionDenied = new("approvals.denied", "Denied {who}'s request.");
 
     /// <summary>Why the profile cannot be switched while a decision is open.</summary>
-    public static readonly TextEntry ProfilesBusyDecision = new("profiles.busy.decision", "A decision is open on the Approvals page: send it or close it first.");
+    public static readonly TextEntry ProfilesBusyDecision = new("profiles.busy.decision", "An approval is open on the Approvals page. Send or close it first.");
 
     /// <summary>Why a profile cannot be switched while a hunt's record is open.</summary>
-    public static readonly TextEntry ProfilesBusyRecord = new("profiles.busy.record", "A Jira record is open on the Hunting page: send it or close it first.");
+    public static readonly TextEntry ProfilesBusyRecord = new("profiles.busy.record", "A Jira comment is open on the Hunting page. Send or close it first.");
 
     /// <summary>A profile switch refused while devices are being watched.</summary>
-    public static readonly TextEntry ProfilesBusyWatch = new("profiles.busy.watch", "Devices are being watched on the Device checks page: stop watching first.");
+    public static readonly TextEntry ProfilesBusyWatch = new("profiles.busy.watch", "A watch is running on the Device checks page. Stop it first.");
 
     /// <summary>A decision on several requests, as a heading: approving.</summary>
     public static readonly TextEntry DecisionApproveManyTitle = new("approvals.approve.many.title", "Approve {count} request", "Approve {count} requests");
@@ -138,10 +138,10 @@ public static partial class AppTexts
     public static readonly TextEntry DecisionDenyMany = new("approvals.deny.many", "Deny {count}", "Deny {count}");
 
     /// <summary>A request of several that will be approved.</summary>
-    public static readonly TextEntry DecisionLineApprove = new("approvals.line.approve", "Your step waits on you: this approves it");
+    public static readonly TextEntry DecisionLineApprove = new("approvals.line.approve", "Will be approved");
 
     /// <summary>A request of several that will be denied.</summary>
-    public static readonly TextEntry DecisionLineDeny = new("approvals.line.deny", "Your step waits on you: this denies it");
+    public static readonly TextEntry DecisionLineDeny = new("approvals.line.deny", "Will be denied");
 
     /// <summary>A request of several, approved.</summary>
     public static readonly TextEntry DecisionLineApproved = new("approvals.line.approved", "Approved");
@@ -149,32 +149,32 @@ public static partial class AppTexts
     /// <summary>A request of several, denied.</summary>
     public static readonly TextEntry DecisionLineDenied = new("approvals.line.denied", "Denied");
 
-    /// <summary>A request of several that PIM refused, with no words of its own.</summary>
-    public static readonly TextEntry DecisionLineRefused = new("approvals.line.refused", "Refused");
+    /// <summary>A request of several that PIM rejected, with no message of its own.</summary>
+    public static readonly TextEntry DecisionLineRefused = new("approvals.line.refused", "Failed");
 
     /// <summary>A request of several not sent, since one before it was refused.</summary>
-    public static readonly TextEntry DecisionLineNotSent = new("approvals.line.not.sent", "Not sent: one before it was refused");
+    public static readonly TextEntry DecisionLineNotSent = new("approvals.line.not.sent", "Not sent: an earlier request failed");
 
     /// <summary>A plan on several that is ready: approving.</summary>
-    public static readonly TextEntry DecisionManyWillApprove = new("approvals.many.will.approve", "This approves {count} request, sent once.", "This approves {count} requests, one at a time, each sent once.");
+    public static readonly TextEntry DecisionManyWillApprove = new("approvals.many.will.approve", "Ready to approve {count} request.", "Ready to approve {count} requests, one at a time.");
 
     /// <summary>A plan on several that is ready: denying.</summary>
-    public static readonly TextEntry DecisionManyWillDeny = new("approvals.many.will.deny", "This denies {count} request, sent once.", "This denies {count} requests, one at a time, each sent once.");
+    public static readonly TextEntry DecisionManyWillDeny = new("approvals.many.will.deny", "Ready to deny {count} request.", "Ready to deny {count} requests, one at a time.");
 
     /// <summary>What happens if one is refused.</summary>
-    public static readonly TextEntry DecisionManyOnce = new("approvals.many.once", "If PIM refuses one, the rest are not sent. Nothing sent can be taken back here.");
+    public static readonly TextEntry DecisionManyOnce = new("approvals.many.once", "If a request fails, the rest aren't sent. This can't be undone.");
 
     /// <summary>A plan on several where a request cannot be read.</summary>
-    public static readonly TextEntry DecisionManyProblems = new("approvals.many.problems", "A request's approval could not be read, so nothing is sent yet.");
+    public static readonly TextEntry DecisionManyProblems = new("approvals.many.problems", "Couldn't load the approval for a request. Nothing has been sent.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry DecisionManyProblemsHint = new("approvals.many.problems.hint", "Leave it out to decide the rest, or close this and try again later.");
+    public static readonly TextEntry DecisionManyProblemsHint = new("approvals.many.problems.hint", "Leave it out to continue with the rest, or close and try again later.");
 
     /// <summary>A plan on several with more to send than the most at once.</summary>
-    public static readonly TextEntry DecisionManyTooMany = new("approvals.many.too.many", "That is {count} to send, more than the {most} sent at once: leave some out.");
+    public static readonly TextEntry DecisionManyTooMany = new("approvals.many.too.many", "{count} requests to send, but the maximum is {most}. Leave some out.");
 
     /// <summary>A plan on several with nothing to send.</summary>
-    public static readonly TextEntry DecisionManyNothing = new("approvals.many.nothing", "None of these waits on you now: nothing is sent.");
+    public static readonly TextEntry DecisionManyNothing = new("approvals.many.nothing", "None of these requests is pending your approval. Nothing to send.");
 
     /// <summary>A decision on several, all approved.</summary>
     public static readonly TextEntry DecisionManyApproved = new("approvals.many.approved", "Approved {count} request.", "Approved {count} requests.");
@@ -183,10 +183,10 @@ public static partial class AppTexts
     public static readonly TextEntry DecisionManyDenied = new("approvals.many.denied", "Denied {count} request.", "Denied {count} requests.");
 
     /// <summary>A decision on several where PIM refused one.</summary>
-    public static readonly TextEntry DecisionManyRefused = new("approvals.many.refused", "{sent} of {count} sent before PIM refused one; the rest were not sent.");
+    public static readonly TextEntry DecisionManyRefused = new("approvals.many.refused", "{sent} of {count} sent before a request failed. The rest weren't sent.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry DecisionManyRefusedHint = new("approvals.many.refused.hint", "Each request says what became of it. The page is read again, so what still waits can be ticked and decided again.");
+    public static readonly TextEntry DecisionManyRefusedHint = new("approvals.many.refused.hint", "See each request for its status. The list has been refreshed: select any still pending to try again.");
 
     /// <summary>How many are ticked.</summary>
     public static readonly TextEntry ApprovalsSelected = new("approvals.selected", "{count} selected");
@@ -198,5 +198,5 @@ public static partial class AppTexts
     public static readonly TextEntry ApprovalsDenyTicked = new("approvals.deny.ticked", "Deny {count}...", "Deny {count}...");
 
     /// <summary>A row's tick box, read aloud.</summary>
-    public static readonly TextEntry ApprovalsTick = new("approvals.tick", "Choose this request, to decide it with others under one reason");
+    public static readonly TextEntry ApprovalsTick = new("approvals.tick", "Select to approve or deny this request with others");
 }

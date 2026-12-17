@@ -6,9 +6,9 @@ namespace LibreDevOps.Ldo.App.Tests.Hunt;
 [TestClass]
 public sealed class HuntPickerViewModelTests
 {
-    private static readonly HuntChoice Alerts = new("Alerts in the last day", "Team hunt", "Every alert since yesterday.", "AlertInfo | take 10", IsEarlier: false);
+    private static readonly HuntChoice Alerts = new("Alerts in the last 24 hours", "Team query", "Every alert since yesterday.", "AlertInfo | take 10", IsEarlier: false);
     private static readonly HuntChoice Admins = new("New local administrators", "In Windows 11 daily checks", "Accounts added to Administrators.", "DeviceEvents | take 5", IsEarlier: false);
-    private static readonly HuntChoice Earlier = new("DeviceInfo", "Earlier, 09:31, 4 rows", string.Empty, "DeviceInfo | take 4", IsEarlier: true);
+    private static readonly HuntChoice Earlier = new("DeviceInfo", "Recent, 09:31, 4 rows", string.Empty, "DeviceInfo | take 4", IsEarlier: true);
 
     [TestMethod]
     public void Every_word_typed_must_be_in_the_name_where_it_comes_from_the_purpose_or_the_query()
@@ -18,7 +18,7 @@ public sealed class HuntPickerViewModelTests
         Assert.AreEqual((3, Alerts, string.Empty), (picker.Matches.Count, picker.Selected, picker.NoneText));
         picker.Filter = "windows ADMIN";
         Assert.AreEqual((1, Admins), (picker.Matches.Count, picker.Selected));
-        picker.Filter = "earlier deviceinfo";
+        picker.Filter = "recent deviceinfo";
         Assert.AreEqual(Earlier, picker.Matches.Single());
         picker.Filter = "since yesterday";
         Assert.AreEqual(Alerts, picker.Matches.Single());
@@ -49,7 +49,7 @@ public sealed class HuntPickerViewModelTests
     public void With_no_hunts_it_says_where_they_come_from_and_a_broken_hunts_table_is_shown()
     {
         List<HuntChoice> opened = [];
-        HuntPickerViewModel picker = new([], "The settings file's hunts could not be read: broken", opened.Add);
+        HuntPickerViewModel picker = new([], "Couldn't load team queries from the settings file: broken", opened.Add);
 
         picker.MoveDownCommand.Execute(null);
         picker.OpenCommand.Execute(null);

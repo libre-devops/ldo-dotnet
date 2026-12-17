@@ -26,7 +26,7 @@ public sealed class AzureIdentityCredentialsTests
         ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => credential.SignInAsync("scope", CancellationToken.None));
         await credential.SignOutAsync(CancellationToken.None);
 
-        Assert.AreEqual($"Profile contoso signs in with the Azure CLI: run az login --tenant {Tenant} yourself, then check again.", error.Message);
+        Assert.AreEqual($"Profile contoso uses Azure CLI sign-in. Run az login --tenant {Tenant}, then try again.", error.Message);
     }
 
     [TestMethod]
@@ -38,7 +38,7 @@ public sealed class AzureIdentityCredentialsTests
 
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => factory.Create(profile));
 
-        Assert.AreEqual("Profile contoso signs in in a browser, but names no app to sign in through.", error.Message);
+        Assert.AreEqual("Profile contoso uses browser sign-in but has no client ID.", error.Message);
     }
 
     [TestMethod]

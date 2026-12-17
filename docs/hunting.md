@@ -25,7 +25,7 @@ and its answer is shown with a hint.
 
 ### With Microsoft's parser
 
-Turn on **Check queries with Microsoft's KQL parser** in Settings, and the query is checked as
+Turn on **Validate queries with Microsoft's KQL parser** in Settings, and the query is checked as
 you type by Kusto.Language, the parser behind Microsoft's own KQL editors, in place of the checks
 above. Each problem it finds is `kql.kusto`, with its words and its own code (`KS142`) to look
 it up by.
@@ -45,7 +45,7 @@ app from Microsoft's source (not its NuGet package), and it sends nothing: see
 
 ## Opening a hunt
 
-**Open a hunt** (Ctrl+O, or the command palette) lists, in this order:
+**Open query...** (Ctrl+O, or the command palette) lists, in this order:
 
 - the team's own hunts, from the settings file's `hunts` table;
 - every hunt step in the team's runbooks, marked with the runbook it belongs to;
@@ -99,7 +99,7 @@ named any of its three ways, as `ldo logs query --workspace` takes it:
 
 - its **Workspace ID**, the GUID on its Overview page, which the query API wants and which needs
   nothing looked up;
-- its **resource id**, `/subscriptions/.../resourceGroups/.../providers/Microsoft.OperationalInsights/workspaces/NAME`,
+- its **resource ID**, `/subscriptions/.../resourceGroups/.../providers/Microsoft.OperationalInsights/workspaces/NAME`,
   read from Resource Manager;
 - its **name**, looked for with Resource Graph in every subscription you can read. A name used by
   more than one workspace is refused, naming each, so you can give the one you mean.
@@ -132,7 +132,7 @@ cell cut short shows in full when the pointer rests on it.
 - Click a column's heading to sort by it, smallest first; click again to turn it round. A column
   whose every cell is a number sorts as numbers (9 before 41), anything else as text, case
   ignored. Times sort in order, since Defender writes them as `2026-12-16T08:44:00Z`.
-- **Find in the results** keeps the rows holding every word typed, each in any cell, case
+- **Find in results** keeps the rows holding every word typed, each in any cell, case
   ignored, and says how many of how many are shown.
 
 ## Narrowing the query from a value
@@ -161,12 +161,12 @@ again, so it can find rows the first run left out.
 
 ## Recording results in Jira
 
-With a Jira site in the settings, **Record in Jira...** on the results card adds them to an issue
+With a Jira site in the settings, **Add Jira comment...** on the results card adds them to an issue
 as a comment. The comment is shown before anything is sent, exactly as it will be added: a heading
 with the day's date, how far back the hunt looked, the query as it ran (not as the editor holds it
 now), how many rows it gave, and the first 20 rows as they are shown, sorted and found. Type the
 issue's key (`SOC-1042`), then **Review**: the issue's comments are read first, and if one says
-exactly this already nothing is sent. **Add the comment** sends it once. A plan more than five
+exactly this already nothing is sent. **Add comment** sends it once. A plan more than five
 minutes old is read again rather than sent, and the profile cannot be switched while a record is
 open. The next record starts with the issue the last one went to.
 
@@ -189,7 +189,7 @@ found, since it usually goes into a ticket or a chat.
 
 ## Making it a runbook step
 
-A hunt worth running every shift belongs in a runbook. **Use in a runbook**, beside Open a hunt,
+A hunt worth running every shift belongs in a runbook. **Add to runbook**, beside Open a hunt,
 shows the runbook builder with the query added as a hunt step at the end of the runbook being
 built, with the window chosen here and, when it runs in a workspace, that workspace. Give the
 step a name, say what it expects to find, and save ([Your own runbooks](runbooks.md#your-own-runbooks)).

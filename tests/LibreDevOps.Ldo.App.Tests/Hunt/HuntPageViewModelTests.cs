@@ -163,13 +163,13 @@ public sealed class HuntPageViewModelTests
         page.CopyResultsCommand.Execute(null);
 
         Assert.AreEqual(("Name\nweb01\nweb02".ReplaceLineEndings(), true), (copied[0], page.HasRows));
-        Assert.AreEqual(("Copied 2 rows, with their column names.", false), (toasts[0].Text, toasts[0].IsFailure));
+        Assert.AreEqual(("Copied 2 rows with column headers.", false), (toasts[0].Text, toasts[0].IsFailure));
         Assert.AreEqual((AppTexts.HuntCopyFailed.Format(), true), (toasts[1].Text, toasts[1].IsFailure));
     }
 
     [TestMethod]
     [DataRow(SaveOutcome.Saved, "Saved 2 rows as CSV.")]
-    [DataRow(SaveOutcome.Failed, "The file could not be written there. Choose another place.")]
+    [DataRow(SaveOutcome.Failed, "Couldn't save the file. Choose another location.")]
     [DataRow(SaveOutcome.Cancelled, null)]
     public async Task The_results_are_offered_as_a_csv_named_for_the_time_and_what_became_of_it_is_said(SaveOutcome outcome, string? said)
     {
@@ -227,7 +227,7 @@ public sealed class HuntPageViewModelTests
 
     private static readonly HuntLibrary Library = new(
     [
-        new HuntEntry("alerts", "Alerts in the last day", "Every alert since yesterday.", "AlertInfo\n| take 10"),
+        new HuntEntry("alerts", "Alerts in the last 24 hours", "Every alert since yesterday.", "AlertInfo\n| take 10"),
         new HuntEntry("admins", "New local administrators", null, "DeviceEvents\n| take 5", "Windows 11 daily checks", HuntWindow.LastWeek),
     ]);
 
@@ -273,8 +273,8 @@ public sealed class HuntPageViewModelTests
         await page.RunCommand.ExecuteAsync(null);
 
         Assert.AreEqual(2, page.Earlier.Count);
-        Assert.AreEqual(("Devices | take 2", "Earlier, 09:32, 2 rows", true), (page.Earlier[0].Name, page.Earlier[0].FromText, page.Earlier[0].IsEarlier));
-        Assert.AreEqual(("Other | take 1", "Earlier, 09:31, failed"), (page.Earlier[1].Name, page.Earlier[1].FromText));
+        Assert.AreEqual(("Devices | take 2", "Recent, 09:32, 2 rows", true), (page.Earlier[0].Name, page.Earlier[0].FromText, page.Earlier[0].IsEarlier));
+        Assert.AreEqual(("Other | take 1", "Recent, 09:31, failed"), (page.Earlier[1].Name, page.Earlier[1].FromText));
     }
 
     [TestMethod]
@@ -300,7 +300,7 @@ public sealed class HuntPageViewModelTests
 
         page.OpenPickerCommand.Execute(null);
         HuntPickerViewModel picker = page.Picker!;
-        Assert.AreEqual("Alerts in the last day|Team hunt New local administrators|In Windows 11 daily checks Devices|Earlier", Describe(picker.Choices));
+        Assert.AreEqual("Alerts in the last 24 hours|Team query New local administrators|Runbook: Windows 11 daily checks Devices|Recent", Describe(picker.Choices));
         picker.OpenCommand.Execute(null);
 
         Assert.AreEqual(("AlertInfo\n| take 10", false, null, false), (page.Query, page.HasPicker, page.Result, page.HasRows));
@@ -326,8 +326,8 @@ public sealed class HuntPageViewModelTests
         List<PaletteItem> actions = [.. page.PaletteActions];
         actions[3].Action!.Execute(null);
 
-        Assert.AreEqual("Run the hunting query|Open a hunt from the library or from earlier|Open hunt: Alerts in the last day|Open hunt: New local administrators", string.Join('|', actions.Select(action => action.Name)));
-        Assert.AreEqual(("Team hunt", "In Windows 11 daily checks"), (actions[2].Detail, actions[3].Detail));
+        Assert.AreEqual("Run hunting query|Open hunt from library or history|Open hunt: Alerts in the last 24 hours|Open hunt: New local administrators", string.Join('|', actions.Select(action => action.Name)));
+        Assert.AreEqual(("Team query", "Runbook: Windows 11 daily checks"), (actions[2].Detail, actions[3].Detail));
         Assert.AreEqual("DeviceEvents\n| take 5", page.Query);
         actions[1].Action!.Execute(null);
         Assert.IsTrue(page.HasPicker);
@@ -341,7 +341,7 @@ public sealed class HuntPageViewModelTests
 
         page.OpenPickerCommand.Execute(null);
 
-        Assert.StartsWith("The settings file's hunts could not be read: ", page.Picker!.Problem);
+        Assert.StartsWith("Couldn't load team queries from the settings file: ", page.Picker!.Problem);
         Assert.AreEqual(AppTexts.HuntPickNone.Format(), page.Picker.NoneText);
     }
 
@@ -425,9 +425,9 @@ public sealed class HuntPageViewModelTests
 
         Assert.AreEqual((HuntWindow.LastDay, HuntWindow.LastDay), (page.Window, runner.Window));
         Assert.AreEqual(1, page.Windows.Count(choice => choice.IsChosen));
-        Assert.AreEqual("Look back over the last hour", page.Windows[3].Tip);
-        Assert.StartsWith("Look back over the last 30 days", page.Windows[0].Tip);
-        Assert.AreEqual("Look back over the last 7 days", page.Windows[1].Tip);
+        Assert.AreEqual("Query data from the last hour", page.Windows[3].Tip);
+        Assert.StartsWith("Query data from the last 30 days", page.Windows[0].Tip);
+        Assert.AreEqual("Query data from the last 7 days", page.Windows[1].Tip);
     }
 
     [TestMethod]
@@ -437,7 +437,7 @@ public sealed class HuntPageViewModelTests
         List<(WorkspaceRef Workspace, StubRunner Runner)> made = [];
         HuntPageViewModel page = new(defender, Clean, inWorkspace: workspace =>
         {
-            StubRunner runner = new() { Answer = new(["Count"], [["7"]], TimeSpan.Zero) { Warnings = ["Log Analytics gave part of the result: some shards failed."] } };
+            StubRunner runner = new() { Answer = new(["Count"], [["7"]], TimeSpan.Zero) { Warnings = ["Log Analytics returned partial results: some shards failed."] } };
             made.Add((workspace, runner));
             return runner;
         }, workspace: WorkspaceRef.Parse("law-soc"));
@@ -450,7 +450,7 @@ public sealed class HuntPageViewModelTests
         await page.RunCommand.ExecuteAsync(null);
 
         Assert.AreEqual(("law-soc", 1, Clean, null), (made.Single().Workspace.Value, made.Count, made.Single().Runner.Asked, defender.Asked));
-        Assert.AreEqual("1 row. Log Analytics gave part of the result: some shards failed.", page.ResultText);
+        Assert.AreEqual("1 row. Log Analytics returned partial results: some shards failed.", page.ResultText);
 
         page.ChooseWhereCommand.Execute("defender");
         await page.RunCommand.ExecuteAsync(null);
@@ -464,8 +464,8 @@ public sealed class HuntPageViewModelTests
 
         await page.RunCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("law soc is not a Log Analytics workspace's Workspace ID, resource id or name.", page.ErrorText);
-        Assert.StartsWith("Give the workspace's Workspace ID", page.ErrorHint);
+        Assert.AreEqual("law soc isn't a valid Log Analytics Workspace ID, resource ID or workspace name.", page.ErrorText);
+        Assert.StartsWith("Use the Workspace ID", page.ErrorHint);
     }
 
     [TestMethod]

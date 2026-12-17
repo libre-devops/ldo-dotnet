@@ -47,7 +47,7 @@ public sealed class StarterFormViewModelTests : IDisposable
 
         form.WriteCommand.Execute(null);
 
-        Assert.AreEqual("In the settings file, microsoft.profiles.main has no tenant_id.", form.ProblemText);
+        Assert.AreEqual("Settings file: microsoft.profiles.main is missing tenant_id.", form.ProblemText);
         Assert.IsTrue(form.HasProblem);
         Assert.IsFalse(System.IO.File.Exists(File));
         Assert.AreEqual(0, reloads);
@@ -97,7 +97,7 @@ public sealed class StarterFormViewModelTests : IDisposable
         form.WriteCommand.Execute(null);
 
         Assert.AreEqual("{}", System.IO.File.ReadAllText(File));
-        Assert.StartsWith("There is a settings file at ", form.ProblemText);
+        Assert.StartsWith("A settings file already exists at ", form.ProblemText);
         Assert.IsFalse(System.IO.File.Exists(File + ".new"));
         Assert.AreEqual(0, reloads);
     }
@@ -113,7 +113,7 @@ public sealed class StarterFormViewModelTests : IDisposable
 
         form.WriteCommand.Execute(null);
 
-        Assert.StartsWith("The settings file could not be written to ", form.ProblemText);
+        Assert.StartsWith("Couldn't write the settings file to ", form.ProblemText);
         Assert.AreEqual(0, reloads);
     }
 
@@ -126,7 +126,7 @@ public sealed class StarterFormViewModelTests : IDisposable
 
         form.WriteCommand.Execute(null);
 
-        Assert.AreEqual("The settings file is written, but was not read again yet: A runbook is running.", form.ProblemText);
+        Assert.AreEqual("Saved the settings file, but couldn't reload settings: A runbook is running.", form.ProblemText);
         Assert.IsTrue(System.IO.File.Exists(File));
     }
 

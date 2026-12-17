@@ -26,13 +26,13 @@ public sealed class BuilderPageViewModelTests
     public void A_daily_mde_check_is_built_from_blocks_and_saved_to_the_rail()
     {
         BuilderPageViewModel page = Page();
-        Assert.AreEqual(("Give the runbook a name.", false, ""), (page.ProblemText, page.SaveCommand.CanExecute(null), page.StateText));
+        Assert.AreEqual(("Name is required.", false, ""), (page.ProblemText, page.SaveCommand.CanExecute(null), page.StateText));
 
         page.DraftName = "Morning MDE check";
-        Assert.AreEqual("Add a step: drag one in from the right.", page.ProblemText);
+        Assert.AreEqual("Add at least one step.", page.ProblemText);
         page.AddCommand.Execute(Block("pim"));
         PimStepViewModel pim = (PimStepViewModel)page.Selected!;
-        Assert.AreEqual(("Step 1: give the role to activate.", "Choose the role to activate"), (page.ProblemText, pim.Summary));
+        Assert.AreEqual(("Step 1: Role is required.", "No role set"), (page.ProblemText, pim.Summary));
         pim.Role = "Security Reader";
         page.AddCommand.Execute(Block("incidents"));
         page.Drop(Block("sign-in"), 2);
@@ -41,19 +41,19 @@ public sealed class BuilderPageViewModelTests
         page.ChooseCommand.Execute(page.Steps[0]);
         page.AddCommand.Execute(Block("hunt"));
         HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
-        Assert.AreEqual("Step 4: give the hunt a name, to tell it apart.", page.ProblemText);
+        Assert.AreEqual("Step 4: Name is required.", page.ProblemText);
         hunt.Name = "Defender switched off";
         hunt.Query = "DeviceTvmSecureConfigurationAssessment\n| where IsCompliant == 0";
         hunt.Expect.ChooseCommand.Execute(hunt.Expect.Choices[1]);
         page.AddCommand.Execute(Block("jira"));
         ((JiraRecordStepViewModel)page.Selected!).Issue = "ops-7";
 
-        Assert.AreEqual(("", "Not saved", true), (page.ProblemText, page.StateText, page.SaveCommand.CanExecute(null)));
+        Assert.AreEqual(("", "Unsaved changes", true), (page.ProblemText, page.StateText, page.SaveCommand.CanExecute(null)));
         Assert.AreEqual("sign-in pim incidents hunt jira", string.Join(' ', page.Steps.Select(step => step.Id)));
         Assert.AreEqual("1 2 3 4 5", string.Join(' ', page.Steps.Select(step => step.Number)));
         Assert.AreEqual("Activates Security Reader in Entra roles", pim.Summary);
-        Assert.AreEqual("Open incidents, high · over 24h · expects none", page.Steps[2].Summary);
-        Assert.AreEqual("DeviceTvmSecureConfigurationAssessment · over 24h · expects none", hunt.Summary);
+        Assert.AreEqual("Open incidents, high · last 24h · expects no results", page.Steps[2].Summary);
+        Assert.AreEqual("DeviceTvmSecureConfigurationAssessment · last 24h · expects no results", hunt.Summary);
         Assert.Contains("\"morning-mde-check\": {", page.CodeText);
         Assert.Contains("\"after\": [\n            \"incidents\",\n            \"hunt\"\n          ],\n          \"issue\": \"OPS-7\"", page.CodeText.ReplaceLineEndings("\n"));
 
@@ -65,7 +65,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Saved", false, true), (page.StateText, page.IsDirty, page.IsSaved));
         Assert.AreEqual("Morning MDE check", page.Mine.Single().Name);
         Assert.IsTrue(page.Mine.Single().IsOpen);
-        Assert.AreEqual(("Saved Morning MDE check. It is on the rail.", "runs/morning-mde-check"), (toasts.Single().Text, toasts.Single().Opens));
+        Assert.AreEqual(("Saved Morning MDE check to My runbooks.", "runs/morning-mde-check"), (toasts.Single().Text, toasts.Single().Opens));
         Assert.AreEqual(RunbookJson.Write([saved]), page.CodeText);
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
@@ -176,7 +176,7 @@ public sealed class BuilderPageViewModelTests
 
         page.UpCommand.Execute(deep);
 
-        Assert.AreEqual("Step 1 runs only if a step that is no longer before it: choose another, or Always.", page.ProblemText);
+        Assert.AreEqual("Step 1: the run condition refers to a step that's no longer before it. Choose another step, or Always.", page.ProblemText);
         Assert.IsTrue(deep.ShowsOnlyIf);
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[0]);
         Assert.AreEqual((string.Empty, false), (page.ProblemText, deep.ShowsOnlyIf));
@@ -255,7 +255,7 @@ public sealed class BuilderPageViewModelTests
         pim.Scope = "/subscriptions/0000";
         pim.Reason = " ";
 
-        Assert.AreEqual(("Step 1: give a reason, which PIM asks for.", false), (page.ProblemText, pim.ShowsScope));
+        Assert.AreEqual(("Step 1: Reason is required.", false), (page.ProblemText, pim.ShowsScope));
         pim.Reason = "Checks";
         Assert.DoesNotContain("scope", page.CodeText);
 
@@ -276,10 +276,10 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Record";
         page.AddCommand.Execute(Block("jira"));
         JiraRecordStepViewModel jira = (JiraRecordStepViewModel)page.Selected!;
-        Assert.AreEqual(("Step 1: give an issue key, such as OPS-123.", "Give the issue to comment on"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: enter a valid issue key, such as OPS-123.", "No issue key set"), (page.ProblemText, jira.Summary));
 
         jira.Issue = "OPS-1";
-        Assert.AreEqual(("Step 1: a Jira record needs a check before it to record, such as a hunt or Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: a Jira step needs an earlier check to report on, such as a hunt or Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
 
         page.Drop(Block("incidents"), 0);
         page.Steps[0].Name = "Queue";
@@ -294,7 +294,7 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Half done";
 
         page.OpenCommand.Execute(page.Mine.Single());
-        Assert.AreEqual(("Half done has changes not saved.", "Half done"), (page.UnsavedText, page.DraftName));
+        Assert.AreEqual(("Half done has unsaved changes.", "Half done"), (page.UnsavedText, page.DraftName));
         page.KeepEditingCommand.Execute(null);
         Assert.IsFalse(page.HasUnsaved);
 
@@ -302,7 +302,7 @@ public sealed class BuilderPageViewModelTests
         page.DiscardCommand.Execute(null);
         Assert.AreEqual(("Mine", "mine", false, "Saved"), (page.DraftName, page.EditingId, page.IsDirty, page.StateText));
         Assert.AreEqual("sign-in pim updates jira", Ids(page));
-        Assert.AreEqual(("Devices behind on updates", "DeviceTvmSoftwareVulnerabilities · over 7d · expects none"), (page.Steps[2].Title, page.Steps[2].Summary));
+        Assert.AreEqual(("Devices behind on updates", "DeviceTvmSoftwareVulnerabilities · last 7d · expects no results"), (page.Steps[2].Title, page.Steps[2].Summary));
 
         page.OpenCommand.Execute(page.Mine.Single());
         page.NewCommand.Execute(null);
@@ -315,7 +315,7 @@ public sealed class BuilderPageViewModelTests
         BuilderPageViewModel page = Page();
         Assert.IsTrue(page.HasTeam);
         Assert.AreEqual(("Windows 11 daily checks", "4 steps"), (page.Team[0].Name, page.Team[0].StepsText));
-        Assert.StartsWith("Copy Windows 11 daily checks to change", page.Team[0].CopyTip);
+        Assert.StartsWith("Copies Windows 11 daily checks to My runbooks to edit", page.Team[0].CopyTip);
 
         page.CopyTeamCommand.Execute(page.Team[0]);
         page.SaveCommand.Execute(null);
@@ -323,7 +323,7 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Windows 11 daily checks";
         page.SaveCommand.Execute(null);
 
-        Assert.AreEqual("windows-11-daily-checks-mine windows-11-daily-checks-2", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
+        Assert.AreEqual("windows-11-daily-checks-copy windows-11-daily-checks-2", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
         Assert.AreEqual("Checks the Windows 11 estate and records what it found.", own.Read().Runbooks[0].Purpose);
         Assert.AreEqual("Keeps the day's record.", own.Read().Runbooks[0].Steps[3].Basics.Purpose);
     }
@@ -335,7 +335,7 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(page.DeleteCommand.CanExecute(null));
 
         page.DeleteCommand.Execute(null);
-        Assert.AreEqual("Delete Gone soon? Its past runs are kept.", page.DeleteAskText);
+        Assert.AreEqual("Delete Gone soon? Its run history is kept.", page.DeleteAskText);
         page.KeepItCommand.Execute(null);
         Assert.IsFalse(page.IsAskingDelete);
 
@@ -384,7 +384,7 @@ public sealed class BuilderPageViewModelTests
         page.DeleteCommand.Execute(null);
         page.DeleteForGoodCommand.Execute(null);
 
-        Assert.AreEqual("Busy is running: save once it finishes.", toasts[^1].Text);
+        Assert.AreEqual("Busy is running. Save when the run finishes.", toasts[^1].Text);
         Assert.IsTrue(toasts[^2].IsFailure);
         Assert.IsNull(own.Read().Runbooks.Single().Purpose);
         Assert.HasCount(1, shelf.Put);
@@ -402,14 +402,14 @@ public sealed class BuilderPageViewModelTests
         page.DeleteCommand.Execute(null);
         page.DeleteForGoodCommand.Execute(null);
 
-        Assert.AreEqual("Kept could not be saved: the file could not be written. Try again.", toasts[^1].Text);
+        Assert.AreEqual("Couldn't save Kept: the file couldn't be written. Try again.", toasts[^1].Text);
         Assert.IsTrue(page.IsDirty);
 
         BrokenFile broken = new();
         BuilderPageViewModel stuck = new(broken, Team, shelf, Copy) { DraftName = "Any" };
         stuck.AddCommand.Execute(Block("sign-in"));
         Assert.IsTrue(stuck.HasFileProblem);
-        Assert.StartsWith("Your runbooks file cannot be read, so nothing is saved over it: ", stuck.FileProblem);
+        Assert.StartsWith("Couldn't read your runbooks file, so nothing will be saved over it: ", stuck.FileProblem);
         Assert.IsFalse(stuck.SaveCommand.CanExecute(null));
     }
 
@@ -422,8 +422,8 @@ public sealed class BuilderPageViewModelTests
         page.CopyCodeCommand.Execute(null);
 
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
-        Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
-        Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
+        Assert.AreEqual(("Copied New runbook as JSON.", true), (toasts[0].Text, toasts[1].IsFailure));
+        Assert.AreEqual("New runbook", page.PaletteActions.Single().Name);
         Assert.HasCount(14, page.Blocks);
     }
 
@@ -445,7 +445,7 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Sensors";
         page.AddCommand.Execute(Block("devices"));
         DevicesStepViewModel devices = (DevicesStepViewModel)page.Selected!;
-        Assert.AreEqual("Not seen for 30 days · expects none", devices.Summary);
+        Assert.AreEqual("Not seen for 30 days · expects no results", devices.Summary);
 
         devices.Days.ChooseCommand.Execute(devices.Days.Choices[0]);
         page.AddCommand.Execute(Block("jira"));
@@ -463,18 +463,18 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Sentinel";
         page.AddCommand.Execute(Block("ingestion"));
         IngestionStepViewModel ingestion = (IngestionStepViewModel)page.Selected!;
-        Assert.AreEqual("Quiet for 24 hours, over 30 days", ingestion.Summary);
+        Assert.AreEqual("No data for 24 hours, last 30 days", ingestion.Summary);
         Assert.Contains("\"quiet_after\": \"24h\"", page.CodeText);
         Assert.DoesNotContain("\"workspace\"", page.CodeText);
 
         ingestion.Workspace = "law soc";
-        Assert.AreEqual(("Step 1: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to read the profile's workspace.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+        Assert.AreEqual(("Step 1: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use the profile's workspace.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
 
         ingestion.Workspace = "law-soc";
         ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[0]);
         ingestion.QuietAfter.ChooseCommand.Execute(ingestion.QuietAfter.Choices[2]);
 
-        Assert.AreEqual(("", "Quiet for 48 hours, over 7 days · in law-soc"), (page.ProblemText, ingestion.Summary));
+        Assert.AreEqual(("", "No data for 48 hours, last 7 days · in law-soc"), (page.ProblemText, ingestion.Summary));
         Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
         Assert.Contains("\"window\": \"7d\"", page.CodeText);
     }
@@ -554,14 +554,14 @@ public sealed class BuilderPageViewModelTests
 
         page.CodeText = "{ \"runbooks\": { \"mine\": { \"name\": \"Mine\", ";
 
-        Assert.Contains("the code box", page.CodeProblem);
+        Assert.Contains("the JSON editor", page.CodeProblem);
         Assert.AreEqual((before, true, false, false), (Ids(page), page.IsDirty, page.SaveCommand.CanExecute(null), page.ExportCommand.CanExecute(null)));
 
         page.CodeText = "{ \"runbooks\": { } }";
-        Assert.AreEqual("Write one runbook in the runbooks table: this has 0.", page.CodeProblem);
+        Assert.AreEqual("The runbooks table must contain exactly one runbook; found 0.", page.CodeProblem);
 
         page.CodeText = RunbookJson.Write([.. Team, Team[0] with { Id = "again" }]);
-        Assert.AreEqual("Write one runbook in the runbooks table: this has 2.", page.CodeProblem);
+        Assert.AreEqual("The runbooks table must contain exactly one runbook; found 2.", page.CodeProblem);
 
         page.CodeText = RunbookJson.Write(Team);
         Assert.AreEqual(("", "sign-in pim updates jira"), (page.CodeProblem, Ids(page)));
@@ -620,7 +620,7 @@ public sealed class BuilderPageViewModelTests
         files.Outcome = SaveOutcome.Cancelled;
         page.ExportCommand.Execute(null);
 
-        Assert.AreEqual("Windows 11 daily checks could not be written there. Choose another folder.", toasts.Single().Text);
+        Assert.AreEqual("Couldn't export Windows 11 daily checks to that location. Choose another folder.", toasts.Single().Text);
         Assert.IsTrue(toasts.Single().IsFailure);
     }
 
@@ -640,7 +640,7 @@ public sealed class BuilderPageViewModelTests
         page.ImportCommand.Execute(null);
 
         Assert.AreEqual(("Windows 11 daily checks", null, true), (page.DraftName, page.EditingId, page.IsDirty));
-        Assert.AreEqual("Opened Windows 11 daily checks from from-a-colleague.json. Look it over, then save it to keep it.", toasts.Single().Text);
+        Assert.AreEqual("Imported Windows 11 daily checks from from-a-colleague.json. Review it, then save.", toasts.Single().Text);
         Assert.AreEqual("mine", own.Read().Runbooks.Single().Id);
         Assert.IsEmpty(shelf.Put);
 
@@ -672,7 +672,7 @@ public sealed class BuilderPageViewModelTests
 
         page.ImportCommand.Execute(null);
 
-        Assert.StartsWith("notes.json is not a runbook to import: ", toasts.Single().Text);
+        Assert.StartsWith("notes.json isn't a valid runbook: ", toasts.Single().Text);
         Assert.IsTrue(toasts.Single().IsFailure);
         Assert.AreEqual(("", false), (page.DraftName, page.IsDirty));
     }
@@ -688,7 +688,7 @@ public sealed class BuilderPageViewModelTests
 
         files.Chosen = [Path.Join(files.Folder, "gone.json")];
         page.ImportCommand.Execute(null);
-        Assert.StartsWith("gone.json could not be read: ", toasts.Single().Text);
+        Assert.StartsWith("Couldn't read gone.json: ", toasts.Single().Text);
     }
 
     [TestMethod]
@@ -711,10 +711,10 @@ public sealed class BuilderPageViewModelTests
         hunt.Query = "SigninLogs\n| where ResultType != 0";
 
         hunt.Workspace = "law soc";
-        Assert.AreEqual(("Step 1: the workspace is not a Workspace ID (a GUID), a resource id or a workspace's name. Leave it empty to hunt in Defender XDR.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+        Assert.AreEqual(("Step 1: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use Defender XDR.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
 
         hunt.Workspace = "law-soc";
-        Assert.AreEqual(("", "SigninLogs · in law-soc · over 24h"), (page.ProblemText, hunt.Summary));
+        Assert.AreEqual(("", "SigninLogs · in law-soc · last 24h"), (page.ProblemText, hunt.Summary));
         Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
 
         page.SaveCommand.Execute(null);
@@ -776,7 +776,7 @@ public sealed class BuilderPageViewModelTests
 
         Assert.AreSame(checks, hunt.Checks);
         Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code);
-        Assert.StartsWith("Step 1: the query has a mistake at 2:", page.ProblemText);
+        Assert.StartsWith("Step 1: query error at 2:", page.ProblemText);
         Assert.IsFalse(page.IsDirty, "Only the checks changed, not the runbook.");
 
         hunt.Query = "DeviceLogonEvents\n| where ActionType == \"LogonFailed\"";

@@ -52,7 +52,7 @@ public sealed class SignInStepTests : IDisposable
         AuthException failed = await Assert.ThrowsExactlyAsync<AuthException>(() => Step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
 
         Assert.AreEqual(("step.sign.in.not.ready", "step.sign.in.not.ready.hint"), (failed.Code, failed.Hint?.Code));
-        Assert.AreEqual("The sign-in is not ready: Sign in to tenant contoso to go on.", failed.Message);
+        Assert.AreEqual("Not signed in: Sign in to tenant contoso to continue.", failed.Message);
         Assert.IsEmpty(credential.SignIns);
     }
 

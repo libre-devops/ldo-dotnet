@@ -11,28 +11,28 @@ public static partial class AppTexts
     public static readonly TextEntry CasesPrompt = new("cases.prompt", "# GET /beta/security/caseManagement/cases", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry CasesTitle = new("cases.title", "Cases in Defender XDR");
+    public static readonly TextEntry CasesTitle = new("cases.title", "Defender XDR cases");
 
     /// <summary>What the page is for.</summary>
-    public static readonly TextEntry CasesIntro = new("cases.intro", "The cases Defender made for incidents and those people made, with their service levels, tasks and activity. Nothing here changes a case.");
+    public static readonly TextEntry CasesIntro = new("cases.intro", "Defender XDR cases, from incidents or created manually, with their SLAs, tasks and activity. This page is read-only.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PaletteCases = new("palette.cases", "Read the cases");
+    public static readonly TextEntry PaletteCases = new("palette.cases", "Load cases");
 
     /// <summary>The button that reads them.</summary>
-    public static readonly TextEntry CasesRead = new("cases.read", "Read cases");
+    public static readonly TextEntry CasesRead = new("cases.read", "Load cases");
 
     /// <summary>Before they are read.</summary>
-    public static readonly TextEntry CasesNotRead = new("cases.not.read", "Read the tenant's cases.");
+    public static readonly TextEntry CasesNotRead = new("cases.not.read", "Not loaded yet.");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry CasesFilterHint = new("cases.filter.hint", "Filter by name, status, person or incident");
+    public static readonly TextEntry CasesFilterHint = new("cases.filter.hint", "Filter by name, status, user or incident");
 
     /// <summary>Chip: every case.</summary>
     public static readonly TextEntry CasesShowAll = new("cases.show.all", "All");
 
     /// <summary>Chip: past or near their service level.</summary>
-    public static readonly TextEntry CasesShowSla = new("cases.show.sla", "Breached or at risk");
+    public static readonly TextEntry CasesShowSla = new("cases.show.sla", "SLA breached or at risk");
 
     /// <summary>Chip: assigned to nobody.</summary>
     public static readonly TextEntry CasesShowUnassigned = new("cases.show.unassigned", "Unassigned");
@@ -41,13 +41,13 @@ public static partial class AppTexts
     public static readonly TextEntry CasesShowIncidents = new("cases.show.incidents", "From incidents");
 
     /// <summary>Chip: made by people.</summary>
-    public static readonly TextEntry CasesShowGeneric = new("cases.show.generic", "Made by people");
+    public static readonly TextEntry CasesShowGeneric = new("cases.show.generic", "Created manually");
 
     /// <summary>How many were read, and shown.</summary>
-    public static readonly TextEntry CasesCount = new("cases.count", "{count} case: {incidents} from incidents, {generic} made by people. Service levels: {breached} breached, {risk} at risk. {shown} shown.", "{count} cases: {incidents} from incidents, {generic} made by people. Service levels: {breached} breached, {risk} at risk. {shown} shown.");
+    public static readonly TextEntry CasesCount = new("cases.count", "{count} case: {incidents} from incidents, {generic} created manually. SLAs: {breached} breached, {risk} at risk. {shown} shown.", "{count} cases: {incidents} from incidents, {generic} created manually. SLAs: {breached} breached, {risk} at risk. {shown} shown.");
 
     /// <summary>The rail's mark while a case is past its service level.</summary>
-    public static readonly TextEntry CasesMark = new("cases.mark", "{count} case past its service level", "{count} cases past their service level");
+    public static readonly TextEntry CasesMark = new("cases.mark", "{count} case with a breached SLA", "{count} cases with a breached SLA");
 
     /// <summary>Column: the case.</summary>
     public static readonly TextEntry CasesCase = new("cases.case", "Case", kind: TextKind.Label);
@@ -56,19 +56,19 @@ public static partial class AppTexts
     public static readonly TextEntry CasesStatus = new("cases.status", "Status", kind: TextKind.Label);
 
     /// <summary>Column: its service level.</summary>
-    public static readonly TextEntry CasesSla = new("cases.sla", "Service level", kind: TextKind.Label);
+    public static readonly TextEntry CasesSla = new("cases.sla", "SLA", kind: TextKind.Label);
 
     /// <summary>Column: who has it.</summary>
-    public static readonly TextEntry CasesAssigned = new("cases.assigned", "Assigned", kind: TextKind.Label);
+    public static readonly TextEntry CasesAssigned = new("cases.assigned", "Assigned to", kind: TextKind.Label);
 
     /// <summary>Column: when it changed.</summary>
-    public static readonly TextEntry CasesChanged = new("cases.changed", "Changed", kind: TextKind.Label);
+    public static readonly TextEntry CasesChanged = new("cases.changed", "Last modified", kind: TextKind.Label);
 
     /// <summary>A case made for an incident.</summary>
     public static readonly TextEntry CasesKindIncident = new("cases.kind.incident", "Incident {id}");
 
     /// <summary>A case a person made.</summary>
-    public static readonly TextEntry CasesKindGeneric = new("cases.kind.generic", "Case");
+    public static readonly TextEntry CasesKindGeneric = new("cases.kind.generic", "Manual");
 
     /// <summary>A case of a kind this does not know.</summary>
     public static readonly TextEntry CasesKindOther = new("cases.kind.other", "Other");
@@ -92,7 +92,7 @@ public static partial class AppTexts
     public static readonly TextEntry CasesSlaMet = new("cases.sla.met", "Met");
 
     /// <summary>A service level closed after a breach.</summary>
-    public static readonly TextEntry CasesSlaClosedBreached = new("cases.sla.closed.breached", "Breached, closed");
+    public static readonly TextEntry CasesSlaClosedBreached = new("cases.sla.closed.breached", "Completed, breached");
 
     /// <summary>Minutes, for a span.</summary>
     public static readonly TextEntry CasesSpanMinutes = new("cases.span.minutes", "{minutes} min");
@@ -107,7 +107,7 @@ public static partial class AppTexts
     public static readonly TextEntry CasesId = new("cases.id", "ID", kind: TextKind.Label);
 
     /// <summary>Fact: what kind.</summary>
-    public static readonly TextEntry CasesKind = new("cases.kind", "Kind", kind: TextKind.Label);
+    public static readonly TextEntry CasesKind = new("cases.kind", "Type", kind: TextKind.Label);
 
     /// <summary>Fact: an incident's severity.</summary>
     public static readonly TextEntry CasesSeverity = new("cases.severity", "Severity", kind: TextKind.Label);
@@ -116,19 +116,19 @@ public static partial class AppTexts
     public static readonly TextEntry CasesPriority = new("cases.priority", "Priority", kind: TextKind.Label);
 
     /// <summary>Fact: when it is due.</summary>
-    public static readonly TextEntry CasesDue = new("cases.due", "Due", kind: TextKind.Label);
+    public static readonly TextEntry CasesDue = new("cases.due", "Due date", kind: TextKind.Label);
 
     /// <summary>Fact: an incident's alerts.</summary>
     public static readonly TextEntry CasesAlerts = new("cases.alerts", "Alerts", kind: TextKind.Label);
 
     /// <summary>How many alerts, and how many active.</summary>
-    public static readonly TextEntry CasesAlertsCount = new("cases.alerts.count", "{active} active of {total}");
+    public static readonly TextEntry CasesAlertsCount = new("cases.alerts.count", "{active} of {total} active");
 
     /// <summary>Fact: the assets an incident touches.</summary>
-    public static readonly TextEntry CasesAssets = new("cases.assets", "Assets", kind: TextKind.Label);
+    public static readonly TextEntry CasesAssets = new("cases.assets", "Impacted assets", kind: TextKind.Label);
 
     /// <summary>Fact: an incident's classification and determination.</summary>
-    public static readonly TextEntry CasesVerdict = new("cases.verdict", "Verdict", kind: TextKind.Label);
+    public static readonly TextEntry CasesVerdict = new("cases.verdict", "Classification", kind: TextKind.Label);
 
     /// <summary>Fact: made.</summary>
     public static readonly TextEntry CasesCreated = new("cases.created", "Created", kind: TextKind.Label);
@@ -137,13 +137,13 @@ public static partial class AppTexts
     public static readonly TextEntry CasesWhenBy = new("cases.when.by", "{when} by {who}");
 
     /// <summary>Heading: the service levels.</summary>
-    public static readonly TextEntry CasesSlas = new("cases.slas", "Service levels", kind: TextKind.Label);
+    public static readonly TextEntry CasesSlas = new("cases.slas", "SLAs", kind: TextKind.Label);
 
     /// <summary>Heading: the tasks.</summary>
     public static readonly TextEntry CasesTasks = new("cases.tasks", "Tasks", kind: TextKind.Label);
 
     /// <summary>How many tasks are done.</summary>
-    public static readonly TextEntry CasesTasksDone = new("cases.tasks.done", "{done} of {count} done", "{done} of {count} done");
+    public static readonly TextEntry CasesTasksDone = new("cases.tasks.done", "{done} of {count} completed", "{done} of {count} completed");
 
     /// <summary>A case with no tasks.</summary>
     public static readonly TextEntry CasesNoTasks = new("cases.no.tasks", "No tasks.");
@@ -155,7 +155,7 @@ public static partial class AppTexts
     public static readonly TextEntry CasesAudit = new("cases.audit", "{who}: {action}");
 
     /// <summary>While a case's tasks and activity are read.</summary>
-    public static readonly TextEntry CasesReadingCase = new("cases.reading.case", "Reading its tasks and activity...");
+    public static readonly TextEntry CasesReadingCase = new("cases.reading.case", "Loading tasks and activity...");
 
     /// <summary>The button that copies the case's ID.</summary>
     public static readonly TextEntry CasesCopyId = new("cases.copy.id", "Copy ID");
@@ -167,5 +167,5 @@ public static partial class AppTexts
     public static readonly TextEntry CasesIdCopied = new("cases.id.copied", "Case ID copied.");
 
     /// <summary>The portal could not be opened.</summary>
-    public static readonly TextEntry CasesNotOpened = new("cases.not.opened", "The Defender portal could not be opened.");
+    public static readonly TextEntry CasesNotOpened = new("cases.not.opened", "Couldn't open the Defender portal.");
 }

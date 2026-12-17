@@ -340,7 +340,7 @@
               <TextBlock Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.owner}" />
               <StackPanel Grid.Column="1">
                 <ItemsControl Focusable="False" ItemsSource="{Binding Owners}" ItemTemplate="{StaticResource TriageChip}" ItemsPanel="{StaticResource Chips}" />
-                <TextBox Margin="0,4,0,8" Style="{StaticResource Input.Line}" Tag="{m:Text triage.owner.hint}" Text="{Binding OwnerName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsOwnerNamed, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBox AutomationProperties.Name="{m:Text triage.owner}" Margin="0,4,0,8" Style="{StaticResource Input.Line}" Tag="{m:Text triage.owner.hint}" Text="{Binding OwnerName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsOwnerNamed, Converter={StaticResource Show.WhenTrue}}" />
               </StackPanel>
 
               <TextBlock Grid.Row="1" Margin="0,6,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.status}" />
@@ -367,7 +367,7 @@
               </Grid>
 
               <TextBlock Grid.Row="5" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text triage.comment}" />
-              <TextBox Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource Input.Lines}" Tag="{m:Text triage.comment.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.Name="{m:Text triage.comment}" Grid.Row="5" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource Input.Lines}" Tag="{m:Text triage.comment.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
             <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding AskProblem}" TextWrapping="Wrap" Visibility="{Binding HasAskProblem, Converter={StaticResource Show.WhenTrue}}" />
 

@@ -23,24 +23,24 @@ public sealed class BuilderStepViewModelTests
         deep.Offer([signIn, alerts, roles]);
 
         Assert.IsTrue(deep.ShowsOnlyIf);
-        Assert.AreEqual("Always|2. Check alerts|3. Read your PIM roles", string.Join('|', deep.OnlyIfSteps.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Always|2. Check alerts|3. List PIM roles", string.Join('|', deep.OnlyIfSteps.Choices.Select(choice => choice.Text)));
         Assert.IsTrue(deep.OnlyIfSteps.Choices[0].IsChosen);
         Assert.AreEqual((null, string.Empty, false), (deep.Condition(), deep.OnlyIfSummary, deep.HasOnlyIf));
 
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[1]);
 
         Assert.AreEqual((true, 1), (deep.HasOnlyIf, changed));
-        Assert.AreEqual("Found some|Found none|Needs a look|Looks fine", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Has results|No results|Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), deep.Condition());
-        Assert.AreEqual("Runs only if Check alerts found some", deep.OnlyIfSummary);
+        Assert.AreEqual("Runs only if Check alerts has results", deep.OnlyIfSummary);
         deep.OnlyIfTests.ChooseCommand.Execute(deep.OnlyIfTests.Choices[1]);
         Assert.AreEqual((new StepCondition("alerts", StepTest.FoundNone), 2), (deep.Condition(), changed));
 
         // A step that lists no rows is asked only whether it needs a look.
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[2]);
-        Assert.AreEqual("Needs a look|Looks fine", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("roles", StepTest.NeedsLook), deep.Condition());
-        Assert.AreEqual("Runs only if Read your PIM roles needs a look", deep.OnlyIfSummary);
+        Assert.AreEqual("Runs only if List PIM roles has a warning", deep.OnlyIfSummary);
 
         // The file has it wait for the step it asks about, once.
         StepSettings settings = deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");
@@ -98,7 +98,7 @@ public sealed class BuilderStepViewModelTests
 
         Assert.AreEqual("|alerts:FoundNone|deep:LooksFine|waiting:NeedsLook", string.Join('|', steps.Select(step => step.Condition() is { } condition ? $"{condition.StepId}:{condition.Test}" : string.Empty)));
         Assert.IsTrue(steps[1].OnlyIfSteps.Choices[1].IsChosen);
-        Assert.AreEqual(("Looks fine", 4), (steps[2].OnlyIfTests.Choices.Single(choice => choice.IsChosen).Text, steps[2].OnlyIfTests.Choices.Count));
+        Assert.AreEqual(("Passed", 4), (steps[2].OnlyIfTests.Choices.Single(choice => choice.IsChosen).Text, steps[2].OnlyIfTests.Choices.Count));
         Assert.AreEqual(RunbookJson.Write([read]), RunbookJson.Write([new RunbookSettings("d", "D", null, [.. steps.Select((step, place) => step.ToSettings(read.Steps[place].Basics.After, read.Steps[place].Basics.Place))])]));
     }
 }

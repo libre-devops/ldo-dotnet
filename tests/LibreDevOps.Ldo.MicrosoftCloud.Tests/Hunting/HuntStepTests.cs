@@ -25,7 +25,7 @@ public sealed class HuntStepTests
         Assert.AreEqual("hunting.query", step.Plan[0].Label.Code);
         Assert.AreEqual(Query, step.Plan[0].Value);
         Assert.IsTrue(step.Plan[0].IsCode);
-        Assert.AreEqual(("looks back over", "the last 30 days", false), (step.Plan[1].Label.ToString(), step.Plan[1].Value, step.Plan[1].IsCode));
+        Assert.AreEqual(("time range", "the last 30 days", false), (step.Plan[1].Label.ToString(), step.Plan[1].Value, step.Plan[1].IsCode));
         Assert.AreEqual(HuntWindow.LastMonth, step.Window);
     }
 
@@ -41,12 +41,12 @@ public sealed class HuntStepTests
     }
 
     [TestMethod]
-    [DataRow(HuntExpect.NoRows, 0, false, "The query gave no rows.")]
-    [DataRow(HuntExpect.NoRows, 1, true, "The query gave 1 row, where none were expected.")]
-    [DataRow(HuntExpect.NoRows, 4, true, "The query gave 4 rows, where none were expected.")]
-    [DataRow(HuntExpect.SomeRows, 0, true, "The query gave no rows, where some were expected.")]
-    [DataRow(HuntExpect.SomeRows, 2, false, "The query gave 2 rows.")]
-    [DataRow(HuntExpect.Anything, 2, false, "The query gave 2 rows.")]
+    [DataRow(HuntExpect.NoRows, 0, false, "The query returned no results.")]
+    [DataRow(HuntExpect.NoRows, 1, true, "The query returned 1 result, expected none.")]
+    [DataRow(HuntExpect.NoRows, 4, true, "The query returned 4 results, expected none.")]
+    [DataRow(HuntExpect.SomeRows, 0, true, "The query returned no results, expected at least one.")]
+    [DataRow(HuntExpect.SomeRows, 2, false, "The query returned 2 results.")]
+    [DataRow(HuntExpect.Anything, 2, false, "The query returned 2 results.")]
     public async Task A_step_that_finds_what_it_did_not_expect_still_succeeds_but_needs_a_look(HuntExpect expect, int rows, bool look, string said)
     {
         HuntStep step = new("hunt", Name.With(), Name.With(), Query, new StubRunner(rows), [], expect: expect);
@@ -63,15 +63,15 @@ public sealed class HuntStepTests
     {
         Assert.AreEqual((HuntExpect.Anything, HuntExpect.NoRows, HuntExpect.SomeRows), (HuntExpects.FromName(null), HuntExpects.FromName("none"), HuntExpects.FromName("some")));
         _ = Assert.ThrowsExactly<ArgumentException>(() => HuntExpects.FromName("few"));
-        Assert.AreEqual("no rows: any row needs a look", HuntExpects.Words(HuntExpect.NoRows)?.ToString());
-        Assert.AreEqual("at least one row: none needs a look", HuntExpects.Words(HuntExpect.SomeRows)?.ToString());
+        Assert.AreEqual("no results (warning if any found)", HuntExpects.Words(HuntExpect.NoRows)?.ToString());
+        Assert.AreEqual("at least one result (warning if none found)", HuntExpects.Words(HuntExpect.SomeRows)?.ToString());
         Assert.IsNull(HuntExpects.Words(HuntExpect.Anything));
     }
 
     [TestMethod]
-    [DataRow(0, "hunting.rows.none", "The query gave no rows.")]
-    [DataRow(1, "hunting.rows.one", "The query gave 1 row.")]
-    [DataRow(3, "hunting.rows.many", "The query gave 3 rows.")]
+    [DataRow(0, "hunting.rows.none", "The query returned no results.")]
+    [DataRow(1, "hunting.rows.one", "The query returned 1 result.")]
+    [DataRow(3, "hunting.rows.many", "The query returned 3 results.")]
     public async Task It_runs_its_query_and_says_how_many_rows_came_back(int rows, string code, string sentence)
     {
         StubRunner runner = new(rows);
@@ -92,7 +92,7 @@ public sealed class HuntStepTests
     {
         HuntStep step = new("hunt", Name.With(), Name.With(), Query, new StubRunner(0), [], workspace: "law-soc");
 
-        Assert.AreEqual("query|workspace law-soc|looks back over", string.Join('|', step.Plan.Select(fact => fact.Label.Code == "logs.workspace" ? $"{fact.Label} {fact.Value}" : fact.Label.ToString())));
+        Assert.AreEqual("query|workspace law-soc|time range", string.Join('|', step.Plan.Select(fact => fact.Label.Code == "logs.workspace" ? $"{fact.Label} {fact.Value}" : fact.Label.ToString())));
         Assert.AreEqual("law-soc", step.Workspace);
         Assert.IsNull(Step(new StubRunner(0)).Workspace);
     }
@@ -110,9 +110,9 @@ public sealed class HuntStepTests
 
         string lists = "let alerts_Device = dynamic([\"web01\", \"web\\\"02\"]);\n";
         Assert.AreEqual(lists + DeviceQuery, runner.Asked);
-        Assert.AreEqual(("given", "alerts_Device: 2 values from Check alerts 1 left out: they hold characters a query cannot."), (outcome.Facts[0].Label.ToString(), outcome.Facts[0].Value));
+        Assert.AreEqual(("input", "alerts_Device: 2 values from Check alerts 1 skipped: they contain characters that can't be used in a query."), (outcome.Facts[0].Label.ToString(), outcome.Facts[0].Value));
         Assert.AreEqual(("query sent", lists + DeviceQuery, true), (outcome.Facts[1].Label.ToString(), outcome.Facts[1].Value, outcome.Facts[1].IsCode));
-        Assert.AreEqual(("uses", "alerts_Device: the Device column of Check alerts"), (step.Plan[0].Label.ToString(), step.Plan[0].Value));
+        Assert.AreEqual(("uses", "alerts_Device: Device column from Check alerts"), (step.Plan[0].Label.ToString(), step.Plan[0].Value));
         Assert.AreEqual(lists.Replace("\"web01\", \"web\\\"02\"", string.Empty, StringComparison.Ordinal) + DeviceQuery, step.Standalone);
         Assert.AreEqual(Query, Step(runner).Standalone);
 
@@ -140,7 +140,7 @@ public sealed class HuntStepTests
 
         StepOutcome missing = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
         Assert.StartsWith("let alerts_Device = dynamic([]);\n", runner.Asked!);
-        Assert.AreEqual("alerts_Device: an empty list, as Check alerts did not run", missing.Facts[0].Value);
+        Assert.AreEqual("alerts_Device: empty list (Check alerts didn't run)", missing.Facts[0].Value);
 
         StepOutcome bare = await step.RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = new(Name.With(), []) }, CancellationToken.None);
         Assert.AreEqual("alerts_Device: 0 values from Check alerts", bare.Facts[0].Value);
@@ -154,7 +154,7 @@ public sealed class HuntStepTests
 
         StepOutcome outcome = await Given(runner, "Device").RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(many) }, CancellationToken.None);
 
-        Assert.AreEqual("alerts_Device: the first 1000 of 1234 values from Check alerts", outcome.Facts[0].Value);
+        Assert.AreEqual("alerts_Device: first 1000 of 1234 values from Check alerts", outcome.Facts[0].Value);
         Assert.Contains("\"web1000\"]);", runner.Asked!);
         Assert.DoesNotContain("\"web1001\"", runner.Asked!);
     }
@@ -167,7 +167,7 @@ public sealed class HuntStepTests
         ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => Given(runner, "Host").RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(new StepTable(["Id", "Device"], [])) }, CancellationToken.None));
 
         Assert.AreEqual(("hunting.used.no.column", "hunting.used.no.column.hint"), (error.What.Code, error.Hint?.Code));
-        Assert.AreEqual("Check alerts gave no Host column. It gave Id, Device.", error.What.ToString());
+        Assert.AreEqual("Check alerts has no Host column. Available columns: Id, Device.", error.What.ToString());
         Assert.IsNull(runner.Asked);
     }
 
@@ -186,7 +186,7 @@ public sealed class HuntStepTests
         string lets = "let device = \"lt-con-0142\";\nlet ip = \"\";\nlet alerts_Device = dynamic([\"web01\"]);\n";
         Assert.AreEqual(lets + DeviceQuery, runner.Asked);
         Assert.AreEqual(
-            "given device: lt-con-0142, as given at Run|given ip: nothing given at Run, so empty|given alerts_Device: 1 value from Check alerts|query sent",
+            "input device: lt-con-0142|input ip: empty (no value entered)|input alerts_Device: 1 value from Check alerts|query sent",
             string.Join('|', outcome.Facts.Select(fact => fact.IsCode ? fact.Label.ToString() : $"{fact.Label} {fact.Value}")));
         Assert.AreEqual("let device = \"\";\nlet ip = \"\";\nlet alerts_Device = dynamic([]);\n" + DeviceQuery, step.Standalone);
         Assert.AreSame(inputs, step.Inputs);

@@ -48,7 +48,7 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("sign-in | pim | updates | jira", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
         Assert.AreEqual("SignIn Elevate Query Record", string.Join(' ', runbook.Steps.Select(step => step.Kind)));
         Assert.AreEqual(
-            "Sign in to Azure|Activate Security Reader|Devices behind on updates|Record in Jira",
+            "Sign in to Azure|Activate Security Reader|Devices behind on updates|Add Jira comment",
             string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
         Assert.AreEqual("Keeps the day's record.", runbook.Steps[3].Purpose.ToString());
         Assert.Contains("Activates the role", runbook.Steps[1].Purpose.ToString());
@@ -62,8 +62,8 @@ public sealed class RunbookBuilderTests : IDisposable
 
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("Devices not seen lately", StepKind.Query, 30), (step.Name.ToString(), step.Kind, step.Days));
-        Assert.AreEqual("2 devices not seen for 30 days, where none were expected.", outcome.Summary.ToString());
+        Assert.AreEqual(("Stale devices", StepKind.Query, 30), (step.Name.ToString(), step.Kind, step.Days));
+        Assert.AreEqual("2 devices not seen for 30 days, expected none.", outcome.Summary.ToString());
         Assert.IsTrue(outcome.NeedsAttention);
         Assert.AreEqual("web01.contoso.example lt-con-0077.contoso.example", string.Join(' ', outcome.Table!.Rows.Select(row => row[0])));
     }
@@ -90,7 +90,7 @@ public sealed class RunbookBuilderTests : IDisposable
 
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual("Tables gone quiet", step.Name.ToString());
+        Assert.AreEqual("Stale tables", step.Name.ToString());
         Assert.Contains($"POST api.loganalytics.io/v1/workspaces/{DemoTenant.WorkspaceId}/query", network.Asked);
         Assert.AreEqual("CommonSecurityLog", outcome.Table!.Rows[0][0]);
         Assert.IsTrue(outcome.NeedsAttention);
@@ -107,7 +107,7 @@ public sealed class RunbookBuilderTests : IDisposable
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         Assert.AreEqual(("Defender for Cloud", 1), (step.Name.ToString(), step.Reach));
-        Assert.AreEqual("Failing at Medium or above: 4. Subscriptions read: 2.", outcome.Summary.ToString());
+        Assert.AreEqual("Unhealthy recommendations (Medium and above): 4. Subscriptions: 2.", outcome.Summary.ToString());
         Assert.AreEqual("sub-contoso-platform-prod sub-contoso-platform-prod sub-contoso-platform-dev sub-contoso-platform-prod", string.Join(' ', outcome.Table!.Rows.Select(row => row[3])));
         Assert.IsTrue(outcome.NeedsAttention);
     }
@@ -141,7 +141,7 @@ public sealed class RunbookBuilderTests : IDisposable
         NoSiteStep standIn = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[3]);
         Assert.IsInstanceOfType<NoSiteStep>(check.Steps[0]);
         Assert.AreEqual(("jira", StepKind.Record, "updates"), (standIn.Id, standIn.Kind, standIn.DependsOn.Single()));
-        Assert.AreEqual(("site", "none set up on this computer"), (standIn.Plan[0].Label.ToString(), standIn.Plan[0].Value));
+        Assert.AreEqual(("site", "not configured on this device"), (standIn.Plan[0].Label.ToString(), standIn.Plan[0].Value));
         StepOutcome outcome = await standIn.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
         Assert.AreEqual(("step.no.site", true), (outcome.Summary.Code, outcome.NeedsAttention));
     }
@@ -180,14 +180,14 @@ public sealed class RunbookBuilderTests : IDisposable
             """, null);
 
         HuntStep deep = Assert.IsInstanceOfType<HuntStep>(runbook.Steps[2]);
-        Assert.AreEqual(new HuntInput("alerts_Device", "alerts", "Device", "Read the alerts"), deep.Uses.Single());
+        Assert.AreEqual(new HuntInput("alerts_Device", "alerts", "Device", "Alerts"), deep.Uses.Single());
         Assert.AreEqual("sign-in alerts", string.Join(' ', deep.DependsOn));
         IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
 
         Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
         int found = run[1].Outcome!.Table!.Rows.Select(row => row[4]).Distinct(StringComparer.Ordinal).Count();
         StepOutcome outcome = run[2].Outcome!;
-        Assert.AreEqual($"alerts_Device: {found} values from Read the alerts", outcome.Facts[0].Value);
+        Assert.AreEqual($"alerts_Device: {found} values from Alerts", outcome.Facts[0].Value);
         Assert.StartsWith("let alerts_Device = dynamic([\"", outcome.Facts[1].Value);
     }
 
@@ -208,7 +208,7 @@ public sealed class RunbookBuilderTests : IDisposable
         IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
 
         Assert.AreEqual("Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
-        Assert.AreEqual("device: lt-con-0142, as given at Run", run[1].Outcome!.Facts[0].Value);
+        Assert.AreEqual("device: lt-con-0142", run[1].Outcome!.Facts[0].Value);
         Assert.IsTrue(run[1].Outcome!.Table!.Rows.All(row => row[1] == "LT-CON-0142"), string.Join(',', run[1].Outcome!.Table!.Rows.Select(row => row[1])));
         Assert.HasCount(5, run[1].Outcome!.Table!.Rows);
     }
@@ -225,8 +225,8 @@ public sealed class RunbookBuilderTests : IDisposable
             """;
         Runbook runbook = Build(Runbooks, jira);
         JiraIssueStep raise = Assert.IsInstanceOfType<JiraIssueStep>(runbook.Steps[2]);
-        Assert.AreEqual(("Raise a Jira issue", "SOC"), (raise.Name.ToString(), raise.Project));
-        Assert.AreEqual("Raises a Task in SOC with what the steps before it found, unless it raised one for this today already.", raise.Purpose.ToString());
+        Assert.AreEqual(("Create Jira issue", "SOC"), (raise.Name.ToString(), raise.Project));
+        Assert.AreEqual("Creates a Task in SOC with the results of earlier steps, at most once a day.", raise.Purpose.ToString());
 
         runbook.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
         IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
@@ -264,7 +264,7 @@ public sealed class RunbookBuilderTests : IDisposable
             """, jira);
 
         Assert.AreEqual("sign-in token | roles queue alerts ending waiting", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
-        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Read the incident queue|Check the Jira token|Read the alerts|Find what ends soon|Approvals waiting on you", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        Assert.AreEqual("Sign in to Azure|PIM roles|Incident queue|Jira API token|Alerts|Expiring credentials|Pending approvals", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
         ExpiryStep ending = Assert.IsInstanceOfType<ExpiryStep>(runbook.Steps[5]);
         Assert.AreEqual((90, false, "kv-contoso-app kv-contoso-soc kv-contoso-finance"), (ending.Days, ending.ServicePrincipals, string.Join(' ', ending.Vaults)));
         _ = Assert.IsInstanceOfType<ApprovalsStep>(runbook.Steps[6]);
@@ -279,7 +279,7 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual(("Id Severity Status Title Device Category Incident Created", false), (string.Join(' ', raised.Table!.Columns), raised.NeedsAttention));
         Assert.IsNotEmpty(raised.Table.Rows);
         StepOutcome found = run.Single(report => report.StepId == "queue").Outcome!;
-        Assert.AreEqual(("2 incidents, where none were expected.", true, 2), (found.Summary.ToString(), found.NeedsAttention, found.Table?.Rows.Count));
+        Assert.AreEqual(("2 incidents found, expected none.", true, 2), (found.Summary.ToString(), found.NeedsAttention, found.Table?.Rows.Count));
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 
@@ -312,7 +312,7 @@ public sealed class RunbookBuilderTests : IDisposable
 
         Assert.AreEqual("Succeeded Succeeded Succeeded Failed", string.Join(' ', first.Select(report => report.State)));
         Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', second.Select(report => report.State)));
-        Assert.AreEqual("Added the record to SOC-1042. Checks: 1. Findings: 3.", second[3].Outcome?.Summary.ToString());
+        Assert.AreEqual("Added comment to SOC-1042. Checks: 1. Findings: 3.", second[3].Outcome?.Summary.ToString());
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
 

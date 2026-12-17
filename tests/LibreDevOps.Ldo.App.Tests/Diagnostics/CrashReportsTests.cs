@@ -29,7 +29,7 @@ public sealed class CrashReportsTests : IDisposable
         Assert.Contains(record.File!, record.Note);
         string report = File.ReadAllText(record.File!);
         Assert.Contains("When: 2026-12-17T09:00:00.000Z", report);
-        Assert.Contains("Where: the window's thread", report);
+        Assert.Contains("Where: UI thread", report);
         Assert.Contains("Build: 0.1.0", report);
         Assert.Contains("System.InvalidOperationException: The list changed.", report);
         Assert.Contains("System.FormatException: Inside.", report);
@@ -62,7 +62,7 @@ public sealed class CrashReportsTests : IDisposable
 
         Assert.AreEqual((true, false, null, true), (window.CarryOn, process.CarryOn, process.File, task.CarryOn));
         Assert.HasCount(2, Directory.GetFiles(folder));
-        Assert.Contains("Where: a task nothing waited for", File.ReadAllText(task.File!));
+        Assert.Contains("Where: unobserved task", File.ReadAllText(task.File!));
     }
 
     [TestMethod]

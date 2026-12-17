@@ -74,7 +74,7 @@ public sealed class JiraNewIssuesTests : IDisposable
         ConfigException refused = await Assert.ThrowsExactlyAsync<ConfigException>(() => Plan("Sub-task", []));
 
         Assert.AreEqual("jira.raise.no.type", refused.Code);
-        Assert.Contains("It has Task, Bug.", refused.Message);
+        Assert.Contains("Available issue types: Task, Bug.", refused.Message);
         Assert.HasCount(1, network.Sent);
     }
 

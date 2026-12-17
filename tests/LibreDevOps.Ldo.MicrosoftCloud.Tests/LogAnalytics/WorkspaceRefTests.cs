@@ -25,18 +25,18 @@ public sealed class WorkspaceRefTests
     public void A_name_is_letters_digits_and_hyphens() => Assert.AreEqual(new WorkspaceRef(WorkspaceNaming.Name, "law-soc-uks"), WorkspaceRef.Parse("law-soc-uks"));
 
     [TestMethod]
-    [DataRow("/subscriptions/cccccccc-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv-soc", "is a resource id, but not a Log Analytics workspace's")]
-    [DataRow("/subscriptions/cccccccc-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law?x=1", "is a resource id, but not a Log Analytics workspace's")]
-    [DataRow("law soc", "is not a Log Analytics workspace's Workspace ID, resource id or name")]
-    [DataRow("law'soc", "is not a Log Analytics workspace's Workspace ID, resource id or name")]
-    [DataRow("-law", "is not a Log Analytics workspace's Workspace ID, resource id or name")]
-    [DataRow("abc", "is not a Log Analytics workspace's Workspace ID, resource id or name")]
+    [DataRow("/subscriptions/cccccccc-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv-soc", "is a resource ID, but not for a Log Analytics workspace")]
+    [DataRow("/subscriptions/cccccccc-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law?x=1", "is a resource ID, but not for a Log Analytics workspace")]
+    [DataRow("law soc", "isn't a valid Log Analytics Workspace ID, resource ID or workspace name")]
+    [DataRow("law'soc", "isn't a valid Log Analytics Workspace ID, resource ID or workspace name")]
+    [DataRow("-law", "isn't a valid Log Analytics Workspace ID, resource ID or workspace name")]
+    [DataRow("abc", "isn't a valid Log Analytics Workspace ID, resource ID or workspace name")]
     public void Anything_else_is_refused_saying_how_a_workspace_can_be_named(string text, string why)
     {
         InputException error = Assert.ThrowsExactly<InputException>(() => WorkspaceRef.Parse(text));
 
         Assert.Contains(why, error.Message);
-        Assert.StartsWith("Give the workspace's Workspace ID", error.Hint!.ToString());
+        Assert.StartsWith("Use the Workspace ID", error.Hint!.ToString());
     }
 
     [TestMethod]

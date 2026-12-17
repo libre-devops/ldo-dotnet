@@ -26,7 +26,7 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("3 requests waiting on you to approve them.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("3 requests pending your approval.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.AreEqual("Area Role Scope Who Reason Ticket Asked For Id", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual(
             "Azure Jordan Blake|Entra Sam Okafor|Groups Priya Natarajan",
@@ -52,7 +52,7 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await Step(sessions.For(contoso).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("No requests waiting on you.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("No requests pending your approval.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.IsTrue(outcome.Facts.All(fact => fact.Label.Code == "approvals.step.failed.label"));
         Assert.AreEqual("Azure Entra Groups", string.Join(' ', outcome.Facts.Select(fact => fact.Value[..fact.Value.IndexOf(':', StringComparison.Ordinal)])));
         Assert.IsEmpty(outcome.Table!.Rows);
@@ -65,7 +65,7 @@ public sealed class ApprovalsStepTests
         using ProfileSessions sessions = new(new EngineParts { Clock = clock, Transport = network, Credentials = new FakeCredentials(new FakeCredential(clock)), UserAgent = "ldo-dotnet/test" });
 
         Assert.AreEqual(
-            "reads the PIM requests waiting on you to approve them, in Azure, Entra and groups|expects none: any request waiting needs a look",
+            "reads PIM requests pending your approval in Azure, Entra and groups|expected none (warning if any pending)",
             string.Join('|', Step(sessions.For(DemoTenant.Profile).Pim).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 

@@ -42,7 +42,7 @@ public sealed class DeviceExpectationsTests
 
         InputException error = Assert.ThrowsExactly<InputException>(nothing.RequireSome);
 
-        Assert.AreEqual("Nothing is asked of the devices.", error.Message);
+        Assert.AreEqual("No checks selected.", error.Message);
         Assert.AreEqual((false, false, false), (nothing.NeedsEntra, nothing.NeedsDefender, nothing.NeedsIntune));
     }
 

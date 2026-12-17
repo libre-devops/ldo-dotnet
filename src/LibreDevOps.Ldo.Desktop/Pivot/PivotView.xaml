@@ -38,7 +38,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel>
         <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.indicators.label}" />
-        <TextBox MinHeight="84" MaxHeight="220" AcceptsReturn="True" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text pivot.indicators.hint}" Text="{Binding IndicatorsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+        <TextBox AutomationProperties.Name="{m:Text pivot.indicators.label}" MinHeight="84" MaxHeight="220" AcceptsReturn="True" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text pivot.indicators.hint}" Text="{Binding IndicatorsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
       </StackPanel>
       <StackPanel Grid.Column="1" Margin="24,0,0,0">
         <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.kind.label}" />

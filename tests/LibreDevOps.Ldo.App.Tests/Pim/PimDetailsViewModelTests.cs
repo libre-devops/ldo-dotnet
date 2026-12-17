@@ -46,12 +46,12 @@ public sealed class PimDetailsViewModelTests : IDisposable
         await details.LoadSettingsCommand.ExecutionTask!;
 
         Assert.AreEqual(("Security Administrator", "Entra role", "role", false), (details.Title, details.KindText, details.Heading, details.IsRequest));
-        Assert.AreEqual("Scope: Directory | Scope id: / | Membership: Direct", string.Join(" | ", details.Facts.Take(3).Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual("Scope: Directory | Scope ID: / | Membership: Direct", string.Join(" | ", details.Facts.Take(3).Select(fact => $"{fact.Label}: {fact.Value}")));
         // The eligibility ends at 08:00 UTC, shown in the person's own zone, an hour ahead.
         Assert.AreEqual(("2027-06-01 09:00", "-", "-"), (Fact(details.Facts, "Eligible until"), Fact(details.Facts, "Active since"), Fact(details.Facts, "Active until")));
-        Assert.AreEqual(("4h", "yes"), (Fact(details.Settings, "Longest activation"), Fact(details.Settings, "Needs approval")));
+        Assert.AreEqual(("4h", "yes"), (Fact(details.Settings, "Maximum activation duration"), Fact(details.Settings, "Require approval")));
         Assert.Contains("Contoso Security Leads", Fact(details.Settings, "Approvers"));
-        Assert.Contains("Security Administrator needs approval by Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002: the request waits for it.", details.Notes);
+        Assert.Contains("Security Administrator requires approval from Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002. The request stays pending until approved.", details.Notes);
         Assert.AreEqual((false, false), (details.IsReading, details.HasProblem));
 
         // Chosen again, the settings are those read already: nothing more is asked.
@@ -61,7 +61,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
         page.ChooseCommand.Execute(role);
         await page.Details!.LoadSettingsCommand.ExecutionTask!;
         Assert.AreEqual(asked, network.Asked.Count);
-        Assert.AreEqual("4h", Fact(page.Details.Settings, "Longest activation"));
+        Assert.AreEqual("4h", Fact(page.Details.Settings, "Maximum activation duration"));
     }
 
     [TestMethod]
@@ -77,7 +77,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
 
         Assert.AreEqual(("request", true, false), (details.Heading, details.IsRequest, details.ShowsSettings));
         Assert.AreEqual("PendingApproval", Fact(details.Facts, "Status"));
-        Assert.MatchesRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", Fact(details.Facts, "Asked"));
+        Assert.MatchesRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", Fact(details.Facts, "Requested"));
         Assert.AreEqual(asked, network.Asked.Count);
         Assert.IsEmpty(details.Settings);
         Assert.Contains("PendingApproval", details.RawText);
@@ -99,7 +99,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
 
         clipboardFree = false;
         details.CopyNameCommand.Execute(null);
-        Assert.AreEqual("The clipboard was busy. Try again.", details.CopiedText);
+        Assert.AreEqual("Couldn't copy: the clipboard is in use. Try again.", details.CopiedText);
     }
 
     [TestMethod]
@@ -113,7 +113,7 @@ public sealed class PimDetailsViewModelTests : IDisposable
         await details.LoadSettingsCommand.ExecutionTask!;
 
         Assert.IsTrue(details.HasProblem);
-        Assert.StartsWith("Settings could not be read: ", details.ProblemText);
+        Assert.StartsWith("Couldn't load settings: ", details.ProblemText);
         Assert.IsEmpty(details.Settings);
 
         transport.Refusing = false;

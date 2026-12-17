@@ -30,7 +30,7 @@ public sealed class PimRoleRowViewModelTests
     {
         PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "Directory Readers", null, PimPages.Held("Assigned", null)), PimPages.Morning);
 
-        Assert.AreEqual("Directory Readers | Entra | Assigned | no end |  | False | Activate", Shown(row));
+        Assert.AreEqual("Directory Readers | Entra | Assigned | permanent |  | False | Activate", Shown(row));
         Assert.IsTrue(row.IsActive);
     }
 
@@ -39,7 +39,7 @@ public sealed class PimRoleRowViewModelTests
     {
         PimRoleRowViewModel row = new(PimPages.Role(PimArea.Entra, "Exchange Administrator", Eligible, waiting: PimPages.Waits()), PimPages.Morning);
 
-        Assert.AreEqual("Exchange Administrator | Entra | Waiting for approval | not active |  | False | Activate", Shown(row));
+        Assert.AreEqual("Exchange Administrator | Entra | Pending approval | not active |  | False | Activate", Shown(row));
     }
 
     [TestMethod]

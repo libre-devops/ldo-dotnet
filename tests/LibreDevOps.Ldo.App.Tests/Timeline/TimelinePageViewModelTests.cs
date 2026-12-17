@@ -33,7 +33,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
     {
         TimelinePageViewModel page = Page();
         Assert.IsFalse(page.ReadCommand.CanExecute(null), "There is no device to read yet.");
-        Assert.AreEqual("Type a device's name and read its timeline.", page.CountText);
+        Assert.AreEqual("Enter a device name to load its timeline.", page.CountText);
 
         await page.OpenAsync("lt-con-0142");
 
@@ -78,7 +78,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
         Assert.AreEqual("Processes 3|Network |Files 2|Registry 1|Logons 1|Image loads |Other 1|Alerts 2", Counts(page));
         page.ToggleKindCommand.Execute(page.Kinds[5]);
         page.ToggleKindCommand.Execute(page.Kinds[1]);
-        Assert.AreEqual("Read again to add Network, Image loads.", page.NoteText);
+        Assert.AreEqual("Load the timeline again to include Network, Image loads.", page.NoteText);
         await page.ReadCommand.ExecuteAsync(null);
         Assert.IsFalse(page.HasNote);
     }
@@ -98,7 +98,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
 
         Assert.AreEqual("3 events on lt-con-0087 in the last 30 days. 3 shown.", page.CountText);
         Assert.AreEqual(
-            "These come from 2 devices with the name, as a rebuilt device keeps its name and gets a new id: lt-con-0087.contoso.example (5f22eae02c33096ad93ed2aa568b176ff81f83c4), lt-con-0087.contoso.example (0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e).",
+            "2 devices share this name (a rebuilt device keeps its name but gets a new ID): lt-con-0087.contoso.example (5f22eae02c33096ad93ed2aa568b176ff81f83c4), lt-con-0087.contoso.example (0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e).",
             page.NoteText);
     }
 
@@ -113,10 +113,10 @@ public sealed class TimelinePageViewModelTests : IDisposable
         page.ChooseCommand.Execute(alert);
 
         Assert.AreEqual(
-            "Time 2026-12-16 08:52:00|Kind Alert|Severity High|Title Suspicious PowerShell download cradle|Account -|Process -|Device lt-con-0142.contoso.example|Device ID 186cfe7215d5730b6263b32d5b63215c8dcc0f39|Alert ID da4127-1",
+            "Time 2026-12-16 08:52:00|Type Alert|Severity High|Title Suspicious PowerShell download cradle|Account -|Process -|Device lt-con-0142.contoso.example|Device ID 186cfe7215d5730b6263b32d5b63215c8dcc0f39|Alert ID da4127-1",
             string.Join('|', page.Selected!.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         page.CopyDetailCommand.Execute(null);
-        Assert.AreEqual(("Suspicious PowerShell download cradle", "Event detail copied."), (copied.Single(), toasts.Single().Text));
+        Assert.AreEqual(("Suspicious PowerShell download cradle", "Event details copied."), (copied.Single(), toasts.Single().Text));
         Assert.StartsWith("Action ", page.Rows[0].Facts[2].Label + " ");
 
         page.FilterText = "gpupdate";
@@ -146,7 +146,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
         TimelinePageViewModel page = Page();
 
         await page.OpenAsync("lt con 0142");
-        Assert.Contains("is not a device name", page.WarningText);
+        Assert.Contains("isn't a valid device name", page.WarningText);
 
         foreach (KindChoice kind in page.Kinds)
         {
@@ -154,7 +154,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
         }
 
         await page.OpenAsync("lt-con-0142");
-        Assert.Contains("No kind of event was chosen.", page.WarningText);
+        Assert.Contains("No event types selected.", page.WarningText);
         Assert.AreEqual((false, false), (page.HasRows, page.IsLoading));
         Assert.IsEmpty(network.Asked);
     }
@@ -166,7 +166,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read a device's timeline from Advanced Hunting", "Timeline", page, null), (item.Name, item.Detail, item.Page, item.Action));
+        Assert.AreEqual(("Open device timeline", "Timeline", page, null), (item.Name, item.Detail, item.Page, item.Action));
     }
 
     private static string Counts(TimelinePageViewModel page) => string.Join('|', page.Kinds.Select(kind => $"{kind.Text} {kind.CountText}"));

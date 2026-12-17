@@ -26,7 +26,7 @@ public sealed class RequestRowTests
 
         Assert.AreEqual(("08:30:05", "GET", "graph.microsoft.com/v1.0/me?$select=id", "200", "124 ms"), (row.TimeText, row.Method, row.ShortAddress, row.StatusText, row.TookText));
         Assert.AreEqual((false, string.Empty, true, "rid-1", false, string.Empty), (row.Failed, row.AttemptText, row.HasRequestId, row.RequestId, row.HasBody, row.BodyText));
-        Assert.AreEqual("Sent on its own, not from a runbook or a run of changes.", row.ReachedByText);
+        Assert.AreEqual("Not part of a runbook or change run.", row.ReachedByText);
     }
 
     [TestMethod]
@@ -39,7 +39,7 @@ public sealed class RequestRowTests
         RequestRow waited = new(new RecordedExchange(Answered with { Waited = TimeSpan.FromSeconds(12.34), Send = 2 }, []));
         RequestRow moment = new(new RecordedExchange(Answered with { Waited = TimeSpan.FromSeconds(0.4) }, []));
 
-        Assert.AreEqual("attempt 2, waited 12.3 s for the service's limits", waited.AttemptText);
+        Assert.AreEqual("attempt 2, waited 12.3 s (rate limit)", waited.AttemptText);
         Assert.AreEqual(string.Empty, moment.AttemptText);
     }
 
@@ -51,7 +51,7 @@ public sealed class RequestRowTests
 
         RequestRow row = new(new RecordedExchange(change, [run, run with { Name = "jira" }]));
 
-        Assert.AreEqual(("no answer: timeout", true, "attempt 2, sent once only"), (row.StatusText, row.Failed, row.AttemptText));
+        Assert.AreEqual(("no response: timeout", true, "attempt 2, not retried"), (row.StatusText, row.Failed, row.AttemptText));
         Assert.AreEqual((false, true, "{}", true), (row.HasRequestId, row.HasBody, row.BodyText, row.BodyCut));
         Assert.AreEqual(
             "windows-11-daily-checks: LibreDevOps.Ldo.Core.Runbooks.RunbookRunner.RunAsync, src/LibreDevOps.Ldo.Core/Runbooks/RunbookRunner.cs line 45\njira: LibreDevOps.Ldo.Core.Runbooks.RunbookRunner.RunAsync, src/LibreDevOps.Ldo.Core/Runbooks/RunbookRunner.cs line 45",

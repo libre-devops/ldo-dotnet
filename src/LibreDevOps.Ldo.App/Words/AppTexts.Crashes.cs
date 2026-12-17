@@ -6,13 +6,13 @@ namespace LibreDevOps.Ldo.App.Words;
 public static partial class AppTexts
 {
     /// <summary>The note after a failure the app carried on from.</summary>
-    public static readonly TextEntry CrashNote = new("crash.note", "Something went wrong that the app did not expect. It carried on, and wrote what happened to {file}: send that file with a report, and restart the app if anything looks wrong.");
+    public static readonly TextEntry CrashNote = new("crash.note", "An unexpected error occurred. Details were saved to {file}; attach it to a bug report. Restart the app if it stops working correctly.");
 
     /// <summary>The note after a failure no report could be written for.</summary>
-    public static readonly TextEntry CrashNoteUnwritten = new("crash.note.unwritten", "Something went wrong that the app did not expect, and no report of it could be written: {error}");
+    public static readonly TextEntry CrashNoteUnwritten = new("crash.note.unwritten", "An unexpected error occurred, and the crash report couldn't be saved: {error}");
 
     /// <summary>The first line of a report.</summary>
-    public static readonly TextEntry CrashTitle = new("crash.title", "ldo-dotnet crash report: nothing in it is a token or a password, which are taken out.");
+    public static readonly TextEntry CrashTitle = new("crash.title", "ldo-dotnet crash report. Tokens and passwords are removed.");
 
     /// <summary>The label of when.</summary>
     public static readonly TextEntry CrashWhen = new("crash.when", "When", kind: TextKind.Label);
@@ -24,14 +24,14 @@ public static partial class AppTexts
     public static readonly TextEntry CrashBuild = new("crash.build", "Build", kind: TextKind.Label);
 
     /// <summary>The label of the runtime and system.</summary>
-    public static readonly TextEntry CrashOn = new("crash.on", "On", kind: TextKind.Label);
+    public static readonly TextEntry CrashOn = new("crash.on", "Runtime", kind: TextKind.Label);
 
     /// <summary>A failure on the window's thread.</summary>
-    public static readonly TextEntry CrashWhereWindow = new("crash.where.window", "the window's thread; the app carried on unless it kept failing");
+    public static readonly TextEntry CrashWhereWindow = new("crash.where.window", "UI thread; the app continued unless the error repeated");
 
     /// <summary>A failure in a task nothing waited for.</summary>
-    public static readonly TextEntry CrashWhereTask = new("crash.where.task", "a task nothing waited for; the app carried on");
+    public static readonly TextEntry CrashWhereTask = new("crash.where.task", "unobserved task; the app continued");
 
     /// <summary>A failure on another thread.</summary>
-    public static readonly TextEntry CrashWhereProcess = new("crash.where.process", "another thread; the app closed");
+    public static readonly TextEntry CrashWhereProcess = new("crash.where.process", "background thread; the app closed");
 }

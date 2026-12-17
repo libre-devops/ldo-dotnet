@@ -15,28 +15,28 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryTitle = new("expiry.title", "Credential expiry");
 
     /// <summary>What it does.</summary>
-    public static readonly TextEntry ExpiryIntro = new("expiry.intro", "The secrets and certificates the tenant's apps sign in with, and what the Key Vaults you name hold, soonest to end first, so each is renewed before something stops working. It reads dates, never a secret, and changes nothing.");
+    public static readonly TextEntry ExpiryIntro = new("expiry.intro", "Expiry dates for app registration and enterprise app credentials, and for the secrets, keys and certificates in the key vaults you list, soonest first. Read-only: secret values are never read.");
 
     /// <summary>The palette's entry.</summary>
     public static readonly TextEntry PaletteExpiry = new("palette.expiry", "Check credential expiry");
 
     /// <summary>The button.</summary>
-    public static readonly TextEntry ExpiryRead = new("expiry.read", "Read credentials");
+    public static readonly TextEntry ExpiryRead = new("expiry.read", "Load credentials");
 
     /// <summary>The vaults box's label.</summary>
-    public static readonly TextEntry ExpiryVaults = new("expiry.vaults", "Vaults");
+    public static readonly TextEntry ExpiryVaults = new("expiry.vaults", "Key vaults");
 
     /// <summary>The vaults box's hint.</summary>
-    public static readonly TextEntry ExpiryVaultsHint = new("expiry.vaults.hint", "Key Vault names or addresses, separated by commas");
+    public static readonly TextEntry ExpiryVaultsHint = new("expiry.vaults.hint", "Key vault names or URIs, comma-separated");
 
     /// <summary>The choice to read service principals too.</summary>
-    public static readonly TextEntry ExpiryPrincipals = new("expiry.principals", "Enterprise apps too (SAML signing certificates)");
+    public static readonly TextEntry ExpiryPrincipals = new("expiry.principals", "Include enterprise apps (SAML signing certificates)");
 
     /// <summary>The filter's hint.</summary>
     public static readonly TextEntry ExpiryFilterHint = new("expiry.filter.hint", "Filter by app, vault or name");
 
     /// <summary>Before anything is read.</summary>
-    public static readonly TextEntry ExpiryNotRead = new("expiry.not.read", "Read the tenant's app credentials, and what the vaults named hold.");
+    public static readonly TextEntry ExpiryNotRead = new("expiry.not.read", "Load credentials to see expiry dates for app registrations and the key vaults listed.");
 
     /// <summary>The window chips.</summary>
     public static readonly TextEntry ExpiryWithin = new("expiry.within", "{count} day", "{count} days");
@@ -45,16 +45,16 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryAll = new("expiry.all", "All");
 
     /// <summary>How many were read, ended and ending, and shown.</summary>
-    public static readonly TextEntry ExpiryCount = new("expiry.count", "{count} credential read: {ended} ended, {soon} end within {window}. {shown} shown.", "{count} credentials read: {ended} ended, {soon} end within {window}. {shown} shown.");
+    public static readonly TextEntry ExpiryCount = new("expiry.count", "{count} credential: {ended} expired, {soon} expiring within {window}. {shown} shown.", "{count} credentials: {ended} expired, {soon} expiring within {window}. {shown} shown.");
 
     /// <summary>The rail's mark.</summary>
-    public static readonly TextEntry ExpiryMark = new("expiry.mark", "{count} credential ended or ending within {window}", "{count} credentials ended or ending within {window}");
+    public static readonly TextEntry ExpiryMark = new("expiry.mark", "{count} credential expired or expiring within {window}", "{count} credentials expired or expiring within {window}");
 
     /// <summary>App credentials that could not be read.</summary>
-    public static readonly TextEntry ExpiryAppsFailed = new("expiry.apps.failed", "App credentials could not be read: {problem}");
+    public static readonly TextEntry ExpiryAppsFailed = new("expiry.apps.failed", "Couldn't load app credentials: {problem}");
 
     /// <summary>A vault that could not be read.</summary>
-    public static readonly TextEntry ExpiryVaultFailed = new("expiry.vault.failed", "{vault} could not be read: {problem}");
+    public static readonly TextEntry ExpiryVaultFailed = new("expiry.vault.failed", "Couldn't load {vault}: {problem}");
 
     /// <summary>Where an app registration's credential is.</summary>
     public static readonly TextEntry ExpirySourceApp = new("expiry.source.app", "App registration");
@@ -75,16 +75,16 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryKindKey = new("expiry.kind.key", "Key");
 
     /// <summary>A credential that has ended.</summary>
-    public static readonly TextEntry ExpiryStateEnded = new("expiry.state.ended", "Ended");
+    public static readonly TextEntry ExpiryStateEnded = new("expiry.state.ended", "Expired");
 
     /// <summary>A credential ending within the window.</summary>
-    public static readonly TextEntry ExpiryStateEnding = new("expiry.state.ending", "Ending");
+    public static readonly TextEntry ExpiryStateEnding = new("expiry.state.ending", "Expiring");
 
     /// <summary>A credential ending after the window.</summary>
-    public static readonly TextEntry ExpiryStateFine = new("expiry.state.fine", "Fine");
+    public static readonly TextEntry ExpiryStateFine = new("expiry.state.fine", "Valid");
 
     /// <summary>A credential with no end.</summary>
-    public static readonly TextEntry ExpiryStateNoEnd = new("expiry.state.no.end", "No end");
+    public static readonly TextEntry ExpiryStateNoEnd = new("expiry.state.no.end", "No expiry");
 
     /// <summary>A vault item that is turned off, so nothing can use it.</summary>
     public static readonly TextEntry ExpiryStateDisabled = new("expiry.state.disabled", "Disabled");
@@ -102,40 +102,40 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryNever = new("expiry.never", "never");
 
     /// <summary>A secret with no description, named by its first characters.</summary>
-    public static readonly TextEntry ExpiryHinted = new("expiry.hinted", "begins {hint}");
+    public static readonly TextEntry ExpiryHinted = new("expiry.hinted", "starts with {hint}");
 
     /// <summary>A column.</summary>
-    public static readonly TextEntry ExpiryColumnState = new("expiry.column.state", "State");
+    public static readonly TextEntry ExpiryColumnState = new("expiry.column.state", "Status");
 
     /// <summary>A column.</summary>
     public static readonly TextEntry ExpiryColumnCredential = new("expiry.column.credential", "Credential");
 
     /// <summary>A column.</summary>
-    public static readonly TextEntry ExpiryColumnEnds = new("expiry.column.ends", "Ends");
+    public static readonly TextEntry ExpiryColumnEnds = new("expiry.column.ends", "Expires");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactWhere = new("expiry.fact.where", "Where");
+    public static readonly TextEntry ExpiryFactWhere = new("expiry.fact.where", "Source");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactHeldBy = new("expiry.fact.held.by", "Held by");
+    public static readonly TextEntry ExpiryFactHeldBy = new("expiry.fact.held.by", "Resource");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactKind = new("expiry.fact.kind", "Kind");
+    public static readonly TextEntry ExpiryFactKind = new("expiry.fact.kind", "Type");
 
     /// <summary>A fact.</summary>
     public static readonly TextEntry ExpiryFactName = new("expiry.fact.name", "Name");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactEnds = new("expiry.fact.ends", "Ends");
+    public static readonly TextEntry ExpiryFactEnds = new("expiry.fact.ends", "Expires");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactLeft = new("expiry.fact.left", "Left");
+    public static readonly TextEntry ExpiryFactLeft = new("expiry.fact.left", "Time left");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactStarts = new("expiry.fact.starts", "Starts");
+    public static readonly TextEntry ExpiryFactStarts = new("expiry.fact.starts", "Start date");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactChanged = new("expiry.fact.changed", "Changed");
+    public static readonly TextEntry ExpiryFactChanged = new("expiry.fact.changed", "Updated");
 
     /// <summary>A fact.</summary>
     public static readonly TextEntry ExpiryFactEnabled = new("expiry.fact.enabled", "Enabled");
@@ -144,13 +144,13 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryFactContent = new("expiry.fact.content", "Content type");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactAppId = new("expiry.fact.app.id", "App id");
+    public static readonly TextEntry ExpiryFactAppId = new("expiry.fact.app.id", "Application (client) ID");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactObjectId = new("expiry.fact.object.id", "Object id");
+    public static readonly TextEntry ExpiryFactObjectId = new("expiry.fact.object.id", "Object ID");
 
     /// <summary>A fact.</summary>
-    public static readonly TextEntry ExpiryFactKeyId = new("expiry.fact.key.id", "Key id");
+    public static readonly TextEntry ExpiryFactKeyId = new("expiry.fact.key.id", "Key ID");
 
     /// <summary>A fact.</summary>
     public static readonly TextEntry ExpiryFactIdentifier = new("expiry.fact.identifier", "Identifier");
@@ -162,7 +162,7 @@ public static partial class AppTexts
     public static readonly TextEntry ExpiryNo = new("expiry.no", "No");
 
     /// <summary>The copy button: an app's id, or a vault item's identifier.</summary>
-    public static readonly TextEntry ExpiryCopyId = new("expiry.copy.id", "Copy id");
+    public static readonly TextEntry ExpiryCopyId = new("expiry.copy.id", "Copy ID");
 
     /// <summary>After copying.</summary>
     public static readonly TextEntry ExpiryCopied = new("expiry.copied", "Copied.");

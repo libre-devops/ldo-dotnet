@@ -30,8 +30,8 @@ public sealed class JiraChangeViewModelTests : IDisposable
     public async Task One_issue_is_asked_about_planned_and_sent_and_the_page_is_told()
     {
         JiraChangeViewModel change = await PanelAsync("SOC-1050");
-        Assert.AreEqual(("Change SOC-1050: Renew the Defender API client secret before it ends", false, TriageStage.Asking), (change.Title, change.ShowsLines, change.Stage));
-        Assert.AreEqual("Leave as it is|Me|Nobody|Someone else", string.Join('|', change.Assignees.Select(choice => choice.Text)));
+        Assert.AreEqual(("Edit SOC-1050: Renew the Defender API client secret before it ends", false, TriageStage.Asking), (change.Title, change.ShowsLines, change.Stage));
+        Assert.AreEqual("No change|Me|Unassigned|Other user", string.Join('|', change.Assignees.Select(choice => choice.Text)));
 
         change.ChooseCommand.Execute(change.Assignees[3]);
         Assert.IsTrue(change.IsPersonNamed);
@@ -44,14 +44,14 @@ public sealed class JiraChangeViewModelTests : IDisposable
 
         Assert.AreEqual((TriageStage.Planned, true, true), (change.Stage, change.ShowsLines, change.SendCommand.CanExecute(null)));
         JiraChangeLineViewModel line = change.Lines.Single();
-        Assert.AreEqual("assignee to Robin Shaw  ·  labels triaged, secrets added  ·  labels expiry taken away  ·  status to In Progress (by Start work)  ·  a comment", line.What);
-        Assert.AreEqual((LineTone.Change, "Send 4 changes", "4 changes to send."), (line.Tone, change.SendText, change.Said));
-        Assert.Contains("Jira emails an issue's watchers", change.SaidHint);
+        Assert.AreEqual("assign to Robin Shaw  ·  add labels triaged, secrets  ·  remove labels expiry  ·  transition to In Progress (Start work)  ·  add comment", line.What);
+        Assert.AreEqual((LineTone.Change, "Apply 4 changes", "4 changes to apply."), (line.Tone, change.SendText, change.Said));
+        Assert.Contains("Jira notifies the issue's watchers", change.SaidHint);
 
         await change.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((TriageStage.Sent, PageMark.Good, "Sent 4 changes.", 1), (change.Stage, change.Tone, change.Said, sends));
-        Assert.AreEqual((LineTone.Done, "Changed.", false), (line.Tone, line.What, line.Row.IsTicked));
+        Assert.AreEqual((TriageStage.Sent, PageMark.Good, "Applied 4 changes.", 1), (change.Stage, change.Tone, change.Said, sends));
+        Assert.AreEqual((LineTone.Done, "Updated.", false), (line.Tone, line.What, line.Row.IsTicked));
         Assert.AreEqual("In Progress", (await session.Jira.IssueAsync("SOC-1050", CancellationToken.None)).Status);
         SpokenLines.AssertEachSaysWhatItIs(change);
     }
@@ -62,41 +62,41 @@ public sealed class JiraChangeViewModelTests : IDisposable
         JiraChangeViewModel change = await PanelAsync("SOC-1050");
 
         await change.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual((true, "Nothing is asked: choose who gets them, a status, labels or a comment."), (change.HasAskProblem, change.AskProblem));
+        Assert.AreEqual((true, "No changes: choose an assignee, status, labels or a comment."), (change.HasAskProblem, change.AskProblem));
         change.ChooseCommand.Execute(change.Assignees[3]);
         await change.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual("Give the person's name or email, or choose another assignee.", change.AskProblem);
+        Assert.AreEqual("Enter the assignee's name or email address, or choose another option.", change.AskProblem);
         change.ChooseCommand.Execute(change.Assignees[0]);
         change.AddLabels = "a";
         change.RemoveLabels = "a";
         await change.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("A label cannot be both added and taken away: a.", TriageStage.Asking), (change.AskProblem, change.Stage));
+        Assert.AreEqual(("Labels can't be both added and removed: a.", TriageStage.Asking), (change.AskProblem, change.Stage));
     }
 
     [TestMethod]
     public async Task Several_issues_each_say_what_will_change_or_why_not_and_one_left_out_lets_the_rest_go()
     {
         JiraChangeViewModel change = await PanelAsync("SOC-1047", "SOC-1050", "SOC-1040");
-        Assert.AreEqual(("Change 3 issues", true), (change.Title, change.ShowsLines));
+        Assert.AreEqual(("Edit 3 issues", true), (change.Title, change.ShowsLines));
         change.StatusText = "Done";
 
         await change.ReviewCommand.ExecuteAsync(null);
 
         Assert.AreEqual((LineTone.Problem, LineTone.Change, LineTone.Quiet), (change.Lines[0].Tone, change.Lines[1].Tone, change.Lines[2].Tone));
-        Assert.AreEqual("2 transitions take SOC-1047 from In Review to Done.", change.Lines[0].What);
-        Assert.AreEqual("Already as asked: nothing to change.", change.Lines[2].What);
+        Assert.AreEqual("SOC-1047 has 2 transitions from In Review to Done.", change.Lines[0].What);
+        Assert.AreEqual("No change needed.", change.Lines[2].What);
         Assert.AreEqual((PageMark.Problem, false), (change.Tone, change.SendCommand.CanExecute(null)));
         Assert.IsFalse(change.LeaveOutCommand.CanExecute(change.Lines[2]));
 
         change.LeaveOutCommand.Execute(change.Lines[0]);
-        Assert.AreEqual((true, "Left out.", "Send 1 change"), (change.Lines[0].IsLeftOut, change.Lines[0].What, change.SendText));
+        Assert.AreEqual((true, "Excluded.", "Apply 1 change"), (change.Lines[0].IsLeftOut, change.Lines[0].What, change.SendText));
         change.PutBackCommand.Execute(change.Lines[0]);
         Assert.IsFalse(change.SendCommand.CanExecute(null));
         change.LeaveOutCommand.Execute(change.Lines[0]);
         await change.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Left out.", "Changed."), (change.Lines[0].What, change.Lines[1].What));
+        Assert.AreEqual(("Excluded.", "Updated."), (change.Lines[0].What, change.Lines[1].What));
     }
 
     [TestMethod]
@@ -111,7 +111,7 @@ public sealed class JiraChangeViewModelTests : IDisposable
         change.ViaText = "Approve";
         await change.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("status to Done (by Approve)", change.Lines[0].What);
+        Assert.AreEqual("transition to Done (Approve)", change.Lines[0].What);
     }
 
     [TestMethod]
@@ -122,7 +122,7 @@ public sealed class JiraChangeViewModelTests : IDisposable
 
         await change.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((PageMark.Attention, "Nothing to send: every issue is already as asked.", false), (change.Tone, change.Said, change.SendCommand.CanExecute(null)));
+        Assert.AreEqual((PageMark.Attention, "No changes to send: every issue already matches.", false), (change.Tone, change.Said, change.SendCommand.CanExecute(null)));
     }
 
     [TestMethod]
@@ -134,9 +134,9 @@ public sealed class JiraChangeViewModelTests : IDisposable
 
         await change.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((PageMark.Problem, "0 of 2 changes sent: one was refused, so the rest were not tried."), (change.Tone, change.Said));
-        Assert.Contains("project's own permission", change.Lines[0].Hint);
-        Assert.AreEqual(("Not sent: an earlier change was refused.", true), (change.Lines[1].What, change.Lines[1].Row.IsTicked));
+        Assert.AreEqual((PageMark.Problem, "Applied 0 of 2 changes. One was rejected, so the rest weren't sent."), (change.Tone, change.Said));
+        Assert.Contains("matching project permission", change.Lines[0].Hint);
+        Assert.AreEqual(("Not sent: an earlier change was rejected.", true), (change.Lines[1].What, change.Lines[1].Row.IsTicked));
     }
 
     [TestMethod]
@@ -178,7 +178,7 @@ public sealed class JiraChangeViewModelTests : IDisposable
         await change.ReviewCommand.ExecuteAsync(null);
 
         Assert.AreEqual(PageMark.Problem, change.Tone);
-        Assert.StartsWith("That is 25 changes", change.Said);
+        Assert.StartsWith("Too many changes (25)", change.Said);
         Assert.IsFalse(change.SendCommand.CanExecute(null));
     }
 
@@ -192,7 +192,7 @@ public sealed class JiraChangeViewModelTests : IDisposable
         JiraChangeViewModel change = new([new JiraIssueRowViewModel(issue)], waiting, clock, () => Task.CompletedTask) { Comment = "Seen." };
 
         Task review = change.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual((TriageStage.Reading, true, "Reading each issue..."), (change.Stage, change.IsBusy, change.BusyText));
+        Assert.AreEqual((TriageStage.Reading, true, "Checking issues..."), (change.Stage, change.IsBusy, change.BusyText));
         change.ReviewCommand.Cancel();
         await review;
 

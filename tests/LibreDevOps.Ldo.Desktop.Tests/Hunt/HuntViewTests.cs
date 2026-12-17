@@ -33,7 +33,7 @@ public sealed class HuntViewTests
 
         Assert.IsFalse(menu.IsOpen);
         Assert.AreSame(page, menu.DataContext);
-        Assert.AreEqual("Show only rows with this value|Leave out rows with this value|Copy value", string.Join('|', items.Select(item => item.Header)));
+        Assert.AreEqual("Show only rows with this value|Exclude rows with this value|Copy value", string.Join('|', items.Select(item => item.Header)));
         Assert.AreSame(page.ShowOnlyCommand, items[0].Command);
         Assert.AreSame(page.LeaveOutValueCommand, items[1].Command);
         Assert.AreSame(page.CopyValueCommand, items[2].Command);

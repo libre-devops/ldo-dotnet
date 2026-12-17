@@ -11,7 +11,7 @@ public static partial class AppTexts
     public static readonly TextEntry ProfilesFilter = new("profiles.filter", "Filter profiles");
 
     /// <summary>No profile matches what was typed.</summary>
-    public static readonly TextEntry ProfilesNone = new("profiles.none", "No profile matches.");
+    public static readonly TextEntry ProfilesNone = new("profiles.none", "No matching profiles.");
 
     /// <summary>The keys the profile picker takes.</summary>
     public static readonly TextEntry ProfilesKeys = new("profiles.keys", "Enter to switch, Esc to close", kind: TextKind.Label);
@@ -32,31 +32,31 @@ public static partial class AppTexts
     public static readonly TextEntry ProfilesInCloud = new("profiles.in.cloud", "{target} ({cloud})");
 
     /// <summary>The profile the app is open on.</summary>
-    public static readonly TextEntry ProfilesCurrent = new("profiles.current", "open now", kind: TextKind.Label);
+    public static readonly TextEntry ProfilesCurrent = new("profiles.current", "current", kind: TextKind.Label);
 
     /// <summary>A switch refused while a runbook runs.</summary>
-    public static readonly TextEntry ProfilesBusyRun = new("profiles.busy.run", "{name} is running. Stop it, or let it finish, then switch.");
+    public static readonly TextEntry ProfilesBusyRun = new("profiles.busy.run", "{name} is running. Cancel it or wait for it to finish.");
 
     /// <summary>A switch refused while a PIM request is open.</summary>
-    public static readonly TextEntry ProfilesBusyPim = new("profiles.busy.pim", "A PIM request is open. Send it or close it, then switch.");
+    public static readonly TextEntry ProfilesBusyPim = new("profiles.busy.pim", "A PIM request is open. Submit or close it first.");
 
     /// <summary>The button and palette line that read the settings file again.</summary>
-    public static readonly TextEntry SettingsReload = new("settings.reload", "Read the settings file again");
+    public static readonly TextEntry SettingsReload = new("settings.reload", "Reload settings");
 
     /// <summary>The palette's group for the app's own commands.</summary>
     public static readonly TextEntry PaletteApp = new("palette.app", "App");
 
     /// <summary>A reload refused while something runs.</summary>
-    public static readonly TextEntry SettingsReloadBusy = new("settings.reload.busy", "Not read again: {reason}");
+    public static readonly TextEntry SettingsReloadBusy = new("settings.reload.busy", "Couldn't reload settings: {reason}");
 
     /// <summary>The status bar's line when the settings file has changed since it was read.</summary>
     public static readonly TextEntry SettingsChanged = new("settings.changed", "The settings file has changed.");
 
     /// <summary>The status bar's button that reads the changed file.</summary>
-    public static readonly TextEntry SettingsReadAgain = new("settings.read.again", "Read it again");
+    public static readonly TextEntry SettingsReadAgain = new("settings.read.again", "Reload");
 
     /// <summary>The note in the corner once the settings file has been read again.</summary>
-    public static readonly TextEntry SettingsReloaded = new("settings.reloaded", "Read the settings file again.");
+    public static readonly TextEntry SettingsReloaded = new("settings.reloaded", "Settings reloaded.");
 
     /// <summary>The palette's group for the profiles.</summary>
     public static readonly TextEntry PaletteProfiles = new("palette.profiles", "Profiles");

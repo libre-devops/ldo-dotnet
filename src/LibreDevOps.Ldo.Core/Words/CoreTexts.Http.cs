@@ -4,89 +4,89 @@ namespace LibreDevOps.Ldo.Core.Words;
 public static partial class CoreTexts
 {
     /// <summary>A service refused a request and gave no code.</summary>
-    public static readonly TextEntry HttpRefused = new("http.refused", "{api} refused {method} {path} (HTTP {status}): {message}");
+    public static readonly TextEntry HttpRefused = new("http.refused", "{api}: {method} {path} failed with HTTP {status}: {message}");
 
     /// <summary>A service refused a request and gave its own code.</summary>
-    public static readonly TextEntry HttpRefusedCode = new("http.refused.code", "{api} refused {method} {path} (HTTP {status} {code}): {message}");
+    public static readonly TextEntry HttpRefusedCode = new("http.refused.code", "{api}: {method} {path} failed with HTTP {status} ({code}): {message}");
 
     /// <summary>Stands in for a refusal's reason when the service gave none.</summary>
-    public static readonly TextEntry HttpNoReason = new("http.no.reason", "no reason given");
+    public static readonly TextEntry HttpNoReason = new("http.no.reason", "no error message");
 
     /// <summary>A read got no answer, however many times it was sent.</summary>
-    public static readonly TextEntry HttpNoAnswerAfter = new("http.no.answer.after", "{api}: {method} {path} got no answer after {sends} tries ({why}).");
+    public static readonly TextEntry HttpNoAnswerAfter = new("http.no.answer.after", "{api}: {method} {path} failed after {sends} attempts: {why}.");
 
     /// <summary>A change got no answer, and was not sent again.</summary>
-    public static readonly TextEntry HttpNoAnswer = new("http.no.answer", "{api}: {method} {path} got no answer ({why}).");
+    public static readonly TextEntry HttpNoAnswer = new("http.no.answer", "{api}: {method} {path} failed: {why}.");
 
     /// <summary>What to do about a change that got no answer.</summary>
-    public static readonly TextEntry HttpNotSentAgainHint = new("http.not.sent.again.hint", "It was not sent again, in case it was carried out: look at what changed before you try it again.");
+    public static readonly TextEntry HttpNotSentAgainHint = new("http.not.sent.again.hint", "The request wasn't retried because it may have been applied. Check the current state before you retry.");
 
     /// <summary>Why there was no answer: the time ran out.</summary>
     public static readonly TextEntry HttpWhyTimedOut = new("http.why.timed.out", "timed out");
 
     /// <summary>Why there was no answer: no connection could be made.</summary>
-    public static readonly TextEntry HttpWhyConnection = new("http.why.connection", "could not connect");
+    public static readonly TextEntry HttpWhyConnection = new("http.why.connection", "connection failed");
 
     /// <summary>Why there was no answer: the service's name could not be looked up.</summary>
-    public static readonly TextEntry HttpWhyName = new("http.why.name", "the name could not be looked up");
+    public static readonly TextEntry HttpWhyName = new("http.why.name", "DNS lookup failed");
 
     /// <summary>Why there was no answer: the proxy would not pass the request on.</summary>
-    public static readonly TextEntry HttpWhyProxy = new("http.why.proxy", "the proxy would not pass it on");
+    public static readonly TextEntry HttpWhyProxy = new("http.why.proxy", "proxy tunnel failed");
 
     /// <summary>Why there was no answer: the answer stopped part-way.</summary>
-    public static readonly TextEntry HttpWhyCutOff = new("http.why.cut.off", "the answer was cut off");
+    public static readonly TextEntry HttpWhyCutOff = new("http.why.cut.off", "response ended early");
 
     /// <summary>Why there was no answer, for any other failure: its name.</summary>
     public static readonly TextEntry HttpWhyOther = new("http.why.other", "{error}");
 
     /// <summary>The service's certificate was not trusted, so nothing was sent.</summary>
-    public static readonly TextEntry HttpCertificate = new("http.certificate", "{api}: {method} {path} was not sent, because the service's certificate is not trusted.");
+    public static readonly TextEntry HttpCertificate = new("http.certificate", "{api}: {method} {path} wasn't sent: the server's certificate isn't trusted.");
 
     /// <summary>What to do about a certificate that is not trusted.</summary>
-    public static readonly TextEntry HttpCertificateHint = new("http.certificate.hint", "If this network inspects encrypted traffic, Windows has to trust the certificate it uses.");
+    public static readonly TextEntry HttpCertificateHint = new("http.certificate.hint", "If your network inspects TLS traffic, the proxy's root certificate must be in the Windows Trusted Root Certification Authorities store.");
 
     /// <summary>A sign-in would have gone to an address that is not the service's own.</summary>
-    public static readonly TextEntry HttpRefusedOrigin = new("http.refused.origin", "{api}: refusing to send a sign-in to {scheme}://{host}.");
+    public static readonly TextEntry HttpRefusedOrigin = new("http.refused.origin", "{api}: blocked a request to {scheme}://{host}. Tokens are only sent to the service's own address.");
 
     /// <summary>A sign-in would have gone to an address that cannot be read.</summary>
-    public static readonly TextEntry HttpRefusedUnreadable = new("http.refused.unreadable", "{api}: refusing to send a sign-in to an address that cannot be read.");
+    public static readonly TextEntry HttpRefusedUnreadable = new("http.refused.unreadable", "{api}: blocked a request to an invalid address.");
 
     /// <summary>An answer that is not JSON.</summary>
-    public static readonly TextEntry HttpNotJson = new("http.not.json", "{api}: {method} {path} did not answer with JSON.");
+    public static readonly TextEntry HttpNotJson = new("http.not.json", "{api}: {method} {path} returned a response that isn't JSON.");
 
     /// <summary>An answer that is JSON, but not an object.</summary>
-    public static readonly TextEntry HttpNotObject = new("http.not.object", "{api}: {method} {path} did not answer with a JSON object.");
+    public static readonly TextEntry HttpNotObject = new("http.not.object", "{api}: {method} {path} returned JSON that isn't an object.");
 
     /// <summary>A change was taken, but what came back could not be read.</summary>
-    public static readonly TextEntry HttpAcceptedUnread = new("http.accepted.unread", "{api}: {method} {path} was accepted, but its answer could not be read.");
+    public static readonly TextEntry HttpAcceptedUnread = new("http.accepted.unread", "{api}: {method} {path} succeeded, but the response couldn't be read.");
 
     /// <summary>What to do about a change whose answer could not be read.</summary>
-    public static readonly TextEntry HttpAcceptedUnreadHint = new("http.accepted.unread.hint", "It was carried out: look at what changed before you try it again.");
+    public static readonly TextEntry HttpAcceptedUnreadHint = new("http.accepted.unread.hint", "The change was applied. Check the current state before you retry.");
 
     /// <summary>A page of a list had no list in it.</summary>
-    public static readonly TextEntry HttpNoValue = new("http.no.value", "{api}: {path} gave a page with no list of values.");
+    public static readonly TextEntry HttpNoValue = new("http.no.value", "{api}: {path} returned a page with no 'value' array.");
 
     /// <summary>A list's next page was one already read.</summary>
-    public static readonly TextEntry HttpLinkRepeated = new("http.link.repeated", "{api}: {path} gave the same next page twice, so reading it stopped.");
+    public static readonly TextEntry HttpLinkRepeated = new("http.link.repeated", "{api}: {path} returned the same next link twice. Paging stopped.");
 
     /// <summary>A list went on too long.</summary>
-    public static readonly TextEntry HttpTooManyPages = new("http.too.many.pages", "{api}: {path} went on past {pages} pages, so reading it stopped.");
+    public static readonly TextEntry HttpTooManyPages = new("http.too.many.pages", "{api}: {path} has more than {pages} pages. Paging stopped.");
 
     /// <summary>Hint: the service wants a fresh or stronger sign-in.</summary>
-    public static readonly TextEntry HintClaims = new("http.hint.claims", "The service ended the sign-in, or wants one that meets a Conditional Access policy. Sign in again.");
+    public static readonly TextEntry HintClaims = new("http.hint.claims", "The session was revoked or doesn't meet a Conditional Access policy. Sign in again.");
 
     /// <summary>Hint: the service is switched off in the tenant.</summary>
-    public static readonly TextEntry HintSuspended = new("http.hint.suspended", "The service is suspended in this tenant, usually because its licence or trial has ended.");
+    public static readonly TextEntry HintSuspended = new("http.hint.suspended", "The service is suspended in this tenant, usually because its licence or trial has expired.");
 
     /// <summary>Hint: a firewall keeps this machine out.</summary>
-    public static readonly TextEntry HintFirewall = new("http.hint.firewall", "The resource's firewall does not let this machine's address in.");
+    public static readonly TextEntry HintFirewall = new("http.hint.firewall", "The resource's firewall doesn't allow this device's IP address.");
 
     /// <summary>Hint: signed in, but without the permission the call needs.</summary>
-    public static readonly TextEntry HintPermission = new("http.hint.permission", "The sign-in was accepted, but it does not carry the permission this needs.");
+    public static readonly TextEntry HintPermission = new("http.hint.permission", "The token is valid but doesn't have the required permission.");
 
     /// <summary>Hint: the service would not take the sign-in.</summary>
-    public static readonly TextEntry HintToken = new("http.hint.token", "The service would not take the sign-in. Check that it is for the right tenant, and sign in again.");
+    public static readonly TextEntry HintToken = new("http.hint.token", "The token was rejected. Check the profile's tenant and sign in again.");
 
     /// <summary>Hint: the signed-in account lacks a role.</summary>
-    public static readonly TextEntry HintRole = new("http.hint.role", "The signed-in account does not have a role or permission this needs. If it is eligible for one, activate it in PIM.");
+    public static readonly TextEntry HintRole = new("http.hint.role", "The signed-in account doesn't have the required role or permission. If you're eligible for one, activate it in PIM.");
 }

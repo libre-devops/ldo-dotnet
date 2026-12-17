@@ -73,7 +73,7 @@ public sealed class JiraPageViewModelTests : IDisposable
         Assert.Contains("Issue does not exist", page.LookUpText);
         page.IssueKey = "not a key";
         await page.LookUpCommand.ExecuteAsync(null);
-        Assert.AreEqual("not a key is not an issue key.", page.LookUpText);
+        Assert.AreEqual("not a key isn't a valid issue key.", page.LookUpText);
         Assert.IsNotEmpty(page.LookUpHint);
     }
 
@@ -106,7 +106,7 @@ public sealed class JiraPageViewModelTests : IDisposable
         await page.UseTokenCommand.ExecuteAsync("a-guess");
 
         Assert.AreEqual((AtlassianState.Refused, SignInTone.Attention, AppTexts.JiraStateRefused.Format()), (page.State, page.Tone, page.Text));
-        Assert.Contains("did not take the email and API token", page.Detail);
+        Assert.Contains("rejected the email address and API token", page.Detail);
     }
 
     [TestMethod]
@@ -154,7 +154,7 @@ public sealed class JiraPageViewModelTests : IDisposable
     {
         JiraIssue issue = new("OPS-1", "s", "To Do", false, null, null);
 
-        Assert.AreEqual("The first 2 issues found: there are more. Narrow the query, or read more.", JiraPageViewModel.Said(new JiraSearch([issue, issue], More: true)));
+        Assert.AreEqual("Showing the first 2 issues. Refine the query or raise the limit.", JiraPageViewModel.Said(new JiraSearch([issue, issue], More: true)));
         Assert.AreEqual("2 issues found.", JiraPageViewModel.Said(new JiraSearch([issue, issue], More: false)));
         Assert.AreEqual("No issues match the query.", JiraPageViewModel.Said(new JiraSearch([], More: true)));
         Assert.ThrowsExactly<ArgumentNullException>(() => JiraPageViewModel.Said(null!));
@@ -174,7 +174,7 @@ public sealed class JiraPageViewModelTests : IDisposable
         Assert.Contains("Field 'colour' does not exist", page.SearchProblemText);
         page.JqlText = "project = OPS\nAND x";
         await page.SearchCommand.ExecuteAsync(null);
-        Assert.AreEqual("A JQL query is text: it cannot hold control characters.", page.SearchProblemText);
+        Assert.AreEqual("The JQL query can't contain control characters.", page.SearchProblemText);
         Assert.IsNotEmpty(page.SearchProblemHint);
         page.JqlText = "labels = finance";
         await page.SearchCommand.ExecuteAsync(null);
@@ -254,7 +254,7 @@ public sealed class JiraPageViewModelTests : IDisposable
     [TestMethod]
     public void The_palette_offers_a_check_and_a_search_with_a_profile_and_nothing_without()
     {
-        Assert.AreEqual("Check the Jira sign-in again|Search Jira issues", string.Join('|', Page(DemoTenant.JiraParts(clock, network)).PaletteActions.Select(item => item.Name)));
+        Assert.AreEqual("Check Jira API token|Search Jira issues", string.Join('|', Page(DemoTenant.JiraParts(clock, network)).PaletteActions.Select(item => item.Name)));
         Assert.IsEmpty(new JiraPageViewModel(null, null, clock).PaletteActions);
     }
 
@@ -268,10 +268,10 @@ public sealed class JiraPageViewModelTests : IDisposable
 
         page.Results.Single(row => row.Key == "SOC-1050").IsTicked = true;
         page.Results.Single(row => row.Key == "OPS-210").IsTicked = true;
-        Assert.AreEqual((2, true, "Change 2 ticked"), (page.TickedCount, page.HasTicked, page.ChangeTickedText));
+        Assert.AreEqual((2, true, "Edit 2 issues..."), (page.TickedCount, page.HasTicked, page.ChangeTickedText));
         page.ChangeTickedCommand.Execute(null);
         JiraChangeViewModel change = page.Change!;
-        Assert.AreEqual(("Change 2 issues", true, false), (change.Title, page.HasChange, page.ChangeTickedCommand.CanExecute(null)));
+        Assert.AreEqual(("Edit 2 issues", true, false), (change.Title, page.HasChange, page.ChangeTickedCommand.CanExecute(null)));
         change.StatusText = "In Progress";
         await change.ReviewCommand.ExecuteAsync(null);
         await change.SendCommand.ExecuteAsync(null);
@@ -310,7 +310,7 @@ public sealed class JiraPageViewModelTests : IDisposable
 
         page.ChangeIssueCommand.Execute(null);
         JiraChangeViewModel change = page.Change!;
-        Assert.AreEqual("Change OPS-210: Laptop for the new starter in HR", change.Title);
+        Assert.AreEqual("Edit OPS-210: Laptop for the new starter in HR", change.Title);
         change.ChooseCommand.Execute(change.Assignees[1]);
         await change.ReviewCommand.ExecuteAsync(null);
         await change.SendCommand.ExecuteAsync(null);

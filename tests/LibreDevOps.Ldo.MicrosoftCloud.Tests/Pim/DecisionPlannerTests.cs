@@ -63,7 +63,7 @@ public sealed class DecisionPlannerTests : IDisposable
 
         Assert.AreEqual(PlannedState.AsAskedAlready, same.Rows[0].State);
         Assert.AreEqual(PlanCheck.NothingToChange, same.Check(clock));
-        Assert.AreEqual((PlannedState.LeftAlone, "You decided it already: Deny."), (other.Rows[0].State, other.Rows[0].Problem?.Text));
+        Assert.AreEqual((PlannedState.LeftAlone, "You already reviewed this request (Deny)."), (other.Rows[0].State, other.Rows[0].Problem?.Text));
     }
 
     [TestMethod]
@@ -95,9 +95,9 @@ public sealed class DecisionPlannerTests : IDisposable
         Plan<DecisionChange> refused = await planner.PlanAsync([entra], PimDecision.Approve, "Fine", CancellationToken.None);
         Plan<DecisionChange> noId = await planner.PlanAsync([entra with { Id = "not-a-guid" }], PimDecision.Approve, "Fine", CancellationToken.None);
 
-        Assert.AreEqual((PlannedState.LeftAlone, "No step of its approval waits on you now."), (notMine.Rows[0].State, notMine.Rows[0].Problem?.Text));
+        Assert.AreEqual((PlannedState.LeftAlone, "This request isn't pending your approval."), (notMine.Rows[0].State, notMine.Rows[0].Problem?.Text));
         Assert.AreEqual((PlannedState.CannotPlan, 403, "pim.hint.scopes"), (refused.Rows[0].State, refused.Rows[0].Problem?.Status, refused.Rows[0].Problem?.HintCode));
-        Assert.AreEqual((PlannedState.CannotPlan, "The request names no approval that can be read."), (noId.Rows[0].State, noId.Rows[0].Problem?.Text));
+        Assert.AreEqual((PlannedState.CannotPlan, "Couldn't find an approval for this request."), (noId.Rows[0].State, noId.Rows[0].Problem?.Text));
         Assert.AreEqual(PlanCheck.HasProblems, refused.Check(clock));
         Assert.AreEqual(2, fake.Sent.Count);
     }
@@ -115,8 +115,8 @@ public sealed class DecisionPlannerTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow(null, "Give a reason: PIM records it with your decision.")]
-    [DataRow("   ", "Give a reason: PIM records it with your decision.")]
+    [DataRow(null, "Reason is required. PIM records it with your decision.")]
+    [DataRow("   ", "Reason is required. PIM records it with your decision.")]
     [DataRow("fine", null)]
     public void A_reason_must_be_given(string? reason, string? problem) =>
         Assert.AreEqual(problem, DecisionPlanner.ReasonProblem(reason)?.ToString());
@@ -124,7 +124,7 @@ public sealed class DecisionPlannerTests : IDisposable
     [TestMethod]
     public async Task A_reason_too_long_is_refused_and_planning_without_checking_it_throws()
     {
-        Assert.AreEqual("Keep the reason to 500 characters.", DecisionPlanner.ReasonProblem(new string('x', 501))?.ToString());
+        Assert.AreEqual("Reason must be 500 characters or fewer.", DecisionPlanner.ReasonProblem(new string('x', 501))?.ToString());
 
         _ = await Assert.ThrowsExactlyAsync<ArgumentException>(() => Session.PimDecisions.PlanAsync([], PimDecision.Deny, " ", CancellationToken.None));
     }

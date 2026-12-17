@@ -28,13 +28,13 @@ public sealed class IngestionStepTests
 
         Assert.Contains("ago(168h)", workspace.Asked!);
         Assert.AreEqual(TimeSpan.FromDays(7), workspace.Span);
-        Assert.AreEqual(("1 table of 3 has received nothing for over 24 hours.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("1 of 3 tables has had no data for over 24 hours.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.AreEqual("Table LastData QuietFor GB BillableGB Solutions", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual("CommonSecurityLog|2026-12-13T05:00:00Z|3d 04h|1.514|1.514|Security", string.Join('|', outcome.Table.Rows[0]));
         Assert.AreEqual("SecurityEvent|2026-12-16T09:00:00Z|30m|4.126|4.126|Security, SecurityCenterFree", string.Join('|', outcome.Table.Rows[1]));
         Assert.AreEqual("0.000", outcome.Table.Rows[2][4]);
         Assert.AreEqual(
-            "workspace: law-soc|looks back: 7 days|quiet after: 24 hours",
+            "workspace: law-soc|time range: last 7 days|stale after: 24 hours",
             string.Join('|', step.Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
     }
 
@@ -48,7 +48,7 @@ public sealed class IngestionStepTests
         StepOutcome outcome = await Step(workspace).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         Assert.AreEqual(
-            ("All 2 tables that received data in the last 30 days have had some in the last 24 hours: 1.51 GB, 1.50 GB billable.", false),
+            ("All 2 tables with data in the last 30 days received data in the last 24 hours (1.51 GB, 1.50 GB billable).", false),
             (outcome.Summary.ToString(), outcome.NeedsAttention));
     }
 
@@ -64,8 +64,8 @@ public sealed class IngestionStepTests
 
         StepOutcome outcome = await Step(workspace).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual("2 tables of 2 have received nothing for over 24 hours.", outcome.Summary.ToString());
-        Assert.AreEqual("the service said: Part of the result is missing: the query ran out of time.", string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual("2 of 2 tables have had no data for over 24 hours.", outcome.Summary.ToString());
+        Assert.AreEqual("service warning: Part of the result is missing: the query ran out of time.", string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public sealed class IngestionStepTests
     {
         StepOutcome outcome = await Step(new Workspace()).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("No table received data in the last 30 days. Check this is the workspace you meant.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("No tables received data in the last 30 days. Check the workspace is correct.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.IsEmpty(outcome.Table!.Rows);
     }
 
@@ -86,7 +86,7 @@ public sealed class IngestionStepTests
 
         Assert.AreEqual(CloudTexts.IngestionNoWorkspace.Id, error.Code);
         Assert.AreEqual(CloudTexts.IngestionNoWorkspaceHint.Id, error.Hint!.Code);
-        Assert.AreEqual("looks back: 30 days|quiet after: 24 hours", string.Join('|', step.Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual("time range: last 30 days|stale after: 24 hours", string.Join('|', step.Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
     }
 
     [TestMethod]

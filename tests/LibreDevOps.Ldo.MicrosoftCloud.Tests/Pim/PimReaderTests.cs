@@ -199,7 +199,7 @@ public sealed class PimReaderTests : IDisposable
         AreaRead read = await reader.ReadAreaAsync(area, CancellationToken.None);
 
         Assert.AreEqual("pim.hint.licence", read.Warning?.HintCode);
-        Assert.AreEqual("PIM needs Microsoft Entra ID P2 or ID Governance in the tenant.", read.Warning?.Hint);
+        Assert.AreEqual("PIM requires a Microsoft Entra ID P2 or ID Governance licence in the tenant.", read.Warning?.Hint);
     }
 
     [TestMethod]

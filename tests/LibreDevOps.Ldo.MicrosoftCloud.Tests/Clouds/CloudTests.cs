@@ -48,7 +48,7 @@ public sealed class CloudTests
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));
 
-        Assert.AreEqual("'moon' is not a cloud the app knows.", error.Message);
-        Assert.AreEqual("Use one of public, usgov or china.", error.Hint?.ToString());
+        Assert.AreEqual("Unknown cloud 'moon'.", error.Message);
+        Assert.AreEqual("Use public, usgov or china.", error.Hint?.ToString());
     }
 }

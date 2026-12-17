@@ -87,7 +87,7 @@ public sealed class PimSettingsTests : IDisposable
         SettingsRead read = await reader.ReadSettingsAsync(Azure(OwnerId, Prod), CancellationToken.None);
 
         Assert.IsNull(read.Settings);
-        Assert.AreEqual("There are no PIM settings for Owner.", read.Problem?.Text);
+        Assert.AreEqual("No PIM settings found for Owner.", read.Problem?.Text);
     }
 
     [TestMethod]
@@ -97,7 +97,7 @@ public sealed class PimSettingsTests : IDisposable
 
         SettingsRead read = await reader.ReadSettingsAsync(Entra("dddddddd-0000-0000-0000-000000000002"), CancellationToken.None);
 
-        Assert.AreEqual("There are no PIM settings for Security Administrator.", read.Problem?.Text);
+        Assert.AreEqual("No PIM settings found for Security Administrator.", read.Problem?.Text);
     }
 
     [TestMethod]
@@ -109,10 +109,10 @@ public sealed class PimSettingsTests : IDisposable
         SettingsRead badAccess = await reader.ReadSettingsAsync(Group("eeeeeeee-0000-0000-0000-000000000001", "Member"), CancellationToken.None);
         SettingsRead badGroup = await reader.ReadSettingsAsync(Group("../groups", "member"), CancellationToken.None);
 
-        Assert.AreEqual("'/providers/Microsoft.Web/sites/app1' is not an Azure scope.", badScope.Problem?.Text);
+        Assert.AreEqual("'/providers/Microsoft.Web/sites/app1' isn't a valid Azure scope.", badScope.Problem?.Text);
         Assert.AreEqual(ProblemKind.Input, badDefinition.Problem?.Kind);
         Assert.AreEqual(ProblemKind.Input, badEntra.Problem?.Kind);
-        Assert.AreEqual("'Member' is not member or owner.", badAccess.Problem?.Text);
+        Assert.AreEqual("'Member' isn't valid. Use member or owner.", badAccess.Problem?.Text);
         Assert.AreEqual(ProblemKind.Input, badGroup.Problem?.Kind);
         Assert.IsEmpty(network.Sent);
     }

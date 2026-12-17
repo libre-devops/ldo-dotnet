@@ -66,10 +66,10 @@ public sealed class AlertsStepTests : IDisposable
     [TestMethod]
     [DataRow("""{"value": []}""", HuntExpect.Anything, "No alerts.", false)]
     [DataRow("""{"value": []}""", HuntExpect.NoRows, "No alerts.", false)]
-    [DataRow("""{"value": []}""", HuntExpect.SomeRows, "No alerts, where some were expected.", true)]
+    [DataRow("""{"value": []}""", HuntExpect.SomeRows, "No alerts found, expected at least one.", true)]
     [DataRow("""{"value": [{"id": "1", "severity": "Low", "status": "New"}]}""", HuntExpect.Anything, "1 alert.", false)]
-    [DataRow("""{"value": [{"id": "1", "severity": "Low", "status": "New"}]}""", HuntExpect.NoRows, "1 alert, where none was expected.", true)]
-    [DataRow(Three, HuntExpect.NoRows, "2 alerts, where none were expected.", true)]
+    [DataRow("""{"value": [{"id": "1", "severity": "Low", "status": "New"}]}""", HuntExpect.NoRows, "1 alert found, expected none.", true)]
+    [DataRow(Three, HuntExpect.NoRows, "2 alerts found, expected none.", true)]
     public async Task What_it_found_is_weighed_against_what_it_expected(string answer, HuntExpect expect, string said, bool look)
     {
         network.Answer(HttpStatusCode.OK, answer);
@@ -94,17 +94,17 @@ public sealed class AlertsStepTests : IDisposable
         StepOutcome outcome = await Step(HuntWindow.LastDay, null, openOnly: true, HuntExpect.Anything).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         StepFact note = outcome.Facts.Single();
-        Assert.AreEqual(("alert.step.capped.label", "Read the newest 1000 alerts in the window; there may be more. A shorter window reads them all."), (note.Label.Code, note.Value));
+        Assert.AreEqual(("alert.step.capped.label", "Showing the newest 1000 alerts in the time range. There may be more: use a shorter time range to see them all."), (note.Label.Code, note.Value));
     }
 
     [TestMethod]
     public void Its_plan_says_how_far_back_which_statuses_which_severities_and_what_it_expects()
     {
         Assert.AreEqual(
-            "looks back over the last 7 days|status any status|severity high and above|expects none: any alert needs a look",
+            "time range the last 7 days|status all|severity high and above|expected none (warning if any found)",
             string.Join('|', Step(HuntWindow.LastWeek, "high", openOnly: false, HuntExpect.NoRows).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         Assert.AreEqual(
-            "looks back over the last 24 hours|status not resolved: new or in progress|severity every severity|expects at least one: none needs a look",
+            "time range the last 24 hours|status unresolved (new or in progress)|severity all|expected at least one (warning if none found)",
             string.Join('|', Step(HuntWindow.LastDay, null, openOnly: true, HuntExpect.SomeRows).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         AlertsStep step = Step(HuntWindow.LastHour, "low", openOnly: true, HuntExpect.Anything);
         Assert.AreEqual((HuntWindow.LastHour, "low", true, HuntExpect.Anything), (step.Window, step.Severity, step.OpenOnly, step.Expect));

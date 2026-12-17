@@ -7,7 +7,7 @@ Defender's cloud and the configuration, and writes what it found into a zip.
 
 ## Opening results
 
-**Open results** asks for the files, several at once, or drop them on the page. Each can be:
+**Open results...** asks for the files, several at once, or drop them on the page. Each can be:
 
 - the zip the analyzer writes: `MDEClientAnalyzerResult.zip` on Windows, the support tool's zip
   on Linux and macOS;
@@ -33,7 +33,7 @@ words typed. Choose one for the rest of it: its category, its id, what it found,
 about it, with the analyzer's links written out. **Copy finding** puts it all on the clipboard, to
 paste into a ticket.
 
-**Facts** lists what the analyzer recorded about each device: the OS, the versions, the services'
+**Properties** lists what the analyzer recorded about each device: the OS, the versions, the services'
 states, with the analyzer's own judgement of a fact where it gave one (a High is shown in red).
 
 The Linux and macOS analyzer records each finding as an id alone, and its catalogue of what each id

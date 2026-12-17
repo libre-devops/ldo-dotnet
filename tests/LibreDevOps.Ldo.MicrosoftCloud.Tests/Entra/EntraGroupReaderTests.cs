@@ -50,8 +50,8 @@ public sealed class EntraGroupReaderTests : IDisposable
 
         InputException error = await Assert.ThrowsExactlyAsync<InputException>(() => reader.FindAsync("Laptops", CancellationToken.None));
 
-        Assert.AreEqual("2 Entra groups are called Laptops.", error.Message);
-        Assert.Contains("object id", Problem.From(error).Hint ?? string.Empty);
+        Assert.AreEqual("2 Entra groups match Laptops.", error.Message);
+        Assert.Contains("object ID", Problem.From(error).Hint ?? string.Empty);
     }
 
     [TestMethod]

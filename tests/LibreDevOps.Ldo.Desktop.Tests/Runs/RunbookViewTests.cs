@@ -38,11 +38,11 @@ public sealed class RunbookViewTests
         Assert.AreSame(page, menu.DataContext);
         Assert.AreSame(page.TurnCommand, item.Command);
         Assert.AreSame(page.Steps[0], item.CommandParameter);
-        Assert.AreEqual("Turn off here", item.Header);
+        Assert.AreEqual("Disable on this device", item.Header);
 
         page.TurnCommand.Execute(page.Steps[0]);
         menu.UpdateLayout();
-        Assert.AreEqual("Turn back on", item.Header);
+        Assert.AreEqual("Enable", item.Header);
     });
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)

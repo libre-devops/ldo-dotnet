@@ -9,7 +9,7 @@ namespace LibreDevOps.Ldo.Desktop.UiTests;
 public sealed class BuilderTests : DemoTest
 {
     // Every kind in Steps to add, as it lists them: a kind added later must be added here too.
-    private static readonly string[] Blocks = ["Sign in", "Activate a PIM role", "Check incidents", "Check alerts", "Devices gone quiet", "Check expiry", "Check approvals", "Hunt", "Tables gone quiet", "Defender for Cloud", "Read your PIM roles", "Check Jira", "Record in Jira", "Raise a Jira issue"];
+    private static readonly string[] Blocks = ["Sign in", "Activate PIM role", "Check incidents", "Check alerts", "Check stale devices", "Check expiry", "Check approvals", "Run hunting query", "Check stale tables", "Check Defender for Cloud", "List PIM roles", "Check Jira API token", "Add Jira comment", "Create Jira issue"];
 
     [TestMethod]
     public void Each_step_clicked_in_steps_to_add_adds_one_step_and_a_second_sign_in_none()
@@ -23,7 +23,7 @@ public sealed class BuilderTests : DemoTest
             App.WaitUntil(() => Steps() > before, $"a step added for {block}");
             Thread.Sleep(800);
             Assert.AreEqual(before + 1, Steps(), $"Clicking {block} added more than one step.");
-            if (block == "Record in Jira")
+            if (block == "Add Jira comment")
             {
                 Picture("jira-clicked");
             }
@@ -42,7 +42,7 @@ public sealed class BuilderTests : DemoTest
         Click("Sign in");
         App.WaitUntil(() => Steps() == 1, "the sign-in step to drop under");
         int before = Steps();
-        AutomationElement block = App.InSight(Block("Record in Jira"));
+        AutomationElement block = App.InSight(Block("Add Jira comment"));
         block.SetFocus();
         Rect first = App.InSight(App.FindAll(DemoApp.Id("BuilderStepRemove"))[0]).Current.BoundingRectangle;
 
@@ -68,9 +68,9 @@ public sealed class BuilderTests : DemoTest
         }
 
         App.Press("2. Check alerts");
-        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts found some", "the card's Only if line");
-        App.Press("Found none");
-        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts found none", "the card's line saying found none");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts has results", "the card's Only if line");
+        App.Press("No results");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts has no results", "the card's line saying has no results");
         Picture("only-if");
 
         App.Press("Always");
@@ -83,7 +83,7 @@ public sealed class BuilderTests : DemoTest
     public void A_hunt_is_given_the_device_column_of_check_alerts_and_it_is_taken_out_again()
     {
         OpenBuilder();
-        foreach (string block in new[] { "Check alerts", "Hunt" })
+        foreach (string block in new[] { "Check alerts", "Run hunting query" })
         {
             int before = Steps();
             Click(block);
@@ -120,7 +120,7 @@ public sealed class BuilderTests : DemoTest
     public void A_step_raising_a_jira_issue_is_added_after_a_check_and_given_a_project()
     {
         OpenBuilder();
-        foreach (string block in new[] { "Check alerts", "Raise a Jira issue" })
+        foreach (string block in new[] { "Check alerts", "Create Jira issue" })
         {
             int before = Steps();
             Click(block);
@@ -171,7 +171,7 @@ public sealed class BuilderTests : DemoTest
             AutomationElement daily = App.InSight(App.FindIn(yours, DemoApp.All(DemoApp.Of(ControlType.DataItem), DemoApp.Named("Windows 11 daily checks")), "the daily checks in Yours"));
             App.Click(DemoApp.Centre(daily), "opening the daily checks");
             App.WaitUntil(() => NameTyped() == "Windows 11 daily checks", "the daily checks open");
-            App.Press("Code");
+            App.Press("JSON");
             App.Press("Export...");
             _ = App.WaitForKeyboard("1001");
             App.Type(file, "typing where to save it");
@@ -180,7 +180,7 @@ public sealed class BuilderTests : DemoTest
             StringAssert.Contains(File.ReadAllText(file), "\"Windows 11 daily checks\"", StringComparison.Ordinal);
 
             // Back to the blocks, where Yours is.
-            App.Press("Code");
+            App.Press("JSON");
             App.Press("New runbook");
             App.WaitUntil(() => NameTyped().Length == 0, "a new runbook");
             App.Press("Import...");

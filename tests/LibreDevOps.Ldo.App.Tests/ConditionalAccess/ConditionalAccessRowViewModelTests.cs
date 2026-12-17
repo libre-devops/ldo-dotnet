@@ -27,8 +27,8 @@ public sealed class ConditionalAccessRowViewModelTests
             GrantOperator = "AND",
         });
 
-        Assert.AreEqual("Guests and external users, 1 user, 1 group, 1 role, 2 excluded", row.UsersText);
-        Assert.AreEqual("All apps, 1 app, 1 excluded", row.AppsText);
+        Assert.AreEqual("Guest or external users, 1 user, 1 group, 1 role, 2 excluded", row.UsersText);
+        Assert.AreEqual("All resources, 1 app, 1 excluded", row.AppsText);
         Assert.AreEqual("MFA and compliant device and terms of use", row.GrantText);
         Assert.AreEqual(("On", "ON", "-"), (row.StateText, row.StateKey, row.SessionText));
     }
@@ -47,15 +47,15 @@ public sealed class ConditionalAccessRowViewModelTests
     {
         ConditionalAccessRowViewModel row = Row(Policy() with { State = PolicyState.ReportOnly, Grants = ["domainJoinedDevice", "approvedApplication", "compliantApplication", "passwordChange", "block", "customFactor"], GrantOperator = "OR", AuthenticationStrength = "Passwordless MFA" });
 
-        Assert.AreEqual("Hybrid joined device or approved client app or app protection policy or password change or Block or customFactor or strength: Passwordless MFA", row.GrantText);
+        Assert.AreEqual("Hybrid joined device or approved client app or app protection policy or password change or Block access or customFactor or authentication strength: Passwordless MFA", row.GrantText);
         Assert.AreEqual(("Report-only", "REPORT"), (row.StateText, row.StateKey));
     }
 
     [TestMethod]
-    [DataRow(4.0, false, "Sign in every 4 hours")]
-    [DataRow(48.0, false, "Sign in every 2 days")]
-    [DataRow(36.0, false, "Sign in every 36 hours")]
-    [DataRow(0.0, true, "Sign in every time")]
+    [DataRow(4.0, false, "Sign-in frequency: 4 hours")]
+    [DataRow(48.0, false, "Sign-in frequency: 2 days")]
+    [DataRow(36.0, false, "Sign-in frequency: 36 hours")]
+    [DataRow(0.0, true, "Sign-in frequency: every time")]
     public void How_often_a_session_signs_in_again_is_said_in_hours_or_days(double hours, bool everyTime, string said)
     {
         SessionControls session = NoSession with { SignInEvery = hours > 0 ? TimeSpan.FromHours(hours) : null, SignInEveryTime = everyTime };
@@ -68,7 +68,7 @@ public sealed class ConditionalAccessRowViewModelTests
     {
         SessionControls session = new(null, false, "always", true, "blockDownloads", true);
 
-        Assert.AreEqual("Browser stays signed in: always, app-enforced restrictions, Defender for Cloud Apps: blockDownloads, resilience defaults off", Row(Policy() with { Session = session }).SessionText);
+        Assert.AreEqual("Persistent browser session: always, app-enforced restrictions, Defender for Cloud Apps: blockDownloads, resilience defaults disabled", Row(Policy() with { Session = session }).SessionText);
     }
 
     [TestMethod]
@@ -92,7 +92,7 @@ public sealed class ConditionalAccessRowViewModelTests
         row.ShowNames(new PolicyNames(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [Person] = "Emergency access", [Role] = "Global Administrator", [Place] = "Head office" }, []));
 
         Assert.AreEqual(
-            "state: On|users: All users|users excluded: Emergency access|roles excluded: Global Administrator|apps: All apps|client apps: browser|platforms: any|platforms excluded: linux|locations: Any location|locations excluded: Head office, All trusted locations|sign-in risk: high|user risk: medium|device filter: exclude: device.isCompliant -eq True|requires: Block|made: 2026-01-02 03:04|changed: 2026-12-12 09:00|id: p1",
+            "state: On|users: All users|users excluded: Emergency access|roles excluded: Global Administrator|apps: All resources|client apps: browser|platforms: any|platforms excluded: linux|locations: Any network or location|locations excluded: Head office, All trusted networks and locations|sign-in risk: high|user risk: medium|device filter: exclude: device.isCompliant -eq True|grant: Block access|created: 2026-01-02 03:04|modified: 2026-12-12 09:00|id: p1",
             string.Join('|', row.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
         Assert.IsTrue(row.IsRecent);
         Assert.AreEqual("2026-12-12 09:00", row.ChangedText);

@@ -55,7 +55,7 @@ public sealed class SavedDemoRunbookTests : IDisposable
             string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
         Assert.AreEqual("SignIn Elevate Query Query Query Query Record", string.Join(' ', runbook.Steps.Select(step => step.Kind)));
         Assert.AreEqual(
-            "Sign in to Azure|Activate Security Reader|Open high incidents|Devices behind on fixes|Protection switched off|New local administrators|Record in Jira",
+            "Sign in to Azure|Activate Security Reader|Open High incidents|Devices missing security updates|Real-time protection off|New local administrators|Add Jira comment",
             string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
         Assert.IsTrue(runbook.Steps.All(step => step.Plan.Count > 0));
     }
@@ -67,11 +67,11 @@ public sealed class SavedDemoRunbookTests : IDisposable
 
         Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed", string.Join(' ', reports.Select(report => report.State)));
         Assert.AreEqual("Signed in as Avery Quinn.", reports[0].Outcome?.Summary.ToString());
-        Assert.AreEqual("Security Reader is active already, so nothing was sent.", reports[1].Outcome?.Summary.ToString());
+        Assert.AreEqual("Security Reader is already active. No request sent.", reports[1].Outcome?.Summary.ToString());
         Assert.AreEqual("1 2 3 0 1", string.Join(' ', reports.Skip(1).Take(5).Select(report => report.Outcome?.Table?.Rows.Count ?? report.Outcome!.Facts.Count)));
         Assert.AreEqual("False True False False True", string.Join(' ', reports.Skip(1).Take(5).Select(report => report.Outcome!.NeedsAttention)));
-        Assert.AreEqual("2 incidents, where none were expected.", reports[2].Outcome?.Summary.ToString());
-        Assert.AreEqual("The query gave 1 row, where none were expected.", reports[5].Outcome?.Summary.ToString());
+        Assert.AreEqual("2 incidents found, expected none.", reports[2].Outcome?.Summary.ToString());
+        Assert.AreEqual("The query returned 1 result, expected none.", reports[5].Outcome?.Summary.ToString());
         ApiException expired = Assert.IsInstanceOfType<ApiException>(reports[6].Error);
         Assert.AreEqual((401, "atlassian.hint.not.accepted"), (expired.Status, expired.Hint?.Code));
         Assert.IsEmpty(network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));

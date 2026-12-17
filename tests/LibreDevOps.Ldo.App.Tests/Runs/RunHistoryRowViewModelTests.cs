@@ -45,7 +45,7 @@ public sealed class RunHistoryRowViewModelTests
         RunHistoryRowViewModel row = Row(Now, [new StepRecord("jira", StepState.Waiting, null, null, TimeSpan.Zero)]);
 
         Assert.AreEqual((false, string.Empty), (row.HasFailure, row.ProblemText));
-        Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", "Record in Jira"), new TextValue("problem", string.Empty)),
+        Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", "Add Jira comment"), new TextValue("problem", string.Empty)),
             Row(Now, [new StepRecord("jira", StepState.Failed, null, null, TimeSpan.Zero)]).ProblemText);
     }
 
@@ -69,6 +69,6 @@ public sealed class RunHistoryRowViewModelTests
     {
         FakeTimeProvider clock = new(Now);
         clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("test-ahead", TimeSpan.FromHours(1), "An hour ahead", "An hour ahead"));
-        return new RunHistoryRowViewModel(new RunRecord("book", started, TimeSpan.FromSeconds(1), false, steps), new Dictionary<string, string> { ["jira"] = "Record in Jira" }, clock);
+        return new RunHistoryRowViewModel(new RunRecord("book", started, TimeSpan.FromSeconds(1), false, steps), new Dictionary<string, string> { ["jira"] = "Add Jira comment" }, clock);
     }
 }

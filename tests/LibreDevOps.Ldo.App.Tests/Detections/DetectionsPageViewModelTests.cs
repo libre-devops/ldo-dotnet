@@ -40,20 +40,20 @@ public sealed class DetectionsPageViewModelTests : IDisposable
     public async Task The_rules_are_read_from_graphs_beta_by_name_with_those_defender_turned_off_marked()
     {
         DetectionsPageViewModel page = Page();
-        Assert.AreEqual("Read the tenant's custom detection rules.", page.CountText);
+        Assert.AreEqual("Not loaded yet.", page.CountText);
 
         await page.ReadCommand.ExecuteAsync(null);
 
         Assert.AreEqual("GET graph.microsoft.com/beta/security/rules/detectionRules", network.Asked.Single());
-        Assert.AreEqual("6 rules: 4 enabled, 1 disabled, 1 turned off by Defender. 6 shown.", page.CountText);
+        Assert.AreEqual("6 rules: 4 enabled, 1 disabled, 1 auto-disabled. 6 shown.", page.CountText);
         Assert.AreEqual(
             "Certutil used to download remote content|Encoded command from an Office app|Kiosk USB mass storage|LSASS memory read by an unsigned process|PowerShell download cradle|RDP from outside the estate",
             string.Join('|', page.Rows.Select(row => row.Name)));
         DetectionRowViewModel office = page.Rows[1];
-        Assert.AreEqual(("AUTO", "Turned off by Defender", "Every 1h", "High", "Execution"), (office.StatusKey, office.StatusText, office.ScheduleText, office.SeverityText, office.Tactic));
-        Assert.AreEqual(("Continuous", "20 h 0 min ago"), (page.Rows[4].ScheduleText, page.Rows[4].ChangedText));
-        Assert.AreEqual("Defender turned 1 rule off itself, usually after its query failed again and again: fix the query before turning it back on.", page.NoteText);
-        Assert.AreEqual((PageMark.Attention, "1 rule turned off by Defender"), (page.Mark, page.MarkText));
+        Assert.AreEqual(("AUTO", "Auto-disabled", "Every 1h", "High", "Execution"), (office.StatusKey, office.StatusText, office.ScheduleText, office.SeverityText, office.Tactic));
+        Assert.AreEqual(("Continuous (NRT)", "20 h 0 min ago"), (page.Rows[4].ScheduleText, page.Rows[4].ChangedText));
+        Assert.AreEqual("1 rule was auto-disabled by Defender, usually after repeated query failures. Fix the query before you enable it again.", page.NoteText);
+        Assert.AreEqual((PageMark.Attention, "1 auto-disabled rule"), (page.Mark, page.MarkText));
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
@@ -94,7 +94,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         page.ChooseCommand.Execute(page.Rows[0]);
 
         Assert.AreEqual(
-            "Rule Certutil used to download remote content|ID 7506|Status Enabled|Runs Every 3h|Next run 2026-12-16 11:30|Alert Certutil download|Severity Medium|Tactics CommandAndControl|Techniques T1105|About certutil fetching content from the internet, as in incident 4127.|Created 2026-09-17 09:30 by avery.quinn@contoso.example|Changed 2026-12-04 09:30 by avery.quinn@contoso.example",
+            "Rule Certutil used to download remote content|ID 7506|Status Enabled|Frequency Every 3h|Next run 2026-12-16 11:30|Alert title Certutil download|Severity Medium|Tactics CommandAndControl|Techniques T1105|Description certutil fetching content from the internet, as in incident 4127.|Created 2026-09-17 09:30 by avery.quinn@contoso.example|Last modified 2026-12-04 09:30 by avery.quinn@contoso.example",
             string.Join('|', page.Selected!.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         Assert.Contains("# Exported from Microsoft Defender XDR by ldo-dotnet on 2026-12-16 09:30Z.\n", page.YamlText);
         Assert.Contains("\nid: \"7506\"\ndisplay_name: Certutil used to download remote content\n", page.YamlText);
@@ -145,7 +145,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         FileOffer offer = saver.Offered[0];
         Assert.AreEqual(("certutil-used-to-download-remote-content.yaml", "YAML", "yaml"), (offer.Name, offer.Kind, offer.Extension));
         Assert.AreEqual(page.YamlText, offer.Text);
-        Assert.AreEqual("YAML saved.:False|The YAML could not be saved there.:True", string.Join('|', toasts.Select(note => $"{note.Text}:{note.IsFailure}")));
+        Assert.AreEqual("YAML saved.:False|Couldn't save the YAML file. Choose another location.:True", string.Join('|', toasts.Select(note => $"{note.Text}:{note.IsFailure}")));
     }
 
     [TestMethod]
@@ -160,16 +160,16 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         page.ExportCommand.Execute(null);
         string again = page.ExportedText;
 
-        Assert.AreEqual($"Wrote 6 of 6 rules to {folder}. 3 files have TODO(export) comments to review before committing.", first);
-        Assert.AreEqual($"Wrote 0 of 6 rules to {folder}. Kept 6 files that were there already: tick Overwrite to replace them.", again);
+        Assert.AreEqual($"Exported 6 of 6 rules to {folder}. 3 files have TODO(export) comments to review before committing.", first);
+        Assert.AreEqual($"Exported 0 of 6 rules to {folder}. Skipped 6 existing files. Select Overwrite existing files to replace them.", again);
         Assert.IsTrue(File.Exists(Path.Join(folder, "credential-access", "lsass-memory-read-by-an-unsigned-process.yaml")));
         Assert.IsTrue(File.Exists(Path.Join(folder, "exfiltration", "kiosk-usb-mass-storage.yaml")));
-        Assert.AreEqual("Choose the folder to export the rules into", picker.Asked[0]);
+        Assert.AreEqual("Select export folder", picker.Asked[0]);
 
         page.Overwrite = true;
         page.FilterText = "certutil";
         page.ExportCommand.Execute(null);
-        Assert.AreEqual($"Wrote 1 of 1 rule to {folder}.", page.ExportedText);
+        Assert.AreEqual($"Exported 1 of 1 rule to {folder}.", page.ExportedText);
     }
 
     [TestMethod]
@@ -186,7 +186,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         {
             picker.Folder = folder;
             page.ExportCommand.Execute(null);
-            Assert.StartsWith($"The rules could not be written to {folder}: ", page.ExportedText);
+            Assert.StartsWith($"Couldn't export the rules to {folder}: ", page.ExportedText);
         }
         finally
         {
@@ -217,7 +217,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read the custom detection rules", "Detections", page, page.ReadCommand), (item.Name, item.Detail, item.Page, item.Action));
+        Assert.AreEqual(("Load custom detection rules", "Detections", page, page.ReadCommand), (item.Name, item.Detail, item.Page, item.Action));
     }
 
     private DetectionsPageViewModel Page() => new(

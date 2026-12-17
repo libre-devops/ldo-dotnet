@@ -44,7 +44,7 @@ public sealed class HuntRecordViewModelTests : IDisposable
         Assert.AreSame(record, page.Record);
 
         string[] lines = record.Text.Split('\n');
-        Assert.AreEqual(("Hunt results, 2026-12-16", "Looked back over the last 30 days.", "Query:"), (lines[0], lines[1], lines[2]));
+        Assert.AreEqual(("Hunt results, 2026-12-16", "Time range: the last 30 days.", "Query:"), (lines[0], lines[1], lines[2]));
         Assert.AreEqual("// Who signed in to the most devices in the last day?", lines[3]);
         Assert.IsFalse(record.Text.Contains("Edited since", StringComparison.Ordinal));
         Assert.Contains("4 rows.", lines);
@@ -60,12 +60,12 @@ public sealed class HuntRecordViewModelTests : IDisposable
         Assert.AreEqual((PageMark.Problem, DecisionStage.Asking, "SOC-1042"), (record.Tone, record.Stage, record.Issue));
         await record.ReviewCommand.ExecuteAsync(null);
         Assert.AreEqual((DecisionStage.Planned, true), (record.Stage, record.CanSend));
-        Assert.AreEqual("This adds the comment to SOC-1042 on contoso-demo.atlassian.net.", record.Said);
+        Assert.AreEqual("The comment will be added to SOC-1042 on contoso-demo.atlassian.net.", record.Said);
         Assert.IsEmpty(network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
 
         await record.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((PageMark.Good, "Added the comment to SOC-1042.", DecisionStage.Sent), (record.Tone, record.Said, record.Stage));
+        Assert.AreEqual((PageMark.Good, "Comment added to SOC-1042.", DecisionStage.Sent), (record.Tone, record.Said, record.Stage));
         Assert.AreEqual("https://contoso-demo.atlassian.net/browse/SOC-1042", record.Link);
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
         page.CloseRecordCommand.Execute(null);
@@ -91,7 +91,7 @@ public sealed class HuntRecordViewModelTests : IDisposable
         await again.ReviewCommand.ExecuteAsync(null);
 
         Assert.AreEqual((PageMark.Attention, false), (again.Tone, again.CanSend));
-        Assert.AreEqual("SOC-1042 has a comment saying exactly this already: nothing is sent.", again.Said);
+        Assert.AreEqual("SOC-1042 already has this comment. Nothing to send.", again.Said);
         again.BackCommand.Execute(null);
         Assert.AreEqual((DecisionStage.Asking, string.Empty, PageMark.None), (again.Stage, again.Said, again.Tone));
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));

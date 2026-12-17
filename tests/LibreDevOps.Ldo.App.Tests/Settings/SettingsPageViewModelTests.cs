@@ -36,7 +36,7 @@ public sealed class SettingsPageViewModelTests
 
         free = false;
         page.CopyAboutCommand.Execute(null);
-        Assert.AreEqual("The clipboard was busy. Try again.", page.CopiedText);
+        Assert.AreEqual("Couldn't copy: the clipboard is in use. Try again.", page.CopiedText);
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public sealed class SettingsPageViewModelTests
     {
         SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true);
 
-        Assert.AreEqual("None: the demo reads no settings.", page.SettingsFileText);
+        Assert.AreEqual("None (demo mode)", page.SettingsFileText);
         Assert.IsTrue(page.Shortcuts.All(shortcut => shortcut.Keys.Length > 0 && shortcut.What.Length > 0));
         Assert.Contains("Ctrl+K", page.Shortcuts.Select(shortcut => shortcut.Keys));
         SpokenLines.AssertEachSaysWhatItIs(page);

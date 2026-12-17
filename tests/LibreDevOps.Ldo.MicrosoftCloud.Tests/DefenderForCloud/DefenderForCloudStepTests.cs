@@ -33,12 +33,12 @@ public sealed class DefenderForCloudStepTests : IDisposable
     public void The_plan_says_which_subscriptions_and_which_severities()
     {
         Assert.AreEqual(
-            "Reads: every subscription the sign-in sees in the tenant|Counts: High",
+            "Subscriptions: all subscriptions you can access in the tenant|Severity: High",
             string.Join('|', Step().Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
         Assert.AreEqual(
-            $"Reads: the profile's subscription, {Production}|Counts: Medium or above",
+            $"Subscriptions: profile subscription {Production}|Severity: Medium and above",
             string.Join('|', Step("medium", Contoso with { SubscriptionId = Production }).Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
-        Assert.AreEqual("any severity", Step("LOW").Plan[1].Value);
+        Assert.AreEqual("all severities", Step("LOW").Plan[1].Value);
     }
 
     [TestMethod]
@@ -65,14 +65,14 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("defender.for.cloud.failing", "Failing at High: 2. Subscriptions read: 2.", true), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("defender.for.cloud.failing", "Unhealthy recommendations (High): 2. Subscriptions: 2.", true), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.AreEqual("Severity Recommendation Resource Subscription", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual(
             "High|Enable MFA|11111111-0000-0000-0000-000000000002|Development;High|Patch machines|vm-01|Production",
             string.Join(';', outcome.Table.Rows.Select(row => string.Join('|', row))));
         Assert.AreEqual(
-            "Score: Development: none, Defender for Cloud gives it no score|Plans on: Development: none of 1|"
-                + "Score: Production: 31.5 of 58 (54%)|Plans on: Production: 1 of 2, VirtualMachines",
+            "Secure score: Development: no secure score|Plans enabled: Development: 0 of 1|"
+                + "Secure score: Production: 31.5 of 58 (54%)|Plans enabled: Production: 1 of 2, VirtualMachines",
             string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
     }
 
@@ -94,7 +94,7 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("Nothing failing at High. Subscriptions read: 1.", false, 0), (outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Table!.Rows.Count));
+        Assert.AreEqual(("No unhealthy recommendations (High). Subscriptions: 1.", false, 0), (outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Table!.Rows.Count));
     }
 
     [TestMethod]
@@ -114,9 +114,9 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         Assert.AreEqual(("defender.for.cloud.unread", true, 1), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Table!.Rows.Count));
         StepFact unread = outcome.Facts.Single(fact => fact.Label.Code == "defender.for.cloud.not.read");
-        Assert.AreEqual("Not read", unread.Label.ToString());
+        Assert.AreEqual("Read failed", unread.Label.ToString());
         StringAssert.StartsWith(unread.Value, "Development: ", StringComparison.Ordinal);
-        StringAssert.EndsWith(unread.Value, "Reading Defender for Cloud needs Security Reader, or Reader, on the subscription.", StringComparison.Ordinal);
+        StringAssert.EndsWith(unread.Value, "Reading Defender for Cloud requires Security Reader or Reader on the subscription.", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -128,8 +128,8 @@ public sealed class DefenderForCloudStepTests : IDisposable
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         Assert.AreEqual(DefenderForCloudStep.MostRows, outcome.Table!.Rows.Count);
-        Assert.AreEqual("the first 500 of 502, the most severe first", outcome.Facts.Single(fact => fact.Label.Code == "defender.for.cloud.listed").Value);
-        Assert.AreEqual("Failing at High: 502. Subscriptions read: 1.", outcome.Summary.ToString());
+        Assert.AreEqual("first 500 of 502, most severe first", outcome.Facts.Single(fact => fact.Label.Code == "defender.for.cloud.listed").Value);
+        Assert.AreEqual("Unhealthy recommendations (High): 502. Subscriptions: 1.", outcome.Summary.ToString());
     }
 
     [TestMethod]
@@ -147,12 +147,12 @@ public sealed class DefenderForCloudStepTests : IDisposable
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         Assert.AreEqual(
-            "Production: more than 20000 assessments, only the first 20000 read, so some failing may be missing",
+            "Production: more than 20000 assessments. Only the first 20000 were read, so some unhealthy recommendations may be missing.",
             outcome.Facts.Single(fact => fact.Label.Code == "defender.for.cloud.cut.of").Value);
     }
 
     private DefenderForCloudStep Step(string severity = "high", TenantProfile? profile = null) =>
-        new("cloud", CoreTexts.Written.With(new TextValue("text", "Defender for Cloud")), CoreTexts.Written.With(new TextValue("text", "Reads it.")), [], profile ?? Contoso, reader, severity);
+        new("cloud", CoreTexts.Written.With(new TextValue("text", "Check Defender for Cloud")), CoreTexts.Written.With(new TextValue("text", "Reads it.")), [], profile ?? Contoso, reader, severity);
 
     private void Both()
     {

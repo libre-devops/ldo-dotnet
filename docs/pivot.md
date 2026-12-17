@@ -43,5 +43,5 @@ and separately which tables and columns this tenant does not have and so were no
 seen" is never said of somewhere that was not searched.
 
 Choose a sighting to see when its first and last events were, with a hunt that shows those events:
-the table, the window, and the indicator in that column. **Copy hunt** puts it on the clipboard,
+the table, the window, and the indicator in that column. **Copy query** puts it on the clipboard,
 and **Open in Hunting** opens it on the [Hunting](hunting.md) page to run there.

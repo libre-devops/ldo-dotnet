@@ -17,26 +17,26 @@ public sealed class AskRulesTests
 
     [TestMethod]
     public void An_activation_says_why() =>
-        Assert.AreEqual("Reason: An activation says why. / Say why you need the role: PIM records it.", Only(Check(Activate("   ", null, null, null))));
+        Assert.AreEqual("Reason: Reason is required. / Enter why you need the role. PIM records it.", Only(Check(Activate("   ", null, null, null))));
 
     [TestMethod]
-    [DataRow("line one\nline two", AskField.Reason, "The reason is one line of text.")]
+    [DataRow("line one\nline two", AskField.Reason, "Reason must be a single line.")]
     public void A_reason_is_one_line(string reason, AskField field, string text) =>
         Assert.AreEqual($"{field}: {text} / ", Only(Check(Activate(reason, null, null, null))));
 
     [TestMethod]
     public void A_reason_has_a_limit()
     {
-        Assert.AreEqual("Reason: The reason is longer than 500 characters. / ", Only(Check(Activate(new string('a', 501), null, null, null))));
+        Assert.AreEqual("Reason: Reason must be 500 characters or fewer. / ", Only(Check(Activate(new string('a', 501), null, null, null))));
         Assert.IsEmpty(Check(Activate(new string('a', 500), null, null, null)));
     }
 
     [TestMethod]
     public void A_ticket_and_its_system_are_one_line_and_a_system_needs_a_ticket()
     {
-        Assert.AreEqual("Ticket: A ticket's number is one line of text. / ", Only(Check(Activate("Why", null, "INC\t42", null))));
-        Assert.AreEqual("TicketSystem: A ticket system's name is one line of text. / ", Only(Check(Activate("Why", null, "INC42", "Service\u007fNow"))));
-        Assert.AreEqual("TicketSystem: A ticket system is named only with the ticket's number. / ", Only(Check(Activate("Why", null, "  ", "ServiceNow"))));
+        Assert.AreEqual("Ticket: Ticket number must be a single line. / ", Only(Check(Activate("Why", null, "INC\t42", null))));
+        Assert.AreEqual("TicketSystem: Ticket system must be a single line. / ", Only(Check(Activate("Why", null, "INC42", "Service\u007fNow"))));
+        Assert.AreEqual("TicketSystem: Ticket system requires a ticket number. / ", Only(Check(Activate("Why", null, "  ", "ServiceNow"))));
     }
 
     [TestMethod]
@@ -44,11 +44,11 @@ public sealed class AskRulesTests
     [DataRow("90 s")]
     [DataRow("PT30S")]
     public void A_role_is_activated_for_whole_minutes(string duration) =>
-        Assert.AreEqual("Duration: A role is activated for whole minutes. / Use, for example, 8h, 30m or 1h30m.", Only(Check(Activate("Why", duration, null, null))));
+        Assert.AreEqual("Duration: Duration must be in whole minutes. / Use a format such as 8h, 30m or 1h30m.", Only(Check(Activate("Why", duration, null, null))));
 
     [TestMethod]
     public void A_duration_that_cannot_be_read_is_a_problem_of_the_duration() =>
-        Assert.AreEqual("Duration: '8' has no unit. / Use, for example, 8h, 30m or 1h30m.", Only(Check(Activate("Why", "8", null, null))));
+        Assert.AreEqual("Duration: Duration '8' has no unit. / Use a format such as 8h, 30m or 1h30m.", Only(Check(Activate("Why", "8", null, null))));
 
     [TestMethod]
     public void Every_problem_is_given_at_once_in_the_order_of_the_fields()

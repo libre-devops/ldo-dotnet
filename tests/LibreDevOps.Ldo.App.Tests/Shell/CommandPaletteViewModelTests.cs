@@ -78,7 +78,7 @@ public sealed class CommandPaletteViewModelTests
         palette.MoveDownCommand.Execute(null);
 
         Assert.AreEqual((false, true, null), (palette.HasMatches, palette.HasNoMatches, palette.Selected));
-        Assert.AreEqual("Nothing matches jira.", palette.NoneText);
+        Assert.AreEqual("No results for jira.", palette.NoneText);
         Assert.IsFalse(palette.RunCommand.CanExecute(null));
         Assert.IsTrue(palette.IsOpen);
     }

@@ -82,7 +82,7 @@ public sealed class PlanTests
 
         Assert.AreEqual(PlanCheck.Ready, twenty.Check(clock));
         Assert.AreEqual(PlanCheck.TooMany, more.Check(clock));
-        Assert.AreEqual("21 changes are planned, and the most in one go is 20.", error.Message);
+        Assert.AreEqual("Too many changes: 21 planned, the maximum is 20.", error.Message);
         Assert.AreEqual("change.too.many.hint", error.Hint?.Code);
         Assert.AreEqual(PlanCheck.Ready, more.LeaveOut("r21").Check(clock));
     }
@@ -108,7 +108,7 @@ public sealed class PlanTests
 
         Assert.AreEqual(PlanCheck.Stale, plan.Check(clock));
         InputException error = Assert.ThrowsExactly<InputException>(() => plan.Confirm(clock));
-        Assert.AreEqual("The plan was made more than 5 minutes ago, and things may have changed since.", error.Message);
+        Assert.AreEqual("The plan is more than 5 minutes old and may be out of date.", error.Message);
         Assert.AreEqual(PlanCheck.Stale, plan.LeaveOut("a").PutBack("a").Check(clock));
     }
 

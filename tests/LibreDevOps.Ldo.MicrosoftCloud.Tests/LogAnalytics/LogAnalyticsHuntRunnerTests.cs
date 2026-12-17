@@ -72,7 +72,7 @@ public sealed class LogAnalyticsHuntRunnerTests : IDisposable
         HuntResult result = await Runner(WorkspaceRef.Parse(WorkspaceId)).RunAsync(Query, HuntWindow.LastDay, CancellationToken.None);
 
         Assert.AreEqual("7", result.Rows.Single().Single());
-        Assert.AreEqual("Log Analytics gave part of the result: There were some errors when processing your query.", result.Warnings.Single());
+        Assert.AreEqual("Log Analytics returned partial results: There were some errors when processing your query.", result.Warnings.Single());
     }
 
     [TestMethod]
@@ -82,7 +82,7 @@ public sealed class LogAnalyticsHuntRunnerTests : IDisposable
 
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => Runner(WorkspaceRef.Parse(WorkspaceId)).RunAsync(Query, HuntWindow.LastDay, CancellationToken.None));
 
-        Assert.AreEqual(("Log Analytics did not run the query: SemanticError", "Log Analytics", "SemanticError"), (error.Message, error.Api, error.ServiceCode));
+        Assert.AreEqual(("Log Analytics query failed: SemanticError", "Log Analytics", "SemanticError"), (error.Message, error.Api, error.ServiceCode));
     }
 
     [TestMethod]
@@ -97,8 +97,8 @@ public sealed class LogAnalyticsHuntRunnerTests : IDisposable
         ApiException missing = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastDay, CancellationToken.None));
 
         Assert.AreEqual((403, "InsufficientAccessError", "Log Analytics"), (denied.Status, denied.ServiceCode, denied.Api));
-        Assert.StartsWith("Querying a workspace needs Log Analytics Reader", denied.Hint!.ToString());
-        Assert.StartsWith("No workspace has that Workspace ID in this cloud", missing.Hint!.ToString());
+        Assert.StartsWith("Querying a workspace requires Log Analytics Reader", denied.Hint!.ToString());
+        Assert.StartsWith("No workspace with that Workspace ID exists in this cloud", missing.Hint!.ToString());
     }
 
     [TestMethod]

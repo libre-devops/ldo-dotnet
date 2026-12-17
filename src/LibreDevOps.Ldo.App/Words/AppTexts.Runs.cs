@@ -15,19 +15,19 @@ public static partial class AppTexts
     public static readonly TextEntry RunsRun = new("runs.run", "Run {name}");
 
     /// <summary>The button that runs what did not finish.</summary>
-    public static readonly TextEntry RunsAgain = new("runs.again", "Run again from this step");
+    public static readonly TextEntry RunsAgain = new("runs.again", "Re-run from this step");
 
     /// <summary>The heading of the diagram.</summary>
     public static readonly TextEntry RunsDiagram = new("runs.diagram", "workflow", kind: TextKind.Label);
 
     /// <summary>A step that has not started.</summary>
-    public static readonly TextEntry RunsStateWaiting = new("runs.state.waiting", "Waiting");
+    public static readonly TextEntry RunsStateWaiting = new("runs.state.waiting", "Pending");
 
     /// <summary>A step that is running.</summary>
     public static readonly TextEntry RunsStateRunning = new("runs.state.running", "Running");
 
     /// <summary>A step that succeeded.</summary>
-    public static readonly TextEntry RunsStateSucceeded = new("runs.state.succeeded", "Done");
+    public static readonly TextEntry RunsStateSucceeded = new("runs.state.succeeded", "Succeeded");
 
     /// <summary>A step that failed.</summary>
     public static readonly TextEntry RunsStateFailed = new("runs.state.failed", "Failed");
@@ -36,13 +36,13 @@ public static partial class AppTexts
     public static readonly TextEntry RunsStateSkipped = new("runs.state.skipped", "Skipped");
 
     /// <summary>A step's state: stopped by the person part way.</summary>
-    public static readonly TextEntry RunsStateStopped = new("runs.state.stopped", "Stopped");
+    public static readonly TextEntry RunsStateStopped = new("runs.state.stopped", "Cancelled");
 
     /// <summary>The line under a step that succeeded.</summary>
-    public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Done in {seconds} s");
+    public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Succeeded in {seconds} s");
 
     /// <summary>A step's line once it has done its part and found something to look at.</summary>
-    public static readonly TextEntry RunsLineAttention = new("runs.line.attention", "Needs a look, {seconds} s");
+    public static readonly TextEntry RunsLineAttention = new("runs.line.attention", "Warning in {seconds} s");
 
     /// <summary>The line under a step that failed.</summary>
     public static readonly TextEntry RunsLineFailed = new("runs.line.failed", "Failed after {seconds} s");
@@ -66,40 +66,40 @@ public static partial class AppTexts
     public static readonly TextEntry RunsKindPosture = new("runs.kind.posture", "Posture");
 
     /// <summary>What a step that has not run has to show.</summary>
-    public static readonly TextEntry RunsWhyWaiting = new("runs.why.waiting", "This step has not run yet.");
+    public static readonly TextEntry RunsWhyWaiting = new("runs.why.waiting", "This step hasn't run yet.");
 
     /// <summary>What a running step has to show.</summary>
-    public static readonly TextEntry RunsWhyRunning = new("runs.why.running", "Running now.");
+    public static readonly TextEntry RunsWhyRunning = new("runs.why.running", "Running.");
 
     /// <summary>Why a step was skipped.</summary>
-    public static readonly TextEntry RunsWhySkipped = new("runs.why.skipped", "Skipped, because a step before it did not finish. Nothing was sent.");
+    public static readonly TextEntry RunsWhySkipped = new("runs.why.skipped", "Skipped because an earlier step didn't succeed. No requests were sent.");
 
     /// <summary>Why a step stopped part way.</summary>
-    public static readonly TextEntry RunsWhyStopped = new("runs.why.stopped", "Stopped by you before it finished. Run again to finish it: what is done is kept.");
+    public static readonly TextEntry RunsWhyStopped = new("runs.why.stopped", "Cancelled before it finished. Re-run from this step to finish it; completed steps are kept.");
 
     /// <summary>The button that stops a run.</summary>
-    public static readonly TextEntry RunsStop = new("runs.stop", "Stop");
+    public static readonly TextEntry RunsStop = new("runs.stop", "Cancel run");
 
     /// <summary>The run's summary once the person stopped it.</summary>
-    public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Stopped: {done} of {count} steps done. Run again to finish the rest: what is done is kept.");
+    public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Cancelled: {done} of {count} steps succeeded. Re-run to finish the rest; completed steps are kept.");
 
     /// <summary>A kept run that the person stopped.</summary>
-    public static readonly TextEntry RunsHistoryStopped = new("runs.history.stopped", "stopped");
+    public static readonly TextEntry RunsHistoryStopped = new("runs.history.stopped", "cancelled");
 
     /// <summary>A kept run's badge when steps found something to look at.</summary>
-    public static readonly TextEntry RunsHistoryLook = new("runs.history.look", "{looks} to look at");
+    public static readonly TextEntry RunsHistoryLook = new("runs.history.look", "{looks} with warnings");
 
     /// <summary>A step stopped with an error that is not one of the app's own.</summary>
-    public static readonly TextEntry RunsCrashed = new("runs.crashed", "This step stopped with an error the app did not expect ({error}).");
+    public static readonly TextEntry RunsCrashed = new("runs.crashed", "This step failed with an unexpected error ({error}).");
 
     /// <summary>What to do about a step that stopped unexpectedly.</summary>
-    public static readonly TextEntry RunsCrashedHint = new("runs.crashed.hint", "The other steps are not affected. Run again from this step; if it stops again, report it.");
+    public static readonly TextEntry RunsCrashedHint = new("runs.crashed.hint", "Other steps aren't affected. Re-run from this step, and report a bug if it fails again.");
 
     /// <summary>The label over what a runbook asks for before it runs.</summary>
-    public static readonly TextEntry RunsInputs = new("runs.inputs", "asks for", kind: TextKind.Label);
+    public static readonly TextEntry RunsInputs = new("runs.inputs", "inputs", kind: TextKind.Label);
 
     /// <summary>Said under what a runbook asks for, before it runs.</summary>
-    public static readonly TextEntry RunsInputsTip = new("runs.inputs.tip", "Its hunts are given these by name. Run waits until each is filled in as it should be.");
+    public static readonly TextEntry RunsInputsTip = new("runs.inputs.tip", "Hunts in this runbook use these by name. Run is available once each required input is valid.");
 
     /// <summary>One thing a runbook asks for, as a screen reader says it.</summary>
     public static readonly TextEntry RunsInputSpoken = new("runs.input.spoken", "{name}, {kind}");
@@ -126,77 +126,77 @@ public static partial class AppTexts
     public static readonly TextEntry RunsInputText = new("runs.input.text", "Text");
 
     /// <summary>What goes in a device field.</summary>
-    public static readonly TextEntry RunsInputDeviceHint = new("runs.input.device.hint", "A device name, such as lt-con-0142");
+    public static readonly TextEntry RunsInputDeviceHint = new("runs.input.device.hint", "lt-con-0142");
 
     /// <summary>What goes in a user field.</summary>
-    public static readonly TextEntry RunsInputUserHint = new("runs.input.user.hint", "A sign-in name, such as a.fraser@contoso.example");
+    public static readonly TextEntry RunsInputUserHint = new("runs.input.user.hint", "a.fraser@contoso.example");
 
     /// <summary>What goes in an IP address field.</summary>
-    public static readonly TextEntry RunsInputIpHint = new("runs.input.ip.hint", "An IPv4 or IPv6 address, such as 203.0.113.42");
+    public static readonly TextEntry RunsInputIpHint = new("runs.input.ip.hint", "203.0.113.42");
 
     /// <summary>What goes in an incident field.</summary>
-    public static readonly TextEntry RunsInputIncidentHint = new("runs.input.incident.hint", "An incident number, such as 4127");
+    public static readonly TextEntry RunsInputIncidentHint = new("runs.input.incident.hint", "4127");
 
     /// <summary>What goes in a file hash field.</summary>
-    public static readonly TextEntry RunsInputHashHint = new("runs.input.hash.hint", "An MD5, SHA-1 or SHA-256 hash");
+    public static readonly TextEntry RunsInputHashHint = new("runs.input.hash.hint", "MD5, SHA-1 or SHA-256 hash");
 
     /// <summary>What goes in a text field.</summary>
-    public static readonly TextEntry RunsInputTextHint = new("runs.input.text.hint", "Up to 256 letters, on one line");
+    public static readonly TextEntry RunsInputTextHint = new("runs.input.text.hint", "Up to 256 characters");
 
     /// <summary>Said when a device field holds something else.</summary>
-    public static readonly TextEntry RunsInputDeviceProblem = new("runs.input.device.problem", "A device name is letters, digits and hyphens, with dots between parts.");
+    public static readonly TextEntry RunsInputDeviceProblem = new("runs.input.device.problem", "Enter a valid device name: letters, digits, hyphens and dots.");
 
     /// <summary>Said when a user field holds something else.</summary>
-    public static readonly TextEntry RunsInputUserProblem = new("runs.input.user.problem", "A sign-in name is name@domain, or an account name alone, with no spaces.");
+    public static readonly TextEntry RunsInputUserProblem = new("runs.input.user.problem", "Enter a UPN (name@domain) or an account name, with no spaces.");
 
     /// <summary>Said when an IP address field holds something else.</summary>
-    public static readonly TextEntry RunsInputIpProblem = new("runs.input.ip.problem", "That is not an IPv4 or IPv6 address.");
+    public static readonly TextEntry RunsInputIpProblem = new("runs.input.ip.problem", "Enter a valid IPv4 or IPv6 address.");
 
     /// <summary>Said when an incident field holds something else.</summary>
-    public static readonly TextEntry RunsInputIncidentProblem = new("runs.input.incident.problem", "An incident number is digits alone.");
+    public static readonly TextEntry RunsInputIncidentProblem = new("runs.input.incident.problem", "Enter an incident ID (digits only).");
 
     /// <summary>Said when a file hash field holds something else.</summary>
-    public static readonly TextEntry RunsInputHashProblem = new("runs.input.hash.problem", "A hash is 32, 40 or 64 hex digits (MD5, SHA-1 or SHA-256).");
+    public static readonly TextEntry RunsInputHashProblem = new("runs.input.hash.problem", "Enter an MD5, SHA-1 or SHA-256 hash (32, 40 or 64 hex characters).");
 
     /// <summary>Said when a text field holds something it cannot.</summary>
-    public static readonly TextEntry RunsInputTextProblem = new("runs.input.text.problem", "Up to 256 letters, on one line.");
+    public static readonly TextEntry RunsInputTextProblem = new("runs.input.text.problem", "Enter up to 256 characters on a single line.");
 
     /// <summary>The run's summary while it waits for what it asks for.</summary>
-    public static readonly TextEntry RunsSummaryWaitsForInputs = new("runs.summary.inputs", "Fill in what it asks for to run it.");
+    public static readonly TextEntry RunsSummaryWaitsForInputs = new("runs.summary.inputs", "Enter the required inputs to run.");
 
     /// <summary>The run's summary before any run.</summary>
     public static readonly TextEntry RunsSummaryIdle = new("runs.summary.idle", "Not run yet.");
 
     /// <summary>The run's summary while it runs.</summary>
-    public static readonly TextEntry RunsSummaryRunning = new("runs.summary.running", "Running: {done} of {count} steps done.");
+    public static readonly TextEntry RunsSummaryRunning = new("runs.summary.running", "Running: {done} of {count} steps complete.");
 
     /// <summary>The run's summary when every step succeeded.</summary>
-    public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "All {count} steps done in {seconds} s.");
+    public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "All {count} steps succeeded in {seconds} s.");
 
     /// <summary>The summary once every step has done its part, some finding something to look at.</summary>
-    public static readonly TextEntry RunsSummaryDoneLook = new("runs.summary.done.look", "All {count} steps done in {seconds} s, with {looks} to look at.");
+    public static readonly TextEntry RunsSummaryDoneLook = new("runs.summary.done.look", "All {count} steps succeeded in {seconds} s, {looks} with warnings.");
 
     /// <summary>The run's summary when a step did not finish.</summary>
     /// <summary>The note in the corner when a run ends while its page is not on show.</summary>
     public static readonly TextEntry RunsToast = new("runs.toast", "{name}: {summary}");
 
     /// <summary>The summary when a run was stopped.</summary>
-    public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} steps done. Put right what failed, then run again from that step: the rest is kept.");
+    public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} steps succeeded. Fix the failed step and re-run from there; completed steps are kept.");
 
     /// <summary>The run's summary before any run this session, when the last kept run was today.</summary>
-    public static readonly TextEntry RunsSummaryToday = new("runs.summary.today", "Ran today at {time}: {done} of {count} steps done.");
+    public static readonly TextEntry RunsSummaryToday = new("runs.summary.today", "Last run today at {time}: {done} of {count} steps succeeded.");
 
     /// <summary>The run's summary before any run this session, when the last kept run was before today.</summary>
-    public static readonly TextEntry RunsSummaryNotToday = new("runs.summary.earlier", "Not run today. Last run {when}: {done} of {count} steps done.");
+    public static readonly TextEntry RunsSummaryNotToday = new("runs.summary.earlier", "Not run today. Last run {when}: {done} of {count} steps succeeded.");
 
     /// <summary>Heading of the list of kept runs.</summary>
-    public static readonly TextEntry RunsHistory = new("runs.history", "last runs", kind: TextKind.Label);
+    public static readonly TextEntry RunsHistory = new("runs.history", "run history", kind: TextKind.Label);
 
     /// <summary>The list of kept runs, empty.</summary>
-    public static readonly TextEntry RunsHistoryNone = new("runs.history.none", "No runs kept yet. Each run is kept on this computer, the last 30 of them.");
+    public static readonly TextEntry RunsHistoryNone = new("runs.history.none", "No run history. The last 30 runs are kept on this device.");
 
     /// <summary>A run could not be kept.</summary>
-    public static readonly TextEntry RunsHistoryNotKept = new("runs.history.unkept", "This run could not be kept in the history: {problem}");
+    public static readonly TextEntry RunsHistoryNotKept = new("runs.history.unkept", "Couldn't save this run to the history: {problem}");
 
     /// <summary>When a kept run started, today.</summary>
     public static readonly TextEntry RunsWhenToday = new("runs.when.today", "today {time}");
@@ -208,103 +208,103 @@ public static partial class AppTexts
     public static readonly TextEntry RunsWhenDate = new("runs.when.date", "{date} {time}");
 
     /// <summary>A kept run in which every step succeeded.</summary>
-    public static readonly TextEntry RunsHistoryAllDone = new("runs.history.done", "All {count} steps done");
+    public static readonly TextEntry RunsHistoryAllDone = new("runs.history.done", "All {count} steps succeeded");
 
     /// <summary>A kept run in which some step did not succeed.</summary>
-    public static readonly TextEntry RunsHistorySomeDone = new("runs.history.partial", "{done} of {count} steps done");
+    public static readonly TextEntry RunsHistorySomeDone = new("runs.history.partial", "{done} of {count} steps succeeded");
 
     /// <summary>How long a kept run took, and whether it ran again what was left over.</summary>
     public static readonly TextEntry RunsHistoryTook = new("runs.history.took", "{seconds} s");
 
     /// <summary>A kept run that ran again only what was left over.</summary>
-    public static readonly TextEntry RunsHistoryAgain = new("runs.history.again", "run again");
+    public static readonly TextEntry RunsHistoryAgain = new("runs.history.again", "re-run");
 
     /// <summary>A step that failed in a kept run, and why.</summary>
     public static readonly TextEntry RunsHistoryFailed = new("runs.history.failed", "{step} failed: {problem}");
 
     /// <summary>Heading in a step's detail: its purpose.</summary>
-    public static readonly TextEntry RunsDetailPurpose = new("runs.detail.purpose", "what this step does", kind: TextKind.Label);
+    public static readonly TextEntry RunsDetailPurpose = new("runs.detail.purpose", "description", kind: TextKind.Label);
 
     /// <summary>Heading in a step's detail: what it will send.</summary>
-    public static readonly TextEntry RunsDetailPlan = new("runs.detail.plan", "what it sends", kind: TextKind.Label);
+    public static readonly TextEntry RunsDetailPlan = new("runs.detail.plan", "request", kind: TextKind.Label);
 
     /// <summary>Heading in a step's detail: what came back.</summary>
-    public static readonly TextEntry RunsDetailResult = new("runs.detail.result", "what came back", kind: TextKind.Label);
+    public static readonly TextEntry RunsDetailResult = new("runs.detail.result", "result", kind: TextKind.Label);
 
     /// <summary>A step's state once the person has turned it off.</summary>
-    public static readonly TextEntry RunsStateTurnedOff = new("runs.state.off", "Turned off");
+    public static readonly TextEntry RunsStateTurnedOff = new("runs.state.off", "Disabled");
 
     /// <summary>Why a turned-off step was not run.</summary>
-    public static readonly TextEntry RunsWhyTurnedOff = new("runs.why.off", "Turned off on this computer, so a run passes over it, and the steps after it run with the access you already have. The team's runbook is not changed.");
+    public static readonly TextEntry RunsWhyTurnedOff = new("runs.why.off", "Disabled on this device. Runs skip it, and later steps run with your current access. The team runbook isn't changed.");
 
     /// <summary>A step's state when what it runs only if was not so.</summary>
-    public static readonly TextEntry RunsStateNotNeeded = new("runs.state.not.needed", "Not needed");
+    public static readonly TextEntry RunsStateNotNeeded = new("runs.state.not.needed", "Condition not met");
 
     /// <summary>Why a step was not needed.</summary>
-    public static readonly TextEntry RunsWhyNotNeeded = new("runs.why.not.needed", "Not needed this time: it runs only if {condition}. The steps after it ran as if it had done its part.");
+    public static readonly TextEntry RunsWhyNotNeeded = new("runs.why.not.needed", "Condition not met: runs only if {condition}. Later steps ran as normal.");
 
     /// <summary>The label of what a step runs only if.</summary>
-    public static readonly TextEntry RunsOnlyIf = new("runs.only.if", "only if", kind: TextKind.Label);
+    public static readonly TextEntry RunsOnlyIf = new("runs.only.if", "run condition", kind: TextKind.Label);
 
     /// <summary>A condition: the step asked about found rows.</summary>
-    public static readonly TextEntry RunsOnlyIfFoundSome = new("runs.only.if.found.some", "{step} found some");
+    public static readonly TextEntry RunsOnlyIfFoundSome = new("runs.only.if.found.some", "{step} has results");
 
     /// <summary>A condition: the step asked about found no rows.</summary>
-    public static readonly TextEntry RunsOnlyIfFoundNone = new("runs.only.if.found.none", "{step} found none");
+    public static readonly TextEntry RunsOnlyIfFoundNone = new("runs.only.if.found.none", "{step} has no results");
 
     /// <summary>A condition: the step asked about found something to look at.</summary>
-    public static readonly TextEntry RunsOnlyIfNeedsLook = new("runs.only.if.needs.look", "{step} needs a look");
+    public static readonly TextEntry RunsOnlyIfNeedsLook = new("runs.only.if.needs.look", "{step} has a warning");
 
     /// <summary>A condition: the step asked about found nothing to look at.</summary>
-    public static readonly TextEntry RunsOnlyIfLooksFine = new("runs.only.if.looks.fine", "{step} looks fine");
+    public static readonly TextEntry RunsOnlyIfLooksFine = new("runs.only.if.looks.fine", "{step} passed");
 
     /// <summary>The summary's clause for steps not needed.</summary>
-    public static readonly TextEntry RunsSummaryNotNeeded = new("runs.summary.not.needed", "{count} not needed.");
+    public static readonly TextEntry RunsSummaryNotNeeded = new("runs.summary.not.needed", "{count} skipped (condition not met).");
 
     /// <summary>A kept run's badge when steps were not needed.</summary>
-    public static readonly TextEntry RunsHistoryNotNeeded = new("runs.history.not.needed", "{count} not needed");
+    public static readonly TextEntry RunsHistoryNotNeeded = new("runs.history.not.needed", "{count} condition not met");
 
     /// <summary>The button that copies what a step found as a table.</summary>
     public static readonly TextEntry RunsCopyTable = new("runs.copy.table", "Copy table");
 
     /// <summary>Said once a step's table is on the clipboard.</summary>
-    public static readonly TextEntry RunsTableCopied = new("runs.table.copied", "Copied {count} row, with its column names.", "Copied {count} rows, with their column names.");
+    public static readonly TextEntry RunsTableCopied = new("runs.table.copied", "Copied {count} row with column headers.", "Copied {count} rows with column headers.");
 
     /// <summary>Said when the clipboard could not take a step's table.</summary>
-    public static readonly TextEntry RunsTableCopyFailed = new("runs.table.copy.failed", "The clipboard is busy with another program. Try again.");
+    public static readonly TextEntry RunsTableCopyFailed = new("runs.table.copy.failed", "Couldn't copy: the clipboard is in use. Try again.");
 
     /// <summary>The button that copies a run's report.</summary>
     public static readonly TextEntry RunsCopyReport = new("runs.copy.report", "Copy report");
 
     /// <summary>The button that saves a run's report as a file.</summary>
-    public static readonly TextEntry RunsSaveReport = new("runs.save.report", "Save report");
+    public static readonly TextEntry RunsSaveReport = new("runs.save.report", "Save report...");
 
     /// <summary>Said once a run's report is on the clipboard.</summary>
-    public static readonly TextEntry RunsReportCopied = new("runs.report.copied", "Copied the run's report as Markdown, to paste into a ticket, a chat or a handover note.");
+    public static readonly TextEntry RunsReportCopied = new("runs.report.copied", "Copied the run report as Markdown.");
 
     /// <summary>Said once a run's report is saved.</summary>
-    public static readonly TextEntry RunsReportSaved = new("runs.report.saved", "Saved the run's report as Markdown.");
+    public static readonly TextEntry RunsReportSaved = new("runs.report.saved", "Saved the run report as Markdown.");
 
     /// <summary>Said when a run's report could not be written where the person chose.</summary>
-    public static readonly TextEntry RunsReportSaveFailed = new("runs.report.save.failed", "The file could not be written there. Choose another place.");
+    public static readonly TextEntry RunsReportSaveFailed = new("runs.report.save.failed", "Couldn't save the file. Choose another location.");
 
     /// <summary>A run's report: when the run began and how long it took.</summary>
-    public static readonly TextEntry RunsReportWhen = new("runs.report.when", "Run at {when}, taking {seconds} s.");
+    public static readonly TextEntry RunsReportWhen = new("runs.report.when", "Started {when}, duration {seconds} s.");
 
     /// <summary>A run's report: the heading over the steps' names.</summary>
     public static readonly TextEntry RunsReportStep = new("runs.report.step", "Step");
 
     /// <summary>A run's report: the heading over how each step went.</summary>
-    public static readonly TextEntry RunsReportHow = new("runs.report.how", "How it went");
+    public static readonly TextEntry RunsReportHow = new("runs.report.how", "Status");
 
     /// <summary>A run's report: the heading over what each step found.</summary>
-    public static readonly TextEntry RunsReportFound = new("runs.report.found", "What came back");
+    public static readonly TextEntry RunsReportFound = new("runs.report.found", "Result");
 
     /// <summary>A run's report: under a step's table, when it holds only the first rows.</summary>
-    public static readonly TextEntry RunsReportRowsShown = new("runs.report.rows.shown", "The first {shown} of {count} rows.");
+    public static readonly TextEntry RunsReportRowsShown = new("runs.report.rows.shown", "Showing the first {shown} of {count} rows.");
 
     /// <summary>Under a step's table, when it shows only the first rows.</summary>
-    public static readonly TextEntry RunsRowsShown = new("runs.rows.shown", "The first {shown} of {count} rows. Copy table copies them all.");
+    public static readonly TextEntry RunsRowsShown = new("runs.rows.shown", "Showing the first {shown} of {count} rows. Copy table copies all rows.");
 
     /// <summary>The button that opens a hunt step's query on the Hunting page.</summary>
     public static readonly TextEntry RunsOpenInHunting = new("runs.open.hunting", "Open in Hunting");
@@ -313,38 +313,38 @@ public static partial class AppTexts
     public static readonly TextEntry RunsOpenPage = new("runs.open.page", "Open {page}");
 
     /// <summary>The button and menu item that turn a step off.</summary>
-    public static readonly TextEntry RunsTurnOff = new("runs.turn.off", "Turn off here");
+    public static readonly TextEntry RunsTurnOff = new("runs.turn.off", "Disable on this device");
 
     /// <summary>The button and menu item that turn a step back on.</summary>
-    public static readonly TextEntry RunsTurnOn = new("runs.turn.on", "Turn back on");
+    public static readonly TextEntry RunsTurnOn = new("runs.turn.on", "Enable");
 
     /// <summary>The summary's clause for steps turned off.</summary>
-    public static readonly TextEntry RunsSummaryOff = new("runs.summary.off", "{off} turned off here.");
+    public static readonly TextEntry RunsSummaryOff = new("runs.summary.off", "{off} disabled on this device.");
 
     /// <summary>A kept run's badge when steps were turned off.</summary>
-    public static readonly TextEntry RunsHistoryOff = new("runs.history.off", "{off} turned off");
+    public static readonly TextEntry RunsHistoryOff = new("runs.history.off", "{off} disabled");
 
     /// <summary>Said when the steps turned off could not be kept for next time.</summary>
-    public static readonly TextEntry RunsOffNotKept = new("runs.off.unkept", "{step} is turned off for now, but that could not be kept on this computer for next time.");
+    public static readonly TextEntry RunsOffNotKept = new("runs.off.unkept", "{step} is disabled until the app closes: couldn't save the setting on this device.");
 
     /// <summary>Said when a step is turned off.</summary>
-    public static readonly TextEntry RunsTurnedOff = new("runs.turned.off", "{step} is turned off on this computer. Runs pass over it; the team's runbook is not changed.");
+    public static readonly TextEntry RunsTurnedOff = new("runs.turned.off", "{step} disabled on this device. Runs skip it; the team runbook isn't changed.");
 
     /// <summary>Said when a step is turned back on.</summary>
-    public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} is turned back on.");
+    public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} enabled.");
 
     /// <summary>Why a runbook waits for a person at the start of a shift: it changes something.</summary>
-    public static readonly TextEntry ShiftWaitsForChanges = new("runs.shift.waits.changes", "changes something (a PIM role, a Jira comment or issue)");
+    public static readonly TextEntry ShiftWaitsForChanges = new("runs.shift.waits.changes", "makes changes (PIM activation, Jira comment or issue)");
 
     /// <summary>Why a runbook waits for a person at the start of a shift: it asks for something.</summary>
-    public static readonly TextEntry ShiftWaitsForInputs = new("runs.shift.waits.inputs", "asks for something at Run");
+    public static readonly TextEntry ShiftWaitsForInputs = new("runs.shift.waits.inputs", "requires inputs");
 
     /// <summary>The note when the shift start's runbook runs by itself.</summary>
     public static readonly TextEntry ShiftRunning = new("runs.shift.running", "Shift start: running {name}.");
 
     /// <summary>The note when the shift start's runbook waits for the person.</summary>
-    public static readonly TextEntry ShiftReady = new("runs.shift.ready", "Shift start: {name} is ready. It {why}, so it waits for you to press Run on its page.");
+    public static readonly TextEntry ShiftReady = new("runs.shift.ready", "Shift start: {name} is ready. It {why}, so select Run on its page to start it.");
 
     /// <summary>The note when the shift start's runbook is gone.</summary>
-    public static readonly TextEntry ShiftGone = new("runs.shift.gone", "Shift start: its runbook is no longer here. Choose another in Settings.");
+    public static readonly TextEntry ShiftGone = new("runs.shift.gone", "Shift start: the selected runbook no longer exists. Choose another in Settings.");
 }

@@ -23,8 +23,8 @@ public sealed class JiraCheckStepTests : IDisposable
 
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual("contoso.atlassian.net takes the token kept, as Ada Fraser.", outcome.Summary.ToString());
-        Assert.AreEqual("as=Ada Fraser", string.Join(' ', outcome.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
+        Assert.AreEqual("Signed in to contoso.atlassian.net as Ada Fraser.", outcome.Summary.ToString());
+        Assert.AreEqual("signed in as=Ada Fraser", string.Join(' ', outcome.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
         Assert.AreEqual(("GET", StepKind.Record, "site=contoso.atlassian.net"), (network.Sent.Single().Method, step.Kind, string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}"))));
     }
 
@@ -33,7 +33,7 @@ public sealed class JiraCheckStepTests : IDisposable
     {
         AuthException missing = await Assert.ThrowsExactlyAsync<AuthException>(() => Step(new MemorySecretStore()).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
 
-        Assert.AreEqual(("No Jira token is kept for contoso.atlassian.net.", "Give one on the Jira page, then run again from this step."), (missing.Message, missing.Hint?.ToString()));
+        Assert.AreEqual(("No API token saved for contoso.atlassian.net.", "Add an API token on the Jira page, then re-run from this step."), (missing.Message, missing.Hint?.ToString()));
         Assert.IsEmpty(network.Sent);
     }
 
@@ -49,7 +49,7 @@ public sealed class JiraCheckStepTests : IDisposable
         Assert.Contains("Client must be authenticated", refused.Message);
     }
 
-    private JiraCheckStep Step(ISecretStore secrets) => new("jira", Words("Check the Jira token"), Words("Checks."), [], Sites.Session(network, secrets));
+    private JiraCheckStep Step(ISecretStore secrets) => new("jira", Words("Jira API token"), Words("Checks."), [], Sites.Session(network, secrets));
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
 }

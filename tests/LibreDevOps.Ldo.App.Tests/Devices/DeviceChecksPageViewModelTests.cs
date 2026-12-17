@@ -42,8 +42,8 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
         Assert.AreEqual("In Entra 3 of 3 True|Onboarded 2 of 3 False|Active 1 of 3 False", string.Join('|', page.Columns.Select(column => $"{column.Label} {column.CountText} {column.AllMet}")));
         Assert.AreEqual("MET present|MET onboarded, NoSensorData|UNMET NoSensorData", string.Join('|', page.Rows[1].Cells.Select(cell => $"{cell.StatusKey} {cell.Detail}")));
         Assert.AreEqual("True False False", string.Join(' ', page.Rows.Select(row => row.Complete)));
-        Assert.AreEqual(("1 of 3 meet every check.", true), (page.CountText, page.HasRows));
-        Assert.AreEqual((PageMark.Attention, "2 devices not yet right"), (page.Mark, page.MarkText));
+        Assert.AreEqual(("1 of 3 passed all checks.", true), (page.CountText, page.HasRows));
+        Assert.AreEqual((PageMark.Attention, "2 devices failing checks"), (page.Mark, page.MarkText));
         Assert.IsFalse(page.HasProblem);
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
@@ -61,7 +61,7 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
 
         Assert.AreEqual("In Entra|Onboarded|Tag Finance|Tag VIP|Device group Laptops|Group Finance laptops|Group Defender pilot ring", string.Join('|', page.Columns.Select(column => column.Label)));
         Assert.AreEqual("MET MET MET UNMET MET MET MET", string.Join(' ', page.Rows[0].Cells.Select(cell => cell.StatusKey)));
-        Assert.AreEqual((PageMark.Attention, "1 device not yet right"), (page.Mark, page.MarkText));
+        Assert.AreEqual((PageMark.Attention, "1 device failing checks"), (page.Mark, page.MarkText));
     }
 
     [TestMethod]
@@ -88,7 +88,7 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
 
         await page.CheckCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("'latest' is not a version", page.Problem);
+        Assert.StartsWith("'latest' isn't a valid version", page.Problem);
         Assert.IsEmpty(network.Asked);
     }
 
@@ -98,18 +98,18 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
         DeviceChecksPageViewModel page = Page();
 
         await page.CheckCommand.ExecuteAsync(null);
-        Assert.AreEqual("Give a device name to look up, or paste a list.", page.Problem);
+        Assert.AreEqual("Enter at least one device name.", page.Problem);
 
         page.NamesText = "web01";
         page.InEntra = false;
         page.Onboarded = false;
         await page.CheckCommand.ExecuteAsync(null);
-        Assert.StartsWith("Nothing is asked of the devices. Choose at least one:", page.Problem);
+        Assert.StartsWith("No checks selected. Select at least one check:", page.Problem);
 
         page.Onboarded = true;
         page.GroupsText = "Nobody's group";
         await page.CheckCommand.ExecuteAsync(null);
-        Assert.AreEqual(("No Entra group is Nobody's group.", false), (page.Problem, page.HasRows));
+        Assert.AreEqual(("No Entra group matches Nobody's group.", false), (page.Problem, page.HasRows));
         Assert.IsTrue(page.HasProblem);
         Assert.HasCount(1, network.Asked);
     }
@@ -140,7 +140,7 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
         Task watch = page.WatchCommand.ExecuteAsync(null);
         await first;
 
-        Assert.AreEqual("Pass 1 done. The next is at 09:35, for the devices not yet right.", page.WatchText);
+        Assert.AreEqual("Pass 1 complete. Next pass at 09:35 for devices that haven't passed.", page.WatchText);
         Assert.AreEqual((true, false, false), (page.IsWatching, page.IsIdle, page.CheckCommand.CanExecute(null)));
         int asked = network.Asked.Count;
         Task second = Said(page, "Pass 2");
@@ -167,8 +167,8 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
 
         await page.WatchCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Every device met every check, after 1 pass.", false), (page.WatchText, page.IsWatching));
-        Assert.AreEqual("Every device now meets every check.", toasts.Single().Text);
+        Assert.AreEqual(("All devices passed after 1 pass.", false), (page.WatchText, page.IsWatching));
+        Assert.AreEqual("All devices passed.", toasts.Single().Text);
         Assert.AreEqual((PageMark.None, "True False False"), (page.Mark, string.Join(' ', page.Intervals.Select(choice => choice.IsChosen))));
         Assert.AreEqual("2 min", page.Intervals[0].Text);
     }
@@ -194,7 +194,7 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Check devices against what is expected of them", "Device checks", page.CheckCommand), (item.Name, item.Detail, item.Action));
+        Assert.AreEqual(("Run device checks", "Device checks", page.CheckCommand), (item.Name, item.Detail, item.Action));
         Assert.AreEqual("device-checks", page.Kind);
     }
 

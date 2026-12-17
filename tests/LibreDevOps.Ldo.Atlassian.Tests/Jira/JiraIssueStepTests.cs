@@ -30,7 +30,7 @@ public sealed class JiraIssueStepTests : IDisposable
 
         Assert.AreEqual((StepKind.Record, "fixes events", "SOC", true), (step.Kind, string.Join(' ', step.DependsOn), step.Project, step.Changes));
         Assert.AreEqual(
-            "site=contoso.atlassian.net project=SOC adds=a new Task of what was found, once a day",
+            "site=contoso.atlassian.net project=SOC action=create Task with results (one per day)",
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
     }
 
@@ -64,7 +64,7 @@ public sealed class JiraIssueStepTests : IDisposable
 
         StepOutcome second = await Step().RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual("Raised SOC-1052 in SOC. Checks: 2. Findings: 1.", first.Summary.ToString());
+        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 2. Findings: 1.", first.Summary.ToString());
         Assert.AreEqual("issue=SOC-1052 link=https://contoso.atlassian.net/browse/SOC-1052", string.Join(' ', first.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
         Assert.AreEqual(("step.jira.raised.already", "SOC-1052"), (second.Summary.Code, second.Facts[0].Value));
         Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
@@ -115,7 +115,7 @@ public sealed class JiraIssueStepTests : IDisposable
     }
 
     private JiraIssueStep Step(string project = "soc", RunInputs? inputs = null) =>
-        new("raise", Words("Raise a Jira issue"), Words("Raises."), Raise(project), Sites.Session(network, Sites.WithToken()), clock, inputs);
+        new("raise", Words("Create Jira issue"), Words("Raises."), Raise(project), Sites.Session(network, Sites.WithToken()), clock, inputs);
 
     private static JiraRaise Raise(string project) => new(project, "Task", "Look into a device", [], [Fixes, Events]);
 

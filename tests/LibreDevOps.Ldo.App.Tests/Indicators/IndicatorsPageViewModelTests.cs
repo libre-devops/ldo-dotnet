@@ -32,7 +32,7 @@ public sealed class IndicatorsPageViewModelTests : IDisposable
     public async Task A_read_shows_every_indicator_newest_first_and_marks_the_rail_for_one_expiring_soon()
     {
         IndicatorsPageViewModel page = Page();
-        Assert.AreEqual(("Read the tenant's custom indicators.", false), (page.CountText, page.HasRows));
+        Assert.AreEqual(("Not loaded yet.", false), (page.CountText, page.HasRows));
 
         await page.ReadCommand.ExecuteAsync(null);
 
@@ -81,7 +81,7 @@ public sealed class IndicatorsPageViewModelTests : IDisposable
         page.ChooseCommand.Execute(page.Rows[2]);
 
         Assert.AreEqual(
-            "Type Domain|Action Warn|Severity Medium|Alerts No alert|Applies to Laptops|Application -|Description A phishing domain dressed as the tenant's sign-in page.|Recommended Report it if you entered a password.|Created 2026-12-10 09:30 by Morgan Lee|Last changed 2026-12-15 09:30 by Morgan Lee|Expires 2026-12-20 09:30|Indicator ID 9003",
+            "Type Domain|Action Warn|Severity Medium|Generate alert No|Device groups Laptops|Application -|Description A phishing domain dressed as the tenant's sign-in page.|Recommended actions Report it if you entered a password.|Created 2026-12-10 09:30 by Morgan Lee|Last updated 2026-12-15 09:30 by Morgan Lee|Expires 2026-12-20 09:30|Indicator ID 9003",
             string.Join('|', page.Selected!.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         page.CopyValueCommand.Execute(null);
         Assert.AreEqual(("login-contoso.example.net", "Indicator value copied."), (copied.Single(), toasts.Single().Text));
@@ -127,7 +127,7 @@ public sealed class IndicatorsPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read the custom indicators in Defender for Endpoint", "Indicators", page.ReadCommand), (item.Name, item.Detail, item.Action));
+        Assert.AreEqual(("Load custom indicators", "Indicators", page.ReadCommand), (item.Name, item.Detail, item.Action));
     }
 
     private static string Ids(IndicatorsPageViewModel page) => string.Join(' ', page.Rows.Select(row => row.Id));

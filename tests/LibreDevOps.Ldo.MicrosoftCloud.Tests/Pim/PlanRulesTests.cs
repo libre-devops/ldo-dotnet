@@ -20,7 +20,7 @@ public sealed class PlanRulesTests
         Assert.IsFalse(change.DurationWasChosen);
         Assert.AreEqual("Incident 42", change.Reason);
         Assert.AreEqual(PimRoles.Me, change.PrincipalId);
-        Assert.AreEqual("Security Administrator needs MFA: if the request is refused, sign in again with MFA.", change.Notes.Single());
+        Assert.AreEqual("Security Administrator requires MFA. If the request is rejected, sign in again with MFA.", change.Notes.Single());
         Assert.IsNull(change.LinkedEligibilityId);
     }
 
@@ -57,11 +57,11 @@ public sealed class PlanRulesTests
     }
 
     [TestMethod]
-    [DataRow("", "PT0S", "The settings of Security Administrator give it no time to be active.")]
-    [DataRow("1h", "PT0S", "The settings of Security Administrator give it no time to be active.")]
-    [DataRow("", "", "The settings of Security Administrator do not say how long it may be active.")]
-    [DataRow("5h", "PT4H", "Security Administrator can be active for 4h at most.")]
-    [DataRow("1d", "PT8H", "Security Administrator can be active for 8h at most.")]
+    [DataRow("", "PT0S", "The PIM settings for Security Administrator set a maximum activation duration of zero.")]
+    [DataRow("1h", "PT0S", "The PIM settings for Security Administrator set a maximum activation duration of zero.")]
+    [DataRow("", "", "The PIM settings for Security Administrator don't specify a maximum activation duration.")]
+    [DataRow("5h", "PT4H", "The maximum activation duration for Security Administrator is 4h.")]
+    [DataRow("1d", "PT8H", "The maximum activation duration for Security Administrator is 8h.")]
     public void A_time_the_settings_do_not_allow_cannot_be_planned(string asked, string longest, string problem)
     {
         PimChange change = Activate(PimRoles.Entra(Eligible), asked, Settings(longest));
@@ -80,8 +80,8 @@ public sealed class PlanRulesTests
     {
         PimChange change = Activate(PimRoles.Entra(Eligible), null, FourHours with { RequiresTicket = true });
 
-        Assert.AreEqual("Security Administrator wants a ticket.", change.Problem?.Text);
-        Assert.AreEqual("Give its number.", change.Problem?.Hint);
+        Assert.AreEqual("Security Administrator requires ticket information.", change.Problem?.Text);
+        Assert.AreEqual("Enter the ticket number.", change.Problem?.Hint);
     }
 
     [TestMethod]
@@ -91,9 +91,9 @@ public sealed class PlanRulesTests
         PimChange unnamed = Activate(PimRoles.Entra(Eligible), null, FourHours with { RequiresApproval = true });
 
         Assert.AreEqual(
-            "Security Administrator needs approval by Leads, Ops: the request waits for it. | Security Administrator asks for the authentication context c1, which cannot be given from here: if the request is refused, activate it in the portal.",
+            "Security Administrator requires approval from Leads, Ops. The request stays pending until approved. | Security Administrator requires the authentication context c1, which this app can't satisfy. If the request is rejected, activate it in the Azure portal.",
             string.Join(" | ", named.Notes));
-        Assert.AreEqual("Security Administrator needs approval: the request waits for it.", unnamed.Notes.Single());
+        Assert.AreEqual("Security Administrator requires approval. The request stays pending until approved.", unnamed.Notes.Single());
     }
 
     [TestMethod]
@@ -116,7 +116,7 @@ public sealed class PlanRulesTests
     {
         PimChange change = Activate(PimRoles.Azure(Eligible with { EligibilityScheduleId = schedule }), null, FourHours);
 
-        Assert.AreEqual((PlannedState.CannotPlan, "Azure PIM did not say which eligibility Owner comes from."), (change.State, change.Problem?.Text));
+        Assert.AreEqual((PlannedState.CannotPlan, "Azure PIM didn't return the eligibility for Owner."), (change.State, change.Problem?.Text));
     }
 
     [TestMethod]

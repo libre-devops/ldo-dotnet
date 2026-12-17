@@ -36,12 +36,12 @@ public sealed class AlertsPageViewModelTests : IDisposable
     public async Task A_read_shows_the_open_alerts_of_the_week_newest_first_and_marks_the_rail_for_a_high_one()
     {
         AlertsPageViewModel page = Page();
-        Assert.AreEqual(("Read the alerts raised lately.", false), (page.CountText, page.HasRows));
+        Assert.AreEqual(("Not loaded yet.", false), (page.CountText, page.HasRows));
 
         await page.ReadCommand.ExecuteAsync(null);
 
         Assert.AreEqual("da4127-2 da4127-1 da4118-1 da4112-1", Ids(page));
-        Assert.AreEqual("5 alerts raised in the last 7 days, 4 open. 4 shown.", page.CountText);
+        Assert.AreEqual("5 alerts in the last 7 days, 4 open. 4 shown.", page.CountText);
         AlertsRow first = new(page.Rows[1]);
         Assert.AreEqual(("HIGH", "High", "New", "Incident 4127", "38 min ago"), (first.Severity, first.SeverityText, first.Status, first.Incident, first.Raised));
         Assert.AreEqual("lt-con-0142.contoso.example", page.Rows[1].Device);
@@ -68,7 +68,7 @@ public sealed class AlertsPageViewModelTests : IDisposable
         Assert.AreEqual("da4127-1 da4112-1", Ids(page));
         page.FilterText = "ws-con-0019";
         Assert.AreEqual("da4118-1", Ids(page));
-        Assert.AreEqual("5 alerts raised in the last 7 days, 4 open. 1 shown.", page.CountText);
+        Assert.AreEqual("5 alerts in the last 7 days, 4 open. 1 shown.", page.CountText);
         Assert.AreEqual(asked, network.Asked.Count);
     }
 
@@ -80,7 +80,7 @@ public sealed class AlertsPageViewModelTests : IDisposable
 
         await page.ChooseWindowCommand.ExecuteAsync(page.Windows[2]);
 
-        Assert.AreEqual("5 alerts raised in the last 30 days, 4 open. 5 shown.", page.CountText);
+        Assert.AreEqual("5 alerts in the last 30 days, 4 open. 5 shown.", page.CountText);
         Assert.AreEqual("False False True", string.Join(' ', page.Windows.Select(choice => choice.IsChosen)));
         await page.ChooseWindowCommand.ExecuteAsync(page.Windows[2]);
         Assert.HasCount(1, network.Asked, "Choosing the window already chosen does not read again.");
@@ -99,7 +99,7 @@ public sealed class AlertsPageViewModelTests : IDisposable
         AlertRowViewModel chosen = page.Selected!;
         Assert.AreEqual("Ransomware behaviour was detected in the file system", chosen.Title);
         Assert.AreEqual(
-            "Status Resolved|Device lt-con-0087.contoso.example|Incident 4109|Category Ransomware|Raised by EDR|Techniques T1486|Classification TruePositive|Determination Malware|Assigned to avery.quinn@contoso.example|Raised 2026-12-13 09:30|Last activity 2026-12-13 09:29|Alert ID da4109-1",
+            "Status Resolved|Device lt-con-0087.contoso.example|Incident 4109|Category Ransomware|Detection source EDR|Techniques T1486|Classification TruePositive|Determination Malware|Assigned to avery.quinn@contoso.example|Created 2026-12-13 09:30|Last activity 2026-12-13 09:29|Alert ID da4109-1",
             string.Join('|', chosen.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         page.CopyIdCommand.Execute(null);
         Assert.AreEqual(("da4109-1", "Alert ID copied."), (copied.Single(), toasts.Single().Text));
@@ -131,7 +131,7 @@ public sealed class AlertsPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read the alerts Defender for Endpoint raised lately", "Alerts", page.ReadCommand), (item.Name, item.Detail, item.Action));
+        Assert.AreEqual(("Load Defender for Endpoint alerts", "Alerts", page.ReadCommand), (item.Name, item.Detail, item.Action));
     }
 
     private static string Ids(AlertsPageViewModel page) => string.Join(' ', page.Rows.Select(row => row.Id));

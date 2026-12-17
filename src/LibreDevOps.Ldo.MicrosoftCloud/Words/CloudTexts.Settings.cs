@@ -6,29 +6,29 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Words;
 public static partial class CloudTexts
 {
     /// <summary>A profile's name the app does not take.</summary>
-    public static readonly TextEntry SettingsBadName = new("settings.microsoft.bad.name", "A Microsoft profile is named {name}, which the app does not take.");
+    public static readonly TextEntry SettingsBadName = new("settings.microsoft.bad.name", "Invalid Microsoft profile name: {name}.");
 
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry SettingsBadNameHint = new("settings.microsoft.bad.name.hint", "Use letters, digits, dots, hyphens and underscores, starting with a letter or digit.");
 
     /// <summary>A sign-in method only the CLI has.</summary>
-    public static readonly TextEntry SettingsAuthNotHere = new("settings.microsoft.auth.not.here", "Profile {profile} signs in with {auth}, which the app does not do.");
+    public static readonly TextEntry SettingsAuthNotHere = new("settings.microsoft.auth.not.here", "Profile {profile} uses {auth} sign-in, which the app doesn't support.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SettingsAuthNotHereHint = new("settings.microsoft.auth.not.here.hint", "The app signs in through the Azure CLI (azure-cli) or a browser (interactive). The CLI can still use the profile.");
+    public static readonly TextEntry SettingsAuthNotHereHint = new("settings.microsoft.auth.not.here.hint", "The app supports Azure CLI (azure-cli) and browser (interactive) sign-in. The CLI can still use this profile.");
 
     /// <summary>A browser sign-in without the app registration to go through.</summary>
-    public static readonly TextEntry SettingsClientNeeded = new("settings.microsoft.client.needed", "Profile {profile} signs in through a browser, so it needs a client_id.");
+    public static readonly TextEntry SettingsClientNeeded = new("settings.microsoft.client.needed", "Profile {profile} uses browser sign-in, so client_id is required.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SettingsClientNeededHint = new("settings.microsoft.client.needed.hint", "Give it the app registration to sign in through, or sign in with the Azure CLI (azure-cli).");
+    public static readonly TextEntry SettingsClientNeededHint = new("settings.microsoft.client.needed.hint", "Set client_id to an app registration's client ID, or use Azure CLI sign-in (azure-cli).");
 
     /// <summary>A profile's workspace that is none of a workspace's names.</summary>
-    public static readonly TextEntry SettingsBadWorkspace = new("settings.microsoft.bad.workspace", "The profile {profile} has {key} {value}, which is not a Log Analytics workspace's Workspace ID, resource id or name.");
+    public static readonly TextEntry SettingsBadWorkspace = new("settings.microsoft.bad.workspace", "Profile {profile}: {key} is set to {value}, which isn't a Log Analytics Workspace ID, resource ID or workspace name.");
 
     /// <summary>A vault in a profile that is not one.</summary>
-    public static readonly TextEntry SettingsBadVault = new("settings.microsoft.bad.vault", "The profile {profile} has {value} in its vaults, which is not a Key Vault's name or address in its cloud.");
+    public static readonly TextEntry SettingsBadVault = new("settings.microsoft.bad.vault", "Profile {profile}: {value} in vaults isn't a Key Vault name or URI in the profile's cloud.");
 
     /// <summary>A default that is not a profile.</summary>
-    public static readonly TextEntry SettingsNoDefault = new("settings.microsoft.no.default", "microsoft.default_profile names {name}, which is not a profile in the file.");
+    public static readonly TextEntry SettingsNoDefault = new("settings.microsoft.no.default", "microsoft.default_profile is set to {name}, but no profile with that name exists.");
 }

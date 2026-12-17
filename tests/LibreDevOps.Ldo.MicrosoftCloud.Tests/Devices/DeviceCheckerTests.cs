@@ -52,10 +52,10 @@ public sealed class DeviceCheckerTests : IDisposable
             "Met present|Met onboarded, Active|Met Active|Met tagged|Met member|Met mdm|Met compliant",
             Outcomes(reports[0]));
         Assert.AreEqual(
-            "Met 2 objects share the name|Met onboarded, Active|Met Active|Unmet tag missing|Unmet not a member|Met mdm|Unmet noncompliant",
+            "Met 2 objects with this name|Met onboarded, Active|Met Active|Unmet not tagged|Unmet not a member|Met mdm|Unmet noncompliant",
             Outcomes(reports[1]));
         Assert.AreEqual(
-            "Met present|Unmet no Defender record|Unmet no Defender record|Unmet no Defender record|Unmet not a member|Met mdm|Met compliant",
+            "Met present|Unmet not in Defender|Unmet not in Defender|Unmet not in Defender|Unmet not a member|Met mdm|Met compliant",
             Outcomes(reports[2]));
         Assert.AreEqual("Unmet NoSensorData", $"{reports[3].Outcome("active")!.Status} {reports[3].Outcome("active")!.Detail}");
         Assert.AreEqual("True False False False", string.Join(' ', reports.Select(report => report.Complete)));
@@ -114,7 +114,7 @@ public sealed class DeviceCheckerTests : IDisposable
         IReadOnlyList<DeviceCheckReport> reports = await Checker().CheckAsync(["lt-con-0142", "lt-con-0087.contoso.example", "web01", "lt-con-0200"], expected, CancellationToken.None);
 
         Assert.AreEqual(
-            "Met up to date, 1.421.1530.0|Met 1.421.1530.0 / Unmet out of date, 1.419.402.0|Unmet 1.419.402.0 / Met not assessed, 1.421.1520.0|Met 1.421.1520.0 / Unmet not in Advanced Hunting|Unmet not in Advanced Hunting",
+            "Met up to date, 1.421.1530.0|Met 1.421.1530.0 / Unmet out of date, 1.419.402.0|Unmet 1.419.402.0 / Met not assessed, 1.421.1520.0|Met 1.421.1520.0 / Unmet no data in Advanced Hunting|Unmet no data in Advanced Hunting",
             string.Join(" / ", reports.Select(Outcomes)));
         Assert.AreEqual("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked.Single());
     }

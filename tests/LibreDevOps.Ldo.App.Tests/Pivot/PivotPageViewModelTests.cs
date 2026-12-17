@@ -40,11 +40,11 @@ public sealed class PivotPageViewModelTests : IDisposable
 
         await page.FindCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("3 of 4 indicators seen in the last 7 days: searched 45 columns in 27 tables.", page.CountText);
+        Assert.AreEqual("3 of 4 indicators found in the last 7 days. Searched 45 columns in 27 tables.", page.CountText);
         Assert.AreEqual(
             "203.0.113.66 DeviceNetworkEvents.RemoteIP 5 events 37 min ago|203.0.113.66 AlertEvidence.RemoteIP 1 event 38 min ago|198.51.100.23 DeviceNetworkEvents.RemoteIP 1 event 41 min ago|192.0.2.44 IdentityLogonEvents.IPAddress 4 events 1 d ago|192.0.2.44 DeviceLogonEvents.RemoteIP 1 event 3 d ago",
             string.Join('|', page.Rows.Select(row => $"{row.Indicator} {row.Table}.{row.Column} {row.EventsText} {row.LastText}")));
-        Assert.AreEqual("Not seen: 192.0.2.250. Not in this tenant, so not searched: CloudAppEvents.", page.NoteText);
+        Assert.AreEqual("Not found: 192.0.2.250. Skipped tables not in this tenant: CloudAppEvents.", page.NoteText);
         Assert.AreEqual("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked.Single());
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
@@ -61,13 +61,13 @@ public sealed class PivotPageViewModelTests : IDisposable
         page.ChooseCommand.Execute(page.Rows[0]);
 
         Assert.AreEqual(
-            "Indicator 203.0.113.66|Kind IP address|Table DeviceNetworkEvents|Column RemoteIP|Events 5|First seen 2026-12-14 09:30|Last seen 2026-12-16 08:53",
+            "Indicator 203.0.113.66|Type IP address|Table DeviceNetworkEvents|Column RemoteIP|Events 5|First seen 2026-12-14 09:30|Last seen 2026-12-16 08:53",
             string.Join('|', page.Selected!.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
         string hunt = "DeviceNetworkEvents\n| where Timestamp >= ago(7d)\n| where RemoteIP in~ (\"203.0.113.66\", \"::ffff:203.0.113.66\")\n| order by Timestamp desc\n| take 100";
         Assert.AreEqual(hunt, page.Selected.Query);
         page.CopyQueryCommand.Execute(null);
         page.OpenHuntCommand.Execute(null);
-        Assert.AreEqual((hunt, hunt, "Hunt copied."), (copied.Single(), hunts.Single(), toasts.Single().Text));
+        Assert.AreEqual((hunt, hunt, "Query copied."), (copied.Single(), hunts.Single(), toasts.Single().Text));
         Assert.IsTrue(page.CanOpenHunt);
         page.ChooseCommand.Execute(page.Rows[0]);
         Assert.IsNull(page.Selected);
@@ -81,7 +81,7 @@ public sealed class PivotPageViewModelTests : IDisposable
         page.IndicatorsText = Payload;
         await page.FindCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("1 of 1 indicator seen in the last 7 days: searched 15 columns in 11 tables.", page.CountText);
+        Assert.AreEqual("1 of 1 indicator found in the last 7 days. Searched 15 columns in 11 tables.", page.CountText);
         Assert.AreEqual("DeviceEvents AlertEvidence DeviceProcessEvents DeviceFileEvents", string.Join(' ', page.Rows.Select(row => row.Table)));
         Assert.AreEqual("SHA-256", page.Rows[0].Facts[1].Value);
         Assert.IsFalse(page.HasNote);
@@ -105,8 +105,8 @@ public sealed class PivotPageViewModelTests : IDisposable
 
         await page.FindCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("0 of 1 indicator seen in the last 24 hours: searched 45 columns in 27 tables.", page.CountText);
-        Assert.StartsWith("Not seen: 192.0.2.44.", page.NoteText);
+        Assert.AreEqual("0 of 1 indicator found in the last 24 hours. Searched 45 columns in 27 tables.", page.CountText);
+        Assert.StartsWith("Not found: 192.0.2.44.", page.NoteText);
         Assert.IsFalse(page.HasRows);
     }
 
@@ -118,7 +118,7 @@ public sealed class PivotPageViewModelTests : IDisposable
 
         await page.FindCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("Not seen: 192.0.2.101, 192.0.2.102, 192.0.2.103, 192.0.2.104, 192.0.2.105, 192.0.2.106, 192.0.2.107, 192.0.2.108, 192.0.2.109, 192.0.2.110 and 3 more.", page.NoteText);
+        Assert.StartsWith("Not found: 192.0.2.101, 192.0.2.102, 192.0.2.103, 192.0.2.104, 192.0.2.105, 192.0.2.106, 192.0.2.107, 192.0.2.108, 192.0.2.109, 192.0.2.110 and 3 more.", page.NoteText);
     }
 
     [TestMethod]
@@ -129,7 +129,7 @@ public sealed class PivotPageViewModelTests : IDisposable
 
         await page.FindCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("'nope' is not an IP address. Give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched).", page.WarningText);
+        Assert.AreEqual("'nope' isn't a valid IP address. Enter a single address, such as 203.0.113.7 or 2001:db8::1. Ranges aren't supported.", page.WarningText);
         Assert.AreEqual((false, false), (page.HasRows, page.IsLoading));
         Assert.IsEmpty(network.Asked);
     }
@@ -172,7 +172,7 @@ public sealed class PivotPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Find where an address, a file's hash or a user was seen", "Pivot", page, null), (item.Name, item.Detail, item.Page, item.Action));
+        Assert.AreEqual(("Search for an IP address, file hash or user", "Pivot", page, null), (item.Name, item.Detail, item.Page, item.Action));
     }
 
     private PivotPageViewModel Page() => new(

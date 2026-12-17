@@ -60,7 +60,7 @@ public sealed class IndicatorRowViewModelTests
 
         Assert.AreEqual(("-", string.Empty, "Never"), (row.Title, row.Caption, row.ExpiresText));
         Assert.AreEqual(
-            "Type Domain|Action Warn|Severity -|Alerts No alert|Applies to All devices|Application -|Description -|Recommended -|Created -|Last changed -|Expires Never|Indicator ID 7",
+            "Type Domain|Action Warn|Severity -|Generate alert No|Device groups All devices|Application -|Description -|Recommended actions -|Created -|Last updated -|Expires Never|Indicator ID 7",
             string.Join('|', row.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 

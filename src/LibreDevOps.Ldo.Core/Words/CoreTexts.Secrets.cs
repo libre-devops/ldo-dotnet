@@ -4,8 +4,8 @@ namespace LibreDevOps.Ldo.Core.Words;
 public static partial class CoreTexts
 {
     /// <summary>A credential store that could not be used.</summary>
-    public static readonly TextEntry SecretsFailed = new("secrets.failed", "Your credential store could not be used: {problem}");
+    public static readonly TextEntry SecretsFailed = new("secrets.failed", "Couldn't access Windows Credential Manager: {problem}");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SecretsFailedHint = new("secrets.failed.hint", "Open Credential Manager in Windows to check it, then try again.");
+    public static readonly TextEntry SecretsFailedHint = new("secrets.failed.hint", "Check Credential Manager in Windows, then try again.");
 }

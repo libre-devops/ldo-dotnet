@@ -17,14 +17,14 @@ so before anything is sent.
 
 ## Reading them
 
-**Read alerts** reads those raised in the last 24 hours, 7 days (the default, as the CLI's) or 30
+**Load alerts** reads those raised in the last 24 hours, 7 days (the default, as the CLI's) or 30
 days; choosing another reads again. Defender filters by when each was raised, and up to 1,000 are
 read at once, the newest; when there may be more, the page says to choose a shorter window.
 
 What is read is then shown without reading again:
 
-- Open alerts only, unless **Resolved too** is chosen.
-- **Any** severity, **Medium and up**, or **High** only.
+- Open alerts only, unless **Include resolved** is chosen.
+- **All** severity, **Medium and above**, or **High** only.
 - The filter keeps the alerts holding every word typed, in their title, device, category,
   incident, techniques or source.
 

@@ -28,7 +28,7 @@ public sealed class ImportedFileTests
             file.SetLength(ImportedFile.MaxBytes + 1);
         }
 
-        Assert.AreEqual((null, "huge.json is larger than a runbook can be (1 MB), so it was not read."), ImportedFile.Read(path));
+        Assert.AreEqual((null, "Couldn't import huge.json: it's larger than the 1 MB limit."), ImportedFile.Read(path));
     }
 
     [TestMethod]
@@ -37,7 +37,7 @@ public sealed class ImportedFileTests
         (string? text, string? problem) = ImportedFile.Read(Path.Join(folder, "gone.json"));
 
         Assert.IsNull(text);
-        Assert.StartsWith("gone.json could not be read: ", problem);
+        Assert.StartsWith("Couldn't read gone.json: ", problem);
     }
 
     [TestMethod]

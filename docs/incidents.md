@@ -39,14 +39,14 @@ Choose an incident to see:
 - its alerts, oldest first: each one's title, the service that raised it, its severity and when,
   and the devices and users its evidence names;
 - its comments;
-- **Change**, which opens the change form for it;
+- **Manage incident...**, which opens the change form for it;
 - **Copy portal link**, which copies its page in the Defender portal.
 
 A second click on the incident closes it.
 
 ## Changing incidents
 
-**Change** on an incident, or tick several and press **Change n ticked**, opens a form like
+**Manage incident...** on an incident, or tick several and press **Manage n incidents...**, opens a form like
 `ldo xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag` in one. Each field
 is left as it is unless a chip says otherwise:
 

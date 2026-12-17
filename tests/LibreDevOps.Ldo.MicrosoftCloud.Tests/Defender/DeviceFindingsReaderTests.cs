@@ -73,7 +73,7 @@ public sealed class DeviceFindingsReaderTests : IDisposable
 
         NotFoundException error = await Assert.ThrowsExactlyAsync<NotFoundException>(() => reader.AlertsAsync(Id, CancellationToken.None));
 
-        Assert.AreEqual($"No Defender device has the id {Id}.", error.What.ToString());
+        Assert.AreEqual($"No Defender device found with ID {Id}.", error.What.ToString());
     }
 
     [TestMethod]

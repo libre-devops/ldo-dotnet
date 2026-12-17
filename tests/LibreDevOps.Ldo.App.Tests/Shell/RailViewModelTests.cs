@@ -96,19 +96,19 @@ public sealed class RailViewModelTests
         RailLayoutKeeper keeper = new(RailLayout.Empty.AddFolder("Daily").AddFolder("Weekly"));
         RailViewModel rail = Rail(keeper);
 
-        Assert.AreEqual("Pin to the top", Menu(PageEntry(rail, "Team A")));
-        Assert.AreEqual("Edit|Pin to the top|Move to Daily|Move to Weekly|Move to a new folder|Delete...", Menu(PageEntry(rail, "Mine A")));
+        Assert.AreEqual("Pin to top", Menu(PageEntry(rail, "Team A")));
+        Assert.AreEqual("Edit|Pin to top|Move to Daily|Move to Weekly|Move to new folder|Delete...", Menu(PageEntry(rail, "Mine A")));
         Assert.AreEqual(string.Empty, Menu(PageEntry(rail, "Incidents")));
         Assert.IsFalse(PageEntry(rail, "Incidents").HasMenu);
 
         Do(PageEntry(rail, "Mine A"), "Move to Weekly");
-        Assert.AreEqual("Edit|Pin to the top|Move to Daily|Move to a new folder|Take out of Weekly|Delete...", Menu(PageEntry(rail, "Mine A")));
-        Do(PageEntry(rail, "Mine A"), "Pin to the top");
+        Assert.AreEqual("Edit|Pin to top|Move to Daily|Move to new folder|Remove from Weekly|Delete...", Menu(PageEntry(rail, "Mine A")));
+        Do(PageEntry(rail, "Mine A"), "Pin to top");
         Assert.AreEqual("Unpin", Menu(PageEntry(rail, "Mine A")).Split('|')[1]);
         Assert.Contains("|Mine A pin|", Drawn(rail));
 
         Do(PageEntry(rail, "Mine A"), "Unpin");
-        Do(PageEntry(rail, "Mine A"), "Take out of Weekly");
+        Do(PageEntry(rail, "Mine A"), "Remove from Weekly");
         Assert.AreEqual("Daily: Weekly:", string.Join(' ', keeper.Layout.Folders.Select(folder => $"{folder.Name}:{string.Join(',', folder.Pages)}")));
         Assert.IsEmpty(keeper.Layout.Pinned);
     }
@@ -120,7 +120,7 @@ public sealed class RailViewModelTests
         RailViewModel rail = Rail(keeper);
         Show(rail, pages[5]);
 
-        Do(PageEntry(rail, "Mine A"), "Move to a new folder");
+        Do(PageEntry(rail, "Mine A"), "Move to new folder");
         RailGroupEntry made = Group(rail, "New folder 2");
 
         Assert.IsTrue(made.IsRenaming);
@@ -128,7 +128,7 @@ public sealed class RailViewModelTests
         made.EditName = "  Daily  ";
         made.CommitRenameCommand.Execute(null);
         Assert.Contains("|My runbooks v|  [New folder 0 open]|  [Daily 1 open]|    Mine A*|  Mine B|", Drawn(rail));
-        Assert.AreEqual("Rename|Delete the folder (its runbooks stay)|New folder", Menu(Group(rail, "Daily")));
+        Assert.AreEqual("Rename|Delete folder (runbooks are kept)|New folder", Menu(Group(rail, "Daily")));
         Assert.IsFalse(Group(rail, "Team runbooks").HasMenu);
     }
 
@@ -205,11 +205,11 @@ public sealed class RailViewModelTests
 
         Assert.AreEqual(("Weekly", false), (weekly.EditName, weekly.IsRenaming));
         Assert.AreEqual("Daily Weekly", string.Join(' ', keeper.Layout.Folders.Select(folder => folder.Name)));
-        Assert.AreEqual("There is a folder called daily already.:True|A folder's name is 1 to 40 characters.:True", string.Join('|', toasts.Select(note => $"{note.Text}:{note.IsFailure}")));
+        Assert.AreEqual("A folder named daily already exists.:True|Folder name must be 1 to 40 characters.:True", string.Join('|', toasts.Select(note => $"{note.Text}:{note.IsFailure}")));
 
         Rename(rail, "Weekly", "weekly");
         Assert.AreEqual("Daily weekly", string.Join(' ', keeper.Layout.Folders.Select(folder => folder.Name)), "A folder's own name in another case is not taken.");
-        Do(Group(rail, "Daily"), "Delete the folder (its runbooks stay)");
+        Do(Group(rail, "Daily"), "Delete folder (runbooks are kept)");
         Assert.AreEqual("weekly", string.Join(' ', keeper.Layout.Folders.Select(folder => folder.Name)));
     }
 
@@ -218,10 +218,10 @@ public sealed class RailViewModelTests
     {
         RailViewModel rail = Rail(new RailLayoutKeeper(RailLayout.Empty, _ => false));
 
-        Do(PageEntry(rail, "Team A"), "Pin to the top");
+        Do(PageEntry(rail, "Team A"), "Pin to top");
 
         Assert.Contains("|Team A pin|", Drawn(rail));
-        Assert.AreEqual("The rail's layout could not be kept: it lasts until the app closes.", toasts.Single().Text);
+        Assert.AreEqual("Couldn't save the rail layout. Changes last until the app closes.", toasts.Single().Text);
     }
 
     [TestMethod]
@@ -234,7 +234,7 @@ public sealed class RailViewModelTests
 
         pages.Insert(7, new Page("runs/mine-c", "Mine C", RailPlace.OwnRunbook));
         pages.RemoveAt(2);
-        Do(PageEntry(rail, "Mine A"), "Pin to the top");
+        Do(PageEntry(rail, "Mine A"), "Pin to top");
 
         Assert.Contains("|Mine A pin|[Team runbooks 1 open]|  Team B|My runbooks v|  Mine B|  Mine C|", Drawn(rail));
         Assert.AreEqual("# Runbooks|Mine A pin*", Drawn(other));

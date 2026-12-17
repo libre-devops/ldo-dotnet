@@ -229,7 +229,7 @@ or more.
   are read, where the CLI takes `--limit`. It asks Graph's hunting API only: `--endpoint`
   (Defender for Endpoint's own, which has no alert tables) is not here. The kinds are chips, and
   after a read they and a filter narrow what is shown without reading again; each kind's count, a
-  chosen event's details, and the Devices page's **Timeline** button are the app's own.
+  chosen event's details, and the Devices page's **Open timeline** button are the app's own.
 
 ## Client analyzer
 
@@ -261,7 +261,7 @@ or more.
   on files the CLI wrote. `--status` is the status chips and `--name` the filter; `show` is
   choosing a rule, and `--yaml` its YAML, to copy or save. `export` writes the rules shown, into
   a folder chosen in Windows' dialog: `--no-id` is unticking **Keep ids**, and `--force` is
-  ticking **Overwrite files there**. Opening a rule's query on the Hunting page is the app's own.
+  ticking **Overwrite existing files**. Opening a rule's query on the Hunting page is the app's own.
 - **`check` and `test` are not here yet.**
 
 ## Incidents

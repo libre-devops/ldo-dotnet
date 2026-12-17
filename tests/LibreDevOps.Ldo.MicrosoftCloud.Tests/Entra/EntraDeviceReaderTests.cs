@@ -94,7 +94,7 @@ public sealed class EntraDeviceReaderTests : IDisposable
 
         NotFoundException error = await Assert.ThrowsExactlyAsync<NotFoundException>(() => reader.GroupsAsync(new EntraDevice("0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a01", "web01", "", "", "", null, "", null), CancellationToken.None));
 
-        Assert.AreEqual("Entra has no object with the id 0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a01: it may have been deleted.", error.What.ToString());
+        Assert.AreEqual("No Entra object found with ID 0a6f1c2e-3b4d-4e5f-8a9b-0c1d2e3f4a01. It may have been deleted.", error.What.ToString());
     }
 
     [TestMethod]

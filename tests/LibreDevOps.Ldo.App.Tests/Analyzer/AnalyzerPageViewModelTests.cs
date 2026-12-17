@@ -19,7 +19,7 @@ public sealed class AnalyzerPageViewModelTests
     {
         AnalyzerPageViewModel page = Page();
 
-        Assert.AreEqual("Open the results the analyzer wrote, or drop them here.", page.CountText);
+        Assert.AreEqual("Open analyzer result files, or drop them here.", page.CountText);
         Assert.AreEqual((false, true, PageMark.None), (page.HasDevices, page.HasNoDevices, page.Mark));
     }
 
@@ -38,7 +38,7 @@ public sealed class AnalyzerPageViewModelTests
             "lt-con-0087 Error Sense service|lt-con-0087 Warning Security intelligence version|lt-con-0087 Info EDR cloud (command and control)|web01.contoso.example Error Antivirus cloud|web01.contoso.example Warning Anti-spoofing|web01.contoso.example Info EDR cloud (command and control)|web01.contoso.example Info EDR cloud (cyber data)|web01.contoso.example Info Defender processes",
             string.Join('|', page.FindingRows.Select(row => $"{row.Host} {row.SeverityText} {row.Check}")));
         AnalyzerDeviceViewModel laptop = page.Devices[0];
-        Assert.AreEqual(("lt-con-0087", "Windows, lt-con-0087-MDEClientAnalyzerResult.zip", "Ran 12/15/2026 16:42:10, analyzer 02Nov2026"), (laptop.Host, laptop.FromText, laptop.RunText));
+        Assert.AreEqual(("lt-con-0087", "Windows, lt-con-0087-MDEClientAnalyzerResult.zip", "Collected 12/15/2026 16:42:10, analyzer 02Nov2026"), (laptop.Host, laptop.FromText, laptop.RunText));
         Assert.AreEqual(("1 error", "1 warning", "1 informational"), (laptop.ErrorsText, laptop.WarningsText, laptop.InformationalText));
         Assert.AreEqual("Linux, web01-mde_support.zip", page.Devices[1].FromText);
         Assert.AreEqual((PageMark.Attention, "2 devices have errors or warnings"), (page.Mark, page.MarkText));
@@ -122,7 +122,7 @@ public sealed class AnalyzerPageViewModelTests
 
         await page.OpenAsync(["C:/results/laptop.zip", "C:/results/broken.zip", "C:/results/LAPTOP.zip"]);
 
-        Assert.AreEqual("Not opened: broken.zip is not an MDE Client Analyzer result: its XML is <report>. Give the result zip, its folder, or MDEClientAnalyzer.xml or mde.xml.", page.WarningText);
+        Assert.AreEqual("Not opened: broken.zip isn't an MDE Client Analyzer result. Its root element is <report>. Select the result zip, its extracted folder, MDEClientAnalyzer.xml or mde.xml.", page.WarningText);
         Assert.AreEqual("lt-con-0087", page.Devices.Single().Host);
         Assert.AreEqual(2, read.Count, "The same file named twice is read once.");
     }
@@ -168,10 +168,10 @@ public sealed class AnalyzerPageViewModelTests
         AnalyzerDeviceViewModel device = new(bare, "mde.xml");
         AnalyzerFindingRowViewModel row = new(device.Host, bare.Findings[0]);
 
-        Assert.AreEqual(("unknown host", "macOS, mde.xml", string.Empty), (device.Host, device.FromText, device.RunText));
+        Assert.AreEqual(("Unknown device", "macOS, mde.xml", string.Empty), (device.Host, device.FromText, device.RunText));
         Assert.AreEqual(("INFO", "odd", "It broke"), (row.SeverityKey, row.SeverityText, row.ResultLine));
-        Assert.AreEqual("The analyzer gave no guidance for this.", row.GuidanceText);
-        Assert.AreEqual("Ran -, analyzer 1.0", new AnalyzerDeviceViewModel(bare with { AnalyzerVersion = "1.0" }, "x").RunText);
+        Assert.AreEqual("No guidance provided.", row.GuidanceText);
+        Assert.AreEqual("Collected -, analyzer 1.0", new AnalyzerDeviceViewModel(bare with { AnalyzerVersion = "1.0" }, "x").RunText);
     }
 
     [TestMethod]
@@ -181,7 +181,7 @@ public sealed class AnalyzerPageViewModelTests
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read MDE Client Analyzer results", "Client analyzer", page, page.OpenCommand), (item.Name, item.Detail, item.Page, item.Action));
+        Assert.AreEqual(("Open MDE Client Analyzer results", "Client analyzer", page, page.OpenCommand), (item.Name, item.Detail, item.Page, item.Action));
     }
 
     private AnalyzerPageViewModel Page() => new(picker, Copy, Read);

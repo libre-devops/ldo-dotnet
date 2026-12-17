@@ -250,7 +250,7 @@ public sealed class ScreenTests
 
         Picture picture = Draw(app.Shell, "incidents");
 
-        Assert.AreEqual((PageMark.Attention, "2 open high incidents"), (incidents.Mark, incidents.MarkText));
+        Assert.AreEqual((PageMark.Attention, "2 open high-severity incidents"), (incidents.Mark, incidents.MarkText));
         AssertDrawn(picture);
     });
 
@@ -421,7 +421,7 @@ public sealed class ScreenTests
         quiet.SelectedStep = quiet.Steps.Single(step => step.State == StepState.NotNeeded);
         Picture run = Draw(app.Shell, "only-if-step");
 
-        Assert.AreEqual("Not needed this time: it runs only if Read the alerts found none. The steps after it ran as if it had done its part.", quiet.SelectedStep.Summary);
+        Assert.AreEqual("Condition not met: runs only if Alerts has no results. Later steps ran as normal.", quiet.SelectedStep.Summary);
         AssertDrawn(building);
         AssertDrawn(run);
     });
@@ -447,12 +447,12 @@ public sealed class ScreenTests
         look.SelectedStep = look.Steps.Single(step => step.Id == "processes");
         Picture run = Draw(app.Shell, "device-run");
 
-        Assert.AreEqual("device: lt-con-0142, as given at Run", look.SelectedStep.ResultFacts[0].Value);
+        Assert.AreEqual("device: lt-con-0142", look.SelectedStep.ResultFacts[0].Value);
         Assert.StartsWith("let device = \"lt-con-0142\";", look.SelectedStep.SentQuery);
         look.SelectedStep = look.Steps.Single(step => step.Id == "raise");
         Picture raised = Draw(app.Shell, "device-raised");
         Assert.AreEqual(("SOC-1052", "https://contoso-demo.atlassian.net/browse/SOC-1052"), (look.SelectedStep.ResultFacts[0].Value, look.SelectedStep.ResultFacts[1].Value));
-        Assert.StartsWith("Raised SOC-1052 in SOC.", look.SelectedStep.Summary);
+        Assert.StartsWith("Created SOC-1052 in SOC.", look.SelectedStep.Summary);
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         app.Shell.CurrentPage = builder;
         builder.OpenCommand.Execute(builder.Mine.Single(item => item.Settings.Id == DemoRunbooks.DeviceLookId));
@@ -487,7 +487,7 @@ public sealed class ScreenTests
 
         Picture building = Draw(app.Shell, "builder-raise");
 
-        Assert.AreEqual((string.Empty, "Raises a Task in SOC", "Runs only if Check alerts found some"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
+        Assert.AreEqual((string.Empty, "Creates a Task in SOC", "Runs only if Check alerts has results"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
         AssertDrawn(building);
     });
 
@@ -635,7 +635,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => devices.Rows.Count == 3 && !devices.IsLoading);
         Picture stale = Draw(app.Shell, "devices-stale");
 
-        Assert.AreEqual("3 devices not seen for 7 days.", devices.CountText);
+        Assert.AreEqual("3 devices not seen in 7 days.", devices.CountText);
         Assert.AreEqual("2 open, 1 resolved.", alerts);
         AssertDrawn(looked);
         AssertDrawn(records);
@@ -654,7 +654,7 @@ public sealed class ScreenTests
         alerts.ChooseCommand.Execute(alerts.Rows[1]);
         Picture drawn = Draw(app.Shell, "alerts");
 
-        Assert.AreEqual("5 alerts raised in the last 7 days, 4 open. 5 shown.", alerts.CountText);
+        Assert.AreEqual("5 alerts in the last 7 days, 4 open. 5 shown.", alerts.CountText);
         AssertDrawn(drawn);
     });
 
@@ -684,7 +684,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => users.SignInsText.Length > 0 && !users.IsLoading);
         Picture drawn = Draw(app.Shell, "users");
 
-        Assert.AreEqual(("4 groups, 1 directly", "1 held now, 3 eligible through PIM"), (users.GroupsText, users.RolesText));
+        Assert.AreEqual(("4 groups, 1 direct", "1 active, 3 eligible"), (users.GroupsText, users.RolesText));
         AssertDrawn(drawn);
     });
 
@@ -719,7 +719,7 @@ public sealed class ScreenTests
         expiry.ChooseCommand.Execute(expiry.Rows[1]);
         Picture drawn = Draw(app.Shell, "expiry");
 
-        Assert.AreEqual("16 credentials read: 2 ended, 6 end within 30 days. 8 shown.", expiry.CountText);
+        Assert.AreEqual("16 credentials: 2 expired, 6 expiring within 30 days. 8 shown.", expiry.CountText);
         Assert.IsTrue(expiry.HasWarning);
         AssertDrawn(drawn);
     });
@@ -769,7 +769,7 @@ public sealed class ScreenTests
         pivot.ChooseCommand.Execute(pivot.Rows[0]);
         Picture drawn = Draw(app.Shell, "pivot");
 
-        Assert.AreEqual("3 of 4 indicators seen in the last 7 days: searched 45 columns in 27 tables.", pivot.CountText);
+        Assert.AreEqual("3 of 4 indicators found in the last 7 days. Searched 45 columns in 27 tables.", pivot.CountText);
         AssertDrawn(drawn);
         pivot.OpenHuntCommand.Execute(null);
         HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
@@ -786,7 +786,7 @@ public sealed class ScreenTests
         Picture drawn = Picture.Of(view, Width, Height, "rail");
 
         Assert.AreEqual(
-            "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|Look into a device|App",
+            "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|Device investigation|App",
             string.Join('|', app.Shell.Rail.Entries.Select(entry => entry switch
             {
                 RailSectionEntry section => section.Title,
@@ -816,7 +816,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => cases.Tasks.Count > 0 && !cases.IsReadingCase);
         Picture drawn = Draw(app.Shell, "cases");
 
-        Assert.AreEqual("6 cases: 4 from incidents, 2 made by people. Service levels: 1 breached, 1 at risk. 6 shown.", cases.CountText);
+        Assert.AreEqual("6 cases: 4 from incidents, 2 created manually. SLAs: 1 breached, 1 at risk. 6 shown.", cases.CountText);
         AssertDrawn(drawn);
     });
 
@@ -831,7 +831,7 @@ public sealed class ScreenTests
         detections.ChooseCommand.Execute(detections.Rows[4]);
         Picture drawn = Draw(app.Shell, "detections");
 
-        Assert.AreEqual("6 rules: 4 enabled, 1 disabled, 1 turned off by Defender. 6 shown.", detections.CountText);
+        Assert.AreEqual("6 rules: 4 enabled, 1 disabled, 1 auto-disabled. 6 shown.", detections.CountText);
         AssertDrawn(drawn);
         detections.OpenHuntCommand.Execute(null);
         HuntPageViewModel hunt = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
@@ -854,7 +854,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => checks.HasRows && !checks.IsChecking);
         Picture drawn = Draw(app.Shell, "device-checks");
 
-        Assert.AreEqual("1 of 5 meet every check.", checks.CountText);
+        Assert.AreEqual("1 of 5 passed all checks.", checks.CountText);
         AssertDrawn(drawn);
     });
 
@@ -894,7 +894,7 @@ public sealed class ScreenTests
         UiThreadHost.Until(() => triage.IsSent && !incidents.IsLoading);
         Picture sent = Draw(app.Shell, "triage-sent");
 
-        Assert.AreEqual("Sent 4 changes.", triage.Said);
+        Assert.AreEqual("Applied 4 changes.", triage.Said);
         Assert.AreEqual(AppTexts.ProfilesBusyTriage.Format(), app.Busy());
         AssertDrawn(ticked);
         AssertDrawnUnderRequest(form);
@@ -946,7 +946,7 @@ public sealed class ScreenTests
 
         Picture planned = Draw(app.Shell, "approvals-many");
 
-        Assert.AreEqual(("3 selected", "This approves 2 requests, one at a time, each sent once."), (approvals.SelectionText, decision.Said));
+        Assert.AreEqual(("3 selected", "Ready to approve 2 requests, one at a time."), (approvals.SelectionText, decision.Said));
         AssertDrawn(ticked);
         AssertDrawnUnderRequest(planned);
         approvals.CloseDecisionCommand.Execute(null);
@@ -1310,7 +1310,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Friday handover|Run Look into a device|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run device checks|Run hunting query|Run Windows 11 daily checks|Run Friday handover|Run Device investigation|Run Setup check|Go to My runbooks|Open hunt: Devices missing security updates|Open hunt: Real-time protection off|Open hunt: New local administrators|New runbook", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]
@@ -1401,7 +1401,7 @@ public sealed class ScreenTests
 
         Picture settings = Picture.Of(view, Width, Height, "settings-shift");
 
-        Assert.AreEqual("Windows 11 daily checks changes something (a PIM role, a Jira comment or issue), so from 07:30 a note offers it once a day, and it runs when you press Run. Next: tomorrow at 07:30.", shift.Explained);
+        Assert.AreEqual("Windows 11 daily checks makes changes (PIM activation, Jira comment or issue), so from 07:30 a notification prompts you to run it once a day. Next run: tomorrow at 07:30.", shift.Explained);
         app.Start();
         UiThreadHost.Advance(clock, TimeSpan.FromHours(22.5));
         UiThreadHost.Until(() => app.Shell.Toasts.Items.Any(note => note.Text.StartsWith("Shift start", StringComparison.Ordinal)));

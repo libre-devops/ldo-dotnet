@@ -7,7 +7,7 @@ reads Microsoft Graph, and only reads: nothing on the page changes a user, a gro
 
 ## Looking someone up
 
-Type their user principal name, object id or display name and press **Look up** (or Enter). A
+Type their user principal name, object id or display name and press **Search** (or Enter). A
 guest's name, with its `#EXT#`, works as Entra writes it. A display name has to be the whole
 name, and one that more than one person has is refused, naming how many, so that the page never
 shows the wrong person: give that person's user principal name or object id instead.
@@ -24,7 +24,7 @@ one without P2 has no PIM eligibility, but the groups still show.
 
 Every group the person is in, by name, those they are in through another group included, as
 `ldo entra user-groups` lists them. Unlike the CLI, which reads either direct or nested
-membership, the page reads both and says which each is: **directly**, or **through a group**.
+membership, the page reads both and says which each is: **direct**, or **nested**.
 Each group also says whether its members come from a rule (**dynamic**) or are added
 (**assigned**), and whether it is a security group.
 

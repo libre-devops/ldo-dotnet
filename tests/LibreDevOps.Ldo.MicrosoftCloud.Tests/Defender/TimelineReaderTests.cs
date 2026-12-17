@@ -80,7 +80,7 @@ public sealed class TimelineReaderTests
     {
         InputException none = Assert.ThrowsExactly<InputException>(() => TimelineReader.Query("web01", Since, []));
 
-        Assert.AreEqual("No kind of event was chosen.", none.What.ToString());
+        Assert.AreEqual("No event types selected.", none.What.ToString());
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => TimelineReader.Query("web01", Since, TimelineKind.All, 0));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => TimelineReader.Query("web01", Since, TimelineKind.All, TimelineReader.MostEvents + 1));
     }

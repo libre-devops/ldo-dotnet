@@ -15,25 +15,25 @@ public static partial class AppTexts
     public static readonly TextEntry CaTitle = new("ca.title", "Conditional Access policies");
 
     /// <summary>What it does.</summary>
-    public static readonly TextEntry CaIntro = new("ca.intro", "Every Conditional Access policy in the tenant: who and what each applies to, what it requires and what it does to the session, with those changed in the last week marked. Choose one to see all of it, with names for its ids. It only reads.");
+    public static readonly TextEntry CaIntro = new("ca.intro", "Read-only view of the tenant's Conditional Access policies: assignments, conditions, and grant and session controls. Policies modified in the last 7 days are highlighted.");
 
     /// <summary>The palette's entry.</summary>
-    public static readonly TextEntry PaletteCa = new("palette.ca", "Read Conditional Access policies");
+    public static readonly TextEntry PaletteCa = new("palette.ca", "Load Conditional Access policies");
 
     /// <summary>The button.</summary>
-    public static readonly TextEntry CaRead = new("ca.read", "Read policies");
+    public static readonly TextEntry CaRead = new("ca.read", "Load policies");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry CaFilterHint = new("ca.filter.hint", "Filter by name, state or what it requires");
+    public static readonly TextEntry CaFilterHint = new("ca.filter.hint", "Filter by name, state or grant control");
 
     /// <summary>Before anything is read.</summary>
-    public static readonly TextEntry CaNotRead = new("ca.not.read", "Read the tenant's Conditional Access policies.");
+    public static readonly TextEntry CaNotRead = new("ca.not.read", "Load policies to see the tenant's Conditional Access policies.");
 
     /// <summary>How many were read, and shown.</summary>
     public static readonly TextEntry CaCount = new("ca.count", "{count} policy: {on} on, {report} report-only, {off} off. {shown} shown.", "{count} policies: {on} on, {report} report-only, {off} off. {shown} shown.");
 
     /// <summary>The rail's mark: policies changed lately.</summary>
-    public static readonly TextEntry CaMark = new("ca.mark", "{count} policy changed in the last week", "{count} policies changed in the last week");
+    public static readonly TextEntry CaMark = new("ca.mark", "{count} policy modified in the last 7 days", "{count} policies modified in the last 7 days");
 
     /// <summary>A state chip: every policy.</summary>
     public static readonly TextEntry CaStateAll = new("ca.state.all", "All");
@@ -54,7 +54,7 @@ public static partial class AppTexts
     public static readonly TextEntry CaColumnState = new("ca.column.state", "State", kind: TextKind.Label);
 
     /// <summary>A column: when it was changed.</summary>
-    public static readonly TextEntry CaColumnChanged = new("ca.column.changed", "Changed", kind: TextKind.Label);
+    public static readonly TextEntry CaColumnChanged = new("ca.column.changed", "Modified", kind: TextKind.Label);
 
     /// <summary>Some taken in, and some left out.</summary>
     public static readonly TextEntry CaExcluded = new("ca.excluded", "{targets}, {count} excluded");
@@ -78,10 +78,10 @@ public static partial class AppTexts
     public static readonly TextEntry CaAllUsers = new("ca.all.users", "All users");
 
     /// <summary>Guests and external users.</summary>
-    public static readonly TextEntry CaGuests = new("ca.guests", "Guests and external users");
+    public static readonly TextEntry CaGuests = new("ca.guests", "Guest or external users");
 
     /// <summary>Every app.</summary>
-    public static readonly TextEntry CaAllApps = new("ca.all.apps", "All apps");
+    public static readonly TextEntry CaAllApps = new("ca.all.apps", "All resources");
 
     /// <summary>Office 365's apps.</summary>
     public static readonly TextEntry CaOffice = new("ca.office", "Office 365");
@@ -96,16 +96,16 @@ public static partial class AppTexts
     public static readonly TextEntry CaRegisterDevice = new("ca.register.device", "Register or join devices");
 
     /// <summary>Any location.</summary>
-    public static readonly TextEntry CaAnyLocation = new("ca.any.location", "Any location");
+    public static readonly TextEntry CaAnyLocation = new("ca.any.location", "Any network or location");
 
     /// <summary>Every trusted location.</summary>
-    public static readonly TextEntry CaTrustedLocations = new("ca.trusted.locations", "All trusted locations");
+    public static readonly TextEntry CaTrustedLocations = new("ca.trusted.locations", "All trusted networks and locations");
 
     /// <summary>Any platform, or any client.</summary>
     public static readonly TextEntry CaAny = new("ca.any", "any");
 
     /// <summary>A grant: block.</summary>
-    public static readonly TextEntry CaBlock = new("ca.block", "Block");
+    public static readonly TextEntry CaBlock = new("ca.block", "Block access");
 
     /// <summary>A grant: MFA.</summary>
     public static readonly TextEntry CaMfa = new("ca.mfa", "MFA");
@@ -135,19 +135,19 @@ public static partial class AppTexts
     public static readonly TextEntry CaAnd = new("ca.and", "and");
 
     /// <summary>An authentication strength required.</summary>
-    public static readonly TextEntry CaStrength = new("ca.strength", "strength: {name}");
+    public static readonly TextEntry CaStrength = new("ca.strength", "authentication strength: {name}");
 
     /// <summary>A session control: sign in again after hours.</summary>
-    public static readonly TextEntry CaEveryHours = new("ca.every.hours", "sign in every {count} hour", "sign in every {count} hours");
+    public static readonly TextEntry CaEveryHours = new("ca.every.hours", "sign-in frequency: {count} hour", "sign-in frequency: {count} hours");
 
     /// <summary>A session control: sign in again after days.</summary>
-    public static readonly TextEntry CaEveryDays = new("ca.every.days", "sign in every {count} day", "sign in every {count} days");
+    public static readonly TextEntry CaEveryDays = new("ca.every.days", "sign-in frequency: {count} day", "sign-in frequency: {count} days");
 
     /// <summary>A session control: sign in every time.</summary>
-    public static readonly TextEntry CaEveryTime = new("ca.every.time", "sign in every time");
+    public static readonly TextEntry CaEveryTime = new("ca.every.time", "sign-in frequency: every time");
 
     /// <summary>A session control: whether the browser stays signed in.</summary>
-    public static readonly TextEntry CaBrowser = new("ca.browser", "browser stays signed in: {mode}");
+    public static readonly TextEntry CaBrowser = new("ca.browser", "persistent browser session: {mode}");
 
     /// <summary>A session control: the app's own restrictions.</summary>
     public static readonly TextEntry CaAppEnforced = new("ca.app.enforced", "app-enforced restrictions");
@@ -156,7 +156,7 @@ public static partial class AppTexts
     public static readonly TextEntry CaCloudApps = new("ca.cloud.apps", "Defender for Cloud Apps: {control}");
 
     /// <summary>A session control: resilience defaults off.</summary>
-    public static readonly TextEntry CaResilienceOff = new("ca.resilience.off", "resilience defaults off");
+    public static readonly TextEntry CaResilienceOff = new("ca.resilience.off", "resilience defaults disabled");
 
     /// <summary>A fact's label.</summary>
     public static readonly TextEntry CaFactState = new("ca.fact.state", "state", kind: TextKind.Label);
@@ -213,25 +213,25 @@ public static partial class AppTexts
     public static readonly TextEntry CaFactDevices = new("ca.fact.devices", "device filter", kind: TextKind.Label);
 
     /// <summary>A fact's label.</summary>
-    public static readonly TextEntry CaFactGrant = new("ca.fact.grant", "requires", kind: TextKind.Label);
+    public static readonly TextEntry CaFactGrant = new("ca.fact.grant", "grant", kind: TextKind.Label);
 
     /// <summary>A fact's label.</summary>
     public static readonly TextEntry CaFactSession = new("ca.fact.session", "session", kind: TextKind.Label);
 
     /// <summary>A fact's label.</summary>
-    public static readonly TextEntry CaFactCreated = new("ca.fact.created", "made", kind: TextKind.Label);
+    public static readonly TextEntry CaFactCreated = new("ca.fact.created", "created", kind: TextKind.Label);
 
     /// <summary>A fact's label.</summary>
-    public static readonly TextEntry CaFactChanged = new("ca.fact.changed", "changed", kind: TextKind.Label);
+    public static readonly TextEntry CaFactChanged = new("ca.fact.changed", "modified", kind: TextKind.Label);
 
     /// <summary>A fact's label.</summary>
     public static readonly TextEntry CaFactId = new("ca.fact.id", "id", kind: TextKind.Label);
 
     /// <summary>While names are read.</summary>
-    public static readonly TextEntry CaNaming = new("ca.naming", "Reading the names behind the ids...");
+    public static readonly TextEntry CaNaming = new("ca.naming", "Resolving names...");
 
     /// <summary>Names that could not be read.</summary>
-    public static readonly TextEntry CaNamesUnread = new("ca.names.unread", "Names could not be read for {kinds}, so their ids are shown. Users and groups need Directory.Read.All, roles RoleManagement.Read.Directory, apps Application.Read.All, and named locations Policy.Read.All.");
+    public static readonly TextEntry CaNamesUnread = new("ca.names.unread", "Couldn't resolve names for {kinds}, so IDs are shown. Required permissions: Directory.Read.All (users and groups), RoleManagement.Read.Directory (roles), Application.Read.All (apps), Policy.Read.All (named locations).");
 
     /// <summary>A kind of name: users and groups.</summary>
     public static readonly TextEntry CaKindPeople = new("ca.kind.people", "users and groups");
@@ -246,8 +246,8 @@ public static partial class AppTexts
     public static readonly TextEntry CaKindLocations = new("ca.kind.locations", "named locations");
 
     /// <summary>Copying the policy's id.</summary>
-    public static readonly TextEntry CaCopyId = new("ca.copy.id", "Copy id");
+    public static readonly TextEntry CaCopyId = new("ca.copy.id", "Copy ID");
 
     /// <summary>The id was copied.</summary>
-    public static readonly TextEntry CaIdCopied = new("ca.id.copied", "Policy id copied.");
+    public static readonly TextEntry CaIdCopied = new("ca.id.copied", "Policy ID copied.");
 }

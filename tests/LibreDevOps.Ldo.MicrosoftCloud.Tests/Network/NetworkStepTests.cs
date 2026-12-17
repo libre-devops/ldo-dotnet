@@ -51,7 +51,7 @@ public sealed class NetworkStepTests : IDisposable
 
         Assert.AreEqual(("Reached all 4 services.", false, 0), (outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Facts.Count));
         Assert.AreEqual("Service Via Result Detail", string.Join(' ', outcome.Table!.Columns));
-        Assert.AreEqual("Defender for Endpoint|direct|reached|HTTP 401 in 0.00 s (401 without a token is the answer expected)", string.Join('|', outcome.Table.Rows[3]));
+        Assert.AreEqual("Defender for Endpoint|direct|reached|HTTP 401 in 0.00 s (401 is expected without a token)", string.Join('|', outcome.Table.Rows[3]));
         Assert.AreEqual("Microsoft Graph|direct|reached|HTTP 200 in 0.00 s", string.Join('|', outcome.Table.Rows[1]));
         Assert.IsTrue(network.Sent.All(sent => sent.Authorization is null));
     }
@@ -67,10 +67,10 @@ public sealed class NetworkStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("3 of 4 services reached: each one not reached says what to try.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
-        Assert.AreEqual("Microsoft Graph: Something between answered in its place: a proxy or a firewall may be blocking Microsoft Graph.", string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual(("3 of 4 services reached. See the details for each service that failed.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual("Microsoft Graph: The response likely came from a proxy or firewall that is blocking Microsoft Graph.", string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
         Assert.AreEqual("not reached", outcome.Table!.Rows[1][2]);
     }
 
-    private NetworkStep Step() => new("network", new TextEntry("test.network", "Try the way out").With(), new TextEntry("test.network.purpose", "p").With(), [], sessions.For(Contoso));
+    private NetworkStep Step() => new("network", new TextEntry("test.network", "Connectivity").With(), new TextEntry("test.network.purpose", "p").With(), [], sessions.For(Contoso));
 }

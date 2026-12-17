@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The app's text is rewritten as plain UI copy, in the terms Defender, Entra, Azure and Jira use:
+  Inputs and Add input in the builder, step states Pending, Succeeded, Failed, Skipped, Cancelled
+  and Disabled, a check's result Passed or Warning, run conditions Has results, No results,
+  Warning and Passed, Create issue and Add comment for Jira, and errors that say what failed and
+  what to do. The made-up tenant's "Look into a device" is now "Device investigation".
 - A page's description no longer sits under its title. It is behind a (?) beside the title, which
   opens it as "What's this?"; Escape or a second click closes it.
 - Right-clicking one of your own runbooks on the rail offers Edit and Delete. Both open it in the

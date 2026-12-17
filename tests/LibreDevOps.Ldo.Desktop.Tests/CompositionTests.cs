@@ -168,8 +168,8 @@ public sealed class CompositionTests
     }
 
     [TestMethod]
-    [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps should be a list", DisplayName = "a broken runbooks table")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"email","after":["a"]}]}}""", "runbooks.d.steps[1].kind should be", DisplayName = "a step of a kind it does not know")]
+    [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps must be a list", DisplayName = "a broken runbooks table")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"email","after":["a"]}]}}""", "runbooks.d.steps[1].kind must be", DisplayName = "a step of a kind it does not know")]
     public void Runbooks_that_cannot_be_used_open_the_help_page_saying_why_and_the_profiles_pages_still_open(string runbooks, string said)
     {
         AppFolders folders = Write("{\"microsoft\":{\"profiles\":{\"prod\":{\"tenant_id\":\"TENANT\"}}},\"runbooks\":" + runbooks + "}");
@@ -213,7 +213,7 @@ public sealed class CompositionTests
         Assert.AreSame(app.Shell.Pages[0], app.Shell.CurrentPage);
         Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot users conditional-access expiry hunt detections pim approvals jira builder runs/windows-11-daily-checks runs/friday-handover runs/look-into-a-device runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
-        Assert.AreEqual(("Windows 11 daily checks|Friday handover|Look into a device", 0), (string.Join("|", builder.Mine.Select(runbook => runbook.Name)), builder.Team.Count));
+        Assert.AreEqual(("Windows 11 daily checks|Friday handover|Device investigation", 0), (string.Join("|", builder.Mine.Select(runbook => runbook.Name)), builder.Team.Count));
         Assert.IsTrue(app.Shell.IsDemo);
         Assert.IsInstanceOfType<PimPageViewModel>(app.Pim);
     }
@@ -515,7 +515,7 @@ public sealed class CompositionTests
         using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
         demo.Shell.Zoom.ZoomInCommand.Execute(null);
         Assert.AreEqual(1.2, LookFile.Read(folders.LookFile).Zoom);
-        Assert.AreEqual("None: the demo reads no settings.", demo.Settings.SettingsFileText);
+        Assert.AreEqual("None (demo mode)", demo.Settings.SettingsFileText);
     }
 
     // Times in UTC, once chosen, are how a runbook's table shows them, and are kept for the next

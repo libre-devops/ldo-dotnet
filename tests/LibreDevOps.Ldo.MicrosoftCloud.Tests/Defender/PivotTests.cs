@@ -49,7 +49,7 @@ public sealed class PivotTests
     {
         InputException error = Assert.ThrowsExactly<InputException>(() => PivotIndicators.Read(PivotKind.Ip, [given]));
 
-        Assert.AreEqual($"'{given}' is not an IP address.", error.What.ToString());
+        Assert.AreEqual($"'{given}' isn't a valid IP address.", error.What.ToString());
     }
 
     [TestMethod]
@@ -78,9 +78,9 @@ public sealed class PivotTests
         IReadOnlyList<PivotIndicator> read = PivotIndicators.Read(PivotKind.User, [" Avery@contoso.example ", "", "avery@CONTOSO.example", "riley@contoso.example"]);
 
         Assert.AreEqual("Avery@contoso.example riley@contoso.example", string.Join(' ', read.Select(indicator => indicator.Given)));
-        Assert.AreEqual("No indicators were given.", Assert.ThrowsExactly<InputException>(() => PivotIndicators.Read(PivotKind.Ip, [" "])).What.ToString());
+        Assert.AreEqual("No indicators entered.", Assert.ThrowsExactly<InputException>(() => PivotIndicators.Read(PivotKind.Ip, [" "])).What.ToString());
         string[] many = [.. Enumerable.Range(0, PivotIndicators.Most + 1).Select(number => $"10.0.{number / 256}.{number % 256}")];
-        Assert.AreEqual("1,001 indicators is more than one query looks for (1,000).", Assert.ThrowsExactly<InputException>(() => PivotIndicators.Read(PivotKind.Ip, many)).What.ToString());
+        Assert.AreEqual("Too many indicators: 1,001. The maximum per query is 1,000.", Assert.ThrowsExactly<InputException>(() => PivotIndicators.Read(PivotKind.Ip, many)).What.ToString());
         Assert.AreEqual("sha256 sha1 md5", string.Join(' ', PivotIndicators.Families(PivotKind.Hash)));
     }
 

@@ -15,13 +15,13 @@ has it.
 
 ## Reading them
 
-**Read rules** reads every rule the sign-in can see, by name. Above them, how many are enabled,
+**Load rules** reads every rule the sign-in can see, by name. Above them, how many are enabled,
 disabled and turned off by Defender. The status chips and the words typed narrow what is shown
 without reading again; words match a rule's name, alert, ID, tactics, techniques, query and who
 changed it last.
 
 Microsoft removes the legacy properties on 1 October 2026, and with `lastRunDetails` goes the
-only report of how each run went. The sign left is a rule's status: **Turned off by Defender**
+only report of how each run went. The sign left is a rule's status: **Auto-disabled**
 (`autoDisabled`) means Defender turned the rule off itself, usually after its query failed again
 and again. Such a rule is said under the count, and the rail marks the page while there is one.
 
@@ -32,7 +32,7 @@ its severity, tactics and techniques, who made it and who changed it last. **Cop
 its query on the clipboard, and **Open in Hunting** opens it on the [Hunting](hunting.md) page to
 run there.
 
-Under them is the rule as YAML for Terraform, ready to **Copy YAML** or **Save YAML**. What the
+Under them is the rule as YAML for Terraform, ready to **Copy YAML** or **Save YAML...**. What the
 module cannot take as it is comes first, under **Review before committing**, and is a
 `TODO(export)` comment in the file:
 
@@ -44,7 +44,7 @@ module cannot take as it is comes first, under **Review before committing**, and
 - A rule carrying automated actions is noted, since the module call then needs
   `allow_automated_actions = true`.
 
-**Keep ids, for terraform import** (ticked to start with) keeps each rule's server ID, since the
+**Include rule IDs (for terraform import)** (ticked to start with) keeps each rule's server ID, since the
 module keys rules by it. Untick it for a backup meant to create the rules anew.
 
 ## Exporting
@@ -54,7 +54,7 @@ module keys rules by it. Untick it for a backup meant to create the rules anew.
 or `uncategorised/`. Narrow the list first to export only some. Two rules whose names make the
 same file name both survive, the second with its ID added.
 
-Files already there are kept unless **Overwrite files there** is ticked, and the page says how
+Files already there are kept unless **Overwrite existing files** is ticked, and the page says how
 many. Nothing is written through a link, or outside the folder chosen. After an export the page
 says how many rules were written and how many files have `TODO(export)` comments to review.
 

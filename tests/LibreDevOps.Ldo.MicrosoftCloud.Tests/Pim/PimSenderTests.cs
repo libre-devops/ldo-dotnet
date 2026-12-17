@@ -64,7 +64,7 @@ public sealed class PimSenderTests : IDisposable
 
         Assert.AreEqual(result, outcome.Result);
         Assert.AreEqual(status, outcome.ServiceStatus);
-        Assert.AreEqual(result == ChangeResult.Failed ? $"The request for Security Administrator came back {status}." : null, outcome.Problem?.Text);
+        Assert.AreEqual(result == ChangeResult.Failed ? $"Request for Security Administrator returned status {status}." : null, outcome.Problem?.Text);
     }
 
     [TestMethod]
@@ -110,7 +110,7 @@ public sealed class PimSenderTests : IDisposable
 
         Problem problem = (await RunAsync(Plan(PimRoles.Change(PimRoles.Entra(), PimAction.Activate, TimeSpan.FromHours(1))))).Rows[0].Outcome.Problem!;
 
-        Assert.AreEqual("The role wants a reason it will accept.", problem.Hint);
+        Assert.AreEqual("The reason doesn't meet the role's requirements.", problem.Hint);
         Assert.AreEqual("pim.refused.reason", problem.HintCode);
         Assert.AreEqual(403, problem.Status);
     }

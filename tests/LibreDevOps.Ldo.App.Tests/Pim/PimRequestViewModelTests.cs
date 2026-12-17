@@ -43,14 +43,14 @@ public sealed class PimRequestViewModelTests : IDisposable
         clock.Advance(TimeSpan.FromMinutes(110));
 
         ToastEventArgs soon = toasts.Single();
-        Assert.StartsWith("Global Reader in Entra ends at ", soon.Text);
+        Assert.StartsWith("Global Reader (Entra) expires at ", soon.Text);
         Assert.Contains("in 10 min", soon.Text);
         Assert.IsFalse(soon.IsFailure);
         Assert.AreEqual(PageMark.Attention, page.Mark);
-        Assert.StartsWith("Global Reader ends at ", page.MarkText);
+        Assert.StartsWith("Global Reader expires at ", page.MarkText);
 
         clock.Advance(TimeSpan.FromMinutes(10));
-        Assert.StartsWith("Global Reader in Entra ended at ", toasts[^1].Text);
+        Assert.StartsWith("Global Reader (Entra) expired at ", toasts[^1].Text);
         Assert.AreEqual((PageMark.None, string.Empty), (page.Mark, page.MarkText));
 
         page.Dispose();
@@ -67,7 +67,7 @@ public sealed class PimRequestViewModelTests : IDisposable
         Assert.AreEqual(("Activate Global Reader", "on Directory"), (request.Title, request.Where));
 
         await request.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual("An activation says why.", request.ReasonError);
+        Assert.AreEqual("Reason is required.", request.ReasonError);
         Assert.AreEqual(RequestStage.Asking, request.Stage);
 
         request.Reason = "Incident 42";
@@ -77,16 +77,16 @@ public sealed class PimRequestViewModelTests : IDisposable
         Assert.AreEqual(string.Empty, request.ReasonError);
         Assert.AreEqual(RequestStage.Planned, request.Stage);
         Assert.AreEqual("Global Reader: Activate for 2h", Line(request));
-        Assert.AreEqual("1 to change, 0 as asked already", request.Summary);
+        Assert.AreEqual("1 to change, 0 already done", request.Summary);
         Assert.IsTrue(request.SendCommand.CanExecute(null));
 
         await request.SendCommand.ExecuteAsync(null);
 
         Assert.AreEqual(RequestStage.Sent, request.Stage);
-        Assert.AreEqual("Sent once. Your roles have been read again.", request.Note);
-        Assert.AreEqual("Global Reader: Done", Line(request));
+        Assert.AreEqual("Sent. Roles refreshed.", request.Note);
+        Assert.AreEqual("Global Reader: Succeeded", Line(request));
         Assert.AreEqual(LineTone.Done, request.Lines[0].Tone);
-        Assert.Contains("PIM answered Provisioned", request.Lines[0].Notes);
+        Assert.Contains("PIM status: Provisioned", request.Lines[0].Notes);
         Assert.AreEqual(PimRowState.Active, page.Rows.Single(row => row.Role == "Global Reader").State);
     }
 
@@ -101,13 +101,13 @@ public sealed class PimRequestViewModelTests : IDisposable
 
         await request.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("Security Administrator: Activate for 4h, the longest it allows", Line(request));
-        Assert.Contains("Security Administrator needs approval by Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002: the request waits for it.", request.Lines[0].Notes);
+        Assert.AreEqual("Security Administrator: Activate for 4h (maximum)", Line(request));
+        Assert.Contains("Security Administrator requires approval from Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002. The request stays pending until approved.", request.Lines[0].Notes);
 
         await request.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Security Administrator: Sent: waiting for approval", LineTone.Waiting), (Line(request), request.Lines[0].Tone));
-        Assert.AreEqual(("Security Administrator: Sent: waiting for approval", false), (toasts.Single().Text, toasts.Single().IsFailure));
+        Assert.AreEqual(("Security Administrator: Pending approval", LineTone.Waiting), (Line(request), request.Lines[0].Tone));
+        Assert.AreEqual(("Security Administrator: Pending approval", false), (toasts.Single().Text, toasts.Single().IsFailure));
         Assert.AreEqual(PimRowState.Waiting, page.Rows.Single(row => row.Role == "Security Administrator").State);
     }
 
@@ -121,8 +121,8 @@ public sealed class PimRequestViewModelTests : IDisposable
         await request.SendCommand.ExecuteAsync(null);
 
         Assert.IsFalse(request.IsActivation);
-        Assert.AreEqual("Security Reader: Done", Line(request));
-        Assert.Contains("PIM answered Revoked", request.Lines[0].Notes);
+        Assert.AreEqual("Security Reader: Succeeded", Line(request));
+        Assert.Contains("PIM status: Revoked", request.Lines[0].Notes);
         Assert.AreEqual(PimRowState.Eligible, page.Rows.Single(row => row.Role == "Security Reader").State);
     }
 
@@ -135,8 +135,8 @@ public sealed class PimRequestViewModelTests : IDisposable
 
         await request.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Contributor: Contributor wants a ticket.", LineTone.Problem), (Line(request), request.Lines[0].Tone));
-        Assert.Contains("Give its number.", request.Lines[0].Notes);
+        Assert.AreEqual(("Contributor: Contributor requires ticket information.", LineTone.Problem), (Line(request), request.Lines[0].Tone));
+        Assert.Contains("Enter the ticket number.", request.Lines[0].Notes);
         Assert.IsFalse(request.SendCommand.CanExecute(null));
     }
 
@@ -201,7 +201,7 @@ public sealed class PimRequestViewModelTests : IDisposable
         string reading = request.BusyText;
         request.Stage = RequestStage.Sending;
 
-        Assert.AreEqual(("Reading what the change needs", "Sending", true), (reading, request.BusyText, request.IsBusy));
+        Assert.AreEqual(("Checking roles...", "Sending...", true), (reading, request.BusyText, request.IsBusy));
         Assert.IsFalse(request.CanEdit);
     }
 
@@ -227,22 +227,22 @@ public sealed class PimRequestViewModelTests : IDisposable
 
         PlanLineViewModel contributor = request.Lines.Single(line => line.Name == "Contributor");
         Assert.AreEqual("Contributor Global Reader Security Administrator", string.Join(' ', request.Lines.Select(line => line.Name)));
-        Assert.AreEqual(("1 role cannot be planned. Leave it out to send the rest.", "Activate 2 roles", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
+        Assert.AreEqual(("1 role can't be changed. Leave it out to send the rest.", "Activate 2 roles", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
 
         request.LeaveOutCommand.Execute(contributor);
-        Assert.AreEqual(("Left out: not sent this time", LineTone.Quiet, true), (contributor.What, contributor.Tone, contributor.IsLeftOut));
+        Assert.AreEqual(("Left out", LineTone.Quiet, true), (contributor.What, contributor.Tone, contributor.IsLeftOut));
         Assert.IsEmpty(contributor.Notes);
         Assert.AreEqual((string.Empty, true), (request.Blocked, request.SendCommand.CanExecute(null)));
 
         // Put back, it blocks the plan again, with its problem; left out once more, the rest can go.
         request.PutBackCommand.Execute(contributor);
-        Assert.AreEqual(("Contributor wants a ticket.", LineTone.Problem, false), (contributor.What, contributor.Tone, request.SendCommand.CanExecute(null)));
-        Assert.Contains("Give its number.", contributor.Notes);
+        Assert.AreEqual(("Contributor requires ticket information.", LineTone.Problem, false), (contributor.What, contributor.Tone, request.SendCommand.CanExecute(null)));
+        Assert.Contains("Enter the ticket number.", contributor.Notes);
         request.LeaveOutCommand.Execute(contributor);
 
         await request.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual("Contributor: Left out: not sent this time | Global Reader: Done | Security Administrator: Sent: waiting for approval", string.Join(" | ", request.Lines.Select(line => $"{line.Name}: {line.What}")));
+        Assert.AreEqual("Contributor: Left out | Global Reader: Succeeded | Security Administrator: Pending approval", string.Join(" | ", request.Lines.Select(line => $"{line.Name}: {line.What}")));
         Assert.IsFalse(request.LeaveOutCommand.CanExecute(contributor));
         Assert.IsTrue(request.Lines.All(line => !line.CanLeaveOut));
 
@@ -268,11 +268,11 @@ public sealed class PimRequestViewModelTests : IDisposable
 
         Assert.AreEqual(("Deactivate 2 roles", false, "Deactivate 1 role", string.Empty), (request.Title, request.IsActivation, request.SendText, request.Blocked));
         PlanLineViewModel assigned = request.Lines.Single(line => line.Name != "Security Reader");
-        Assert.AreEqual(("Assigned outright, not activated: left alone", false), (assigned.What, assigned.CanLeaveOut));
+        Assert.AreEqual(("Assigned (not activated), skipped", false), (assigned.What, assigned.CanLeaveOut));
 
         // Leaving out the one that would change leaves nothing to send.
         request.LeaveOutCommand.Execute(request.Lines.Single(line => line.Name == "Security Reader"));
-        Assert.AreEqual(("Nothing to send: every role is as asked already, left alone or left out.", "Send", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
+        Assert.AreEqual(("No changes to send.", "Send", false), (request.Blocked, request.SendText, request.SendCommand.CanExecute(null)));
         Assert.IsFalse(request.LeaveOutCommand.CanExecute(assigned));
     }
 

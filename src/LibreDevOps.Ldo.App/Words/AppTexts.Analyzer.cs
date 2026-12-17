@@ -12,16 +12,16 @@ public static partial class AppTexts
     public static readonly TextEntry AnalyzerPrompt = new("analyzer.prompt", "$ ldo xdr analyzer", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry AnalyzerTitle = new("analyzer.title", "What MDE Client Analyzer found");
+    public static readonly TextEntry AnalyzerTitle = new("analyzer.title", "MDE Client Analyzer results");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry AnalyzerIntro = new("analyzer.intro", "Open the result zips the analyzer wrote on Windows, Linux or macOS, or drop them here. They are read on this computer: nothing is sent.");
+    public static readonly TextEntry AnalyzerIntro = new("analyzer.intro", "Open MDE Client Analyzer result files (.zip) from Windows, Linux or macOS devices. Files are read on this device and nothing is uploaded.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PaletteAnalyzer = new("palette.analyzer", "Read MDE Client Analyzer results");
+    public static readonly TextEntry PaletteAnalyzer = new("palette.analyzer", "Open MDE Client Analyzer results");
 
     /// <summary>The open button.</summary>
-    public static readonly TextEntry AnalyzerOpen = new("analyzer.open", "Open results");
+    public static readonly TextEntry AnalyzerOpen = new("analyzer.open", "Open results...");
 
     /// <summary>The clear button.</summary>
     public static readonly TextEntry AnalyzerClear = new("analyzer.clear", "Clear");
@@ -33,31 +33,31 @@ public static partial class AppTexts
     public static readonly TextEntry AnalyzerPickKind = new("analyzer.pick.kind", "Analyzer results");
 
     /// <summary>Before anything is open.</summary>
-    public static readonly TextEntry AnalyzerNothing = new("analyzer.nothing", "Open the results the analyzer wrote, or drop them here.");
+    public static readonly TextEntry AnalyzerNothing = new("analyzer.nothing", "Open analyzer result files, or drop them here.");
 
     /// <summary>The view's label.</summary>
-    public static readonly TextEntry AnalyzerViewLabel = new("analyzer.view.label", "Show");
+    public static readonly TextEntry AnalyzerViewLabel = new("analyzer.view.label", "View");
 
     /// <summary>The findings view.</summary>
     public static readonly TextEntry AnalyzerViewFindings = new("analyzer.view.findings", "Findings");
 
     /// <summary>The facts view.</summary>
-    public static readonly TextEntry AnalyzerViewFacts = new("analyzer.view.facts", "Facts");
+    public static readonly TextEntry AnalyzerViewFacts = new("analyzer.view.facts", "Properties");
 
     /// <summary>The severities' label.</summary>
-    public static readonly TextEntry AnalyzerSeverityLabel = new("analyzer.severity.label", "At least");
+    public static readonly TextEntry AnalyzerSeverityLabel = new("analyzer.severity.label", "Minimum severity");
 
     /// <summary>Every severity.</summary>
     public static readonly TextEntry AnalyzerSeverityAll = new("analyzer.severity.all", "All");
 
     /// <summary>Errors and warnings.</summary>
-    public static readonly TextEntry AnalyzerSeverityWarnings = new("analyzer.severity.warnings", "Warnings");
+    public static readonly TextEntry AnalyzerSeverityWarnings = new("analyzer.severity.warnings", "Errors and warnings");
 
     /// <summary>Errors only.</summary>
     public static readonly TextEntry AnalyzerSeverityErrors = new("analyzer.severity.errors", "Errors");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry AnalyzerFilterHint = new("analyzer.filter.hint", "Filter by words in a finding or fact");
+    public static readonly TextEntry AnalyzerFilterHint = new("analyzer.filter.hint", "Filter findings");
 
     /// <summary>The devices' heading.</summary>
     public static readonly TextEntry AnalyzerDevices = new("analyzer.devices", "Devices");
@@ -66,10 +66,10 @@ public static partial class AppTexts
     public static readonly TextEntry AnalyzerDeviceFrom = new("analyzer.device.from", "{platform}, {source}");
 
     /// <summary>When the analyzer ran, and its version.</summary>
-    public static readonly TextEntry AnalyzerDeviceRun = new("analyzer.device.run", "Ran {when}, analyzer {version}");
+    public static readonly TextEntry AnalyzerDeviceRun = new("analyzer.device.run", "Collected {when}, analyzer {version}");
 
     /// <summary>A device with no name.</summary>
-    public static readonly TextEntry AnalyzerUnknownHost = new("analyzer.unknown.host", "unknown host");
+    public static readonly TextEntry AnalyzerUnknownHost = new("analyzer.unknown.host", "Unknown device");
 
     /// <summary>Errors.</summary>
     public static readonly TextEntry AnalyzerErrors = new("analyzer.errors", "{count} error", "{count} errors");
@@ -111,7 +111,7 @@ public static partial class AppTexts
     public static readonly TextEntry AnalyzerSection = new("analyzer.section", "Section");
 
     /// <summary>The fact column.</summary>
-    public static readonly TextEntry AnalyzerFact = new("analyzer.fact", "Fact");
+    public static readonly TextEntry AnalyzerFact = new("analyzer.fact", "Property");
 
     /// <summary>The value column.</summary>
     public static readonly TextEntry AnalyzerValue = new("analyzer.value", "Value");
@@ -120,13 +120,13 @@ public static partial class AppTexts
     public static readonly TextEntry AnalyzerAlert = new("analyzer.alert", "Alert");
 
     /// <summary>The finding's result, in full.</summary>
-    public static readonly TextEntry AnalyzerFound = new("analyzer.found", "What it found");
+    public static readonly TextEntry AnalyzerFound = new("analyzer.found", "Result");
 
     /// <summary>The finding's guidance.</summary>
-    public static readonly TextEntry AnalyzerGuidance = new("analyzer.guidance", "What to do");
+    public static readonly TextEntry AnalyzerGuidance = new("analyzer.guidance", "Guidance");
 
     /// <summary>No guidance.</summary>
-    public static readonly TextEntry AnalyzerNoGuidance = new("analyzer.no.guidance", "The analyzer gave no guidance for this.");
+    public static readonly TextEntry AnalyzerNoGuidance = new("analyzer.no.guidance", "No guidance provided.");
 
     /// <summary>The copy button.</summary>
     public static readonly TextEntry AnalyzerCopy = new("analyzer.copy", "Copy finding");

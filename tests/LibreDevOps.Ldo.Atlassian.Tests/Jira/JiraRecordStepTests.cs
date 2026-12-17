@@ -27,7 +27,7 @@ public sealed class JiraRecordStepTests : IDisposable
 
         Assert.AreEqual((StepKind.Record, "updates admins", true), (step.Kind, string.Join(' ', step.DependsOn), step.Changes));
         Assert.AreEqual(
-            "site=contoso.atlassian.net issue=OPS-7 adds=a comment of what was found, once",
+            "site=contoso.atlassian.net issue=OPS-7 action=add comment with results (skipped if already added)",
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
     }
 
@@ -78,7 +78,7 @@ public sealed class JiraRecordStepTests : IDisposable
 
         StepOutcome second = await Step("OPS-7").RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual("Added the record to OPS-7. Checks: 2. Findings: 1.", first.Summary.ToString());
+        Assert.AreEqual("Added comment to OPS-7. Checks: 2. Findings: 1.", first.Summary.ToString());
         Assert.AreEqual("step.jira.already", second.Summary.Code);
         Assert.AreEqual("issue=OPS-7 link=https://contoso.atlassian.net/browse/OPS-7", string.Join(' ', second.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
         Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
@@ -114,7 +114,7 @@ public sealed class JiraRecordStepTests : IDisposable
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => new JiraRecordStep("jira", Words("n"), Words("p"), Record("OPS-7"), Sites.Session(network, Sites.WithToken()), null!));
     }
 
-    private JiraRecordStep Step(string issue) => new("jira", Words("Record in Jira"), Words("Records."), Record(issue), Sites.Session(network, Sites.WithToken()), clock);
+    private JiraRecordStep Step(string issue) => new("jira", Words("Add Jira comment"), Words("Records."), Record(issue), Sites.Session(network, Sites.WithToken()), clock);
 
     private static JiraRecord Record(string issue) => new(issue, "Windows 11 daily checks", [Updates, Admins]);
 

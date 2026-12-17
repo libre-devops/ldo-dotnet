@@ -52,7 +52,7 @@ public sealed class ExpiryStepTests : IDisposable
 
         StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("3 have ended or end within 30 days: 1 ended, 2 ending.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("3 expired or expiring within 30 days: 1 expired, 2 expiring.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.AreEqual("Ends DaysLeft Kind Name Owner Source Id", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual(
             "2026-12-10T00:00:00Z -7 secret Old Payroll app-registration 11111111-1111-1111-1111-111111111111|" +
@@ -71,7 +71,7 @@ public sealed class ExpiryStepTests : IDisposable
 
         StepOutcome outcome = await Step([], days: 7, servicePrincipals: true).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("1 has ended or ends within 7 days: 0 ended, 1 ending.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("1 expired or expiring within 7 days: 0 expired, 1 expiring.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
         Assert.AreEqual("certificate saml a enterprise-app", string.Join(' ', outcome.Table!.Rows.Single().Skip(2).Take(4)));
         Assert.AreEqual("/v1.0/applications /v1.0/servicePrincipals", string.Join(' ', network.Sent.Select(sent => sent.Url.AbsolutePath)));
     }
@@ -83,12 +83,12 @@ public sealed class ExpiryStepTests : IDisposable
 
         StepOutcome outcome = await Step([], days: 1).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual("1 has ended or ends within 1 day: 1 ended, 0 ending.", outcome.Summary.ToString());
+        Assert.AreEqual("1 expired or expiring within 1 day: 1 expired, 0 expiring.", outcome.Summary.ToString());
 
         network.Answer(HttpStatusCode.OK, Empty);
         StepOutcome none = await Step([], days: 1).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("Nothing ends within 1 day, and nothing has ended.", false), (none.Summary.ToString(), none.NeedsAttention));
+        Assert.AreEqual(("Nothing expired or expiring within 1 day.", false), (none.Summary.ToString(), none.NeedsAttention));
         Assert.IsEmpty(none.Table!.Rows);
     }
 
@@ -104,7 +104,7 @@ public sealed class ExpiryStepTests : IDisposable
         StepFact failed = outcome.Facts.Single();
         Assert.AreEqual(("expiry.step.vault.failed.label", true), (failed.Label.Code, outcome.NeedsAttention));
         StringAssert.StartsWith(failed.Value, "kv-locked: ", StringComparison.Ordinal);
-        Assert.AreEqual("Nothing ends within 30 days, and nothing has ended.", outcome.Summary.ToString());
+        Assert.AreEqual("Nothing expired or expiring within 30 days.", outcome.Summary.ToString());
     }
 
     [TestMethod]
@@ -121,10 +121,10 @@ public sealed class ExpiryStepTests : IDisposable
     public void Its_plan_says_how_far_ahead_what_it_reads_and_that_it_expects_nothing_ending()
     {
         Assert.AreEqual(
-            "ends within 30 days, or has ended|apps the app registrations' secrets and certificates|vaults kv-app, kv-hr|expects none: anything ended or ending needs a look",
+            "expires within 30 days, or already expired|apps app registration secrets and certificates|vaults kv-app, kv-hr|expected none (warning if any expired or expiring)",
             string.Join('|', Step(["kv-app", "kv-hr"], days: 30).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         Assert.AreEqual(
-            "ends within 1 day, or has ended|apps the app registrations' and the enterprise apps' secrets and certificates|vaults none: the profile names none",
+            "expires within 1 day, or already expired|apps app registration and enterprise app secrets and certificates|vaults none configured in the profile",
             string.Join('|', Step([], days: 1, servicePrincipals: true).Plan.Take(3).Select(fact => $"{fact.Label} {fact.Value}")));
     }
 

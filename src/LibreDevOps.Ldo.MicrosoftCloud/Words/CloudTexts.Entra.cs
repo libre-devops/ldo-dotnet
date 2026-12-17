@@ -6,32 +6,32 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Words;
 public static partial class CloudTexts
 {
     /// <summary>No user has it.</summary>
-    public static readonly TextEntry EntraUserNotFound = new("entra.user.not.found", "No Entra user is {user}.");
+    public static readonly TextEntry EntraUserNotFound = new("entra.user.not.found", "No Entra user matches {user}.");
 
     /// <summary>A display name more than one user has.</summary>
-    public static readonly TextEntry EntraUserAmbiguous = new("entra.user.ambiguous", "{count} Entra users are called {user}.");
+    public static readonly TextEntry EntraUserAmbiguous = new("entra.user.ambiguous", "{count} Entra users match {user}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry EntraUserAmbiguousHint = new("entra.user.ambiguous.hint", "Give the one meant by their user principal name or object id.");
+    public static readonly TextEntry EntraUserAmbiguousHint = new("entra.user.ambiguous.hint", "Use the user principal name or object ID instead.");
 
     /// <summary>Text that cannot name a user.</summary>
-    public static readonly TextEntry EntraUserBad = new("entra.user.bad", "'{user}' is not a user principal name, object id or display name.");
+    public static readonly TextEntry EntraUserBad = new("entra.user.bad", "'{user}' isn't a valid user principal name, object ID or display name.");
 
     /// <summary>What reading users needs.</summary>
-    public static readonly TextEntry EntraUserHintScope = new("entra.user.hint.scope", "Reading Entra's users needs User.Read.All or Directory.Read.All.");
+    public static readonly TextEntry EntraUserHintScope = new("entra.user.hint.scope", "Reading users requires User.Read.All or Directory.Read.All.");
 
     /// <summary>What reading a user's groups and roles needs.</summary>
-    public static readonly TextEntry EntraMembershipHintScope = new("entra.membership.hint.scope", "Reading a user's groups and roles needs GroupMember.Read.All or Directory.Read.All.");
+    public static readonly TextEntry EntraMembershipHintScope = new("entra.membership.hint.scope", "Reading a user's groups and roles requires GroupMember.Read.All or Directory.Read.All.");
 
     /// <summary>What reading PIM eligibility needs.</summary>
-    public static readonly TextEntry EntraEligibleHintScope = new("entra.eligible.hint.scope", "Reading the roles PIM makes someone eligible for needs RoleEligibilitySchedule.Read.Directory (or RoleManagement.Read.Directory), and Entra ID P2 in the tenant.");
+    public static readonly TextEntry EntraEligibleHintScope = new("entra.eligible.hint.scope", "Reading PIM eligible roles requires RoleEligibilitySchedule.Read.Directory or RoleManagement.Read.Directory, and an Entra ID P2 licence in the tenant.");
 
     /// <summary>What reading sign-ins needs.</summary>
-    public static readonly TextEntry SignInsHintScope = new("signins.hint.scope", "Reading sign-ins needs AuditLog.Read.All and Directory.Read.All, and a role that can read them, such as Security Reader or Reports Reader.");
+    public static readonly TextEntry SignInsHintScope = new("signins.hint.scope", "Reading sign-in logs requires AuditLog.Read.All and Directory.Read.All, and a role such as Security Reader or Reports Reader.");
 
     /// <summary>A tenant without the licence for sign-in logs.</summary>
-    public static readonly TextEntry SignInsHintPremium = new("signins.hint.premium", "Sign-in logs can be read through Graph only in a tenant with Entra ID P1 or P2.");
+    public static readonly TextEntry SignInsHintPremium = new("signins.hint.premium", "Reading sign-in logs through Microsoft Graph requires an Entra ID P1 or P2 licence in the tenant.");
 
     /// <summary>What reading Conditional Access policies needs.</summary>
-    public static readonly TextEntry ConditionalAccessHintScope = new("ca.hint.scope", "Reading Conditional Access policies needs Policy.Read.All, and Entra ID P1 in the tenant. The Azure CLI's sign-in does not carry it: sign this profile in with a browser and an app registration that has it.");
+    public static readonly TextEntry ConditionalAccessHintScope = new("ca.hint.scope", "Reading Conditional Access policies requires Policy.Read.All and an Entra ID P1 licence in the tenant. Azure CLI tokens don't include this permission: use a profile with browser sign-in and an app registration that has it.");
 }

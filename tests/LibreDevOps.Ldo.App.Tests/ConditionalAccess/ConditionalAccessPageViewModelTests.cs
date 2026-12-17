@@ -39,7 +39,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
     public async Task A_read_shows_every_policy_by_name_and_marks_the_rail_for_those_changed_this_week()
     {
         ConditionalAccessPageViewModel page = Page();
-        Assert.AreEqual(("Read the tenant's Conditional Access policies.", false), (page.CountText, page.HasRows));
+        Assert.AreEqual(("Load policies to see the tenant's Conditional Access policies.", false), (page.CountText, page.HasRows));
 
         await page.ReadCommand.ExecuteAsync(null);
 
@@ -47,7 +47,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
         Assert.AreEqual(
             "Admin portals: sign in every 4 hours|Block legacy authentication|Block sign-ins from outside the UK|Expenses on phones: approved apps only|Guests accept the terms of use|Register security info only from trusted places|Require a compliant or hybrid joined device|Require phishing-resistant MFA for admins|Risky sign-ins need MFA every time",
             string.Join('|', page.Rows.Select(row => row.Name)));
-        Assert.AreEqual((PageMark.Attention, "2 policies changed in the last week"), (page.Mark, page.MarkText));
+        Assert.AreEqual((PageMark.Attention, "2 policies modified in the last 7 days"), (page.Mark, page.MarkText));
         Assert.AreEqual("Require phishing-resistant MFA for admins Block sign-ins from outside the UK", string.Join(' ', page.Rows.Where(row => row.IsRecent).Select(row => row.Name).Reverse()));
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
@@ -60,11 +60,11 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
         await page.ReadCommand.ExecuteAsync(null);
 
         Assert.AreEqual(
-            "4 roles, 1 excluded / All apps / Strength: Phishing-resistant MFA / -|" +
+            "4 roles, 1 excluded / All resources / Authentication strength: Phishing-resistant MFA / -|" +
             "1 group, 1 excluded / Office 365 / Compliant device or hybrid joined device / -|" +
             "1 group / 2 apps / Approved client app or app protection policy / Defender for Cloud Apps: monitorOnly|" +
-            "2 roles, 1 excluded / Microsoft admin portals / MFA / Sign in every 4 hours, browser stays signed in: never|" +
-            "All users, 1 excluded / Register security information / Block / -",
+            "2 roles, 1 excluded / Microsoft admin portals / MFA / Sign-in frequency: 4 hours, persistent browser session: never|" +
+            "All users, 1 excluded / Register security information / Block access / -",
             string.Join('|', Sampled.Select(at => page.Rows[at]).Select(row => $"{row.UsersText} / {row.AppsText} / {row.GrantText} / {row.SessionText}")));
     }
 
@@ -100,7 +100,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
 
         Assert.AreEqual((true, string.Empty), (page.HasSelected, page.NamesText));
         Assert.AreEqual(
-            "state: On|users: All users|users excluded: Emergency access|groups excluded: Service accounts|apps: All apps|client apps: any|locations: Any location|locations excluded: United Kingdom, Head office|requires: Block",
+            "state: On|users: All users|users excluded: Emergency access|groups excluded: Service accounts|apps: All resources|client apps: any|locations: Any network or location|locations excluded: United Kingdom, Head office|grant: Block access",
             string.Join('|', abroad.Facts.Take(9).Select(fact => $"{fact.Label}: {fact.Value}")));
 
         ConditionalAccessRowViewModel admins = page.Rows.Single(row => row.Name == "Require phishing-resistant MFA for admins");
@@ -126,7 +126,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
 
         await page.ChooseCommand.ExecuteAsync(legacy);
 
-        Assert.StartsWith("Names could not be read for users and groups, so their ids are shown.", page.NamesText);
+        Assert.StartsWith("Couldn't resolve names for users and groups, so IDs are shown.", page.NamesText);
         Assert.AreEqual("bbbbbbbb-0000-0000-0000-000000000007", legacy.Facts.Single(fact => fact.Label == "users excluded").Value);
     }
 
@@ -162,7 +162,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
         busy.CopyIdCommand.Execute(null);
 
         Assert.AreEqual("10000000-0000-0000-0000-000000000006", copied.Single());
-        Assert.AreEqual(("Policy id copied.", false, true), (toasts[0].Text, toasts[0].IsFailure, toasts[1].IsFailure));
+        Assert.AreEqual(("Policy ID copied.", false, true), (toasts[0].Text, toasts[0].IsFailure, toasts[1].IsFailure));
     }
 
     [TestMethod]
@@ -172,7 +172,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
 
         PaletteItem item = page.PaletteActions.Single();
 
-        Assert.AreEqual(("Read Conditional Access policies", "Conditional Access", page), (item.Name, item.Detail, item.Page));
+        Assert.AreEqual(("Load Conditional Access policies", "Conditional Access", page), (item.Name, item.Detail, item.Page));
     }
 
     private ConditionalAccessPageViewModel Page() => new(sessions.For(DemoTenant.Profile), clock, text =>

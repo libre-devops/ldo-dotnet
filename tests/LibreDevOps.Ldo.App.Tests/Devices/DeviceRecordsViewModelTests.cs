@@ -36,7 +36,7 @@ public sealed class DeviceRecordsViewModelTests : IDisposable
         Assert.IsTrue(records.HasEntraProblem);
         Assert.Contains("Device.Read.All", records.EntraProblem);
         Assert.AreEqual(("Not enrolled.", false), (records.IntuneText, records.IsLoading));
-        Assert.AreEqual("Warning Entra could not be read: see below.|Info Not enrolled in Intune.", string.Join('|', records.Notes.Select(note => $"{note.Level} {note.Text}")));
+        Assert.AreEqual("Warning Couldn't load Entra ID data. See below.|Info Not enrolled in Intune.", string.Join('|', records.Notes.Select(note => $"{note.Level} {note.Text}")));
     }
 
     [TestMethod]
@@ -50,10 +50,10 @@ public sealed class DeviceRecordsViewModelTests : IDisposable
         await records.ReadAsync(CancellationToken.None);
 
         EntraLineViewModel registered = records.EntraLines.Single();
-        Assert.AreEqual(("Registered · enabled", false, string.Empty), (registered.Title, registered.HasGroupsText, records.EntraText));
+        Assert.AreEqual(("Entra registered · enabled", false, string.Empty), (registered.Title, registered.HasGroupsText, records.EntraText));
         Assert.IsTrue(records.HasEntraProblem);
         IntuneLineViewModel managed = records.IntuneLines.Single();
-        Assert.AreEqual(("Config manager", "Configuration manager client mdm · synced - · Personal", string.Empty), (managed.ComplianceText, managed.Caption, managed.UserText));
+        Assert.AreEqual(("Config manager", "Configuration manager client mdm · last sync - · Personal", string.Empty), (managed.ComplianceText, managed.Caption, managed.UserText));
         SpokenLines.AssertEachSaysWhatItIs(records);
     }
 
@@ -62,7 +62,7 @@ public sealed class DeviceRecordsViewModelTests : IDisposable
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => new EntraLineViewModel(null!, [], clock.GetUtcNow()));
         Assert.ThrowsExactly<ArgumentNullException>(() => new IntuneLineViewModel(null!, clock.GetUtcNow()));
-        Assert.AreEqual("Hybrid joined · enabled", new EntraLineViewModel(new EntraDevice("o", "n", "d", "", "", null, "ServerAd", null), null, clock.GetUtcNow()).Title);
+        Assert.AreEqual("Entra hybrid joined · enabled", new EntraLineViewModel(new EntraDevice("o", "n", "d", "", "", null, "ServerAd", null), null, clock.GetUtcNow()).Title);
         Assert.AreEqual("Some new trust · enabled", new EntraLineViewModel(new EntraDevice("o", "n", "d", "", "", true, "someNewTrust", null), null, clock.GetUtcNow()).Title);
         Assert.AreEqual("In grace period", new IntuneLineViewModel(new ManagedDevice("i", "n", "", "", "inGracePeriod", "", null, null, "", "", "", ""), clock.GetUtcNow()).ComplianceText);
         Assert.AreEqual(NoteLevel.Fine, new NoteLineViewModel(NoteLevel.Fine, "x").Level);

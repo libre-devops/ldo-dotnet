@@ -30,7 +30,7 @@ public sealed class RailTests : DemoTest
     public void A_runbook_is_pinned_from_its_menu_and_its_menu_then_offers_to_unpin_it()
     {
         // A pinned runbook moves to the top, above My runbooks, and back into its folder when unpinned.
-        App.Menu(App.Line("RailPage", Handover), "Pin to the top");
+        App.Menu(App.Line("RailPage", Handover), "Pin to top");
         App.WaitUntil(() => Place(Handover) < Place("My runbooks"), "the runbook pinned to the top");
         Picture("pinned");
 
@@ -53,7 +53,7 @@ public sealed class RailTests : DemoTest
     [TestMethod]
     public void A_runbook_moved_to_a_new_folder_names_it_by_typing_and_a_name_taken_is_refused_with_a_note()
     {
-        App.Menu(App.Line("RailPage", DailyChecks), "Move to a new folder");
+        App.Menu(App.Line("RailPage", DailyChecks), "Move to new folder");
         _ = App.WaitForKeyboard("RailFolderName");
         App.Type("Smoke", "naming the folder");
         App.Keys("{ENTER}", "keeping the name");
@@ -63,7 +63,7 @@ public sealed class RailTests : DemoTest
         _ = App.WaitForKeyboard("RailFolderName");
         App.Type("Weekly", "renaming the folder to one taken");
         App.Keys("{ENTER}", "keeping the name");
-        _ = App.Find(DemoApp.Named("There is a folder called Weekly already."), "the note refusing the name");
+        _ = App.Find(DemoApp.Named("A folder named Weekly already exists."), "the note refusing the name");
         Picture("refused");
     }
 
@@ -76,7 +76,7 @@ public sealed class RailTests : DemoTest
         App.Menu(App.Line("RailPage", DailyChecks), "Delete...");
         App.WaitUntil(() => Name() == DailyChecks, "the runbook to delete open in the builder");
         Picture("delete-asked");
-        App.Invoke(App.Find(DemoApp.Named("Delete it"), "the button that deletes it"), "deleting the runbook");
+        App.Invoke(App.Find(DemoApp.Named("Delete"), "the button that deletes it"), "deleting the runbook");
         App.WaitUntil(() => Lines(DailyChecks).Count == 0, "the runbook gone from the rail");
     }
 

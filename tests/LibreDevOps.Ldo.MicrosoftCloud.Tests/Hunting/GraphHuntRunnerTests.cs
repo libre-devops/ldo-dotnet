@@ -129,7 +129,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
 
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
-        Assert.AreEqual("Microsoft Graph refused POST /v1.0/security/runHuntingQuery (HTTP 400 BadRequest): Query could not be parsed at 'whre' on line [2,3]", error.Message);
+        Assert.AreEqual("Microsoft Graph: POST /v1.0/security/runHuntingQuery failed with HTTP 400 (BadRequest): Query could not be parsed at 'whre' on line [2,3]", error.Message);
         Assert.IsNull(error.Hint);
     }
 

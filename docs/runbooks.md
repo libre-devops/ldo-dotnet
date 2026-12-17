@@ -48,7 +48,7 @@ ended a certain way (see [Only if](#only-if)).
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest |
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest |
-| `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
+| `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day (see [Raising a Jira issue](#raising-a-jira-issue)) |
@@ -82,7 +82,7 @@ something to be followed up:
 ```
 
 Its summary is the runbook's name, what the runbook was given at Run in brackets, and the day:
-"Look into a device (lt-con-0142), 2026-12-17". Its description is what the steps it waits for
+"Device investigation (lt-con-0142), 2026-12-17". Its description is what the steps it waits for
 found, as the `jira` step's comment has it: a line for each, the first 20 rows of each table, and
 the totals. It gets the label `ldo-runbook` as well as its own.
 
@@ -94,7 +94,7 @@ again on a timeout: when Jira did not answer, run the step again, and it finds t
 it. To raise one only when something was found, give the step `only_if` (see [Only if](#only-if));
 without it, an issue is raised every day the runbook runs.
 
-The made-up tenant's "Look into a device" ends with one: it raises a Task in SOC when the device is
+The made-up tenant's "Device investigation" ends with one: it raises a Task in SOC when the device is
 missing fixes.
 
 After changing a runbook, "Read the settings file again" in the command palette (Ctrl+K) picks
@@ -104,7 +104,7 @@ Everything is checked as the file is read, and a problem names the key in full, 
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
 daily checks page with what was wrong; the profiles' own pages open either way.
 
-## Tables gone quiet
+## Stale tables
 
 An `ingestion` step asks the workspace's `Usage` table, which holds one record for each table for
 each hour something arrived, so it is cheap and never reads the tables themselves. That has two
@@ -143,10 +143,10 @@ hunt you cannot run then says so itself.
 
 One runbook serves the whole team, but not everyone needs every step: someone with standing
 access has no use for the PIM step. Right-click a step in the diagram, or use the button beside
-its name, and choose **Turn off here**. A turned-off step is greyed, a run passes over it, and
+its name, and choose **Disable on this device**. A turned-off step is greyed, a run passes over it, and
 the steps after it run as if it had done its part. It is your choice on this computer only, kept
 in `steps-off.json` beside the runs kept; the team's runbook in the settings file is never
-changed. **Turn back on** undoes it, and after a run, a step turned back on is left over, so "Run
+changed. **Enable** undoes it, and after a run, a step turned back on is left over, so "Run
 again" runs it. The run's summary and the runs kept say how many steps were turned off.
 
 ## Only if
@@ -168,12 +168,11 @@ check found some, or note in Jira only if the hunt needs a look.
   asked this.
 
 The step waits for the step it asks about, whether `after` names it or not. When the answer is
-no, the step shows **Not needed**, greyed, and says what it runs only if: nothing is sent, and the
+no, the step shows **Condition not met**, greyed, and says what it runs only if: nothing is sent, and the
 steps after it run as if it had done its part, as they do for a step turned off. A step it asks
 about that did not run (it failed, was skipped or turned off) never says yes. What a step runs
 only if is shown first under "what it sends" on its panel, and the run's summary and the runs kept
-say how many steps were not needed. **Run again** leaves them be: asked again, the answer is the
-same.
+say how many steps were not needed. A re-run skips them again, since the condition has not changed.
 
 ## Giving a hunt what a step before it found
 
@@ -199,7 +198,7 @@ run (not needed, or turned off) gives an empty list, and a column its table does
 hunt with the columns it does have. The hunt waits for each step it uses, whether `after` names it
 or not.
 
-Its panel says what it was given ("alerts_Device: 3 values from Read the alerts", or that values a
+Its panel says what it was given ("alerts_Device: 3 values from Alerts", or that values a
 query cannot hold were left out) and shows the query as it was sent, lists and all. **Open in
 Hunting** opens that query; before a run, it opens with each list empty. A hunt given lists is
 offered on the Hunting page with them empty too.
@@ -212,7 +211,7 @@ every hunt by name:
 ```json
 {
   "look-into-a-device": {
-    "name": "Look into a device",
+    "name": "Device investigation",
     "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }],
     "steps": [
       { "id": "sign-in", "kind": "sign-in" },
@@ -242,7 +241,7 @@ The runbook's page shows a field for each above **Run**, which says what is wron
 waits until each is filled in as it should be. When the run starts, each value goes before every
 hunt's query as `let device = "lt-con-0142";`, an escaped KQL string, never into the query's own
 text; one optional and left empty is `""`. Each hunt's panel says what it was given ("device:
-lt-con-0142, as given at Run") and shows the query as sent. **Run again from this step** uses the
+lt-con-0142, as given at Run") and shows the query as sent. **Re-run from this step** uses the
 values the run started with, and the fields are locked while it runs. Choosing the runbook from the
 command palette opens its page, to fill them in. On the Hunting page, its hunts are offered with
 each value empty, to fill in there.
@@ -269,7 +268,7 @@ below medium; Devices has 7, 30 and 90 days), it takes the next wider one, so it
 apart from a devices check of under 7 days, which opens on 7. Approvals and PIM open as you left
 them.
 
-Once a run has finished, **Copy report** and **Save report** beside the run button write it up
+Once a run has finished, **Copy report** and **Save report...** beside the run button write it up
 for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of
 every step with how it went and what came back (and what to do, for a step that failed), then
 each table a step found, its first 50 rows. Paste it into a ticket, a chat or a handover note, or
@@ -282,7 +281,7 @@ belongs to the same report.
 The team's runbooks are written by hand in the settings file. You can also build runbooks of your
 own on the **My runbooks** page, without writing anything:
 
-- Drag a step from **Steps to add** into the runbook, or choose it to add it after the step
+- Drag a step from **Available steps** into the runbook, or choose it to add it after the step
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
   or use its arrows; the cross takes it out.
 - Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
@@ -297,21 +296,21 @@ own on the **My runbooks** page, without writing anything:
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
   stop it running keeps the runbook from being saved. A warning does not.
 - **Save** keeps it, and it joins the rail under My runbooks at once, on every profile opened,
-  to run like any other. Saving again changes it; **Delete** asks first, and its past runs
+  to run like any other. Saving again changes it; **Delete...** asks first, and its past runs
   are kept. Changes not saved are only let go once you say so.
-- **Start from the team's** copies a team runbook as one of your own, to change as you like: the
+- **Copy a team runbook** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
 
-- **Asks for at Run**, above the steps, lists what the runbook asks for. **Ask for something** opens
+- **Inputs**, above the steps, lists what the runbook asks for. **Add input** opens
   the form: choose the kind with a chip, change the name if you like (it starts as the kind's own,
-  such as `device`), tick **May be left empty** if a run may start without it, and **Add**. The
+  such as `device`), tick **Optional** if a run may start without it, and **Add**. The
   cross takes it out. Each hunt's query is checked with it declared.
-- Under a hunt opened, **Uses** gives it a column of a step before it that lists rows: choose the
+- Under a hunt opened, **Columns from earlier steps** gives it a column of a step before it that lists rows: choose the
   step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to
   change if you like; the query is checked with it. The cross takes it out.
-- Under a step opened, **Only if** lists **Always** and each step before it but the sign-in:
-  choose one, then what it should have ended with (**Found some**, **Found none**, **Needs a
+- Under a step opened, **Run condition** lists **Always** and each step before it but the sign-in:
+  choose one, then what it should have ended with (**Has results**, **No results**, **Needs a
   look** or **Looks fine**; the first two only for a step that lists rows). The step's card says
   what it runs only if. A step moved above the one it asks about keeps the choice, and the
   runbook says so until you choose another, or Always.
@@ -321,7 +320,7 @@ step before it, so the checks after a role run side by side once it is active, a
 or raised issue waits for every hunt, incidents, alerts, devices, expiry and approvals check before it. A sign-in is always first, and only
 once.
 
-**Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
+**JSON** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
 in the settings file, so **Copy** and paste it there to share a runbook with the team. You can type
 or paste into it too: once what is there reads as one runbook, by the settings file's rules, the
 steps become what it says, and until then the problem is said under the box and the runbook
@@ -343,7 +342,7 @@ handover, to run, change or delete, and keeps its own runbooks in memory only.
 ## The rail: pins and folders
 
 The rail has three sections: **Workspace** (the app's pages for the day's work), **Runbooks** and
-**App** (the setup check, diagnostics and settings). It scrolls when it is longer than the window.
+**Application** (the setup check, diagnostics and settings). It scrolls when it is longer than the window.
 Under Runbooks, in order:
 
 - Runbooks **pinned to the top**, the team's or your own, with a pin beside them.
@@ -352,11 +351,11 @@ Under Runbooks, in order:
 - **My runbooks**, which opens the builder; its chevron opens and closes your own runbooks under
   it: your folders first, each opening and closing on a click, then those in no folder.
 
-Right-click a runbook to **Pin to the top** or **Unpin** it, and one of your own to **Edit** it
+Right-click a runbook to **Pin to top** or **Unpin** it, and one of your own to **Edit** it
 in the builder, to **Delete...** it (the builder opens on it and asks first, and its past runs
-are kept), or to move it to a folder, to **Move to a new folder** (whose name is then ready to type: Enter keeps it, Escape
-leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete**
-it; its runbooks stay, back under My runbooks. Right-click My runbooks or a folder for a **New
+are kept), or to move it to a folder, to **Move to new folder** (whose name is then ready to type: Enter keeps it, Escape
+leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete folder**;
+its runbooks stay, back under My runbooks. Right-click My runbooks or a folder for a **New
 folder**, empty, named as it is made.
 
 Your own runbooks can be dragged too: onto a folder, or a runbook in one, to move them into it, and

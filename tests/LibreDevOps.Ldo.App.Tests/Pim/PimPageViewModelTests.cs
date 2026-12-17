@@ -67,7 +67,7 @@ public sealed class PimPageViewModelTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow("exchange waiting", 1)]
+    [DataRow("exchange pending", 1)]
     [DataRow("exchange active", 0)]
     [DataRow("PLATFORM admins", 2)]
     [DataRow("nothing like it", 0)]
@@ -232,7 +232,7 @@ public sealed class PimPageViewModelTests : IDisposable
 
         free = false;
         page.CopyTickedCommand.Execute(null);
-        Assert.AreEqual(("The clipboard was busy, so the roles were not copied. Try again.", true), (toasts[^1].Text, toasts[^1].IsFailure));
+        Assert.AreEqual(("Couldn't copy the roles: the clipboard is in use. Try again.", true), (toasts[^1].Text, toasts[^1].IsFailure));
     }
 
     // The note that a role is about to end offers this page, where it can be activated again.
@@ -278,11 +278,11 @@ public sealed class PimPageViewModelTests : IDisposable
 
         Assert.IsTrue(page.HasWarnings);
         Assert.HasCount(2, page.Warnings);
-        Assert.StartsWith("Entra could not be read: ", page.Warnings[0]);
-        Assert.StartsWith("Groups could not be read: ", page.Warnings[1]);
+        Assert.StartsWith("Couldn't load Entra: ", page.Warnings[0]);
+        Assert.StartsWith("Couldn't load Groups: ", page.Warnings[1]);
         Assert.IsNotEmpty(page.Rows);
         Assert.IsTrue(page.Rows.All(row => row.AreaText == "Azure"));
-        Assert.AreEqual(($"Eligible {page.Rows.Count}", "Not counting Entra and Groups, which could not be read", true), (page.EligibleTabText, page.UncountedText, page.IsPartlyCounted));
+        Assert.AreEqual(($"Eligible {page.Rows.Count}", "Excludes Entra and Groups, which couldn't be loaded", true), (page.EligibleTabText, page.UncountedText, page.IsPartlyCounted));
     }
 
     [TestMethod]

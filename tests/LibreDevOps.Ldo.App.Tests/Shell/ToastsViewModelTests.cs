@@ -46,13 +46,13 @@ public sealed class ToastsViewModelTests
     {
         List<string> opened = [];
         ToastsViewModel toasts = new(clock, opened.Add);
-        toasts.Show(new ToastEventArgs("Saved Morning. It is on the rail.", opens: "runs/morning"));
+        toasts.Show(new ToastEventArgs("Saved Morning to My runbooks.", opens: "runs/morning"));
         toasts.Show(new ToastEventArgs("Copied."));
         ToastViewModel about = toasts.Items[0];
 
         Assert.AreEqual((true, false), (about.CanOpen, toasts.Items[1].CanOpen));
         Assert.IsFalse(toasts.Items[1].OpenCommand.CanExecute(null));
-        Assert.AreEqual("Open the page of the note: Saved Morning. It is on the rail.", about.OpenName);
+        Assert.AreEqual("Open page for notification: Saved Morning to My runbooks.", about.OpenName);
         about.OpenCommand.Execute(null);
 
         Assert.AreEqual("runs/morning", opened.Single());
@@ -72,7 +72,7 @@ public sealed class ToastsViewModelTests
     public void A_note_stays_while_the_pointer_or_the_focus_is_on_it_and_its_time_starts_again_when_they_leave()
     {
         ToastsViewModel toasts = new(clock);
-        toasts.Show(new ToastEventArgs("Read the settings file again."));
+        toasts.Show(new ToastEventArgs("Settings reloaded."));
         ToastViewModel toast = toasts.Items.Single();
 
         clock.Advance(TimeSpan.FromSeconds(5));

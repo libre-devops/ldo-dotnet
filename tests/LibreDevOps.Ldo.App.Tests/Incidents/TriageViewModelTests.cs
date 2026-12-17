@@ -39,15 +39,15 @@ public sealed class TriageViewModelTests : IDisposable
 
         await triage.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Change incident 4127: Multi-stage incident involving Initial access & Execution on one endpoint", TriageStage.Planned), (triage.Title, triage.Stage));
-        Assert.AreEqual("status to In progress  ·  owner to avery.quinn@contoso.example  ·  a comment", triage.Lines.Single().What);
-        Assert.AreEqual(("2 changes to send.", "Send 2 changes", true), (triage.Said, triage.SendText, triage.CanSend));
+        Assert.AreEqual(("Manage incident 4127: Multi-stage incident involving Initial access & Execution on one endpoint", TriageStage.Planned), (triage.Title, triage.Stage));
+        Assert.AreEqual("Status: In progress  ·  Owner: avery.quinn@contoso.example  ·  New comment", triage.Lines.Single().What);
+        Assert.AreEqual(("2 changes to apply.", "Apply 2 changes", true), (triage.Said, triage.SendText, triage.CanSend));
         Assert.IsEmpty(network.Incidents.Changes);
 
         await triage.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((TriageStage.Sent, "Sent 2 changes.", PageMark.Good), (triage.Stage, triage.Said, triage.Tone));
-        Assert.AreEqual(("Changed.", LineTone.Done), (triage.Lines.Single().What, triage.Lines.Single().Tone));
+        Assert.AreEqual((TriageStage.Sent, "Applied 2 changes.", PageMark.Good), (triage.Stage, triage.Said, triage.Tone));
+        Assert.AreEqual(("Updated.", LineTone.Done), (triage.Lines.Single().What, triage.Lines.Single().Tone));
         Assert.AreEqual(
             """4127 {"assignedTo":"avery.quinn@contoso.example","status":"inProgress"}|4127 comment Looking into it.""",
             string.Join('|', network.Incidents.Changes));
@@ -62,7 +62,7 @@ public sealed class TriageViewModelTests : IDisposable
         again.Comment = "Looking into it.";
         await again.ReviewCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("Already as asked: nothing to change.", "Nothing to send: every incident is already as asked.", false), (again.Lines.Single().What, again.Said, again.CanSend));
+        Assert.AreEqual(("No change needed.", "No changes needed: the selected incidents already match.", false), (again.Lines.Single().What, again.Said, again.CanSend));
         Assert.HasCount(2, network.Incidents.Changes);
         SpokenLines.AssertEachSaysWhatItIs(triage);
     }
@@ -76,7 +76,7 @@ public sealed class TriageViewModelTests : IDisposable
             Row(page, id).IsTicked = true;
         }
 
-        Assert.AreEqual((3, "Change 3 ticked"), (page.TickedCount, page.ChangeTickedText));
+        Assert.AreEqual((3, "Manage 3 incidents..."), (page.TickedCount, page.ChangeTickedText));
         page.ChangeTickedCommand.Execute(null);
         TriageViewModel triage = page.Triage!;
         Assert.IsFalse(page.ChangeTickedCommand.CanExecute(null));
@@ -88,16 +88,16 @@ public sealed class TriageViewModelTests : IDisposable
         triage.AddTags = "Drill, drill";
 
         await triage.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual("3 changes to send.", triage.Said);
+        Assert.AreEqual("3 changes to apply.", triage.Said);
         triage.LeaveOutCommand.Execute(triage.Lines.Single(line => line.Row.Id == "4118"));
-        Assert.AreEqual(("2 changes to send.", "Left out."), (triage.Said, triage.Lines.Single(line => line.Row.Id == "4118").What));
+        Assert.AreEqual(("2 changes to apply.", "Excluded."), (triage.Said, triage.Lines.Single(line => line.Row.Id == "4118").What));
         await triage.SendCommand.ExecuteAsync(null);
 
         Assert.AreEqual(
             """4121 {"status":"resolved","classification":"informationalExpectedActivity","determination":"securityTesting","resolvingComment":"The red team exercise.","customTags":["Drill"]}""",
             network.Incidents.Changes[0]);
         Assert.AreEqual("4121 4112", string.Join(' ', network.Incidents.Changes.Select(change => change.Split(' ')[0])));
-        Assert.AreEqual("Changed. Left out. Changed.", string.Join(' ', triage.Lines.Select(line => line.What)));
+        Assert.AreEqual("Updated. Excluded. Updated.", string.Join(' ', triage.Lines.Select(line => line.What)));
         Assert.AreEqual(1, page.TickedCount);
     }
 
@@ -110,7 +110,7 @@ public sealed class TriageViewModelTests : IDisposable
 
         await triage.ReviewCommand.ExecuteAsync(null);
         string nothing = triage.AskProblem;
-        Choose(triage, triage.Owners, "Someone else");
+        Choose(triage, triage.Owners, "Other user");
         await triage.ReviewCommand.ExecuteAsync(null);
         string noName = triage.AskProblem;
         triage.OwnerName = "sam.lee@contoso.example";
@@ -118,9 +118,9 @@ public sealed class TriageViewModelTests : IDisposable
         await triage.ReviewCommand.ExecuteAsync(null);
         string noDetermination = triage.AskProblem;
 
-        Assert.AreEqual("Choose something to change: an owner, a status, a classification, tags or a comment.", nothing);
-        Assert.AreEqual("Give the owner's sign-in name, or choose another owner.", noName);
-        Assert.AreEqual("Choose a determination that goes with the classification.", noDetermination);
+        Assert.AreEqual("No changes selected. Set an owner, status, classification, tags or a comment.", nothing);
+        Assert.AreEqual("Owner is required: enter a user name or choose another option.", noName);
+        Assert.AreEqual("Select a determination that matches the classification.", noDetermination);
         Assert.AreEqual((TriageStage.Asking, true, false), (triage.Stage, triage.IsOwnerNamed, triage.IsResolving));
         Assert.IsEmpty(network.Incidents.Changes);
     }
@@ -141,9 +141,9 @@ public sealed class TriageViewModelTests : IDisposable
 
         await triage.SendCommand.ExecuteAsync(null);
 
-        Assert.AreEqual(("0 of 2 changes sent: one was refused, so the rest were not tried.", PageMark.Problem), (triage.Said, triage.Tone));
+        Assert.AreEqual(("Applied 0 of 2 changes. One was rejected, so the rest weren't sent.", PageMark.Problem), (triage.Said, triage.Tone));
         Assert.AreEqual(LineTone.Problem, triage.Lines[0].Tone);
-        Assert.StartsWith("Changing an incident needs SecurityIncident.ReadWrite.All", triage.Lines[0].Hint);
+        Assert.StartsWith("Updating incidents requires SecurityIncident.ReadWrite.All", triage.Lines[0].Hint);
     }
 
     [TestMethod]
@@ -152,10 +152,10 @@ public sealed class TriageViewModelTests : IDisposable
         IncidentsPageViewModel page = await Page();
         page.ChangeCommand.Execute(Row(page, "4127"));
         TriageViewModel triage = page.Triage!;
-        Choose(triage, triage.Owners, "Nobody");
+        Choose(triage, triage.Owners, "Unassigned");
         Choose(triage, triage.Statuses, "Active");
         await triage.ReviewCommand.ExecuteAsync(null);
-        Assert.AreEqual("Nothing to send: every incident is already as asked.", triage.Said);
+        Assert.AreEqual("No changes needed: the selected incidents already match.", triage.Said);
         triage.BackCommand.Execute(null);
         Choose(triage, triage.Statuses, "In progress");
         await triage.ReviewCommand.ExecuteAsync(null);

@@ -12,22 +12,22 @@ public static partial class AppTexts
     public static readonly TextEntry IndicatorsPrompt = new("indicators.prompt", "$ ldo xdr indicators", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
-    public static readonly TextEntry IndicatorsTitle = new("indicators.title", "Custom indicators in Defender for Endpoint");
+    public static readonly TextEntry IndicatorsTitle = new("indicators.title", "Custom indicators");
 
     /// <summary>The page's introduction.</summary>
-    public static readonly TextEntry IndicatorsIntro = new("indicators.intro", "What Defender for Endpoint is told to block, allow, warn on or audit, the newest first. Choose one to see the rest of it. Nothing here changes an indicator.");
+    public static readonly TextEntry IndicatorsIntro = new("indicators.intro", "Custom indicators in Defender for Endpoint (file hashes, IP addresses, URLs, domains and certificates), newest first. This page is read-only.");
 
     /// <summary>The palette's action.</summary>
-    public static readonly TextEntry PaletteIndicators = new("palette.indicators", "Read the custom indicators in Defender for Endpoint");
+    public static readonly TextEntry PaletteIndicators = new("palette.indicators", "Load custom indicators");
 
     /// <summary>The read button.</summary>
-    public static readonly TextEntry IndicatorsRead = new("indicators.read", "Read indicators");
+    public static readonly TextEntry IndicatorsRead = new("indicators.read", "Load indicators");
 
     /// <summary>Before a read.</summary>
-    public static readonly TextEntry IndicatorsNotRead = new("indicators.not.read", "Read the tenant's custom indicators.");
+    public static readonly TextEntry IndicatorsNotRead = new("indicators.not.read", "Not loaded yet.");
 
     /// <summary>The filter's hint.</summary>
-    public static readonly TextEntry IndicatorsFilterHint = new("indicators.filter.hint", "Filter by value, title or who made it");
+    public static readonly TextEntry IndicatorsFilterHint = new("indicators.filter.hint", "Filter by value, title or creator");
 
     /// <summary>The types' label.</summary>
     public static readonly TextEntry IndicatorsTypeLabel = new("indicators.type.label", "Type");
@@ -36,10 +36,10 @@ public static partial class AppTexts
     public static readonly TextEntry IndicatorsTypeAll = new("indicators.type.all", "All");
 
     /// <summary>File hashes.</summary>
-    public static readonly TextEntry IndicatorsTypeFiles = new("indicators.type.files", "Files");
+    public static readonly TextEntry IndicatorsTypeFiles = new("indicators.type.files", "File hashes");
 
     /// <summary>IP addresses.</summary>
-    public static readonly TextEntry IndicatorsTypeAddresses = new("indicators.type.addresses", "Addresses");
+    public static readonly TextEntry IndicatorsTypeAddresses = new("indicators.type.addresses", "IP addresses");
 
     /// <summary>Domains.</summary>
     public static readonly TextEntry IndicatorsTypeDomains = new("indicators.type.domains", "Domains");
@@ -96,16 +96,16 @@ public static partial class AppTexts
     public static readonly TextEntry IndicatorsFactSeverity = new("indicators.fact.severity", "Severity");
 
     /// <summary>The alert fact.</summary>
-    public static readonly TextEntry IndicatorsFactAlert = new("indicators.fact.alert", "Alerts");
+    public static readonly TextEntry IndicatorsFactAlert = new("indicators.fact.alert", "Generate alert");
 
     /// <summary>Raises an alert.</summary>
-    public static readonly TextEntry IndicatorsAlertYes = new("indicators.alert.yes", "Raises an alert");
+    public static readonly TextEntry IndicatorsAlertYes = new("indicators.alert.yes", "Yes");
 
     /// <summary>Raises none.</summary>
-    public static readonly TextEntry IndicatorsAlertNo = new("indicators.alert.no", "No alert");
+    public static readonly TextEntry IndicatorsAlertNo = new("indicators.alert.no", "No");
 
     /// <summary>The device groups fact.</summary>
-    public static readonly TextEntry IndicatorsFactGroups = new("indicators.fact.groups", "Applies to");
+    public static readonly TextEntry IndicatorsFactGroups = new("indicators.fact.groups", "Device groups");
 
     /// <summary>Every device.</summary>
     public static readonly TextEntry IndicatorsAllDevices = new("indicators.all.devices", "All devices");
@@ -117,13 +117,13 @@ public static partial class AppTexts
     public static readonly TextEntry IndicatorsFactDescription = new("indicators.fact.description", "Description");
 
     /// <summary>The recommended actions fact.</summary>
-    public static readonly TextEntry IndicatorsFactRecommended = new("indicators.fact.recommended", "Recommended");
+    public static readonly TextEntry IndicatorsFactRecommended = new("indicators.fact.recommended", "Recommended actions");
 
     /// <summary>The created fact.</summary>
     public static readonly TextEntry IndicatorsFactCreated = new("indicators.fact.created", "Created");
 
     /// <summary>The updated fact.</summary>
-    public static readonly TextEntry IndicatorsFactUpdated = new("indicators.fact.updated", "Last changed");
+    public static readonly TextEntry IndicatorsFactUpdated = new("indicators.fact.updated", "Last updated");
 
     /// <summary>The id fact.</summary>
     public static readonly TextEntry IndicatorsFactId = new("indicators.fact.id", "Indicator ID");

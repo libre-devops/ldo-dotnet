@@ -51,7 +51,7 @@ public sealed class KqlLinterTests
         KqlFinding finding = KqlLinter.Check("DeviceEvents | where Timestamp > ago(1d").Single();
 
         Assert.AreEqual("kql.bracket.open", finding.Code);
-        Assert.AreEqual("This ( is never closed.", finding.What.ToString());
+        Assert.AreEqual("Unclosed (.", finding.What.ToString());
         Assert.AreEqual(37, finding.Column);
     }
 

@@ -48,7 +48,7 @@ public sealed class PimPlannerTests : IDisposable
             string.Join(" | ", plan.Rows.Select(Shown)));
         Assert.AreEqual(3, plan.ToChange);
         Assert.AreEqual(PlanCheck.Ready, plan.Check(clock));
-        Assert.Contains("Security Administrator needs approval by Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002: the request waits for it.", plan.Rows[3].Notes);
+        Assert.Contains("Security Administrator requires approval from Contoso Security Leads, bbbbbbbb-0000-0000-0000-000000000002. The request stays pending until approved.", plan.Rows[3].Notes);
         Assert.IsNotNull(plan.Rows[0].LinkedEligibilityId);
 
         network.Answer(HttpStatusCode.Created, """{"properties":{"status":"Provisioned"}}""")
@@ -118,8 +118,8 @@ public sealed class PimPlannerTests : IDisposable
 
         PimChange row = plan.Rows.Single();
         Assert.AreEqual(PlannedState.CannotPlan, row.State);
-        Assert.AreEqual("dddddddd-0000-0000-0000-0000000000ff is neither held nor eligible for you now.", row.Problem?.Text);
-        Assert.AreEqual("Read the roles again.", row.Problem?.Hint);
+        Assert.AreEqual("dddddddd-0000-0000-0000-0000000000ff is no longer active or eligible for you.", row.Problem?.Text);
+        Assert.AreEqual("Refresh your roles.", row.Problem?.Hint);
     }
 
     [TestMethod]

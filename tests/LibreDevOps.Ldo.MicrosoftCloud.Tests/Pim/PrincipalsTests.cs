@@ -32,7 +32,7 @@ public sealed class PrincipalsTests
         ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => principals.ForAsync(PimArea.Azure, CancellationToken.None));
 
         Assert.AreEqual(code, error.Code);
-        Assert.AreEqual("Use a profile that signs in as you.", error.Hint?.ToString());
+        Assert.AreEqual("Use a profile that signs in with your user account.", error.Hint?.ToString());
     }
 
     [TestMethod]

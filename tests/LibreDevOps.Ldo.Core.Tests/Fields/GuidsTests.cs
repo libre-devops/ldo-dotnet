@@ -25,6 +25,6 @@ public sealed class GuidsTests
     {
         InputException error = Assert.ThrowsExactly<InputException>(() => Guids.Require("web01", "an object id"));
 
-        Assert.AreEqual("'web01' is not an object id: it should look like 00000000-0000-0000-0000-000000000000.", error.Message);
+        Assert.AreEqual("'web01' isn't an object id. Expected a GUID, such as 00000000-0000-0000-0000-000000000000.", error.Message);
     }
 }

@@ -59,7 +59,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel>
         <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.names}" />
-        <TextBox MinHeight="120" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text device.checks.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBox AutomationProperties.Name="{m:Text device.checks.names}" MinHeight="120" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text device.checks.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
       </StackPanel>
       <StackPanel Grid.Column="2">
         <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.expect}" />

@@ -22,7 +22,7 @@ public sealed class CredentialErrorsTests
         LdoException error = CredentialErrors.FromCli(new CredentialUnavailableException("Azure CLI not installed"), Profile, Scope, CliLimit);
 
         Assert.IsInstanceOfType<ConfigException>(error);
-        Assert.AreEqual("The Azure CLI is not installed, or not on the PATH.", error.Message);
+        Assert.AreEqual("The Azure CLI isn't installed or isn't on the PATH.", error.Message);
         Assert.Contains("install-azure-cli", error.Hint?.ToString() ?? string.Empty);
     }
 
@@ -31,8 +31,8 @@ public sealed class CredentialErrorsTests
     {
         SignInNeededException error = AsNeeded(CredentialErrors.FromCli(new CredentialUnavailableException("Please run 'az login' to set up account"), Profile, Scope, CliLimit));
 
-        Assert.AreEqual($"The Azure CLI's sign-in to tenant {Tenant} has lapsed: the Azure CLI has no usable sign-in for this tenant.", error.Message);
-        Assert.AreEqual($"Run az login --tenant {Tenant}, then check again.", error.Hint?.ToString());
+        Assert.AreEqual($"The Azure CLI sign-in to tenant {Tenant} is no longer valid: the Azure CLI isn't signed in to this tenant.", error.Message);
+        Assert.AreEqual($"Run az login --tenant {Tenant}, then try again.", error.Hint?.ToString());
         Assert.IsFalse(error.CanSignInHere);
         Assert.AreEqual(Scope, error.Scope);
         Assert.AreEqual(Tenant, error.TenantId);
@@ -46,14 +46,14 @@ public sealed class CredentialErrorsTests
 
         SignInNeededException error = AsNeeded(CredentialErrors.FromCli(failed, Profile, Scope, CliLimit));
 
-        Assert.EndsWith("has lapsed: the session went unused for too long, so its refresh token expired.", error.Message);
+        Assert.EndsWith("is no longer valid: the refresh token expired after a period of inactivity.", error.Message);
         Assert.AreEqual("AADSTS700082", error.EntraCode);
     }
 
     [TestMethod]
     public void An_azure_cli_that_cannot_log_in_any_more_has_lapsed() =>
         Assert.EndsWith(
-            "has lapsed: the sign-in expired.",
+            "is no longer valid: the token has expired.",
             AsNeeded(CredentialErrors.FromCli(new CredentialUnavailableException("Azure CLI could not login. Interactive login is required."), Profile, Scope, CliLimit)).Message);
 
     [TestMethod]
@@ -62,7 +62,7 @@ public sealed class CredentialErrorsTests
         LdoException timedOut = CredentialErrors.FromCli(new AuthenticationFailedException("Azure CLI authentication timed out."), Profile, Scope, CliLimit);
         LdoException cancelled = CredentialErrors.FromCli(new OperationCanceledException(), Profile, Scope, CliLimit);
 
-        Assert.AreEqual("The Azure CLI did not answer within 30 seconds.", timedOut.Message);
+        Assert.AreEqual("The Azure CLI didn't respond within 30 seconds.", timedOut.Message);
         Assert.AreEqual(timedOut.Message, cancelled.Message);
         Assert.IsInstanceOfType<AuthException>(timedOut);
     }
@@ -76,8 +76,8 @@ public sealed class CredentialErrorsTests
         LdoException coded = CredentialErrors.FromCli(withCode, Profile, Scope, CliLimit);
         LdoException uncoded = CredentialErrors.FromCli(withoutCode, Profile, Scope, CliLimit);
 
-        Assert.AreEqual($"The Azure CLI could not get a token for tenant {Tenant} (AADSTS90002).", coded.Message);
-        Assert.AreEqual($"The Azure CLI could not get a token for tenant {Tenant} (AuthenticationFailedException).", uncoded.Message);
+        Assert.AreEqual($"The Azure CLI couldn't get a token for tenant {Tenant} (AADSTS90002).", coded.Message);
+        Assert.AreEqual($"The Azure CLI couldn't get a token for tenant {Tenant} (AuthenticationFailedException).", uncoded.Message);
         Assert.DoesNotContain("secret-name", coded.Message + uncoded.Message);
     }
 
@@ -88,7 +88,7 @@ public sealed class CredentialErrorsTests
 
         SignInNeededException error = AsNeeded(CredentialErrors.FromInteractive(required, Profile, Scope, BrowserLimit));
 
-        Assert.AreEqual($"Sign in to tenant {Tenant} to go on.", error.Message);
+        Assert.AreEqual($"Sign in to tenant {Tenant} to continue.", error.Message);
         Assert.IsTrue(error.CanSignInHere);
     }
 
@@ -99,7 +99,7 @@ public sealed class CredentialErrorsTests
 
         SignInNeededException error = AsNeeded(CredentialErrors.FromInteractive(failed, Profile, Scope, BrowserLimit));
 
-        Assert.AreEqual($"The sign-in to tenant {Tenant} has lapsed: the session was revoked (by an administrator, or by signing out everywhere). Sign in again to go on.", error.Message);
+        Assert.AreEqual($"Your sign-in to tenant {Tenant} is no longer valid: the session was revoked by an administrator or by signing out of all sessions. Sign in again to continue.", error.Message);
         Assert.AreEqual("AADSTS50173", error.EntraCode);
         Assert.IsTrue(error.CanSignInHere);
     }
@@ -107,7 +107,7 @@ public sealed class CredentialErrorsTests
     [TestMethod]
     public void An_invalid_grant_without_a_known_code_has_expired() =>
         Assert.Contains(
-            "has lapsed: the sign-in expired.",
+            "is no longer valid: the token has expired.",
             AsNeeded(CredentialErrors.FromInteractive(new AuthenticationFailedException("failed", new InvalidOperationException("invalid_grant")), Profile, Scope, BrowserLimit)).Message);
 
     [TestMethod]
@@ -115,21 +115,21 @@ public sealed class CredentialErrorsTests
     {
         LdoException error = CredentialErrors.FromInteractive(new OperationCanceledException(), Profile, Scope, BrowserLimit);
 
-        Assert.AreEqual("The sign-in was not finished within 5 minutes.", error.Message);
+        Assert.AreEqual("Sign-in timed out after 5 minutes.", error.Message);
         Assert.IsNotNull(error.Hint);
     }
 
     [TestMethod]
-    [DataRow("AADSTS65001: The user or administrator has not consented to use the application.", "The app needs consent")]
-    [DataRow("The app needs Consent first.", "The app needs consent")]
-    [DataRow("AADSTS700016: Application with identifier 'x' was not found in the directory.", "No app with this client id")]
-    [DataRow("AADSTS7000218: The request body must contain client_assertion or client_secret.", "allow public client flows")]
+    [DataRow("AADSTS65001: The user or administrator has not consented to use the application.", "The app registration needs admin consent")]
+    [DataRow("The app needs Consent first.", "The app registration needs admin consent")]
+    [DataRow("AADSTS700016: Application with identifier 'x' was not found in the directory.", "No app registration with this client ID")]
+    [DataRow("AADSTS7000218: The request body must contain client_assertion or client_secret.", "Allow public client flows")]
     [DataRow("AADSTS50011: The redirect URI specified in the request does not match.", "Add http://localhost")]
     public void A_refused_browser_sign_in_says_what_to_fix_on_the_app(string inner, string hint)
     {
         LdoException error = CredentialErrors.FromInteractive(new AuthenticationFailedException("failed", new InvalidOperationException(inner)), Profile, Scope, BrowserLimit);
 
-        Assert.StartsWith($"The sign-in to tenant {Tenant} was refused (", error.Message);
+        Assert.StartsWith($"Sign-in to tenant {Tenant} failed (", error.Message);
         Assert.Contains(hint, error.Hint?.ToString() ?? string.Empty);
     }
 
@@ -138,7 +138,7 @@ public sealed class CredentialErrorsTests
     {
         LdoException error = CredentialErrors.FromInteractive(new CredentialUnavailableException("The platform cannot protect the cache."), Profile, Scope, BrowserLimit);
 
-        Assert.AreEqual($"The sign-in to tenant {Tenant} was refused (CredentialUnavailableException).", error.Message);
+        Assert.AreEqual($"Sign-in to tenant {Tenant} failed (CredentialUnavailableException).", error.Message);
         Assert.IsNull(error.Hint);
     }
 

@@ -5,28 +5,28 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Words;
 public static partial class CloudTexts
 {
     /// <summary>A cloud without Defender for Endpoint's API.</summary>
-    public static readonly TextEntry DefenderNoCloud = new("defender.no.cloud", "Defender for Endpoint has no API in the {cloud} cloud.");
+    public static readonly TextEntry DefenderNoCloud = new("defender.no.cloud", "The Defender for Endpoint API isn't available in the {cloud} cloud.");
 
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry DefenderNoCloudHint = new("defender.no.cloud.hint", "Use a profile in the public or US Government cloud.");
 
     /// <summary>Reading devices refused for want of a permission or a role.</summary>
-    public static readonly TextEntry MachineHintScope = new("machine.hint.scope", "Reading devices needs Machine.Read.All for an app, or, for a person (the Azure CLI's sign-in included), a Defender role that can see them, such as Security Reader, and a device group that holds them.");
+    public static readonly TextEntry MachineHintScope = new("machine.hint.scope", "Reading devices requires Machine.Read.All for an app. For a user (including Azure CLI sign-in), it requires a Defender role such as Security Reader with access to the devices' device groups.");
 
     /// <summary>A name that is not a device name.</summary>
-    public static readonly TextEntry MachineNameBad = new("machine.name.bad", "'{name}' is not a device name that can go in a query.");
+    public static readonly TextEntry MachineNameBad = new("machine.name.bad", "'{name}' isn't a valid device name.");
 
     /// <summary>What a device name looks like.</summary>
     public static readonly TextEntry MachineNameBadHint = new("machine.name.bad.hint", "Use the host name or FQDN, such as web01 or web01.corp.example.");
 
     /// <summary>Not a Defender machine id.</summary>
-    public static readonly TextEntry MachineIdBad = new("machine.id.bad", "'{id}' is not a Defender device id: those are 40 hex characters.");
+    public static readonly TextEntry MachineIdBad = new("machine.id.bad", "'{id}' isn't a valid Defender device ID. Device IDs are 40 hexadecimal characters.");
 
     /// <summary>No device with an id.</summary>
-    public static readonly TextEntry MachineNotFound = new("machine.not.found", "No Defender device has the id {id}.");
+    public static readonly TextEntry MachineNotFound = new("machine.not.found", "No Defender device found with ID {id}.");
 
     /// <summary>Too many names at once.</summary>
-    public static readonly TextEntry MachineTooMany = new("machine.too.many", "That is {count} names, more than the {most} looked up at once.");
+    public static readonly TextEntry MachineTooMany = new("machine.too.many", "Too many device names: {count}. The maximum is {most}.");
 
     /// <summary>The label of a devices step's days.</summary>
     public static readonly TextEntry DevicesStepOlder = new("devices.step.older", "not seen for", kind: TextKind.Label);
@@ -35,13 +35,13 @@ public static partial class CloudTexts
     public static readonly TextEntry DevicesStepDays = new("devices.step.days", "{days} days or more");
 
     /// <summary>A devices step that expects none.</summary>
-    public static readonly TextEntry DevicesStepExpectNone = new("devices.step.expect.none", "none: any device gone quiet needs a look");
+    public static readonly TextEntry DevicesStepExpectNone = new("devices.step.expect.none", "none (warning if any found)");
 
     /// <summary>A devices step that expects some.</summary>
-    public static readonly TextEntry DevicesStepExpectSome = new("devices.step.expect.some", "at least one: none needs a look");
+    public static readonly TextEntry DevicesStepExpectSome = new("devices.step.expect.some", "at least one (warning if none found)");
 
     /// <summary>A devices step that found none.</summary>
-    public static readonly TextEntry DevicesStepNone = new("devices.step.none", "Every device has been seen in the last {days} days.");
+    public static readonly TextEntry DevicesStepNone = new("devices.step.none", "All devices were seen in the last {days} days.");
 
     /// <summary>A devices step that found one.</summary>
     public static readonly TextEntry DevicesStepFoundOne = new("devices.step.found.one", "1 device not seen for {days} days.");
@@ -50,91 +50,91 @@ public static partial class CloudTexts
     public static readonly TextEntry DevicesStepFoundMany = new("devices.step.found.many", "{count} devices not seen for {days} days.");
 
     /// <summary>A devices step that found one where it expected none.</summary>
-    public static readonly TextEntry DevicesStepUnexpectedOne = new("devices.step.unexpected.one", "1 device not seen for {days} days, where none was expected.");
+    public static readonly TextEntry DevicesStepUnexpectedOne = new("devices.step.unexpected.one", "1 device not seen for {days} days, expected none.");
 
     /// <summary>A devices step that found several where it expected none.</summary>
-    public static readonly TextEntry DevicesStepUnexpectedMany = new("devices.step.unexpected.many", "{count} devices not seen for {days} days, where none were expected.");
+    public static readonly TextEntry DevicesStepUnexpectedMany = new("devices.step.unexpected.many", "{count} devices not seen for {days} days, expected none.");
 
     /// <summary>A devices step that found none where it expected some.</summary>
-    public static readonly TextEntry DevicesStepMissing = new("devices.step.missing", "Every device has been seen in the last {days} days, where some were expected not to be.");
+    public static readonly TextEntry DevicesStepMissing = new("devices.step.missing", "All devices seen in the last {days} days, expected at least one not seen.");
 
     /// <summary>Reading a device's alerts refused for want of a permission.</summary>
-    public static readonly TextEntry AlertHintScope = new("alert.hint.scope", "Reading a device's alerts needs Alert.Read.All or Alert.ReadWrite.All for an app, or, for a person (the Azure CLI's sign-in included), a Defender role that can view data, such as Security Reader, and a device group that holds the device.");
+    public static readonly TextEntry AlertHintScope = new("alert.hint.scope", "Reading a device's alerts requires Alert.Read.All or Alert.ReadWrite.All for an app. For a user (including Azure CLI sign-in), it requires a Defender role with View data, such as Security Reader, and access to the device's device group.");
 
     /// <summary>Reading a device's vulnerabilities refused for want of a permission.</summary>
-    public static readonly TextEntry VulnerabilityHintScope = new("vulnerability.hint.scope", "Reading a device's vulnerabilities needs Vulnerability.Read.All for an app, or Vulnerability.Read for a person (the Azure CLI's sign-in included), with a Defender role that can view vulnerability management data and a device group that holds the device.");
+    public static readonly TextEntry VulnerabilityHintScope = new("vulnerability.hint.scope", "Reading a device's vulnerabilities requires Vulnerability.Read.All for an app, or Vulnerability.Read for a user (including Azure CLI sign-in), with a Defender role that can view vulnerability management data and access to the device's device group.");
 
     /// <summary>A device with more vulnerabilities than Defender sends at once.</summary>
-    public static readonly TextEntry VulnerabilityHintTooMany = new("vulnerability.hint.too.many", "Defender has more vulnerabilities for this device than it sends at once: its export of software vulnerabilities per device reads them all.");
+    public static readonly TextEntry VulnerabilityHintTooMany = new("vulnerability.hint.too.many", "This device has more vulnerabilities than the API returns in one response. Use Defender's software vulnerabilities export to get them all.");
 
     /// <summary>Reading devices in Entra refused for want of a permission.</summary>
-    public static readonly TextEntry EntraDeviceHintScope = new("entra.device.hint.scope", "Reading devices in Entra, and the groups they are in, needs Device.Read.All on the sign-in, with a role that may read the directory, such as Directory Readers or Global Reader.");
+    public static readonly TextEntry EntraDeviceHintScope = new("entra.device.hint.scope", "Reading Entra devices and their group memberships requires Device.Read.All and a directory role such as Directory Readers or Global Reader.");
 
     /// <summary>An Entra object that is not there.</summary>
-    public static readonly TextEntry EntraDeviceNotFound = new("entra.device.not.found", "Entra has no object with the id {id}: it may have been deleted.");
+    public static readonly TextEntry EntraDeviceNotFound = new("entra.device.not.found", "No Entra object found with ID {id}. It may have been deleted.");
 
     /// <summary>Reading Intune refused for want of a permission or a licence.</summary>
-    public static readonly TextEntry IntuneHintScope = new("intune.hint.scope", "Reading Intune needs DeviceManagementManagedDevices.Read.All on the sign-in, which the Azure CLI's sign-in never carries: use a profile that signs in with an app that has it. The tenant needs an Intune licence too.");
+    public static readonly TextEntry IntuneHintScope = new("intune.hint.scope", "Reading Intune devices requires DeviceManagementManagedDevices.Read.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it. The tenant also needs an Intune licence.");
 
     /// <summary>Nothing looks wrong with a device.</summary>
-    public static readonly TextEntry DeviceNoteFine = new("device.note.fine", "Its records in Defender, Entra and Intune look right.");
+    public static readonly TextEntry DeviceNoteFine = new("device.note.fine", "No issues found in Defender, Entra or Intune.");
 
     /// <summary>A device not in Entra.</summary>
-    public static readonly TextEntry DeviceNoteNoEntra = new("device.note.no.entra", "Not in Entra.");
+    public static readonly TextEntry DeviceNoteNoEntra = new("device.note.no.entra", "Not found in Entra.");
 
     /// <summary>Several Entra objects with the name.</summary>
-    public static readonly TextEntry DeviceNoteEntraMany = new("device.note.entra.many", "{count} Entra objects share this name: the older ones are likely stale registrations.");
+    public static readonly TextEntry DeviceNoteEntraMany = new("device.note.entra.many", "{count} Entra objects have this name. The older ones are likely stale registrations.");
 
     /// <summary>An Entra object disabled.</summary>
     public static readonly TextEntry DeviceNoteEntraDisabled = new("device.note.entra.disabled", "Entra object {id} is disabled.");
 
     /// <summary>A device not in Defender.</summary>
-    public static readonly TextEntry DeviceNoteNoDefender = new("device.note.no.defender", "No Defender record.");
+    public static readonly TextEntry DeviceNoteNoDefender = new("device.note.no.defender", "Not found in Defender.");
 
     /// <summary>Several Defender records.</summary>
-    public static readonly TextEntry DeviceNoteDefenderMany = new("device.note.defender.many", "{count} Defender records: the newest is shown.");
+    public static readonly TextEntry DeviceNoteDefenderMany = new("device.note.defender.many", "{count} Defender records. Showing the newest.");
 
     /// <summary>Not onboarded to Defender.</summary>
-    public static readonly TextEntry DeviceNoteOnboarding = new("device.note.onboarding", "Defender's onboarding status is {status}.");
+    public static readonly TextEntry DeviceNoteOnboarding = new("device.note.onboarding", "Defender onboarding status: {status}.");
 
     /// <summary>A sensor not active.</summary>
-    public static readonly TextEntry DeviceNoteHealth = new("device.note.health", "Defender's health is {health}.");
+    public static readonly TextEntry DeviceNoteHealth = new("device.note.health", "Defender health status: {health}.");
 
     /// <summary>A device Defender has not seen for a while.</summary>
-    public static readonly TextEntry DeviceNoteQuiet = new("device.note.quiet", "Defender last saw it {days} days ago.");
+    public static readonly TextEntry DeviceNoteQuiet = new("device.note.quiet", "Last seen by Defender {days} days ago.");
 
     /// <summary>Defender holds no Entra link.</summary>
-    public static readonly TextEntry DeviceNoteDefenderNoEntra = new("device.note.defender.no.entra", "Defender has no Entra device ID for it: it is not Entra joined or registered.");
+    public static readonly TextEntry DeviceNoteDefenderNoEntra = new("device.note.defender.no.entra", "Defender has no Entra device ID for this device. It isn't Entra joined or registered.");
 
     /// <summary>Defender linked to another Entra object.</summary>
-    public static readonly TextEntry DeviceNoteDefenderLinked = new("device.note.defender.linked", "Defender links it to Entra device {id}, which is not one of the Entra objects with this name.");
+    public static readonly TextEntry DeviceNoteDefenderLinked = new("device.note.defender.linked", "Defender links this device to Entra device {id}, which doesn't match any Entra object with this name.");
 
     /// <summary>A device not in Intune.</summary>
     public static readonly TextEntry DeviceNoteNoIntune = new("device.note.no.intune", "Not enrolled in Intune.");
 
     /// <summary>Several Intune records.</summary>
-    public static readonly TextEntry DeviceNoteIntuneMany = new("device.note.intune.many", "{count} Intune records: the most recently synced is shown.");
+    public static readonly TextEntry DeviceNoteIntuneMany = new("device.note.intune.many", "{count} Intune records. Showing the most recently synced.");
 
     /// <summary>A device not compliant.</summary>
-    public static readonly TextEntry DeviceNoteNotCompliant = new("device.note.not.compliant", "Intune's compliance state is {state}.");
+    public static readonly TextEntry DeviceNoteNotCompliant = new("device.note.not.compliant", "Intune compliance state: {state}.");
 
     /// <summary>Intune linked to another Entra object.</summary>
-    public static readonly TextEntry DeviceNoteIntuneLinked = new("device.note.intune.linked", "Intune links it to Entra device {id}, which is not one of the Entra objects with this name.");
+    public static readonly TextEntry DeviceNoteIntuneLinked = new("device.note.intune.linked", "Intune links this device to Entra device {id}, which doesn't match any Entra object with this name.");
 
     /// <summary>A group not found.</summary>
-    public static readonly TextEntry EntraGroupNotFound = new("entra.group.not.found", "No Entra group is {group}.");
+    public static readonly TextEntry EntraGroupNotFound = new("entra.group.not.found", "No Entra group matches {group}.");
 
     /// <summary>A group name more than one group has.</summary>
-    public static readonly TextEntry EntraGroupAmbiguous = new("entra.group.ambiguous", "{count} Entra groups are called {group}.");
+    public static readonly TextEntry EntraGroupAmbiguous = new("entra.group.ambiguous", "{count} Entra groups match {group}.");
 
     /// <summary>What to do about a shared group name.</summary>
-    public static readonly TextEntry EntraGroupAmbiguousHint = new("entra.group.ambiguous.hint", "Give the one meant by its object id.");
+    public static readonly TextEntry EntraGroupAmbiguousHint = new("entra.group.ambiguous.hint", "Use the group's object ID instead.");
 
     /// <summary>A group that cannot be one.</summary>
-    public static readonly TextEntry EntraGroupBad = new("entra.group.bad", "'{group}' is not a group's name or object id.");
+    public static readonly TextEntry EntraGroupBad = new("entra.group.bad", "'{group}' isn't a valid group name or object ID.");
 
     /// <summary>Reading groups refused.</summary>
-    public static readonly TextEntry EntraGroupHintScope = new("entra.group.hint.scope", "Reading Entra's groups and their members needs GroupMember.Read.All or Directory.Read.All on the sign-in, with a role that may read the directory.");
+    public static readonly TextEntry EntraGroupHintScope = new("entra.group.hint.scope", "Reading Entra groups and their members requires GroupMember.Read.All or Directory.Read.All, and a role that can read the directory.");
 
     /// <summary>The Entra check.</summary>
     public static readonly TextEntry DeviceCheckEntra = new("device.check.entra", "In Entra");
@@ -161,10 +161,10 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckCompliant = new("device.check.compliant", "Compliant");
 
     /// <summary>No checks.</summary>
-    public static readonly TextEntry DeviceCheckNothing = new("device.check.nothing", "Nothing is asked of the devices.");
+    public static readonly TextEntry DeviceCheckNothing = new("device.check.nothing", "No checks selected.");
 
     /// <summary>What to do with no checks.</summary>
-    public static readonly TextEntry DeviceCheckNothingHint = new("device.check.nothing.hint", "Choose at least one: in Entra, onboarded, active, a tag, a device group, a group, in Intune, compliant, antivirus up to date or a signature version.");
+    public static readonly TextEntry DeviceCheckNothingHint = new("device.check.nothing.hint", "Select at least one check: In Entra, Onboarded, Active, a tag, a device group, a group, In Intune, Compliant, Antivirus up to date or a signature version.");
 
     /// <summary>Not in Entra.</summary>
     public static readonly TextEntry DeviceCheckNoEntra = new("device.check.no.entra", "not in Entra");
@@ -176,10 +176,10 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckPresent = new("device.check.present", "present");
 
     /// <summary>In Entra more than once.</summary>
-    public static readonly TextEntry DeviceCheckShared = new("device.check.shared", "{count} objects share the name");
+    public static readonly TextEntry DeviceCheckShared = new("device.check.shared", "{count} objects with this name");
 
     /// <summary>Not in Defender.</summary>
-    public static readonly TextEntry DeviceCheckNoDefender = new("device.check.no.defender", "no Defender record");
+    public static readonly TextEntry DeviceCheckNoDefender = new("device.check.no.defender", "not in Defender");
 
     /// <summary>Onboarded.</summary>
     public static readonly TextEntry DeviceCheckIsOnboarded = new("device.check.is.onboarded", "onboarded, {health}");
@@ -191,7 +191,7 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckTagged = new("device.check.tagged", "tagged");
 
     /// <summary>Not tagged.</summary>
-    public static readonly TextEntry DeviceCheckUntagged = new("device.check.untagged", "tag missing");
+    public static readonly TextEntry DeviceCheckUntagged = new("device.check.untagged", "not tagged");
 
     /// <summary>In the device group.</summary>
     public static readonly TextEntry DeviceCheckInDeviceGroup = new("device.check.in.device.group", "in the device group");
@@ -215,7 +215,7 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckIsCompliant = new("device.check.is.compliant", "compliant");
 
     /// <summary>A version that cannot be one.</summary>
-    public static readonly TextEntry AntivirusVersionBad = new("antivirus.version.bad", "'{version}' is not a version: give up to four numbers split by dots, such as 1.419.0.0.");
+    public static readonly TextEntry AntivirusVersionBad = new("antivirus.version.bad", "'{version}' isn't a valid version. Use up to four dot-separated numbers, such as 1.419.0.0.");
 
     /// <summary>Defender Antivirus in active mode.</summary>
     public static readonly TextEntry AntivirusModeActive = new("antivirus.mode.active", "active");
@@ -233,7 +233,7 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckSignature = new("device.check.signature", "Signature at least {version}");
 
     /// <summary>No antivirus report.</summary>
-    public static readonly TextEntry DeviceCheckNoAntivirus = new("device.check.no.antivirus", "not in Advanced Hunting");
+    public static readonly TextEntry DeviceCheckNoAntivirus = new("device.check.no.antivirus", "no data in Advanced Hunting");
 
     /// <summary>Signatures current.</summary>
     public static readonly TextEntry DeviceCheckAvUpToDate = new("device.check.av.up.to.date", "up to date, {signature}");
@@ -248,71 +248,71 @@ public static partial class CloudTexts
     public static readonly TextEntry DeviceCheckAvUnknown = new("device.check.av.unknown", "signature not reported");
 
     /// <summary>Reading the tenant's alerts refused.</summary>
-    public static readonly TextEntry AlertsHintScope = new("alerts.hint.scope", "Reading alerts needs Alert.Read.All or Alert.ReadWrite.All for an app, or, for a person (the Azure CLI's sign-in included), a Defender role that can view data, such as Security Reader. A person sees only the alerts on devices in the device groups their role covers.");
+    public static readonly TextEntry AlertsHintScope = new("alerts.hint.scope", "Reading alerts requires Alert.Read.All or Alert.ReadWrite.All for an app. For a user (including Azure CLI sign-in), it requires a Defender role with View data, such as Security Reader. Users only see alerts for devices in the device groups they have access to.");
 
     /// <summary>Reading the tenant's indicators refused.</summary>
-    public static readonly TextEntry IndicatorsHintScope = new("indicators.hint.scope", "Listing indicators needs Ti.ReadWrite.All for an app to see them all (with Ti.ReadWrite an app sees only those it made), or Ti.ReadWrite on a person's sign-in. Defender has no read-only permission for them, though this only reads.");
+    public static readonly TextEntry IndicatorsHintScope = new("indicators.hint.scope", "Listing indicators requires Ti.ReadWrite.All for an app (Ti.ReadWrite only returns the app's own indicators), or Ti.ReadWrite for a user. Defender has no read-only permission for indicators; this app only reads them.");
 
     /// <summary>A timeline asked of no kind of event.</summary>
-    public static readonly TextEntry TimelineNoKinds = new("timeline.no.kinds", "No kind of event was chosen.");
+    public static readonly TextEntry TimelineNoKinds = new("timeline.no.kinds", "No event types selected.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry TimelineNoKindsHint = new("timeline.no.kinds.hint", "Choose at least one: processes, network, files, registry, logons, image loads, other events or alerts.");
+    public static readonly TextEntry TimelineNoKindsHint = new("timeline.no.kinds.hint", "Select at least one: processes, network, files, registry, logons, image loads, other events or alerts.");
 
     /// <summary>A pivot given nothing.</summary>
-    public static readonly TextEntry PivotNone = new("pivot.none", "No indicators were given.");
+    public static readonly TextEntry PivotNone = new("pivot.none", "No indicators entered.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry PivotNoneHint = new("pivot.none.hint", "Paste addresses, hashes or user principal names, one a line or separated by commas.");
+    public static readonly TextEntry PivotNoneHint = new("pivot.none.hint", "Paste IP addresses, hashes or user principal names, one per line or comma-separated.");
 
     /// <summary>A pivot given too many.</summary>
-    public static readonly TextEntry PivotTooMany = new("pivot.too.many", "{count} indicators is more than one query looks for ({most}).");
+    public static readonly TextEntry PivotTooMany = new("pivot.too.many", "Too many indicators: {count}. The maximum per query is {most}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry PivotTooManyHint = new("pivot.too.many.hint", "Split the list, and look for it in parts.");
+    public static readonly TextEntry PivotTooManyHint = new("pivot.too.many.hint", "Split the list and search in batches.");
 
     /// <summary>Not an address.</summary>
-    public static readonly TextEntry PivotNotIp = new("pivot.not.ip", "'{value}' is not an IP address.");
+    public static readonly TextEntry PivotNotIp = new("pivot.not.ip", "'{value}' isn't a valid IP address.");
 
     /// <summary>What an address looks like.</summary>
-    public static readonly TextEntry PivotNotIpHint = new("pivot.not.ip.hint", "Give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched).");
+    public static readonly TextEntry PivotNotIpHint = new("pivot.not.ip.hint", "Enter a single address, such as 203.0.113.7 or 2001:db8::1. Ranges aren't supported.");
 
     /// <summary>Not a hash.</summary>
-    public static readonly TextEntry PivotNotHash = new("pivot.not.hash", "'{value}' is not an MD5, SHA-1 or SHA-256 hash.");
+    public static readonly TextEntry PivotNotHash = new("pivot.not.hash", "'{value}' isn't a valid MD5, SHA-1 or SHA-256 hash.");
 
     /// <summary>What a hash looks like.</summary>
     public static readonly TextEntry PivotNotHashHint = new("pivot.not.hash.hint", "A hash is 32, 40 or 64 hexadecimal characters.");
 
     /// <summary>Not a user principal name.</summary>
-    public static readonly TextEntry PivotNotUser = new("pivot.not.user", "'{value}' is not a user principal name.");
+    public static readonly TextEntry PivotNotUser = new("pivot.not.user", "'{value}' isn't a valid user principal name.");
 
     /// <summary>What one looks like.</summary>
-    public static readonly TextEntry PivotNotUserHint = new("pivot.not.user.hint", "Give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @.");
+    public static readonly TextEntry PivotNotUserHint = new("pivot.not.user.hint", "Use the sign-in name, such as alice@contoso.example. Before the @, only unaccented letters, digits and ' . _ - ! # ^ ~ + are allowed.");
 
     /// <summary>A result that cannot be read.</summary>
-    public static readonly TextEntry AnalyzerUnreadable = new("analyzer.unreadable", "{source} cannot be read: {reason}");
+    public static readonly TextEntry AnalyzerUnreadable = new("analyzer.unreadable", "Couldn't read {source}: {reason}");
 
     /// <summary>XML that is not an analyzer result.</summary>
-    public static readonly TextEntry AnalyzerNotResult = new("analyzer.not.result", "{source} is not an MDE Client Analyzer result: its XML is <{root}>.");
+    public static readonly TextEntry AnalyzerNotResult = new("analyzer.not.result", "{source} isn't an MDE Client Analyzer result. Its root element is <{root}>.");
 
     /// <summary>What to give.</summary>
-    public static readonly TextEntry AnalyzerNotResultHint = new("analyzer.not.result.hint", "Give the result zip, its folder, or MDEClientAnalyzer.xml or mde.xml.");
+    public static readonly TextEntry AnalyzerNotResultHint = new("analyzer.not.result.hint", "Select the result zip, its extracted folder, MDEClientAnalyzer.xml or mde.xml.");
 
     /// <summary>A zip or folder holding no result.</summary>
-    public static readonly TextEntry AnalyzerNoResult = new("analyzer.no.result", "{source} holds no MDE Client Analyzer result.");
+    public static readonly TextEntry AnalyzerNoResult = new("analyzer.no.result", "{source} doesn't contain an MDE Client Analyzer result.");
 
     /// <summary>What it should hold.</summary>
-    public static readonly TextEntry AnalyzerNoResultHint = new("analyzer.no.result.hint", "It should hold SystemInfoLogs\\MDEClientAnalyzer.xml (Windows) or mde.xml (Linux, macOS).");
+    public static readonly TextEntry AnalyzerNoResultHint = new("analyzer.no.result.hint", "Expected SystemInfoLogs\\MDEClientAnalyzer.xml (Windows) or mde.xml (Linux, macOS).");
 
     /// <summary>A result too large.</summary>
-    public static readonly TextEntry AnalyzerTooLarge = new("analyzer.too.large", "{source}: the result is larger than {most} MB.");
+    public static readonly TextEntry AnalyzerTooLarge = new("analyzer.too.large", "{source}: the result exceeds the {most} MB limit.");
 
     /// <summary>XML declaring a document type.</summary>
-    public static readonly TextEntry AnalyzerDocumentType = new("analyzer.document.type", "{source}: refusing XML that declares a document type.");
+    public static readonly TextEntry AnalyzerDocumentType = new("analyzer.document.type", "{source}: XML with a DOCTYPE declaration isn't allowed.");
 
     /// <summary>Not XML.</summary>
-    public static readonly TextEntry AnalyzerNotXml = new("analyzer.not.xml", "{source} cannot be read as XML: {reason}");
+    public static readonly TextEntry AnalyzerNotXml = new("analyzer.not.xml", "{source} isn't valid XML: {reason}");
 
     /// <summary>A refusal to list custom detection rules.</summary>
-    public static readonly TextEntry DetectionsHintScope = new("detections.hint.scope", "Custom detection rules need CustomDetection.Read.All on the sign-in. The Azure CLI's sign-in carries it only if an admin consents it for the Azure CLI's own app: otherwise use a profile that signs in in a browser with an app that has it.");
+    public static readonly TextEntry DetectionsHintScope = new("detections.hint.scope", "Reading custom detection rules requires CustomDetection.Read.All. Azure CLI tokens include it only if an admin has consented to it for the Azure CLI app. Otherwise, use a profile with browser sign-in and an app registration that has it.");
 }

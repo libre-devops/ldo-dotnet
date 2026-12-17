@@ -29,7 +29,7 @@ public sealed class AzureScopesTests
     {
         InputException error = Assert.ThrowsExactly<InputException>(() => AzureScopes.Check(scope));
 
-        Assert.AreEqual($"'{scope}' is not an Azure scope.", error.Message);
+        Assert.AreEqual($"'{scope}' isn't a valid Azure scope.", error.Message);
         Assert.IsNotNull(error.Hint);
     }
 }

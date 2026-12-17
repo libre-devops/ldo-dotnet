@@ -266,7 +266,7 @@ public sealed class DemoJiraSiteTests : IDisposable
         Plan<JiraChange> needs = await session.Plans.PlanAsync(["SOC-1047"], new JiraAsk { Status = "Done", Via = "Resolve with a reason" }, CancellationToken.None);
         ChangeReport<JiraChange> approved = await SendAsync(session, ["SOC-1047"], new JiraAsk { Status = "Done", Via = "approve" });
 
-        Assert.AreEqual("Say which to take: Approve, Resolve with a reason.", several.Rows.Single().Problem?.Hint);
+        Assert.AreEqual("Enter the transition to use: Approve, Resolve with a reason.", several.Rows.Single().Problem?.Hint);
         Assert.AreEqual("jira.move.needs", needs.Rows.Single().Problem?.Code);
         Assert.AreEqual(ChangeResult.Changed, approved.Rows.Single().Outcome.Result);
         Assert.IsTrue((await session.Jira.IssueAsync("SOC-1047", CancellationToken.None)).IsDone);

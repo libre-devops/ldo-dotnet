@@ -18,15 +18,15 @@ The CLI has no cases command yet: this page is the app's own.
 
 ## Reading them
 
-**Read cases** reads every case the sign-in can see, the latest changed first. Each shows its
-kind (the incident's number, or **Case** for one a person made), the incident's severity or the
+**Load cases** reads every case the sign-in can see, the latest changed first. Each shows its
+kind (the incident's number, or **Manual** for one a person made), the incident's severity or the
 case's priority, who has it, its status, and its worst service level:
 
 - **Breached** and how long ago, in red: a service level missed and still open. The rail marks the
   page while there is one.
 - **At risk** and how long is left, in amber.
 - **On track** and how long is left.
-- **Met**, **Breached, closed** or **Paused** once it no longer counts down.
+- **Met**, **Completed, breached** or **Paused** once it no longer counts down.
 
 A case's status is one of the tenant's own, as set up in Defender, so the page shows it as it is.
 Above them, how many came from incidents and how many people made, and how many service levels

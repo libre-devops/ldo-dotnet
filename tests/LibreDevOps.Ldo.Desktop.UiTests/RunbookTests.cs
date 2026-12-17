@@ -15,7 +15,7 @@ public sealed class RunbookTests : DemoTest
         AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Windows 11 daily checks")), "the run button"));
         run.SetFocus();
         App.Click(DemoApp.Centre(run), "running the daily checks");
-        App.WaitUntil(() => Summary().StartsWith("6 of 7 steps done", StringComparison.Ordinal), "the run to stop at Jira with the rest done");
+        App.WaitUntil(() => Summary().StartsWith("6 of 7 steps succeeded", StringComparison.Ordinal), "the run to stop at Jira with the rest done");
 
         List<string> steps = Steps();
         Assert.HasCount(7, steps, string.Join(Environment.NewLine, steps));
@@ -24,9 +24,9 @@ public sealed class RunbookTests : DemoTest
         Picture("jira-failed");
 
         // The step that failed is opened under the diagram by itself.
-        AutomationElement again = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run again from this step")), "Run again from this step"));
+        AutomationElement again = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Re-run from this step")), "Re-run from this step"));
         App.Click(DemoApp.Centre(again), "running again from the Jira step");
-        App.WaitUntil(() => Summary().StartsWith("All 7 steps done", StringComparison.Ordinal), "every step done");
+        App.WaitUntil(() => Summary().StartsWith("All 7 steps succeeded", StringComparison.Ordinal), "every step done");
 
         Assert.IsTrue(Steps()[6].StartsWith("Record in Jira, Done", StringComparison.Ordinal), Steps()[6]);
         Picture("all-done");
@@ -40,7 +40,7 @@ public sealed class RunbookTests : DemoTest
         AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Windows 11 daily checks")), "the run button"));
         run.SetFocus();
         App.Click(DemoApp.Centre(run), "running the daily checks");
-        App.WaitUntil(() => Summary().StartsWith("6 of 7 steps done", StringComparison.Ordinal), "the run to stop at Jira with the rest done");
+        App.WaitUntil(() => Summary().StartsWith("6 of 7 steps succeeded", StringComparison.Ordinal), "the run to stop at Jira with the rest done");
 
         AutomationElement admins = Diagram().FindAll(TreeScope.Children, DemoApp.Of(ControlType.ListItem)).Cast<AutomationElement>()
             .First(step => step.Current.Name.StartsWith("New local administrators", StringComparison.Ordinal));
@@ -48,12 +48,12 @@ public sealed class RunbookTests : DemoTest
 
         AutomationElement copy = App.InSight(App.Find(DemoApp.Id("RunCopyTable"), "Copy table"));
         App.Click(DemoApp.Centre(copy), "copying the step's table");
-        _ = App.Find(DemoApp.Named("Copied 1 row, with its column names."), "the note that the row was copied");
+        _ = App.Find(DemoApp.Named("Copied 1 row with column headers."), "the note that the row was copied");
         Picture("table-copied");
 
         AutomationElement report = App.InSight(App.Find(DemoApp.Id("RunCopyReport"), "Copy report"));
         App.Click(DemoApp.Centre(report), "copying the run's report");
-        _ = App.Find(DemoApp.Named("Copied the run's report as Markdown, to paste into a ticket, a chat or a handover note."), "the note that the report was copied");
+        _ = App.Find(DemoApp.Named("Copied the run report as Markdown."), "the note that the report was copied");
 
         AutomationElement open = App.InSight(App.Find(DemoApp.Id("RunOpenInHunting"), "Open in Hunting"));
         App.Click(DemoApp.Centre(open), "opening the step's query in Hunting");
@@ -66,7 +66,7 @@ public sealed class RunbookTests : DemoTest
     [TestMethod]
     public void A_runbook_that_asks_for_a_device_runs_once_one_is_typed_in()
     {
-        App.Invoke(App.Line("RailPage", "Look into a device"), "opening the device runbook");
+        App.Invoke(App.Line("RailPage", "Device investigation"), "opening the device runbook");
         AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Look into a device")), "the run button"));
         Assert.IsFalse(run.Current.IsEnabled, "Nothing typed yet.");
 
@@ -76,7 +76,7 @@ public sealed class RunbookTests : DemoTest
         App.Type("lt-con-0142", "typing the device");
         App.WaitUntil(() => run.Current.IsEnabled, "Run to wait no longer");
         App.Click(DemoApp.Centre(App.InSight(run)), "running for the device");
-        App.WaitUntil(() => Summary().StartsWith("All 5 steps done", StringComparison.Ordinal), "every step done");
+        App.WaitUntil(() => Summary().StartsWith("All 5 steps succeeded", StringComparison.Ordinal), "every step done");
         Picture("device-run");
     }
 
@@ -86,13 +86,13 @@ public sealed class RunbookTests : DemoTest
     {
         App.Invoke(App.Line("RailPage", "Windows 11 daily checks"), "opening the daily checks");
         AutomationElement incidents = Diagram().FindAll(TreeScope.Children, DemoApp.Of(ControlType.ListItem)).Cast<AutomationElement>()
-            .First(step => step.Current.Name.StartsWith("Open high incidents", StringComparison.Ordinal));
+            .First(step => step.Current.Name.StartsWith("Open High incidents", StringComparison.Ordinal));
         App.Click(DemoApp.Centre(App.InSight(incidents)), "opening the incidents step");
 
         AutomationElement open = App.InSight(App.Find(DemoApp.All(DemoApp.Id("RunOpenPage"), DemoApp.Named("Open Incidents")), "Open Incidents"));
         App.Click(DemoApp.Centre(open), "opening the Incidents page from the step");
 
-        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Text), DemoApp.Named("The incident queue")), "the Incidents page's title");
+        _ = App.Find(DemoApp.All(DemoApp.Of(ControlType.Text), DemoApp.Named("Incident queue")), "the Incidents page's title");
         App.WaitUntil(() => App.FindAll(DemoApp.Id("RunOpenPage")).Count == 0, "the runbook page to give way to Incidents");
         Picture("opened-incidents");
     }
@@ -102,7 +102,7 @@ public sealed class RunbookTests : DemoTest
 
     // How the run stands, as the line beside the run button says.
     private string Summary() =>
-        App.FindAll(DemoApp.Of(ControlType.Text)).Select(text => text.Current.Name).FirstOrDefault(name => name.Contains(" steps done", StringComparison.Ordinal)) ?? string.Empty;
+        App.FindAll(DemoApp.Of(ControlType.Text)).Select(text => text.Current.Name).FirstOrDefault(name => name.Contains(" steps succeeded", StringComparison.Ordinal)) ?? string.Empty;
 
     // Each step in the diagram, as a screen reader hears it: its name, then how it stands.
     private List<string> Steps() =>

@@ -143,7 +143,7 @@ public sealed class ApiClientTests : IDisposable
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => answer);
 
         Assert.AreEqual("http.no.answer.after", error.Code);
-        Assert.AreEqual("Graph: GET /v1.0/things got no answer after 4 tries (could not connect).", error.Message);
+        Assert.AreEqual("Graph: GET /v1.0/things failed after 4 attempts: connection failed.", error.Message);
         Assert.IsNull(error.Status);
         Assert.AreEqual("Graph", error.Api);
     }
@@ -205,7 +205,7 @@ public sealed class ApiClientTests : IDisposable
 
         Assert.AreEqual(401, error.Status);
         Assert.AreEqual("http.hint.token", error.Hint?.Code);
-        Assert.AreEqual("Graph refused GET /v1.0/things (HTTP 401): Unauthorized", error.Message);
+        Assert.AreEqual("Graph: GET /v1.0/things failed with HTTP 401: Unauthorized", error.Message);
     }
 
     [TestMethod]
@@ -247,7 +247,7 @@ public sealed class ApiClientTests : IDisposable
 
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => client.GetAsync(Read(), CancellationToken.None));
 
-        Assert.AreEqual("Graph refused GET /v1.0/things (HTTP 403 Authorization_RequestDenied): Insufficient privileges", error.Message);
+        Assert.AreEqual("Graph: GET /v1.0/things failed with HTTP 403 (Authorization_RequestDenied): Insufficient privileges", error.Message);
         Assert.AreEqual("Authorization_RequestDenied", error.ServiceCode);
         Assert.AreEqual("rid-body", error.RequestId);
         Assert.AreEqual("http.hint.role", error.Hint?.Code);
@@ -342,7 +342,7 @@ public sealed class ApiClientTests : IDisposable
 
         NotSentAgainException error = await Assert.ThrowsExactlyAsync<NotSentAgainException>(() => client.WriteAsync(Write(), Permit()));
 
-        Assert.AreEqual("Graph: POST /v1.0/things got no answer (the answer was cut off).", error.Message);
+        Assert.AreEqual("Graph: POST /v1.0/things failed: response ended early.", error.Message);
         Assert.AreEqual("http.not.sent.again.hint", error.Hint?.Code);
         Assert.HasCount(1, network.Sent);
     }
@@ -423,12 +423,12 @@ public sealed class ApiClientTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow("https://elsewhere.example/v1.0/things", "Graph: refusing to send a sign-in to https://elsewhere.example.")]
-    [DataRow("https://graph.example:8443/v1.0/things", "Graph: refusing to send a sign-in to https://graph.example.")]
-    [DataRow("http://graph.example/v1.0/things", "Graph: refusing to send a sign-in to http://graph.example.")]
-    [DataRow("https://graph.example@elsewhere.example/v1.0/things", "Graph: refusing to send a sign-in to https://elsewhere.example.")]
-    [DataRow("https://user:secret@graph.example/v1.0/things", "Graph: refusing to send a sign-in to https://graph.example.")]
-    [DataRow("https://graph.example:notaport/v1.0/things", "Graph: refusing to send a sign-in to an address that cannot be read.")]
+    [DataRow("https://elsewhere.example/v1.0/things", "Graph: blocked a request to https://elsewhere.example. Tokens are only sent to the service's own address.")]
+    [DataRow("https://graph.example:8443/v1.0/things", "Graph: blocked a request to https://graph.example. Tokens are only sent to the service's own address.")]
+    [DataRow("http://graph.example/v1.0/things", "Graph: blocked a request to http://graph.example. Tokens are only sent to the service's own address.")]
+    [DataRow("https://graph.example@elsewhere.example/v1.0/things", "Graph: blocked a request to https://elsewhere.example. Tokens are only sent to the service's own address.")]
+    [DataRow("https://user:secret@graph.example/v1.0/things", "Graph: blocked a request to https://graph.example. Tokens are only sent to the service's own address.")]
+    [DataRow("https://graph.example:notaport/v1.0/things", "Graph: blocked a request to an invalid address.")]
     public async Task A_next_page_anywhere_but_the_service_is_refused_before_anything_is_sent(string link, string message)
     {
         network.Answer(HttpStatusCode.OK, $$"""{"value": [], "nextLink": "{{link}}"}""");
@@ -457,7 +457,7 @@ public sealed class ApiClientTests : IDisposable
 
         Assert.AreEqual("http.no.value", noList.Code);
         Assert.AreEqual("http.link.repeated", repeated.Code);
-        Assert.AreEqual("Graph: /v1.0/things went on past 2 pages, so reading it stopped.", tooMany.Message);
+        Assert.AreEqual("Graph: /v1.0/things has more than 2 pages. Paging stopped.", tooMany.Message);
         Assert.AreEqual(0, network.Left);
     }
 

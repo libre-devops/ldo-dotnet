@@ -9,7 +9,7 @@ public static class DemoTexts
     public static readonly TextEntry DailyName = new("demo.daily.name", "Windows 11 daily checks");
 
     /// <summary>What the runbook is for.</summary>
-    public static readonly TextEntry DailyPurpose = new("demo.daily.purpose", "Signs in, activates the role the checks need, reads the open high incidents and runs the three hunts side by side, and records what they found in Jira.");
+    public static readonly TextEntry DailyPurpose = new("demo.daily.purpose", "Signs in, activates the required role, reads open High incidents, runs three hunts in parallel and adds the results to the checks issue in Jira.");
 
     /// <summary>Step: the sign-in.</summary>
     public static readonly TextEntry SignInName = new("demo.signin.name", "Sign in to Azure");
@@ -18,110 +18,110 @@ public static class DemoTexts
     public static readonly TextEntry HandoverName = new("demo.handover.name", "Friday handover");
 
     /// <summary>What the weekly runbook is for.</summary>
-    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Reads the week's incidents still open, the devices behind on fixes, any Sentinel table gone quiet and anything High failing in Defender for Cloud, so the weekend's on-call knows what is waiting.");
+    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Lists this week's open incidents, devices missing security updates, stale Sentinel tables and High recommendations in Defender for Cloud for the weekend on-call handover.");
 
     /// <summary>The made-up person's runbook that asks for a device.</summary>
-    public static readonly TextEntry DeviceLookName = new("demo.device.name", "Look into a device");
+    public static readonly TextEntry DeviceLookName = new("demo.device.name", "Device investigation");
 
     /// <summary>What the runbook that asks for a device is for.</summary>
-    public static readonly TextEntry DeviceLookPurpose = new("demo.device.purpose", "Asks for a device, then reads the fixes it is missing, what ran on it and what Defender saw on it, side by side, ready to copy into a case.");
+    public static readonly TextEntry DeviceLookPurpose = new("demo.device.purpose", "Takes a device name as input and runs three hunts in parallel (missing security updates, process activity and Defender events), with results ready to copy into a case.");
 
     /// <summary>The device runbook's fixes hunt.</summary>
-    public static readonly TextEntry DeviceFixesName = new("demo.device.fixes.name", "Fixes missing on it");
+    public static readonly TextEntry DeviceFixesName = new("demo.device.fixes.name", "Missing security updates");
 
     /// <summary>What the device runbook's fixes hunt is for.</summary>
-    public static readonly TextEntry DeviceFixesPurpose = new("demo.device.fixes.purpose", "Counts the known vulnerabilities on the device that a fix would close.");
+    public static readonly TextEntry DeviceFixesPurpose = new("demo.device.fixes.purpose", "Counts vulnerabilities on the device that have a security update available. Read-only.");
 
     /// <summary>The device runbook's process hunt.</summary>
-    public static readonly TextEntry DeviceProcessesName = new("demo.device.processes.name", "What ran on it");
+    public static readonly TextEntry DeviceProcessesName = new("demo.device.processes.name", "Process activity");
 
     /// <summary>What the device runbook's process hunt is for.</summary>
-    public static readonly TextEntry DeviceProcessesPurpose = new("demo.device.processes.purpose", "The processes started on the device in the last day, newest first, with what started them.");
+    public static readonly TextEntry DeviceProcessesPurpose = new("demo.device.processes.purpose", "Lists processes started on the device in the last 24 hours, newest first, with their parent process. Read-only.");
 
     /// <summary>The device runbook's events hunt.</summary>
-    public static readonly TextEntry DeviceEventsName = new("demo.device.events.name", "What Defender saw on it");
+    public static readonly TextEntry DeviceEventsName = new("demo.device.events.name", "Defender events");
 
     /// <summary>What the device runbook's events hunt is for.</summary>
-    public static readonly TextEntry DeviceEventsPurpose = new("demo.device.events.purpose", "The events Defender for Endpoint recorded on the device in the last day.");
+    public static readonly TextEntry DeviceEventsPurpose = new("demo.device.events.purpose", "Lists events Defender for Endpoint recorded on the device in the last 24 hours. Read-only.");
 
     /// <summary>The device runbook's step that raises an issue.</summary>
-    public static readonly TextEntry DeviceRaiseName = new("demo.device.raise.name", "Raise an issue for the device");
+    public static readonly TextEntry DeviceRaiseName = new("demo.device.raise.name", "Create issue for device");
 
     /// <summary>What the device runbook's step that raises an issue is for.</summary>
-    public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "When the device is missing fixes, raises a Task in SOC with what the hunts found, so it is followed up.");
+    public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "If the device is missing security updates, creates a Task in the SOC project with the hunt results for follow-up.");
 
     /// <summary>The weekly runbook's incidents step.</summary>
-    public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "The week's open incidents");
+    public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "Open incidents this week");
 
     /// <summary>What the weekly runbook's incidents step is for.</summary>
-    public static readonly TextEntry WeekIncidentsPurpose = new("demo.week.incidents.purpose", "Every incident opened this week and not yet closed, whatever its severity.");
+    public static readonly TextEntry WeekIncidentsPurpose = new("demo.week.incidents.purpose", "Lists incidents created in the last 7 days that are still open, at any severity. Read-only.");
 
     /// <summary>The handover's ingestion check.</summary>
-    public static readonly TextEntry IngestionName = new("demo.ingestion.name", "Sentinel tables gone quiet");
+    public static readonly TextEntry IngestionName = new("demo.ingestion.name", "Stale Sentinel tables");
 
     /// <summary>What it is for.</summary>
-    public static readonly TextEntry IngestionPurpose = new("demo.ingestion.purpose", "Every table the Sentinel workspace received this week should have had data in the last day: a quiet one is a connector to look at before the weekend.");
+    public static readonly TextEntry IngestionPurpose = new("demo.ingestion.purpose", "Flags Sentinel tables that received data this week but none in the last 24 hours, which usually means a data connector has stopped. Read-only.");
 
     /// <summary>The name of the handover's Defender for Cloud step.</summary>
-    public static readonly TextEntry PostureName = new("demo.posture.name", "Defender for Cloud before the weekend");
+    public static readonly TextEntry PostureName = new("demo.posture.name", "Defender for Cloud posture");
 
     /// <summary>What the handover's Defender for Cloud step is for.</summary>
-    public static readonly TextEntry PosturePurpose = new("demo.posture.purpose", "Nothing High should be failing in either subscription: anything that is goes in the handover.");
+    public static readonly TextEntry PosturePurpose = new("demo.posture.purpose", "Lists unhealthy High severity recommendations in both subscriptions for the handover. Read-only.");
 
     /// <summary>What the sign-in step is for.</summary>
-    public static readonly TextEntry SignInPurpose = new("demo.signin.purpose", "Checks that the Azure sign-in is still good before anything else starts, so that no later step stops to ask for a password.");
+    public static readonly TextEntry SignInPurpose = new("demo.signin.purpose", "Checks the Azure sign-in is valid before other steps run, so no later step prompts for credentials. Read-only.");
 
     /// <summary>Step: the role.</summary>
     public static readonly TextEntry PimName = new("demo.pim.name", "Activate Security Reader");
 
     /// <summary>What the role step is for.</summary>
-    public static readonly TextEntry PimPurpose = new("demo.pim.purpose", "Activates the one role the hunts need, for as long as they take and no longer. A role that is already active is left alone.");
+    public static readonly TextEntry PimPurpose = new("demo.pim.purpose", "Activates the role the hunts need for 1 hour, unless it's already active.");
 
     /// <summary>Step: devices that are behind on fixes.</summary>
-    public static readonly TextEntry UpdatesName = new("demo.updates.name", "Devices behind on fixes");
+    public static readonly TextEntry UpdatesName = new("demo.updates.name", "Devices missing security updates");
 
     /// <summary>What the fixes hunt is for.</summary>
-    public static readonly TextEntry UpdatesPurpose = new("demo.updates.purpose", "Finds Windows 11 devices that are missing more than 25 security fixes.");
+    public static readonly TextEntry UpdatesPurpose = new("demo.updates.purpose", "Finds Windows 11 devices missing more than 25 security updates. Read-only.");
 
     /// <summary>Step: protection that is switched off.</summary>
-    public static readonly TextEntry ProtectionName = new("demo.protection.name", "Protection switched off");
+    public static readonly TextEntry ProtectionName = new("demo.protection.name", "Real-time protection off");
 
     /// <summary>What the protection hunt is for.</summary>
-    public static readonly TextEntry ProtectionPurpose = new("demo.protection.purpose", "Finds Windows 11 devices where real-time protection is not on.");
+    public static readonly TextEntry ProtectionPurpose = new("demo.protection.purpose", "Finds Windows 11 devices with real-time protection turned off. Read-only.");
 
     /// <summary>Step: new local administrators.</summary>
     public static readonly TextEntry AdminsName = new("demo.admins.name", "New local administrators");
 
     /// <summary>What the administrators hunt is for.</summary>
-    public static readonly TextEntry AdminsPurpose = new("demo.admins.purpose", "Finds accounts added to a local Administrators group in the last day.");
+    public static readonly TextEntry AdminsPurpose = new("demo.admins.purpose", "Finds accounts added to a local Administrators group in the last 24 hours. Read-only.");
 
     /// <summary>The incidents step's name.</summary>
-    public static readonly TextEntry IncidentsName = new("demo.incidents.name", "Open high incidents");
+    public static readonly TextEntry IncidentsName = new("demo.incidents.name", "Open High incidents");
 
     /// <summary>What the incidents step is for.</summary>
-    public static readonly TextEntry IncidentsPurpose = new("demo.incidents.purpose", "The day's open high-severity incidents, from Defender and Sentinel: none should be left waiting.");
+    public static readonly TextEntry IncidentsPurpose = new("demo.incidents.purpose", "Lists open High severity incidents from Defender XDR and Sentinel in the last 24 hours. Read-only.");
 
     /// <summary>Step: the record.</summary>
-    public static readonly TextEntry JiraName = new("demo.jira.name", "Record in Jira");
+    public static readonly TextEntry JiraName = new("demo.jira.name", "Add Jira comment");
 
     /// <summary>What the record step is for.</summary>
-    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds what the four checks found to the checks issue as a comment, so the day's checks are on record in the same place and the same shape every day. A comment that says the same already is left alone.");
+    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds the results of the four checks as a comment on the checks issue, unless an identical comment already exists.");
 
     /// <summary>A made-up team hunt's name.</summary>
-    public static readonly TextEntry LogonsName = new("demo.logons.name", "Who signed in to the most devices");
+    public static readonly TextEntry LogonsName = new("demo.logons.name", "Accounts signing in to many devices");
 
     /// <summary>What it looks for.</summary>
-    public static readonly TextEntry LogonsPurpose = new("demo.logons.purpose", "Accounts that signed in to many devices in a day, which a stolen password often does.");
+    public static readonly TextEntry LogonsPurpose = new("demo.logons.purpose", "Finds accounts that signed in to many devices in a day, a common sign of credential theft. Read-only.");
 
     /// <summary>A made-up team hunt's name.</summary>
-    public static readonly TextEntry AlertsName = new("demo.alerts.name", "Alerts in the last day");
+    public static readonly TextEntry AlertsName = new("demo.alerts.name", "Alerts in the last 24 hours");
 
     /// <summary>What it looks for.</summary>
-    public static readonly TextEntry AlertsPurpose = new("demo.alerts.purpose", "Every alert raised since yesterday, newest first, to read before the hunts.");
+    public static readonly TextEntry AlertsPurpose = new("demo.alerts.purpose", "Lists alerts from the last 24 hours, newest first. Read-only.");
 
     /// <summary>A made-up team hunt's name.</summary>
     public static readonly TextEntry ScriptHostsName = new("demo.script.hosts.name", "Processes started by script hosts");
 
     /// <summary>What it looks for.</summary>
-    public static readonly TextEntry ScriptHostsPurpose = new("demo.script.hosts.purpose", "Everything PowerShell, cmd, wscript or mshta started in the last day: a wide net to sort and search.");
+    public static readonly TextEntry ScriptHostsPurpose = new("demo.script.hosts.purpose", "Lists processes started by PowerShell, cmd, wscript or mshta in the last 24 hours, for triage. Read-only.");
 }

@@ -33,5 +33,5 @@ public static partial class CloudTexts
     public static readonly TextEntry NetworkAllReached = new("network.all.reached", "Reached all {count} services.");
 
     /// <summary>Some were not.</summary>
-    public static readonly TextEntry NetworkSomeReached = new("network.some.reached", "{reached} of {count} services reached: each one not reached says what to try.");
+    public static readonly TextEntry NetworkSomeReached = new("network.some.reached", "{reached} of {count} services reached. See the details for each service that failed.");
 }

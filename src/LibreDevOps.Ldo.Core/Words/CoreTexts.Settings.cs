@@ -7,31 +7,31 @@ public static partial class CoreTexts
     public static readonly TextEntry SettingsTopLevel = new("settings.top.level", "the top level", kind: TextKind.Label);
 
     /// <summary>A file that cannot be read, or is not JSON.</summary>
-    public static readonly TextEntry SettingsUnreadable = new("settings.unreadable", "The settings file {path} cannot be read: {problem}");
+    public static readonly TextEntry SettingsUnreadable = new("settings.unreadable", "Couldn't read the settings file {path}: {problem}");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SettingsUnreadableHint = new("settings.unreadable.hint", "Fix the file, or move it aside to start from none.");
+    public static readonly TextEntry SettingsUnreadableHint = new("settings.unreadable.hint", "Fix the file, or rename it to start with default settings.");
 
     /// <summary>Something that should be an object and is not.</summary>
-    public static readonly TextEntry SettingsNotTable = new("settings.not.table", "In the settings file {path}, {table} should be an object.");
+    public static readonly TextEntry SettingsNotTable = new("settings.not.table", "Settings file {path}: {table} must be an object.");
 
     /// <summary>A key the app does not know.</summary>
-    public static readonly TextEntry SettingsUnknownKey = new("settings.unknown.key", "The settings file {path} has a key the app does not know: {key}.");
+    public static readonly TextEntry SettingsUnknownKey = new("settings.unknown.key", "Settings file {path}: unknown key {key}.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry SettingsUnknownKeyHint = new("settings.unknown.key.hint", "Keys are the CLI's own, in snake_case: check the spelling.");
+    public static readonly TextEntry SettingsUnknownKeyHint = new("settings.unknown.key.hint", "Keys use the CLI's snake_case names. Check the spelling.");
 
     /// <summary>A key given twice.</summary>
-    public static readonly TextEntry SettingsTwice = new("settings.twice", "{key} is in the settings file twice.");
+    public static readonly TextEntry SettingsTwice = new("settings.twice", "Duplicate key in the settings file: {key}.");
 
     /// <summary>A value of the wrong shape.</summary>
-    public static readonly TextEntry SettingsBadField = new("settings.bad.field", "In the settings file, {key} should be {shape}.");
+    public static readonly TextEntry SettingsBadField = new("settings.bad.field", "Settings file: {key} must be {shape}.");
 
     /// <summary>A key a table must have.</summary>
-    public static readonly TextEntry SettingsMissing = new("settings.missing", "In the settings file, {table} has no {key}.");
+    public static readonly TextEntry SettingsMissing = new("settings.missing", "Settings file: {table} is missing {key}.");
 
     /// <summary>What to do about any of these.</summary>
-    public static readonly TextEntry SettingsFixHint = new("settings.fix.hint", "Fix the settings file, then open the app again.");
+    public static readonly TextEntry SettingsFixHint = new("settings.fix.hint", "Fix the settings file, then restart the app.");
 
     /// <summary>Text a person wrote, such as a step's name in the settings file, shown as it is.</summary>
     public static readonly TextEntry Written = new("written", "{text}");

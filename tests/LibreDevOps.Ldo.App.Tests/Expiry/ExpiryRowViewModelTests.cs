@@ -12,10 +12,10 @@ public sealed class ExpiryRowViewModelTests
     private static readonly string[] Typed = ["expenses", "PRODUCTION", "secret", "registration", "a1a1a1a1"];
 
     [TestMethod]
-    [DataRow(-1.0, "ENDED", "Ended", true)]
-    [DataRow(0.5, "ENDING", "Ending", true)]
-    [DataRow(30.0, "ENDING", "Ending", true)]
-    [DataRow(31.0, "FINE", "Fine", false)]
+    [DataRow(-1.0, "ENDED", "Expired", true)]
+    [DataRow(0.5, "ENDING", "Expiring", true)]
+    [DataRow(30.0, "ENDING", "Expiring", true)]
+    [DataRow(31.0, "FINE", "Valid", false)]
     public void A_credential_stands_against_the_window_by_when_it_ends(double days, string key, string text, bool attention)
     {
         ExpiryRowViewModel row = new(Credential(Now.AddDays(days)), Now, TimeZoneInfo.Utc);
@@ -32,7 +32,7 @@ public sealed class ExpiryRowViewModelTests
 
         row.Judge(Now, Month);
 
-        Assert.AreEqual(("NOEND", "No end", false, "never", "never"), (row.StateKey, row.StateText, row.NeedsAttention, row.LeftText, row.EndsText));
+        Assert.AreEqual(("NOEND", "No expiry", false, "never", "never"), (row.StateKey, row.StateText, row.NeedsAttention, row.LeftText, row.EndsText));
     }
 
     [TestMethod]
@@ -62,7 +62,7 @@ public sealed class ExpiryRowViewModelTests
         Assert.AreEqual(("Production", "Secret · Contoso Expenses · App registration", "2026-12-25 09:30"), (row.NameText, row.CaptionText, row.EndsText));
         Assert.AreEqual("a1a1a1a1-0000-0000-0000-000000000001", row.CopyValue);
         Assert.AreEqual(
-            "Where App registration|Held by Contoso Expenses|Kind Secret|Name Production|Ends 2026-12-25 09:30|Left in 9 days|Starts 2025-12-16 09:30|App id a1a1a1a1-0000-0000-0000-000000000001|Object id c0000000-0000-0000-0000-000000000001|Key id e0000000-0000-0000-0000-000000000001",
+            "Source App registration|Resource Contoso Expenses|Type Secret|Name Production|Expires 2026-12-25 09:30|Time left in 9 days|Start date 2025-12-16 09:30|Application (client) ID a1a1a1a1-0000-0000-0000-000000000001|Object ID c0000000-0000-0000-0000-000000000001|Key ID e0000000-0000-0000-0000-000000000001",
             string.Join('|', row.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 
@@ -71,7 +71,7 @@ public sealed class ExpiryRowViewModelTests
     {
         AppCredential hinted = Credential(Now.AddDays(9)) with { Name = string.Empty };
 
-        Assert.AreEqual("begins Kx9", new ExpiryRowViewModel(hinted, Now, TimeZoneInfo.Utc).NameText);
+        Assert.AreEqual("starts with Kx9", new ExpiryRowViewModel(hinted, Now, TimeZoneInfo.Utc).NameText);
         Assert.AreEqual("-", new ExpiryRowViewModel(hinted with { Hint = string.Empty }, Now, TimeZoneInfo.Utc).NameText);
     }
 
@@ -90,7 +90,7 @@ public sealed class ExpiryRowViewModelTests
 
         Assert.AreEqual(("legacy-api-key", "Secret · kv-contoso-app · Key Vault", "https://kv-contoso-app.vault.azure.net/secrets/legacy-api-key"), (row.NameText, row.CaptionText, row.CopyValue));
         Assert.AreEqual(
-            "Where Key Vault|Held by kv-contoso-app|Kind Secret|Name legacy-api-key|Ends 2026-12-13 09:30|Left 3 days ago|Starts 2026-01-01 00:00|Changed 2026-06-01 00:00|Enabled Yes|Content type text/plain|Identifier https://kv-contoso-app.vault.azure.net/secrets/legacy-api-key",
+            "Source Key Vault|Resource kv-contoso-app|Type Secret|Name legacy-api-key|Expires 2026-12-13 09:30|Time left 3 days ago|Start date 2026-01-01 00:00|Updated 2026-06-01 00:00|Enabled Yes|Content type text/plain|Identifier https://kv-contoso-app.vault.azure.net/secrets/legacy-api-key",
             string.Join('|', row.Facts.Select(fact => $"{fact.Label} {fact.Value}")));
     }
 
