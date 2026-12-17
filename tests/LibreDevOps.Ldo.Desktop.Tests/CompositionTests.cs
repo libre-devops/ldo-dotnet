@@ -448,6 +448,49 @@ public sealed class CompositionTests
         Assert.AreEqual("None: the demo reads no settings.", demo.Settings.SettingsFileText);
     }
 
+    // The app's own checks let an operator with nothing after it through; Microsoft's parser does not.
+    [TestMethod]
+    public void Microsofts_kql_parser_starts_off_is_turned_on_for_every_profiles_hunting_and_kept_for_the_next_start_but_never_by_the_demo()
+    {
+        const string WhereAlone = "DeviceLogonEvents\n| where";
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"},"dev":{"tenant_id":"TENANT"}}}}
+            """);
+        using (ComposedApp app = Composition.FromSettings(folders, clock, () => { }))
+        {
+            HuntPageViewModel prod = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+            prod.Query = WhereAlone;
+            Assert.IsFalse(app.Settings.Kql.Checks.UsesMicrosoft);
+            Assert.IsFalse(prod.HasProblems);
+            Assert.IsFalse(File.Exists(folders.KqlParserFile));
+
+            app.Settings.Kql.Checks.UsesMicrosoft = true;
+
+            Assert.IsTrue(prod.HasErrors);
+            Assert.IsFalse(prod.RunCommand.CanExecute(null));
+            _ = app.SwitchTo("dev");
+            HuntPageViewModel dev = app.Shell.Pages.OfType<HuntPageViewModel>().Single();
+            Assert.AreNotSame(prod, dev);
+            dev.Query = WhereAlone;
+            Assert.IsTrue(dev.HasErrors);
+        }
+
+        Assert.IsTrue(KqlParserFile.Read(folders.KqlParserFile));
+        using (ComposedApp again = Composition.FromSettings(folders, clock, () => { }))
+        {
+            HuntPageViewModel hunt = again.Shell.Pages.OfType<HuntPageViewModel>().Single();
+            hunt.Query = WhereAlone;
+            Assert.IsTrue(again.Settings.Kql.Checks.UsesMicrosoft);
+            Assert.IsTrue(hunt.HasErrors);
+        }
+
+        using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
+        Assert.IsFalse(demo.Settings.Kql.Checks.UsesMicrosoft);
+        demo.Settings.Kql.Checks.UsesMicrosoft = true;
+        demo.Settings.Kql.Checks.UsesMicrosoft = false;
+        Assert.IsTrue(KqlParserFile.Read(folders.KqlParserFile), "The demo wrote the person's choice.");
+    }
+
     private AppFolders Write(string json)
     {
         AppFolders folders = Folders();
