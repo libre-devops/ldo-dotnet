@@ -27,7 +27,7 @@ public static class RunReport
         _ = text.Append(TableText.MarkdownSafe(when)).Append(' ').AppendLine(TableText.MarkdownSafe(summary)).AppendLine();
         _ = text.Append(TableText.Markdown(
             [AppTexts.RunsReportStep.Format(), AppTexts.RunsReportHow.Format(), AppTexts.RunsReportFound.Format()],
-            all.Select(step => (IReadOnlyList<string>)[step.Name, step.StatusLine, step.HasHint ? $"{step.Summary} {step.Hint}" : step.Summary])));
+            all.Select(Line)));
         foreach (RunbookStepViewModel step in all)
         {
             if (step.Table is not { Rows.Count: > 0 } table)
@@ -46,4 +46,8 @@ public static class RunReport
 
         return text.ToString();
     }
+
+    // A step's line in the table: its name, how it went, and what came back, with what to do for a step that failed.
+    private static IReadOnlyList<string> Line(RunbookStepViewModel step) =>
+        [step.Name, step.StatusLine, step.HasHint ? $"{step.Summary} {step.Hint}" : step.Summary];
 }
