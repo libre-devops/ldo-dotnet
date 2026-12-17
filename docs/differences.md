@@ -116,6 +116,11 @@ or more.
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
 
+- **A runbook can ask for something at Run.** `inputs` asks for a device, a user, an IP address, an
+  incident, a file hash or a line of text before each run, checked as its kind says, and gives it to
+  every hunt as a KQL string by name (`let device = "...";`), where a script around the CLI would
+  take an argument and paste it into the query.
+
 - **A hunt can be given what an earlier step found.** `use` puts a column of an earlier step's table
   before a hunt's query as a KQL list (`let name = dynamic([...]);`), each value escaped, where a
   script around the CLI would paste values into the query itself.

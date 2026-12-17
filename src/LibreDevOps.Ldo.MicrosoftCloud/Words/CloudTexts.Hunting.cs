@@ -65,6 +65,12 @@ public static partial class CloudTexts
     /// <summary>What a hunt was given when the step did not run.</summary>
     public static readonly TextEntry HuntingUsedNothing = new("hunting.used.nothing", "{name}: an empty list, as {step} did not run");
 
+    /// <summary>What a hunt was given of what its runbook asked for at Run.</summary>
+    public static readonly TextEntry HuntingGivenValue = new("hunting.given.value", "{name}: {value}, as given at Run");
+
+    /// <summary>What a hunt was given of what its runbook asked for at Run, when nothing was given.</summary>
+    public static readonly TextEntry HuntingGivenNothing = new("hunting.given.nothing", "{name}: nothing given at Run, so empty");
+
     /// <summary>The label of the query a hunt sent, lists and all.</summary>
     public static readonly TextEntry HuntingSent = new("hunting.sent", "query sent", kind: TextKind.Label);
 

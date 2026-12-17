@@ -113,8 +113,8 @@ public sealed class HuntStepTests
         Assert.AreEqual(("given", "alerts_Device: 2 values from Check alerts 1 left out: they hold characters a query cannot."), (outcome.Facts[0].Label.ToString(), outcome.Facts[0].Value));
         Assert.AreEqual(("query sent", lists + DeviceQuery, true), (outcome.Facts[1].Label.ToString(), outcome.Facts[1].Value, outcome.Facts[1].IsCode));
         Assert.AreEqual(("uses", "alerts_Device: the Device column of Check alerts"), (step.Plan[0].Label.ToString(), step.Plan[0].Value));
-        Assert.AreEqual(lists.Replace("\"web01\", \"web\\\"02\"", string.Empty, StringComparison.Ordinal) + DeviceQuery, step.WithEmptyLists);
-        Assert.AreEqual(Query, Step(runner).WithEmptyLists);
+        Assert.AreEqual(lists.Replace("\"web01\", \"web\\\"02\"", string.Empty, StringComparison.Ordinal) + DeviceQuery, step.Standalone);
+        Assert.AreEqual(Query, Step(runner).Standalone);
 
         // What is sent is a query Microsoft's parser reads with no mistake.
         Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
@@ -169,6 +169,29 @@ public sealed class HuntStepTests
         Assert.AreEqual(("hunting.used.no.column", "hunting.used.no.column.hint"), (error.What.Code, error.Hint?.Code));
         Assert.AreEqual("Check alerts gave no Host column. It gave Id, Device.", error.What.ToString());
         Assert.IsNull(runner.Asked);
+    }
+
+    // What its runbook asked for at Run goes before the lists, as a string by name, and each is
+    // said: one optional and not given is empty text.
+    [TestMethod]
+    public async Task A_hunt_is_given_what_its_runbook_asked_for_at_run_as_strings_before_its_query()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device), new RunInput("ip", RunInputKind.Ip, Optional: true)]);
+        inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
+        StubRunner runner = new(1);
+        HuntStep step = new("hunt", Name.With(), Name.With(), DeviceQuery, runner, ["alerts"], uses: [new HuntInput("alerts_Device", "alerts", "Device", "Check alerts")], inputs: inputs);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(new StepTable(["Device"], [["web01"]])) }, CancellationToken.None);
+
+        string lets = "let device = \"lt-con-0142\";\nlet ip = \"\";\nlet alerts_Device = dynamic([\"web01\"]);\n";
+        Assert.AreEqual(lets + DeviceQuery, runner.Asked);
+        Assert.AreEqual(
+            "given device: lt-con-0142, as given at Run|given ip: nothing given at Run, so empty|given alerts_Device: 1 value from Check alerts|query sent",
+            string.Join('|', outcome.Facts.Select(fact => fact.IsCode ? fact.Label.ToString() : $"{fact.Label} {fact.Value}")));
+        Assert.AreEqual("let device = \"\";\nlet ip = \"\";\nlet alerts_Device = dynamic([]);\n" + DeviceQuery, step.Standalone);
+        Assert.AreSame(inputs, step.Inputs);
+        Assert.IsEmpty(Step(runner).Inputs.Asked);
+        Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
     }
 
     private const string DeviceQuery = "DeviceInfo | where DeviceName in (alerts_Device)";

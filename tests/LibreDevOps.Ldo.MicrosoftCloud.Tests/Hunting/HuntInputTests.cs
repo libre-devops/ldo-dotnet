@@ -24,6 +24,13 @@ public sealed class HuntInputTests
         Assert.AreEqual((true, false), (HuntInput.IsName(new string('a', 63)), HuntInput.IsName(new string('a', 64))));
 
     [TestMethod]
+    public void A_value_given_at_run_is_an_escaped_string_on_a_line_of_its_own_and_one_no_string_can_hold_is_refused()
+    {
+        Assert.AreEqual(("let device = \"lt-con\\\"0142\";\n", "let ip = \"\";\n"), (HuntInput.LetText("device", "lt-con\"0142"), HuntInput.LetText("ip", string.Empty)));
+        Assert.AreEqual("value", Assert.ThrowsExactly<ArgumentException>(() => HuntInput.LetText("device", "bad\u0001")).ParamName);
+    }
+
+    [TestMethod]
     public void A_list_is_a_let_statement_on_a_line_of_its_own() =>
         Assert.AreEqual(("let a = dynamic([\"x\", \"y\"]);\n", "let b = dynamic([]);\n"), (HuntInput.Let("a", ["\"x\"", "\"y\""]), HuntInput.Let("b", [])));
 }

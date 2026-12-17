@@ -39,8 +39,10 @@ public sealed record HuntLibrary(IReadOnlyList<HuntEntry> Entries, Problem? Prob
         {
             foreach (HuntStepSettings step in runbook.Steps.OfType<HuntStepSettings>())
             {
-                // A hunt given lists by its runbook gets them declared empty, so it runs on its own.
-                string query = string.Concat((step.Uses ?? []).Select(use => HuntInput.Let(use.Name, []))) + step.Query;
+                // What its runbook asks for at Run is declared as empty text and each list it is given
+                // as empty, so it runs on its own: edit them to look at something in particular.
+                string query = string.Concat((runbook.Inputs ?? []).Select(input => HuntInput.LetText(input.Name, string.Empty)))
+                    + string.Concat((step.Uses ?? []).Select(use => HuntInput.Let(use.Name, []))) + step.Query;
                 entries.Add(new HuntEntry(step.Basics.Id, step.Basics.Name ?? step.Basics.Id, step.Basics.Purpose, query, runbook.Name, step.Window));
             }
         }

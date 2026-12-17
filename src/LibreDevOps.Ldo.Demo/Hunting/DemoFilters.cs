@@ -7,8 +7,9 @@ namespace LibreDevOps.Ldo.Demo.Hunting;
 /// <summary>
 /// The made-up tenant's reading of the where lines the app writes from a result's cell: a column
 /// equal to a value, not equal to it, empty or not empty, and of a column in a list a runbook's hunt
-/// is given (<c>let name = dynamic([...]);</c> before the query). Every other line is ignored, since
-/// the made-up tenant runs no KQL.
+/// is given (<c>let name = dynamic([...]);</c> before the query), or equal to a value it is given
+/// (<c>let name = "...";</c>, then <c>== name</c> or <c>=~ name</c>). Every other line is ignored,
+/// since the made-up tenant runs no KQL.
 /// </summary>
 internal static partial class DemoFilters
 {
@@ -30,13 +31,16 @@ internal static partial class DemoFilters
     public static string WithoutLists(string query) =>
         string.Join('\n', query.Split('\n').SkipWhile(line => List().IsMatch(line.Trim())));
 
-    // The lists given before the query, by name, each value unescaped.
+    // The lists and values given before the query, by name, each value unescaped: a value is a list
+    // of one, or of none when it is empty.
     private static Dictionary<string, HashSet<string>> Lists(string query)
     {
         Dictionary<string, HashSet<string>> lists = new(StringComparer.Ordinal);
         foreach (Match list in query.Split('\n').Select(line => List().Match(line.Trim())).TakeWhile(match => match.Success))
         {
-            lists[list.Groups["name"].Value] = new HashSet<string>(Quoted().Matches(list.Groups["values"].Value).Select(value => Unescaped(value.Value[1..^1])), StringComparer.Ordinal);
+            lists[list.Groups["name"].Value] = new HashSet<string>(
+                Quoted().Matches(list.Groups["values"].Value).Select(value => Unescaped(value.Value[1..^1])).Where(value => value.Length > 0),
+                StringComparer.Ordinal);
         }
 
         return lists;
@@ -77,11 +81,20 @@ internal static partial class DemoFilters
             return row => Text(row[column]).Length == 0 == wanted;
         }
 
-        if (Comparison().Match(line) is { Success: true } compare && Index(names, compare.Groups["column"].Value) is int at
-            && Literal(compare.Groups["value"].Value) is { } value)
+        if (Comparison().Match(line) is { Success: true } compare && Index(names, compare.Groups["column"].Value) is int at)
         {
-            bool equal = compare.Groups["op"].Value == "==";
-            return row => Same(row[at], value) == equal;
+            string op = compare.Groups["op"].Value;
+            if (lists.TryGetValue(compare.Groups["value"].Value, out HashSet<string>? given))
+            {
+                StringComparer comparer = op == "=~" ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+                return row => given.Contains(Text(row[at]), comparer) == (op != "!=");
+            }
+
+            if (op != "=~" && Literal(compare.Groups["value"].Value) is { } value)
+            {
+                bool equal = op == "==";
+                return row => Same(row[at], value) == equal;
+            }
         }
 
         return null;
@@ -146,7 +159,7 @@ internal static partial class DemoFilters
         return plain.ToString();
     }
 
-    [GeneratedRegex(@"\Alet\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*dynamic\(\[(?<values>.*)\]\);\z")]
+    [GeneratedRegex(@"\Alet\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:dynamic\(\[(?<values>.*)\]\)|(?<values>""(?:[^""\\]|\\.)*""));\z")]
     private static partial Regex List();
 
     [GeneratedRegex(@"""(?:[^""\\]|\\.)*""")]
@@ -158,6 +171,6 @@ internal static partial class DemoFilters
     [GeneratedRegex(@"\A\|\s*where\s+(?<test>isempty|isnotempty)\((?<column>[A-Za-z_][A-Za-z0-9_]*)\)\z")]
     private static partial Regex Emptiness();
 
-    [GeneratedRegex(@"\A\|\s*where\s+(?:tostring\()?(?<column>[A-Za-z_][A-Za-z0-9_]*)\)?\s*(?<op>==|!=)\s*(?<value>.+)\z")]
+    [GeneratedRegex(@"\A\|\s*where\s+(?:tostring\()?(?<column>[A-Za-z_][A-Za-z0-9_]*)\)?\s*(?<op>==|!=|=~)\s*(?<value>.+)\z")]
     private static partial Regex Comparison();
 }

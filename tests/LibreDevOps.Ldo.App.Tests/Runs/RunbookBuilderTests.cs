@@ -190,6 +190,28 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.StartsWith("let alerts_Device = dynamic([\"", outcome.Facts[1].Value);
     }
 
+    // The device asked for at Run, shared by the runbook and each hunt, which reads only its rows.
+    [TestMethod]
+    public async Task A_runbook_that_asks_for_a_device_gives_it_to_each_hunt_by_name()
+    {
+        Runbook runbook = Build("""
+            {"device":{"name":"Device","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"ran","kind":"hunt","after":["sign-in"],"query":["DeviceProcessEvents","| where DeviceName =~ device"]}]}}
+            """, null);
+
+        HuntStep ran = Assert.IsInstanceOfType<HuntStep>(runbook.Steps[1]);
+        Assert.AreSame(runbook.Inputs, ran.Inputs);
+        Assert.AreEqual("device:Device", string.Join(' ', runbook.Inputs.Asked.Select(input => $"{input.Name}:{input.Kind}")));
+        runbook.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("device: lt-con-0142, as given at Run", run[1].Outcome!.Facts[0].Value);
+        Assert.IsTrue(run[1].Outcome!.Table!.Rows.All(row => row[1] == "LT-CON-0142"), string.Join(',', run[1].Outcome!.Table!.Rows.Select(row => row[1])));
+        Assert.HasCount(5, run[1].Outcome!.Table!.Rows);
+    }
+
     [TestMethod]
     public async Task Steps_that_only_read_are_built_with_their_own_words_and_change_nothing()
     {

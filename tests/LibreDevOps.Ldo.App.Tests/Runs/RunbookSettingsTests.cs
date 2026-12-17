@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -171,6 +172,16 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Id","as":"a1"},{"step":"a","column":"Id","as":"a2"},{"step":"a","column":"Id","as":"a3"},{"step":"a","column":"Id","as":"a4"},{"step":"a","column":"Id","as":"a5"},{"step":"a","column":"Id","as":"a6"}]}]}}""", "runbooks.d.steps[1].use should be a list of one to 5 columns", DisplayName = "use six lists")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Id","as":"x","from":"y"}]}]}}""", "runbooks.d.steps[1].use[0].from.", DisplayName = "use with a key it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"incidents","use":[{"step":"a","column":"Id","as":"x"}]}]}}""", "runbooks.d.steps[1].use.", DisplayName = "use on a step that is not a hunt")]
+    [DataRow("""{"d":{"name":"D","inputs":[],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs should be a list of one to 5 things the runbook asks for.", DisplayName = "inputs empty")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"a","kind":"ip"},{"as":"b","kind":"ip"},{"as":"c","kind":"ip"},{"as":"e","kind":"ip"},{"as":"f","kind":"ip"},{"as":"g","kind":"ip"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs should be a list of one to 5", DisplayName = "inputs six")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"where","kind":"device"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0].as should be a name of letters, digits and underscores", DisplayName = "an input named as a KQL word")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"device"},{"as":"x","kind":"ip"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[1].as should be a name of letters", DisplayName = "two inputs of one name")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"kind":"device"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0] has no as.", DisplayName = "an input with no name")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"host"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0].kind", DisplayName = "an input of a kind not known")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0] has no kind.", DisplayName = "an input of no kind")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"ip","optional":"yes"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0].optional", DisplayName = "an input optional not true or false")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"ip","value":"y"}],"steps":[{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.inputs[0].value.", DisplayName = "an input with a key it does not know")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"device"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].as should be a name the runbook's inputs do not have already.", DisplayName = "a list named as an input")]
     public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
 
@@ -193,6 +204,22 @@ public sealed class RunbookSettingsTests
         Assert.AreEqual("|alerts|alerts|alerts,deep|quiet", string.Join('|', runbook.Steps.Select(step => string.Join(',', step.Basics.After))));
         Assert.IsTrue(RunbookSettings.FindsRows(runbook.Steps[0]));
         Assert.IsFalse(RunbookSettings.FindsRows(runbook.Steps[2]));
+    }
+
+    // A device and an IP address, the second optional, read and written back in order.
+    [TestMethod]
+    public void A_runbook_asks_for_things_at_run_of_each_kind_and_may_let_one_be_left_empty()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[
+              {"as":"device","kind":"device"},{"as":"user","kind":"user"},{"as":"ip","kind":"ip","optional":true},
+              {"as":"incident","kind":"incident","optional":false},{"as":"file_hash","kind":"hash"}],
+              "steps":[{"id":"a","kind":"hunt","query":"T"}]}}
+            """)).Single();
+
+        Assert.AreEqual("device:Device user:User ip:Ip? incident:Incident file_hash:Hash", string.Join(' ', runbook.Inputs!.Select(input => $"{input.Name}:{input.Kind}{(input.Optional ? "?" : string.Empty)}")));
+        Assert.IsNull(RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"}]}}""")).Single().Inputs);
+        Assert.AreEqual("device user ip incident hash text", string.Join(' ', Enum.GetValues<RunInputKind>().Select(RunbookSettings.InputKindName)));
     }
 
     // The kinds of check whose columns are known before they run.

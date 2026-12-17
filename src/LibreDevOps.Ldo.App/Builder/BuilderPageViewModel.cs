@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -23,6 +24,9 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// </summary>
 public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions
 {
+    // As many as the settings file takes.
+    private const int MostInputs = 5;
+
     /// <inheritdoc />
     public override RailPlace Place => RailPlace.OwnRunbooks;
 
@@ -68,6 +72,10 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         this.picker = picker;
         Team = [.. this.team.Select(runbook => new RunbookItem(runbook))];
         Steps.CollectionChanged += OnStepsChanged;
+        InputKinds = new ChoiceRow(RunbookSettings.InputKinds.Select((word, kind) => new BuilderChoice(word, RunInputViewModel.KindName((RunInputKind)kind))), RunbookSettings.InputKinds[0]);
+        InputKinds.Changed += OnInputKindChanged;
+        InputName = NameFor(InputKinds.Value);
+        Inputs.CollectionChanged += OnInputsChanged;
         ReadMine();
         Recompute();
     }
@@ -95,6 +103,24 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether it has any.</summary>
     public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>What it asks for at Run, in order, which its hunts call by name.</summary>
+    public ObservableCollection<BuilderInputViewModel> Inputs { get; } = [];
+
+    /// <summary>Whether it asks for anything at Run.</summary>
+    public bool HasInputs => Inputs.Count > 0;
+
+    /// <summary>The chips for the kind of thing to ask for next: a device, a user, an IP address, an incident, a file hash or text.</summary>
+    public ChoiceRow InputKinds { get; }
+
+    /// <summary>The name hunts will call the next thing asked for: the kind's own until it is typed over.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddInputCommand))]
+    public partial string InputName { get; set; }
+
+    /// <summary>Whether a run may start with the next thing asked for left empty.</summary>
+    [ObservableProperty]
+    public partial bool InputOptional { get; set; }
 
     /// <summary>The runbook's name.</summary>
     [ObservableProperty]
@@ -582,6 +608,64 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         next();
     }
 
+    // Another thing it asks for at Run, with a name no hunt's list has, up to the most a file takes:
+    // a hunt will not take a list of a name asked for either, so the two never meet.
+    private bool CanAddInput() =>
+        Inputs.Count < MostInputs && HuntInput.IsName(InputName.Trim()) && !NameTaken(InputName.Trim());
+
+    [RelayCommand(CanExecute = nameof(CanAddInput))]
+    private void AddInput()
+    {
+        if (!CanAddInput())
+        {
+            return;
+        }
+
+        Inputs.Add(new BuilderInputViewModel(new RunInput(InputName.Trim(), (RunInputKind)RunbookSettings.InputKinds.ToList().IndexOf(InputKinds.Value), InputOptional)));
+        InputOptional = false;
+        SuggestName();
+    }
+
+    // The kind's own name for the next, or nothing when the runbook has it already.
+    private void SuggestName() => InputName = NameTaken(NameFor(InputKinds.Value)) ? string.Empty : NameFor(InputKinds.Value);
+
+    [RelayCommand]
+    private void RemoveInput(BuilderInputViewModel? input)
+    {
+        if (input is not null && Inputs.Remove(input) && InputName.Trim().Length == 0)
+        {
+            SuggestName();
+        }
+    }
+
+    // The name a kind is asked for by, until the person types another: device, user, ip and so on.
+    private static string NameFor(string kind) => kind switch
+    {
+        "hash" => "file_hash",
+        "text" => "phrase",
+        _ => kind,
+    };
+
+    private bool NameTaken(string name) =>
+        Inputs.Any(input => input.Input.Name == name)
+        || Steps.OfType<HuntStepViewModel>().Any(hunt => hunt.Uses.Any(use => use.Use.Name == name));
+
+    // A name the person has not typed over follows the kind chosen.
+    private void OnInputKindChanged(object? sender, EventArgs e)
+    {
+        if (InputName.Trim().Length == 0 || RunbookSettings.InputKinds.Any(kind => NameFor(kind) == InputName.Trim()))
+        {
+            SuggestName();
+        }
+    }
+
+    private void OnInputsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(HasInputs));
+        AddInputCommand.NotifyCanExecuteChanged();
+        Changed();
+    }
+
     private void Load(RunbookSettings? runbook, string? id, bool dirty)
     {
         loading = true;
@@ -596,6 +680,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             Steps.Add(Watch(BuilderStepViewModel.From(step)));
         }
+
+        Inputs.Clear();
+        foreach (RunInput input in runbook?.Inputs ?? [])
+        {
+            Inputs.Add(new BuilderInputViewModel(input));
+        }
+
+        SuggestName();
 
         DraftName = runbook?.Name ?? string.Empty;
         DraftPurpose = runbook?.Purpose ?? string.Empty;
@@ -703,6 +795,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             Steps[place].Offer([.. Steps.Take(place)]);
         }
 
+        // Each hunt's query is checked with what the runbook asks for declared before it.
+        string[] asked = [.. Inputs.Select(input => input.Input.Name)];
+        foreach (HuntStepViewModel hunt in Steps.OfType<HuntStepViewModel>())
+        {
+            hunt.Ask(asked);
+        }
+
+        AddInputCommand.NotifyCanExecuteChanged();
         RunbookSettings draft = Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()));
         if (!typing)
         {
@@ -724,7 +824,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             steps.Add(Steps[place].ToSettings(after[place], $"{RunbookSettings.Section}.{id}.steps[{place}]"));
         }
 
-        return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps);
+        return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps, Inputs.Count > 0 ? [.. Inputs.Select(input => input.Input)] : null);
     }
 
     private List<string> Taken() => [RunbookSettings.SetupCheckId, .. team.Select(runbook => runbook.Id), .. Mine.Select(item => item.Settings.Id).Where(id => id != EditingId)];

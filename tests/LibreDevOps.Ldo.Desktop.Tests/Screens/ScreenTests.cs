@@ -426,6 +426,41 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // A runbook that asks for a device: the field says what is wrong as it is typed, Run waits for
+    // it, and each hunt says what it was given. In the builder, what it asks for is listed above
+    // its steps.
+    [TestMethod]
+    public void A_runbook_that_asks_for_a_device_waits_for_it_and_its_hunts_say_what_they_were_given() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        RunbookPageViewModel look = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DeviceLookId));
+        app.Shell.CurrentPage = look;
+        look.Inputs[0].Text = "lt con 0142";
+        Picture wrong = Draw(app.Shell, "device-asks");
+        Assert.IsFalse(look.RunCommand.CanExecute(null));
+
+        look.Inputs[0].Text = "lt-con-0142";
+        look.RunCommand.Execute(null);
+        PassUntil(clock, look, "Succeeded Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => look.History.Count == 1);
+        look.SelectedStep = look.Steps.Single(step => step.Id == "processes");
+        Picture run = Draw(app.Shell, "device-run");
+
+        Assert.AreEqual("device: lt-con-0142, as given at Run", look.SelectedStep.ResultFacts[0].Value);
+        Assert.StartsWith("let device = \"lt-con-0142\";", look.SelectedStep.SentQuery);
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.OpenCommand.Execute(builder.Mine.Single(item => item.Settings.Id == DemoRunbooks.DeviceLookId));
+        Picture building = Draw(app.Shell, "builder-asks");
+
+        Assert.AreEqual("device: Device", builder.Inputs.Single().Text);
+        Assert.IsTrue(builder.Steps.OfType<HuntStepViewModel>().All(hunt => !hunt.HasFindings));
+        AssertDrawn(wrong);
+        AssertDrawn(run);
+        AssertDrawn(building);
+    });
+
     // The devices the alerts check found, given to a hunt as a list: set up with chips in the
     // builder, and said once run, with the query as it was sent.
     [TestMethod]
@@ -721,7 +756,7 @@ public sealed class ScreenTests
         Picture drawn = Picture.Of(view, Width, Height, "rail");
 
         Assert.AreEqual(
-            "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|App",
+            "Workspace|Runbooks|Windows 11 daily checks|My runbooks|Weekly|Friday handover|Look into a device|App",
             string.Join('|', app.Shell.Rail.Entries.Select(entry => entry switch
             {
                 RailSectionEntry section => section.Title,
@@ -1245,7 +1280,7 @@ public sealed class ScreenTests
         Assert.AreNotEqual(RailColour, picture.ColourAt(4, 400));
         Assert.AreEqual(RailColour, picture.ColourAt(Width / 2, 64));
         Assert.IsGreaterThan(200, picture.Colours);
-        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Friday handover|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
+        Assert.AreEqual("Run the hunting query|Run Windows 11 daily checks|Run Friday handover|Run Look into a device|Run Setup check|Go to My runbooks|Build a runbook of your own", string.Join('|', app.Shell.Palette.Matches.Select(item => item.Name)));
     });
 
     [TestMethod]

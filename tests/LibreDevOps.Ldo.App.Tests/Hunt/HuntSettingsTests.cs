@@ -60,15 +60,16 @@ public sealed class HuntSettingsTests
         Assert.IsEmpty(HuntLibrary.Empty.Entries);
     }
 
-    // A runbook's hunt given lists runs on its own on the Hunting page, with each list empty.
+    // A runbook's hunt given lists runs on its own on the Hunting page, with what its runbook asks
+    // for at Run as empty text and each list empty, to fill in there.
     [TestMethod]
-    public void A_runbooks_hunt_given_lists_is_offered_with_them_declared_empty()
+    public void A_runbooks_hunt_given_lists_and_values_is_offered_with_them_declared_empty()
     {
         IReadOnlyList<RunbookSettings> runbooks = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
-            {"d":{"name":"D","steps":[{"id":"alerts","kind":"alerts"},{"id":"deep","kind":"hunt","query":"T | where D in (a_D)","use":[{"step":"alerts","column":"Device","as":"a_D"}]}]}}
+            {"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[{"id":"alerts","kind":"alerts"},{"id":"deep","kind":"hunt","query":"T | where D in (a_D)","use":[{"step":"alerts","column":"Device","as":"a_D"}]}]}}
             """));
 
-        Assert.AreEqual("let a_D = dynamic([]);\nT | where D in (a_D)", HuntLibrary.From([], runbooks).Entries.Single().Query);
+        Assert.AreEqual("let device = \"\";\nlet a_D = dynamic([]);\nT | where D in (a_D)", HuntLibrary.From([], runbooks).Entries.Single().Query);
     }
 
     private static SettingsTable File(string hunts) => SettingsFile.Parse($$"""{"hunts":{{hunts}}}""", "settings.json");

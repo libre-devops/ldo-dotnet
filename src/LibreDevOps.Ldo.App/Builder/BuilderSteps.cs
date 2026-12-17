@@ -180,10 +180,11 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
             return;
         }
 
-        // The lists it is given are checked as declared before it, empty, as they are sent; what is
-        // found is placed in the query as typed.
-        string lists = string.Concat(Uses.Select(use => HuntInput.Let(use.Use.Name, [])));
-        int lines = Uses.Count;
+        // What the runbook asks for at Run and the lists it is given are checked as declared before
+        // it, empty, as they are sent; what is found is placed in the query as typed.
+        string lists = string.Concat(Asked.Select(name => HuntInput.LetText(name, string.Empty)))
+            + string.Concat(Uses.Select(use => HuntInput.Let(use.Use.Name, [])));
+        int lines = Asked.Count + Uses.Count;
         Findings = Query.Trim().Length == 0
             ? []
             : [.. Checks.Check(lists + Query, inWorkspace: Workspace.Trim().Length > 0)
@@ -193,6 +194,22 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
 
     /// <summary>The columns of earlier steps' tables it is given, each a list its query calls by name.</summary>
     public ObservableCollection<HuntUseViewModel> Uses { get; }
+
+    /// <summary>The names of what its runbook asks for at Run, which its query may call: the builder page sets them.</summary>
+    public IReadOnlyList<string> Asked { get; private set; } = [];
+
+    /// <summary>Tells it what its runbook asks for at Run, so its query is checked with each declared.</summary>
+    /// <param name="names">Their names, in order.</param>
+    public void Ask(IReadOnlyList<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        if (!names.SequenceEqual(Asked, StringComparer.Ordinal))
+        {
+            Asked = [.. names];
+            CheckQuery();
+            AddUseCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     /// <summary>Whether its Uses row shows: once a step before it lists rows, or it is given a column already.</summary>
     public bool ShowsUses => Uses.Count > 0 || CanChooseUse;
@@ -303,9 +320,9 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         List<BuilderChoice> steps = [.. Earlier.Where(step => FindsRowsOf(step.Kind)).Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))];
         string chosen = UseSteps is { } row && steps.Any(step => step.Value == row.Value) ? row.Value : steps.LastOrDefault()?.Value ?? string.Empty;
-        ChoiceRow made = new(steps, chosen);
-        made.Changed += (_, _) => StepChosen();
-        return made;
+        ChoiceRow chips = new(steps, chosen);
+        chips.Changed += (_, _) => StepChosen();
+        return chips;
     }
 
     private void StepChosen()
@@ -332,14 +349,15 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     // The list's name as the step and column chosen make it, such as alerts_Device, to change if wanted.
     private void Default()
     {
-        string made = new([.. $"{UseSteps.Value}_{UseColumn}".Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')]);
-        UseName = made.Length > 0 && char.IsAsciiDigit(made[0]) ? "_" + made : made;
+        string joined = new([.. $"{UseSteps.Value}_{UseColumn}".Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')]);
+        UseName = joined.Length > 0 && char.IsAsciiDigit(joined[0]) ? "_" + joined : joined;
         AddUseCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanAddUse() =>
         UseSteps.Value.Length > 0 && UseColumn.Length > 0 && UseColumn.Length <= 128 && Uses.Count < MostUses
-        && HuntInput.IsName(UseName.Trim()) && Uses.All(use => use.Use.Name != UseName.Trim());
+        && HuntInput.IsName(UseName.Trim()) && Uses.All(use => use.Use.Name != UseName.Trim())
+        && !Asked.Contains(UseName.Trim(), StringComparer.Ordinal);
 
     [RelayCommand(CanExecute = nameof(CanAddUse))]
     private void AddUse()

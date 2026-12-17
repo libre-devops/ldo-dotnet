@@ -94,6 +94,25 @@ public static class RunbookJson
         json.WriteStartObject(runbook.Id);
         json.WriteString("name", runbook.Name);
         Optional(json, "purpose", runbook.Purpose);
+        if (runbook.Inputs is { Count: > 0 } inputs)
+        {
+            json.WriteStartArray("inputs");
+            foreach (RunInput input in inputs)
+            {
+                json.WriteStartObject();
+                json.WriteString("as", input.Name);
+                json.WriteString("kind", RunbookSettings.InputKindName(input.Kind));
+                if (input.Optional)
+                {
+                    json.WriteBoolean("optional", true);
+                }
+
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        }
+
         json.WriteStartArray("steps");
         foreach (StepSettings step in runbook.Steps)
         {

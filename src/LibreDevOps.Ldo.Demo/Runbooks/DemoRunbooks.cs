@@ -39,6 +39,26 @@ public static class DemoRunbooks
         | order by Timestamp desc
         """;
 
+    // The device runbook's hunts: device is what it asks for at Run, given before each as a string.
+    private const string DeviceFixesQuery = """
+        DeviceTvmSoftwareVulnerabilities
+        | where DeviceName =~ device
+        | summarize Missing = count() by DeviceName
+        """;
+
+    private const string DeviceProcessesQuery = """
+        DeviceProcessEvents
+        | where DeviceName =~ device
+        | project Timestamp, DeviceName, AccountName, FileName, InitiatingProcessFileName, ProcessCommandLine
+        | order by Timestamp desc
+        """;
+
+    private const string DeviceEventsQuery = """
+        DeviceEvents
+        | where DeviceName =~ device
+        | project Timestamp, DeviceName, AccountName
+        """;
+
     /// <summary>The made-up team's hunts, then the daily checks' own, as the settings file would give them.</summary>
     public static IReadOnlyList<DemoHunt> Hunts { get; } =
     [
@@ -55,6 +75,9 @@ public static class DemoRunbooks
 
     /// <summary>The id of the made-up person's weekly runbook.</summary>
     public const string HandoverId = "friday-handover";
+
+    /// <summary>The id of the made-up person's runbook that asks for a device.</summary>
+    public const string DeviceLookId = "look-into-a-device";
 
     /// <summary>The made-up person's rail: the daily checks pinned to the top, and the weekly runbook in a folder.</summary>
     public const string WeeklyFolder = "Weekly";
@@ -98,7 +121,7 @@ public static class DemoRunbooks
         JsonObject file = new()
         {
             ["version"] = 1,
-            ["runbooks"] = new JsonObject { [DailyChecksId] = runbook, [HandoverId] = Handover() },
+            ["runbooks"] = new JsonObject { [DailyChecksId] = runbook, [HandoverId] = Handover(), [DeviceLookId] = DeviceLook() },
         };
         return file.ToJsonString();
     }
@@ -114,6 +137,19 @@ public static class DemoRunbooks
             Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null, "sign-in"),
             With(Step("sentinel", "ingestion", DemoTexts.IngestionName, DemoTexts.IngestionPurpose, ["sign-in"]), ("window", "7d"), ("quiet_after", "24h")),
             With(Step("posture", "defender-for-cloud", DemoTexts.PostureName, DemoTexts.PosturePurpose, ["sign-in"]), ("severity", "high"))),
+    };
+
+    // The made-up person's runbook for one device: it asks which at Run, and its hunts call it device.
+    private static JsonObject DeviceLook() => new()
+    {
+        ["name"] = DemoTexts.DeviceLookName.Format(),
+        ["purpose"] = DemoTexts.DeviceLookPurpose.Format(),
+        ["inputs"] = new JsonArray(new JsonObject { ["as"] = "device", ["kind"] = "device" }),
+        ["steps"] = new JsonArray(
+            Step("sign-in", "sign-in", DemoTexts.SignInName, DemoTexts.SignInPurpose, []),
+            Hunt("fixes", DemoTexts.DeviceFixesName, DemoTexts.DeviceFixesPurpose, DeviceFixesQuery, "7d", null, "sign-in"),
+            Hunt("processes", DemoTexts.DeviceProcessesName, DemoTexts.DeviceProcessesPurpose, DeviceProcessesQuery, "24h", null, "sign-in"),
+            Hunt("events", DemoTexts.DeviceEventsName, DemoTexts.DeviceEventsPurpose, DeviceEventsQuery, "24h", null, "sign-in")),
     };
 
     private static JsonObject Step(string id, string kind, TextEntry name, TextEntry purpose, string[] after)

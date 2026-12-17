@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Runbooks: a runbook can ask for something at Run, such as the device to look into, a user, an IP
+  address, an incident, a file hash or a line of text. Its page shows a field for each, which says
+  what is wrong as it is typed, and Run waits until each is right. Every hunt is given the values
+  by name (`where DeviceName =~ device`), as escaped KQL strings before its query, and says what
+  it was given. Set it up in the builder under **Asks for at Run**, or with `inputs` in the file.
+  The demo has a new runbook, Look into a device, that asks for one.
 - Runbooks: a hunt can be given a column of a step before it, such as the devices the alerts check
   found, as a list its query calls by name (`where DeviceName in (alerts_Device)`). Set it under the
   hunt in the builder (**Uses**), or with `use` in the file. The values go before the query as a

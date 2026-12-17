@@ -31,7 +31,8 @@ lower-case letters, digits and hyphens:
 }
 ```
 
-A runbook has a `name`, an optional `purpose`, and its `steps` in order. Every step has an `id`
+A runbook has a `name`, an optional `purpose`, optional `inputs` (what it asks for at Run, see
+[Asking for something at Run](#asking-for-something-at-run)), and its `steps` in order. Every step has an `id`
 and a `kind`, and may have a `name` and a `purpose` (each kind has its own words otherwise), and
 `after`: the steps it waits for, which must come before it. Steps that wait for the same ones
 run side by side. Any step but a sign-in may also have `only_if`, to run only when a step before it
@@ -174,6 +175,49 @@ query cannot hold were left out) and shows the query as it was sent, lists and a
 Hunting** opens that query; before a run, it opens with each list empty. A hunt given lists is
 offered on the Hunting page with them empty too.
 
+## Asking for something at Run
+
+A runbook can ask for something before each run, such as the device to look into, and give it to
+every hunt by name:
+
+```json
+{
+  "look-into-a-device": {
+    "name": "Look into a device",
+    "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }],
+    "steps": [
+      { "id": "sign-in", "kind": "sign-in" },
+      { "id": "ran", "kind": "hunt", "after": ["sign-in"],
+        "query": ["DeviceProcessEvents", "| where DeviceName =~ device"] }
+    ]
+  }
+}
+```
+
+Each item of `inputs` has `as`, the name hunts call it (as for a list: letters, digits and
+underscores, starting with a letter or underscore, not one of KQL's own words, and not a name a
+hunt's `use` has), and `kind`, which says how what is typed is checked:
+
+| kind       | takes |
+| ---------- | ----- |
+| `device`   | a device name: letters, digits and hyphens, with dots between parts (`lt-con-0142`, `web01.contoso.example`) |
+| `user`     | a sign-in name, `name@domain`, or an account name alone, with no spaces |
+| `ip`       | an IPv4 address in four parts, or an IPv6 address |
+| `incident` | an incident number: digits alone |
+| `hash`     | an MD5, SHA-1 or SHA-256 hash in hex, put in lower case as Defender's tables hold it |
+| `text`     | up to 256 letters on one line |
+
+`optional: true` lets a run start with it left empty. A runbook asks for up to five.
+
+The runbook's page shows a field for each above **Run**, which says what is wrong as it is typed and
+waits until each is filled in as it should be. When the run starts, each value goes before every
+hunt's query as `let device = "lt-con-0142";`, an escaped KQL string, never into the query's own
+text; one optional and left empty is `""`. Each hunt's panel says what it was given ("device:
+lt-con-0142, as given at Run") and shows the query as sent. **Run again from this step** uses the
+values the run started with, and the fields are locked while it runs. Choosing the runbook from the
+command palette opens its page, to fill them in. On the Hunting page, its hunts are offered with
+each value empty, to fill in there.
+
 ## Taking a step's results further
 
 A step opened under the diagram has buttons beside its name for what it found. Its table shows
@@ -222,6 +266,10 @@ own on the **My runbooks** page, without writing anything:
 - **Start from the team's** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
 
+- **Asks for at Run**, above the steps, lists what the runbook asks for: choose the kind with a
+  chip, change the name if you like (it starts as the kind's own, such as `device`), tick **May be
+  left empty** if a run may start without it, and **Add**. The cross takes it out. Each hunt's query
+  is checked with it declared.
 - Under a hunt opened, **Uses** gives it a column of a step before it that lists rows: choose the
   step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to

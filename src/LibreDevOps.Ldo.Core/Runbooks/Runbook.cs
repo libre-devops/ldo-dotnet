@@ -13,9 +13,11 @@ public sealed class Runbook
     /// <param name="purpose">What the runbook is for.</param>
     /// <param name="steps">The steps. Each may depend only on steps listed before it.</param>
     /// <param name="onlyIf">What a step runs only if, by its id; a step not named always runs. The step a condition asks about must be one it waits for.</param>
+    /// <param name="inputs">What it asks for when it is run, shared with the steps that read it; nothing when not given.</param>
     /// <exception cref="ArgumentException">Two steps share an id, a step depends on one that is not before it, or a condition asks about a step its step does not wait for.</exception>
-    public Runbook(string id, Phrase name, Phrase purpose, IReadOnlyList<RunbookStep> steps, IReadOnlyDictionary<string, StepCondition>? onlyIf = null)
+    public Runbook(string id, Phrase name, Phrase purpose, IReadOnlyList<RunbookStep> steps, IReadOnlyDictionary<string, StepCondition>? onlyIf = null, RunInputs? inputs = null)
     {
+        Inputs = inputs ?? RunInputs.None;
         Id = id;
         Name = name;
         Purpose = purpose;
@@ -79,6 +81,9 @@ public sealed class Runbook
     /// so the steps of one stage run side by side.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<RunbookStep>> Stages { get; }
+
+    /// <summary>What it asks for when it is run, and what this run was given.</summary>
+    public RunInputs Inputs { get; }
 
     /// <summary>What a step runs only if, when it has a condition.</summary>
     /// <param name="stepId">The step's id.</param>

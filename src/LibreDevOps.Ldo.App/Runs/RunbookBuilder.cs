@@ -29,10 +29,13 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
     public Runbook Build(RunbookSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+
+        // One set of values for the runbook, which its page gives before a run and its hunts read.
+        RunInputs inputs = new(settings.Inputs ?? []);
         List<RunbookStep> steps = [];
         foreach (StepSettings step in settings.Steps)
         {
-            steps.Add(Step(step, settings, steps));
+            steps.Add(Step(step, settings, inputs, steps));
         }
 
         Dictionary<string, StepCondition> onlyIf = [];
@@ -41,10 +44,10 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             onlyIf[step.Basics.Id] = step.Basics.OnlyIf!;
         }
 
-        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf);
+        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf, inputs);
     }
 
-    private RunbookStep Step(StepSettings step, RunbookSettings runbook, List<RunbookStep> built)
+    private RunbookStep Step(StepSettings step, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built)
     {
         StepBasics basics = step.Basics;
         return step switch
@@ -71,7 +74,8 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 hunt.Window,
                 hunt.Expect,
                 hunt.Workspace?.Value,
-                [.. (hunt.Uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))]),
+                [.. (hunt.Uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))],
+                inputs),
             IncidentsStepSettings incidents => new IncidentsStep(
                 basics.Id,
                 Named(basics, AppTexts.StepIncidentsName.With()),

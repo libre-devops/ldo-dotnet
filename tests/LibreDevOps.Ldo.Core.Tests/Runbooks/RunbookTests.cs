@@ -45,6 +45,16 @@ public sealed class RunbookTests
     }
 
     [TestMethod]
+    public void A_runbook_asks_for_what_it_is_given_and_for_nothing_when_it_is_given_nothing()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device)]);
+        Runbook book = new("b", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("a")], inputs: inputs);
+
+        Assert.AreSame(inputs, book.Inputs);
+        Assert.IsEmpty(FakeStep.Book(FakeStep.Passing("a")).Inputs.Asked);
+    }
+
+    [TestMethod]
     public void A_step_may_run_only_if_a_step_it_waits_for_and_the_condition_is_found_by_its_id()
     {
         Runbook book = new("b", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("alerts"), FakeStep.Passing("deep", "alerts")], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.NeedsLook) });

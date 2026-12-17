@@ -18,14 +18,18 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// <param name="expect">What it expects to find; anything when not given.</param>
 /// <param name="workspace">The Log Analytics workspace it runs in, as named, to show in its plan; null for Defender XDR.</param>
 /// <param name="uses">The columns of earlier steps' tables it is given, each as a list before the query; none when not given.</param>
-public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth, HuntExpect expect = HuntExpect.Anything, string? workspace = null, IReadOnlyList<HuntInput>? uses = null)
+/// <param name="inputs">What its runbook asks for when it is run, each given before the query as a string by name; nothing when not given.</param>
+public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth, HuntExpect expect = HuntExpect.Anything, string? workspace = null, IReadOnlyList<HuntInput>? uses = null, RunInputs? inputs = null)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
     /// <summary>The columns of earlier steps' tables it is given.</summary>
     public IReadOnlyList<HuntInput> Uses { get; } = uses ?? [];
 
-    /// <summary>The query with each list it is given declared empty, so it runs as it is before anything is found: the query itself when it is given none.</summary>
-    public string WithEmptyLists => string.Concat(Uses.Select(use => HuntInput.Let(use.Name, []))) + Query;
+    /// <summary>What its runbook asks for when it is run, and what this run was given.</summary>
+    public RunInputs Inputs { get; } = inputs ?? RunInputs.None;
+
+    /// <summary>The query as it runs on its own: what its runbook asks for given as empty text, and each list declared empty; the query itself when it is given nothing.</summary>
+    public string Standalone => string.Concat(Inputs.Asked.Select(input => HuntInput.LetText(input.Name, string.Empty))) + string.Concat(Uses.Select(use => HuntInput.Let(use.Name, []))) + Query;
 
     /// <summary>The KQL the step runs.</summary>
     public string Query { get; } = query;
@@ -55,14 +59,25 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
         ArgumentNullException.ThrowIfNull(earlier);
         List<StepFact> facts = [];
         StringBuilder lets = new();
+        foreach (RunInput input in Inputs.Asked)
+        {
+            string value = Inputs.Values.GetValueOrDefault(input.Name) ?? string.Empty;
+            lets.Append(HuntInput.LetText(input.Name, value));
+            TextValue name = new("name", input.Name);
+            facts.Add(new StepFact(
+                CloudTexts.HuntingUsed.With(),
+                value.Length > 0 ? CloudTexts.HuntingGivenValue.Format(name, new TextValue("value", value)) : CloudTexts.HuntingGivenNothing.Format(name)));
+        }
+
         foreach (HuntInput use in Uses)
         {
             lets.Append(Given(use, earlier.GetValueOrDefault(use.StepId), facts));
         }
 
-        // What was sent, lists and all, so it can be read and opened on the Hunting page as it ran.
+        // What was sent, what it was given and all, so it can be read and opened on the Hunting
+        // page as it ran.
         string sent = lets.Append(Query).ToString();
-        if (Uses.Count > 0)
+        if (Inputs.Asked.Count + Uses.Count > 0)
         {
             facts.Add(new StepFact(CloudTexts.HuntingSent.With(), sent, IsCode: true));
         }

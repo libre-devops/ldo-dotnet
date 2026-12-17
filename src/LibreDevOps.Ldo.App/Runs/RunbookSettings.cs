@@ -122,8 +122,12 @@ public sealed record JiraCheckStepSettings(StepBasics Basics) : StepSettings(Bas
 /// <param name="Name">What it is called.</param>
 /// <param name="Purpose">Why it is there, or null.</param>
 /// <param name="Steps">Its steps, in order.</param>
-public sealed partial record RunbookSettings(string Id, string Name, string? Purpose, IReadOnlyList<StepSettings> Steps)
+/// <param name="Inputs">What it asks for when it is run, given to its hunts by name; nothing when null.</param>
+public sealed partial record RunbookSettings(string Id, string Name, string? Purpose, IReadOnlyList<StepSettings> Steps, IReadOnlyList<RunInput>? Inputs = null)
 {
+    /// <summary>The words the settings file uses for the kinds of thing a runbook asks for, in order.</summary>
+    public static IReadOnlyList<string> InputKinds { get; } = ["device", "user", "ip", "incident", "hash", "text"];
+
     /// <summary>The settings file's table for runbooks.</summary>
     public const string Section = "runbooks";
 
@@ -140,6 +144,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] OnlyIfKeys = ["step", "found", "needs_look"];
     private static readonly string[] UseKeys = ["step", "column", "as"];
+    private static readonly string[] InputKeys = ["as", "kind", "optional"];
+    private const int MostInputs = 5;
     private const int MostUses = 5;
     private static readonly string[] Founds = ["some", "none"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue"];
@@ -170,8 +176,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw new ConfigException(AppTexts.SettingsRunbookReserved.With(new TextValue("name", table.Key)), AppTexts.SettingsRunbookReservedHint.With());
         }
 
-        table.AllowOnly(["name", "purpose", "steps"]);
+        table.AllowOnly(["name", "purpose", "inputs", "steps"]);
         string name = table.Required("name");
+        List<RunInput>? inputs = AskedFor(table);
         IReadOnlyList<SettingsTable> written = table.TableList("steps") is { Count: > 0 } found ? found : throw table.Wrong("steps", "a list of one or more steps");
         List<StepSettings> steps = [];
         foreach (SettingsTable step in written)
@@ -179,8 +186,61 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             steps.Add(Step(step, steps));
         }
 
-        return new RunbookSettings(table.Key, name, table.Text("purpose"), steps);
+        // A hunt's list and what the runbook asks for are both declared before its query: one name, once.
+        for (int place = 0; place < steps.Count; place++)
+        {
+            if (steps[place] is HuntStepSettings { Uses: { } uses } && uses.FirstOrDefault(use => inputs?.Any(input => input.Name == use.Name) == true) is { } clash)
+            {
+                throw written[place].TableList("use")![uses.ToList().IndexOf(clash)].Wrong("as", "a name the runbook's inputs do not have already");
+            }
+        }
+
+        return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs);
     }
+
+    // "inputs": [{"as": "device", "kind": "device"}, {"as": "ip", "kind": "ip", "optional": true}],
+    // at most five, each named once as a KQL name.
+    private static List<RunInput>? AskedFor(SettingsTable table)
+    {
+        if (table.TableList("inputs") is not { } list)
+        {
+            return null;
+        }
+
+        if (list.Count is 0 or > MostInputs)
+        {
+            throw table.Wrong("inputs", $"a list of one to {MostInputs} things the runbook asks for");
+        }
+
+        List<RunInput> inputs = [];
+        foreach (SettingsTable each in list)
+        {
+            each.AllowOnly(InputKeys);
+            string name = each.Required("as");
+            if (!HuntInput.IsName(name) || inputs.Any(earlier => earlier.Name == name))
+            {
+                throw each.Wrong("as", "a name of letters, digits and underscores, starting with a letter, not one of KQL's own words, and used once");
+            }
+
+            RunInputKind kind = (each.OneOf("kind", InputKinds) ?? each.Required("kind")) switch
+            {
+                "device" => RunInputKind.Device,
+                "user" => RunInputKind.User,
+                "ip" => RunInputKind.Ip,
+                "incident" => RunInputKind.Incident,
+                "hash" => RunInputKind.Hash,
+                _ => RunInputKind.Text,
+            };
+            inputs.Add(new RunInput(name, kind, each.Flag("optional") ?? false));
+        }
+
+        return inputs;
+    }
+
+    /// <summary>The settings file's word for a kind of thing a runbook asks for.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The word, such as device.</returns>
+    public static string InputKindName(RunInputKind kind) => InputKinds[(int)kind];
 
     private static StepSettings Step(SettingsTable table, List<StepSettings> before)
     {

@@ -20,6 +20,30 @@ public static class DemoTexts
     /// <summary>What the weekly runbook is for.</summary>
     public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Reads the week's incidents still open, the devices behind on fixes, any Sentinel table gone quiet and anything High failing in Defender for Cloud, so the weekend's on-call knows what is waiting.");
 
+    /// <summary>The made-up person's runbook that asks for a device.</summary>
+    public static readonly TextEntry DeviceLookName = new("demo.device.name", "Look into a device");
+
+    /// <summary>What the runbook that asks for a device is for.</summary>
+    public static readonly TextEntry DeviceLookPurpose = new("demo.device.purpose", "Asks for a device, then reads the fixes it is missing, what ran on it and what Defender saw on it, side by side, ready to copy into a case.");
+
+    /// <summary>The device runbook's fixes hunt.</summary>
+    public static readonly TextEntry DeviceFixesName = new("demo.device.fixes.name", "Fixes missing on it");
+
+    /// <summary>What the device runbook's fixes hunt is for.</summary>
+    public static readonly TextEntry DeviceFixesPurpose = new("demo.device.fixes.purpose", "Counts the known vulnerabilities on the device that a fix would close.");
+
+    /// <summary>The device runbook's process hunt.</summary>
+    public static readonly TextEntry DeviceProcessesName = new("demo.device.processes.name", "What ran on it");
+
+    /// <summary>What the device runbook's process hunt is for.</summary>
+    public static readonly TextEntry DeviceProcessesPurpose = new("demo.device.processes.purpose", "The processes started on the device in the last day, newest first, with what started them.");
+
+    /// <summary>The device runbook's events hunt.</summary>
+    public static readonly TextEntry DeviceEventsName = new("demo.device.events.name", "What Defender saw on it");
+
+    /// <summary>What the device runbook's events hunt is for.</summary>
+    public static readonly TextEntry DeviceEventsPurpose = new("demo.device.events.purpose", "The events Defender for Endpoint recorded on the device in the last day.");
+
     /// <summary>The weekly runbook's incidents step.</summary>
     public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "The week's open incidents");
 

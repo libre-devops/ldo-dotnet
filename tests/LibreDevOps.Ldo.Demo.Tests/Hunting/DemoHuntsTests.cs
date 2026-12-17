@@ -84,6 +84,24 @@ public sealed class DemoHuntsTests
         Assert.HasCount(2000, Rows(lists + DemoHunts.ProcessQuery + "\n| where DeviceName in (unknown_list)"));
     }
 
+    // A value given at Run, compared whatever its case with =~, and with its case by == and !=, as
+    // in KQL (the rows hold the name in capitals); an empty value matches nothing.
+    [TestMethod]
+    public void A_value_given_before_the_query_narrows_the_rows_by_name()
+    {
+        string lets = HuntInput.LetText("device", "lt-con-0142") + HuntInput.LetText("none", string.Empty);
+
+        JsonArray kept = Rows(lets + DemoHunts.ProcessQuery + "\n| where DeviceName =~ device");
+
+        Assert.HasCount(5, kept);
+        Assert.IsTrue(kept.All(row => row!["DeviceName"]!.GetValue<string>() == "LT-CON-0142"));
+        Assert.IsEmpty(Rows(lets + DemoHunts.ProcessQuery + "\n| where DeviceName == device"));
+        Assert.HasCount(2000, Rows(lets + DemoHunts.ProcessQuery + "\n| where DeviceName != device"));
+        Assert.HasCount(1995, Rows(HuntInput.LetText("device", "LT-CON-0142") + DemoHunts.ProcessQuery + "\n| where DeviceName != device"));
+        Assert.IsEmpty(Rows(lets + DemoHunts.ProcessQuery + "\n| where DeviceName =~ none"));
+        Assert.HasCount(2000, Rows(lets + DemoHunts.ProcessQuery + "\n| where DeviceName =~ \"LT-CON-0142\""));
+    }
+
     [TestMethod]
     public void A_timespan_keeps_the_rows_whose_timestamp_falls_within_it_and_an_answer_without_one_whole()
     {

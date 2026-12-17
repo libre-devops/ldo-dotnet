@@ -23,6 +23,23 @@ public sealed class DemoRunbooksTests
         Assert.IsTrue(steps.All(step => step!["name"] is not null && step["purpose"] is not null));
     }
 
+    // The runbook for one device asks which at Run, and each of its hunts reads it by name.
+    [TestMethod]
+    public void The_person_has_a_runbook_that_asks_for_a_device_and_hunts_on_it()
+    {
+        JsonObject runbook = JsonNode.Parse(DemoRunbooks.SavedRunbooks())!["runbooks"]![DemoRunbooks.DeviceLookId]!.AsObject();
+        JsonArray steps = runbook["steps"]!.AsArray();
+
+        Assert.AreEqual("[{\"as\":\"device\",\"kind\":\"device\"}]", runbook["inputs"]!.ToJsonString());
+        Assert.AreEqual("sign-in:sign-in fixes:hunt<sign-in processes:hunt<sign-in events:hunt<sign-in", string.Join(' ', steps.Select(step => $"{step!["id"]}:{step["kind"]}{After(step)}")));
+        foreach (JsonNode? hunt in steps.Skip(1))
+        {
+            string query = hunt!["query"]!.GetValue<string>();
+            StringAssert.Contains(query, "| where DeviceName =~ device", StringComparison.Ordinal);
+            Assert.IsEmpty(KqlLinter.Check(query), hunt["id"]!.GetValue<string>());
+        }
+    }
+
     [TestMethod]
     public void Every_hunt_the_team_has_passes_the_checks()
     {

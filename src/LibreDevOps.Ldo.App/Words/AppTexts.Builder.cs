@@ -112,6 +112,24 @@ public static partial class AppTexts
     /// <summary>The label of the row that gives a hunt columns of earlier steps.</summary>
     public static readonly TextEntry BuilderUses = new("builder.uses", "Uses", kind: TextKind.Label);
 
+    /// <summary>The label over what the runbook asks for at Run.</summary>
+    public static readonly TextEntry BuilderAsks = new("builder.asks", "Asks for at Run", kind: TextKind.Label);
+
+    /// <summary>What asking for something at Run does.</summary>
+    public static readonly TextEntry BuilderAsksTip = new("builder.asks.tip", "Something to fill in before each run, such as the device to look into. It is checked as its kind says, then given to every hunt as a string by its name: where DeviceName =~ device.");
+
+    /// <summary>One thing the runbook asks for at Run, as its line shows it.</summary>
+    public static readonly TextEntry BuilderAskWhat = new("builder.ask.what", "{name}: {kind}");
+
+    /// <summary>The field for the name hunts call what is asked for.</summary>
+    public static readonly TextEntry BuilderAskName = new("builder.ask.name", "Name, as hunts call it");
+
+    /// <summary>The switch that lets a run start without it.</summary>
+    public static readonly TextEntry BuilderAskOptional = new("builder.ask.optional", "May be left empty");
+
+    /// <summary>Adds what is set up to what the runbook asks for.</summary>
+    public static readonly TextEntry BuilderAskAdd = new("builder.ask.add", "Add");
+
     /// <summary>What the Uses row is for.</summary>
     public static readonly TextEntry BuilderUsesTip = new("builder.uses.tip", "Give the query a column of a step before it, such as the devices the alerts check found, as a list it calls by name: where DeviceName in (alerts_Device). The values go before the query, escaped, never into its text.");
 

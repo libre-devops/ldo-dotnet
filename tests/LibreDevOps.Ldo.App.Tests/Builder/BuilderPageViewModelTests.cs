@@ -70,6 +70,82 @@ public sealed class BuilderPageViewModelTests
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
+    // A device asked for at Run: its kind chosen with a chip, its name following the kind until it
+    // is typed over, saved in the file, and declared before each hunt's query when it is checked.
+    [TestMethod]
+    public void A_runbook_asks_for_a_device_at_run_saved_so_and_its_hunts_are_checked_with_it()
+    {
+        KqlChecks checks = new() { UsesMicrosoft = true };
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, checks: checks) { DraftName = "Look" };
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Ran";
+        hunt.Query = "DeviceProcessEvents\n| where DeviceName =~ device";
+        Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code, "No device yet.");
+        Assert.AreEqual(("device", true, false), (page.InputName, page.AddInputCommand.CanExecute(null), page.HasInputs));
+
+        page.AddInputCommand.Execute(null);
+
+        Assert.IsEmpty(hunt.Findings);
+        Assert.AreEqual(("device: Device", string.Empty, string.Empty), (page.Inputs.Single().Text, page.InputName, page.ProblemText));
+        Assert.IsFalse(page.AddInputCommand.CanExecute(null), "device is taken.");
+        Assert.Contains("\"inputs\": [\n        {\n          \"as\": \"device\",\n          \"kind\": \"device\"\n        }\n      ],", page.CodeText.ReplaceLineEndings("\n"));
+
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "ip"));
+        Assert.AreEqual("ip", page.InputName);
+        page.InputOptional = true;
+        page.AddInputCommand.Execute(null);
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "hash"));
+        page.InputName = "seen";
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "text"));
+        Assert.AreEqual(("seen", false), (page.InputName, page.InputOptional), "A name typed over stays.");
+        page.InputName = "where";
+        Assert.IsFalse(page.AddInputCommand.CanExecute(null), "Not a name KQL takes.");
+
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual("device:Device ip:Ip?", string.Join(' ', own.Read().Runbooks.Single().Inputs!.Select(input => $"{input.Name}:{input.Kind}{(input.Optional ? "?" : string.Empty)}")));
+
+        page.InputName = string.Empty;
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "device"));
+        Assert.AreEqual(string.Empty, page.InputName, "device is taken.");
+        page.RemoveInputCommand.Execute(page.Inputs[0]);
+        page.RemoveInputCommand.Execute(null);
+        Assert.AreEqual(("ip: IP address, optional", true, "device"), (page.Inputs.Single().Text, page.IsDirty, page.InputName));
+        Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code, "device is no longer declared.");
+
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+        Assert.IsEmpty(page.Inputs);
+        page.OpenCommand.Execute(page.Mine.Single());
+        Assert.AreEqual(("device ip", string.Empty), (string.Join(' ', page.Inputs.Select(input => input.Input.Name)), page.InputName));
+        Assert.IsEmpty(((HuntStepViewModel)page.Steps[0]).Findings);
+    }
+
+    // A list a hunt is given and what the runbook asks for both go before the query, so neither
+    // takes a name the other has.
+    [TestMethod]
+    public void A_hunt_list_and_what_the_runbook_asks_for_never_share_a_name()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Clash";
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.UseName = "x";
+        hunt.AddUseCommand.Execute(null);
+
+        page.InputName = "x";
+        Assert.IsFalse(page.AddInputCommand.CanExecute(null));
+        page.InputName = "y";
+        page.AddInputCommand.Execute(null);
+        hunt.UseColumns!.ChooseCommand.Execute(hunt.UseColumns.Choices.Single(choice => choice.Value == "Id"));
+        hunt.UseName = "y";
+
+        Assert.AreEqual(("y", false), (hunt.Asked.Single(), hunt.AddUseCommand.CanExecute(null)));
+        hunt.UseName = "z";
+        Assert.IsTrue(hunt.AddUseCommand.CanExecute(null));
+    }
+
     // Only if the alerts found some, hunt deeper: saved as only_if, and moved above the alerts it
     // asks about, the runbook says so until another is chosen.
     [TestMethod]

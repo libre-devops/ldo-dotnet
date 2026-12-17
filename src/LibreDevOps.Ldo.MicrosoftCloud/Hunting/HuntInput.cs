@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
@@ -35,6 +36,14 @@ public sealed partial record HuntInput(string Name, string StepId, string Column
         ArgumentNullException.ThrowIfNull(literals);
         return new StringBuilder("let ").Append(name).Append(" = dynamic([").AppendJoin(", ", literals).Append("]);\n").ToString();
     }
+
+    /// <summary>The statement that gives a query a value it was given, as an escaped string on a line of its own.</summary>
+    /// <param name="name">What the query calls it.</param>
+    /// <param name="value">The value: one checked already, which holds no character a KQL string cannot.</param>
+    /// <returns>The statement and its line break.</returns>
+    /// <exception cref="ArgumentException">The value holds a character a KQL string cannot.</exception>
+    public static string LetText(string name, string value) =>
+        $"let {name} = {KqlFilter.Quoted(value) ?? throw new ArgumentException("The value holds a character a KQL string cannot.", nameof(value))};\n";
 
     /// <summary>Whether a list may be called this: a letter or underscore, then letters, digits and underscores, and not one of KQL's own words.</summary>
     /// <param name="name">The name.</param>

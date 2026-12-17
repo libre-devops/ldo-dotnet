@@ -95,6 +95,75 @@ public static partial class AppTexts
     /// <summary>What to do about a step that stopped unexpectedly.</summary>
     public static readonly TextEntry RunsCrashedHint = new("runs.crashed.hint", "The other steps are not affected. Run again from this step; if it stops again, report it.");
 
+    /// <summary>The label over what a runbook asks for before it runs.</summary>
+    public static readonly TextEntry RunsInputs = new("runs.inputs", "asks for", kind: TextKind.Label);
+
+    /// <summary>Said under what a runbook asks for, before it runs.</summary>
+    public static readonly TextEntry RunsInputsTip = new("runs.inputs.tip", "Its hunts are given these by name. Run waits until each is filled in as it should be.");
+
+    /// <summary>One thing a runbook asks for, as a screen reader says it.</summary>
+    public static readonly TextEntry RunsInputSpoken = new("runs.input.spoken", "{name}, {kind}");
+
+    /// <summary>What a runbook asks for that may be left empty.</summary>
+    public static readonly TextEntry RunsInputOptional = new("runs.input.optional", "{kind}, optional");
+
+    /// <summary>A device a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputDevice = new("runs.input.device", "Device");
+
+    /// <summary>A user a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputUser = new("runs.input.user", "User");
+
+    /// <summary>An IP address a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputIp = new("runs.input.ip", "IP address");
+
+    /// <summary>An incident a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputIncident = new("runs.input.incident", "Incident");
+
+    /// <summary>A file hash a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputHash = new("runs.input.hash", "File hash");
+
+    /// <summary>Some text a runbook asks for.</summary>
+    public static readonly TextEntry RunsInputText = new("runs.input.text", "Text");
+
+    /// <summary>What goes in a device field.</summary>
+    public static readonly TextEntry RunsInputDeviceHint = new("runs.input.device.hint", "A device name, such as lt-con-0142");
+
+    /// <summary>What goes in a user field.</summary>
+    public static readonly TextEntry RunsInputUserHint = new("runs.input.user.hint", "A sign-in name, such as a.fraser@contoso.example");
+
+    /// <summary>What goes in an IP address field.</summary>
+    public static readonly TextEntry RunsInputIpHint = new("runs.input.ip.hint", "An IPv4 or IPv6 address, such as 203.0.113.42");
+
+    /// <summary>What goes in an incident field.</summary>
+    public static readonly TextEntry RunsInputIncidentHint = new("runs.input.incident.hint", "An incident number, such as 4127");
+
+    /// <summary>What goes in a file hash field.</summary>
+    public static readonly TextEntry RunsInputHashHint = new("runs.input.hash.hint", "An MD5, SHA-1 or SHA-256 hash");
+
+    /// <summary>What goes in a text field.</summary>
+    public static readonly TextEntry RunsInputTextHint = new("runs.input.text.hint", "Up to 256 letters, on one line");
+
+    /// <summary>Said when a device field holds something else.</summary>
+    public static readonly TextEntry RunsInputDeviceProblem = new("runs.input.device.problem", "A device name is letters, digits and hyphens, with dots between parts.");
+
+    /// <summary>Said when a user field holds something else.</summary>
+    public static readonly TextEntry RunsInputUserProblem = new("runs.input.user.problem", "A sign-in name is name@domain, or an account name alone, with no spaces.");
+
+    /// <summary>Said when an IP address field holds something else.</summary>
+    public static readonly TextEntry RunsInputIpProblem = new("runs.input.ip.problem", "That is not an IPv4 or IPv6 address.");
+
+    /// <summary>Said when an incident field holds something else.</summary>
+    public static readonly TextEntry RunsInputIncidentProblem = new("runs.input.incident.problem", "An incident number is digits alone.");
+
+    /// <summary>Said when a file hash field holds something else.</summary>
+    public static readonly TextEntry RunsInputHashProblem = new("runs.input.hash.problem", "A hash is 32, 40 or 64 hex digits (MD5, SHA-1 or SHA-256).");
+
+    /// <summary>Said when a text field holds something it cannot.</summary>
+    public static readonly TextEntry RunsInputTextProblem = new("runs.input.text.problem", "Up to 256 letters, on one line.");
+
+    /// <summary>The run's summary while it waits for what it asks for.</summary>
+    public static readonly TextEntry RunsSummaryWaitsForInputs = new("runs.summary.inputs", "Fill in what it asks for to run it.");
+
     /// <summary>The run's summary before any run.</summary>
     public static readonly TextEntry RunsSummaryIdle = new("runs.summary.idle", "Not run yet.");
 

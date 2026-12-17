@@ -558,6 +558,40 @@ public sealed class RunbookPageViewModelTests : IDisposable
         return made;
     }
 
+    // Run waits for what the runbook asks for, the field says what is wrong as it is typed, and the
+    // run is given what was typed, made plain. The fields are locked while it runs.
+    [TestMethod]
+    public async Task Run_waits_for_what_the_runbook_asks_for_and_the_run_is_given_it()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device), new RunInput("ip", RunInputKind.Ip, Optional: true)]);
+        Runbook book = new("look", FakeStep.Outcome("look").Summary, FakeStep.Outcome("look").Summary, [FakeStep.Passing("a")], inputs: inputs);
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+        (RunInputViewModel device, RunInputViewModel ip) = (page.Inputs[0], page.Inputs[1]);
+
+        Assert.IsTrue(page.HasInputs);
+        Assert.IsFalse(Page(FakeStep.Passing("a")).HasInputs);
+        Assert.AreEqual(("device", "Device", "IP address, optional"), (device.Name, device.Label, ip.Label));
+        Assert.AreEqual((false, "Fill in what it asks for to run it.", string.Empty), (page.RunCommand.CanExecute(null), page.SummaryText, device.Problem));
+
+        device.Text = "lt con";
+        Assert.AreEqual((true, false), (device.HasProblem, page.RunCommand.CanExecute(null)));
+        device.Text = " lt-con-0142 ";
+        ip.Text = "nowhere";
+        Assert.AreEqual((false, true, false), (device.HasProblem, ip.HasProblem, page.RunCommand.CanExecute(null)));
+        ip.Text = " ";
+        Assert.AreEqual((true, "Not run yet."), (page.RunCommand.CanExecute(null), page.SummaryText));
+
+        List<string?> changed = [];
+        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(("lt-con-0142", string.Empty), (inputs.Values["device"], inputs.Values["ip"]));
+        Assert.AreEqual(2, changed.Count(name => name == nameof(RunbookPageViewModel.CanEditInputs)), "Locked as it ran, and open again after.");
+        Assert.IsTrue(page.CanEditInputs);
+        device.Text = string.Empty;
+        Assert.AreNotEqual("Fill in what it asks for to run it.", page.SummaryText, "Once it has run, the summary is the run's.");
+    }
+
     private RunbookPageViewModel Page(params RunbookStep[] steps) => new(FakeStep.Book(steps), new RunbookRunner(clock), clock, history);
 
     // Stands in for a UI thread's context: counts what is posted to it, and runs it at once.

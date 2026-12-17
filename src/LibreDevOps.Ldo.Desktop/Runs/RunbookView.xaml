@@ -349,7 +349,37 @@
         </Grid.RowDefinitions>
         <TextBlock Style="{StaticResource Text.Prompt}" Text="{Binding PromptText}" />
         <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{Binding Title}" />
-        <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
+        <StackPanel Grid.Row="2">
+          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
+
+          <!-- What it asks for before it runs, checked as it is typed: Run waits until each is right -->
+          <Border Margin="0,16,0,0" Padding="18,12,18,14" Style="{StaticResource Card}" Visibility="{Binding HasInputs, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.inputs}" />
+              <ItemsControl Focusable="False" IsEnabled="{Binding CanEditInputs}" ItemsSource="{Binding Inputs}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,10,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{DynamicResource Column.160}" />
+                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource Width.460}" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Margin="0,4,12,0" VerticalAlignment="Top">
+                        <TextBlock FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Label}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBox AutomationProperties.AutomationId="{Binding Name, StringFormat=RunInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Line}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text runs.inputs.tip}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
     
         <!-- Run and stop, how the run stands, and once one has finished, its report to pass on -->
         <Grid Grid.Row="3" Margin="0,18,0,0">

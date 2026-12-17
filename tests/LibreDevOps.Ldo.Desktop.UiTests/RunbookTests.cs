@@ -62,6 +62,24 @@ public sealed class RunbookTests : DemoTest
         Picture("opened-in-hunting");
     }
 
+    // A runbook that asks for a device runs only once it is typed in as a device name.
+    [TestMethod]
+    public void A_runbook_that_asks_for_a_device_runs_once_one_is_typed_in()
+    {
+        App.Invoke(App.Line("RailPage", "Look into a device"), "opening the device runbook");
+        AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Look into a device")), "the run button"));
+        Assert.IsFalse(run.Current.IsEnabled, "Nothing typed yet.");
+
+        AutomationElement device = App.InSight(App.Find(DemoApp.Id("RunInput_device"), "the device field"));
+        App.Click(DemoApp.Centre(device), "clicking into the device field");
+        _ = App.WaitForKeyboard("RunInput_device");
+        App.Type("lt-con-0142", "typing the device");
+        App.WaitUntil(() => run.Current.IsEnabled, "Run to wait no longer");
+        App.Click(DemoApp.Centre(App.InSight(run)), "running for the device");
+        App.WaitUntil(() => Summary().StartsWith("All 4 steps done", StringComparison.Ordinal), "every step done");
+        Picture("device-run");
+    }
+
     // A check's results lead to the page that shows what it read: the incidents step to Incidents.
     [TestMethod]
     public void An_incidents_steps_open_incidents_shows_the_incidents_page()

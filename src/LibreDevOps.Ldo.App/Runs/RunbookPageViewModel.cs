@@ -70,6 +70,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
 
         Steps = steps;
+        Inputs = [.. runbook.Inputs.Asked.Select(input => new RunInputViewModel(input, InputChanged))];
         this.keepTurnedOff = keepTurnedOff ?? (_ => true);
         foreach (RunbookStepViewModel step in steps.Where(step => turnedOff?.Contains(step.Id) == true))
         {
@@ -78,7 +79,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         stepNames = steps.ToDictionary(step => step.Id, step => step.Name, StringComparer.Ordinal);
         SelectedStep = steps[0];
-        SummaryText = AppTexts.RunsSummaryIdle.Format();
+        SummaryText = Idle();
     }
 
     /// <inheritdoc />
@@ -112,6 +113,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>The steps, column by column.</summary>
     public IReadOnlyList<RunbookStepViewModel> Steps { get; }
+
+    /// <summary>What the runbook asks for before it runs, in order; none for most.</summary>
+    public IReadOnlyList<RunInputViewModel> Inputs { get; }
+
+    /// <summary>Whether it asks for anything before it runs.</summary>
+    public bool HasInputs => Inputs.Count > 0;
 
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
@@ -155,7 +162,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyReportCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveReportCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEditInputs))]
     public partial bool IsRunning { get; set; }
+
+    /// <summary>Whether what it asks for may be changed: not while it runs on what was given.</summary>
+    public bool CanEditInputs => !IsRunning;
 
     /// <summary>Where the run has got to, in a sentence.</summary>
     [ObservableProperty]
@@ -182,7 +193,17 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private async Task LoadHistoryAsync(CancellationToken cancellationToken) =>
         ShowHistory(await history.ReadAsync(runbook.Id, cancellationToken));
 
-    private bool CanRun() => !IsRunning;
+    private bool CanRun() => !IsRunning && Inputs.All(input => input.IsReady);
+
+    // Run waits for what the runbook asks for: the summary says so while nothing has run.
+    private void InputChanged()
+    {
+        RunCommand.NotifyCanExecuteChanged();
+        if (!HasRun)
+        {
+            Summarise();
+        }
+    }
 
     // Anything left over can run again: what failed, what was skipped behind it, what was
     // stopped, and what a stop kept from starting.
@@ -218,8 +239,14 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         RunAgainCommand.Cancel();
     }
 
+    // What it asks for is given at the start of a run, and kept for a run again of what was left
+    // over, so the two read the same values.
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task RunAsync(CancellationToken cancellationToken) => RunFromAsync([], cancellationToken);
+    private Task RunAsync(CancellationToken cancellationToken)
+    {
+        runbook.Inputs.Give(Inputs.ToDictionary(input => input.Name, input => input.Text, StringComparer.Ordinal));
+        return RunFromAsync([], cancellationToken);
+    }
 
     // What succeeded is kept: only what failed, and what was skipped behind it, runs.
     [RelayCommand(CanExecute = nameof(CanRunAgain))]
@@ -353,7 +380,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         // A hunt given lists opens as it last ran, lists and all, or with them empty before a run.
         if (SelectedStep.Step is HuntStep hunt)
         {
-            openInHunting?.Invoke(hunt, SelectedStep.SentQuery ?? hunt.WithEmptyLists);
+            openInHunting?.Invoke(hunt, SelectedStep.SentQuery ?? hunt.Standalone);
         }
     }
 
@@ -475,6 +502,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     // Before a run this session, the summary says whether today's checks have run.
     private string Idle()
     {
+        if (!Inputs.All(input => input.IsReady))
+        {
+            return AppTexts.RunsSummaryWaitsForInputs.Format();
+        }
+
         if (History.Count == 0)
         {
             return AppTexts.RunsSummaryIdle.Format();

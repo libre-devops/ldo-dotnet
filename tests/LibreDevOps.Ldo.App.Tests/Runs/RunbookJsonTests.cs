@@ -10,6 +10,7 @@ public sealed class RunbookJsonTests
         {
           "morning": {
             "name": "Morning",
+            "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }],
             "steps": [
               { "id": "sign-in", "kind": "sign-in", "name": "Signed in?" },
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "azure", "role": "Reader", "scope": "/subscriptions/0000", "reason": "Morning" },
@@ -51,7 +52,9 @@ public sealed class RunbookJsonTests
     {
         string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(EveryKind)));
 
-        Assert.StartsWith("{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"steps\": [\n", written.ReplaceLineEndings("\n"));
+        Assert.StartsWith(
+            "{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"inputs\": [\n        {\n          \"as\": \"device\",\n          \"kind\": \"device\"\n        },\n        {\n          \"as\": \"ip\",\n          \"kind\": \"ip\",\n          \"optional\": true\n        }\n      ],\n      \"steps\": [\n",
+            written.ReplaceLineEndings("\n"));
         Assert.Contains("\"query\": \"DeviceInfo | where OSPlatform == 'Windows11' and Count > 2\"", written);
         Assert.Contains("\"status\": \"any\"", written);
         Assert.Contains("\"older_than\": \"45d\"", written);

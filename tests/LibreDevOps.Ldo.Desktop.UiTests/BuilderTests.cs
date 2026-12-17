@@ -100,6 +100,20 @@ public sealed class BuilderTests : DemoTest
         App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderUseRemove")).Count == 0, "the list taken out");
     }
 
+    // A device asked for at Run: Add lists it under its name, and its cross takes it out.
+    [TestMethod]
+    public void A_runbook_is_set_to_ask_for_a_device_at_run_and_it_is_taken_out_again()
+    {
+        OpenBuilder();
+        Press("BuilderAskAdd", "asking for a device");
+        App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderAskLine")).Count == 1, "the device listed");
+        Assert.AreEqual("device: Device", App.Find(DemoApp.Id("BuilderAskLine"), "the device line").Current.Name);
+        Picture("asks");
+
+        Press("BuilderAskRemove", "taking the device out");
+        App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderAskLine")).Count == 0, "the device taken out");
+    }
+
     // Through Windows' own Save and Open dialogs, typed into as a person types a path.
     [TestMethod]
     public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()
