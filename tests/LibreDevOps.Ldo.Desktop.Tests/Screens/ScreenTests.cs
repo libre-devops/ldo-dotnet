@@ -453,12 +453,15 @@ public sealed class ScreenTests
         app.Shell.CurrentPage = builder;
         builder.OpenCommand.Execute(builder.Mine.Single(item => item.Settings.Id == DemoRunbooks.DeviceLookId));
         Picture building = Draw(app.Shell, "builder-asks");
+        builder.OpenAskCommand.Execute(null);
+        Picture form = Draw(app.Shell, "builder-ask-form");
 
         Assert.AreEqual("device: Device", builder.Inputs.Single().Text);
         Assert.IsTrue(builder.Steps.OfType<HuntStepViewModel>().All(hunt => !hunt.HasFindings));
         AssertDrawn(wrong);
         AssertDrawn(run);
         AssertDrawn(building);
+        AssertDrawn(form);
     });
 
     // The devices the alerts check found, given to a hunt as a list: set up with chips in the

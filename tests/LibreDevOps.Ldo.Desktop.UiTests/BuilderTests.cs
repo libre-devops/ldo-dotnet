@@ -44,7 +44,7 @@ public sealed class BuilderTests : DemoTest
         int before = Steps();
         AutomationElement block = App.InSight(Block("Record in Jira"));
         block.SetFocus();
-        Rect first = App.FindAll(DemoApp.Id("BuilderStepRemove"))[0].Current.BoundingRectangle;
+        Rect first = App.InSight(App.FindAll(DemoApp.Id("BuilderStepRemove"))[0]).Current.BoundingRectangle;
 
         App.Drag(DemoApp.Centre(block), new Point(first.Left - 160, first.Top + (first.Height / 2)), "dragging Record in Jira under the sign-in");
         App.WaitUntil(() => Steps() > before, "the step dropped in");
@@ -105,6 +105,7 @@ public sealed class BuilderTests : DemoTest
     public void A_runbook_is_set_to_ask_for_a_device_at_run_and_it_is_taken_out_again()
     {
         OpenBuilder();
+        Press("BuilderAskOpen", "opening the form to ask for something");
         Press("BuilderAskAdd", "asking for a device");
         App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderAskLine")).Count == 1, "the device listed");
         Assert.AreEqual("device: Device", App.Find(DemoApp.Id("BuilderAskLine"), "the device line").Current.Name);

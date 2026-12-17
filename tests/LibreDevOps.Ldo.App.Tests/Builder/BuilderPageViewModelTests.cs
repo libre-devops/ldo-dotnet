@@ -83,8 +83,15 @@ public sealed class BuilderPageViewModelTests
         hunt.Query = "DeviceProcessEvents\n| where DeviceName =~ device";
         Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code, "No device yet.");
         Assert.AreEqual(("device", true, false), (page.InputName, page.AddInputCommand.CanExecute(null), page.HasInputs));
+        Assert.AreEqual((false, true), (page.IsAsking, page.CanOpenAsk), "The form takes room above the steps: it opens when wanted.");
+        page.OpenAskCommand.Execute(null);
+        Assert.AreEqual((true, false), (page.IsAsking, page.CanOpenAsk));
 
         page.AddInputCommand.Execute(null);
+        Assert.IsFalse(page.IsAsking, "Added, it closes.");
+        page.OpenAskCommand.Execute(null);
+        page.CloseAskCommand.Execute(null);
+        Assert.IsFalse(page.IsAsking);
 
         Assert.IsEmpty(hunt.Findings);
         Assert.AreEqual(("device: Device", string.Empty, string.Empty), (page.Inputs.Single().Text, page.InputName, page.ProblemText));

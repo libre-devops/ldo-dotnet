@@ -266,10 +266,10 @@ own on the **My runbooks** page, without writing anything:
 - **Start from the team's** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
 
-- **Asks for at Run**, above the steps, lists what the runbook asks for: choose the kind with a
-  chip, change the name if you like (it starts as the kind's own, such as `device`), tick **May be
-  left empty** if a run may start without it, and **Add**. The cross takes it out. Each hunt's query
-  is checked with it declared.
+- **Asks for at Run**, above the steps, lists what the runbook asks for. **Ask for something** opens
+  the form: choose the kind with a chip, change the name if you like (it starts as the kind's own,
+  such as `device`), tick **May be left empty** if a run may start without it, and **Add**. The
+  cross takes it out. Each hunt's query is checked with it declared.
 - Under a hunt opened, **Uses** gives it a column of a step before it that lists rows: choose the
   step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to

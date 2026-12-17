@@ -122,6 +122,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     [ObservableProperty]
     public partial bool InputOptional { get; set; }
 
+    /// <summary>Whether the form for something more to ask for at Run is open: it takes room above the steps, so it shows only when wanted.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpenAsk))]
+    public partial bool IsAsking { get; private set; }
+
+    /// <summary>Whether Ask for something shows: the form is closed and the runbook can ask for more.</summary>
+    public bool CanOpenAsk => !IsAsking && Inputs.Count < MostInputs;
+
     /// <summary>The runbook's name.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DraftTitle))]
@@ -624,7 +632,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         Inputs.Add(new BuilderInputViewModel(new RunInput(InputName.Trim(), (RunInputKind)RunbookSettings.InputKinds.ToList().IndexOf(InputKinds.Value), InputOptional)));
         InputOptional = false;
         SuggestName();
+        IsAsking = false;
     }
+
+    [RelayCommand]
+    private void OpenAsk() => IsAsking = true;
+
+    [RelayCommand]
+    private void CloseAsk() => IsAsking = false;
 
     // The kind's own name for the next, or nothing when the runbook has it already.
     private void SuggestName() => InputName = NameTaken(NameFor(InputKinds.Value)) ? string.Empty : NameFor(InputKinds.Value);
@@ -662,6 +677,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     private void OnInputsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasInputs));
+        OnPropertyChanged(nameof(CanOpenAsk));
         AddInputCommand.NotifyCanExecuteChanged();
         Changed();
     }
@@ -688,6 +704,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         SuggestName();
+        IsAsking = false;
 
         DraftName = runbook?.Name ?? string.Empty;
         DraftPurpose = runbook?.Purpose ?? string.Empty;

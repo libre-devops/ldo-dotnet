@@ -567,8 +567,11 @@
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
           <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
 
-          <!-- What it asks for at Run, which its hunts call by name -->
-          <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.asks}" ToolTip="{m:Text builder.asks.tip}" />
+          <!-- What it asks for at Run, which its hunts call by name: one line until something is asked for -->
+          <DockPanel Margin="0,10,0,4">
+            <Button AutomationProperties.AutomationId="BuilderAskOpen" Command="{Binding OpenAskCommand}" Content="{m:Text builder.ask.open}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.asks.tip}" Visibility="{Binding CanOpenAsk, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.asks}" ToolTip="{m:Text builder.asks.tip}" />
+          </DockPanel>
           <ItemsControl Focusable="False" ItemsSource="{Binding Inputs}" Style="{StaticResource Items.HideEmpty}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -581,13 +584,16 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <ContentControl Content="{Binding InputKinds}" Focusable="False" />
-          <DockPanel>
-            <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskAdd" Command="{Binding AddInputCommand}" Content="{m:Text builder.ask.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
-            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderAskOptional" Content="{m:Text builder.ask.optional}" DockPanel.Dock="Right" IsChecked="{Binding InputOptional}" Style="{StaticResource Tick}" />
-            <TextBox AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
-          </DockPanel>
-          <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.asks.tip}" TextWrapping="Wrap" />
+          <StackPanel Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+            <ContentControl Content="{Binding InputKinds}" Focusable="False" />
+            <DockPanel>
+              <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskCancel" Command="{Binding CloseAskCommand}" Content="{m:Text builder.ask.cancel}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+              <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskAdd" Command="{Binding AddInputCommand}" Content="{m:Text builder.ask.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+              <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderAskOptional" Content="{m:Text builder.ask.optional}" DockPanel.Dock="Right" IsChecked="{Binding InputOptional}" Style="{StaticResource Tick}" />
+              <TextBox AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.asks.tip}" TextWrapping="Wrap" />
+          </StackPanel>
 
           <!-- What it asks before letting changes go, or deleting -->
           <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">

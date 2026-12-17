@@ -127,6 +127,12 @@ public static partial class AppTexts
     /// <summary>The switch that lets a run start without it.</summary>
     public static readonly TextEntry BuilderAskOptional = new("builder.ask.optional", "May be left empty");
 
+    /// <summary>Opens the form for something more the runbook asks for at Run.</summary>
+    public static readonly TextEntry BuilderAskOpen = new("builder.ask.open", "Ask for something");
+
+    /// <summary>Closes the form for something the runbook asks for, adding nothing.</summary>
+    public static readonly TextEntry BuilderAskCancel = new("builder.ask.cancel", "Cancel");
+
     /// <summary>Adds what is set up to what the runbook asks for.</summary>
     public static readonly TextEntry BuilderAskAdd = new("builder.ask.add", "Add");
 
