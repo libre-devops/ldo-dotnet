@@ -168,6 +168,33 @@ public static partial class AppTexts
     /// <summary>Why a turned-off step was not run.</summary>
     public static readonly TextEntry RunsWhyTurnedOff = new("runs.why.off", "Turned off on this computer, so a run passes over it, and the steps after it run with the access you already have. The team's runbook is not changed.");
 
+    /// <summary>A step's state when what it runs only if was not so.</summary>
+    public static readonly TextEntry RunsStateNotNeeded = new("runs.state.not.needed", "Not needed");
+
+    /// <summary>Why a step was not needed.</summary>
+    public static readonly TextEntry RunsWhyNotNeeded = new("runs.why.not.needed", "Not needed this time: it runs only if {condition}. The steps after it ran as if it had done its part.");
+
+    /// <summary>The label of what a step runs only if.</summary>
+    public static readonly TextEntry RunsOnlyIf = new("runs.only.if", "only if", kind: TextKind.Label);
+
+    /// <summary>A condition: the step asked about found rows.</summary>
+    public static readonly TextEntry RunsOnlyIfFoundSome = new("runs.only.if.found.some", "{step} found some");
+
+    /// <summary>A condition: the step asked about found no rows.</summary>
+    public static readonly TextEntry RunsOnlyIfFoundNone = new("runs.only.if.found.none", "{step} found none");
+
+    /// <summary>A condition: the step asked about found something to look at.</summary>
+    public static readonly TextEntry RunsOnlyIfNeedsLook = new("runs.only.if.needs.look", "{step} needs a look");
+
+    /// <summary>A condition: the step asked about found nothing to look at.</summary>
+    public static readonly TextEntry RunsOnlyIfLooksFine = new("runs.only.if.looks.fine", "{step} looks fine");
+
+    /// <summary>The summary's clause for steps not needed.</summary>
+    public static readonly TextEntry RunsSummaryNotNeeded = new("runs.summary.not.needed", "{count} not needed.");
+
+    /// <summary>A kept run's badge when steps were not needed.</summary>
+    public static readonly TextEntry RunsHistoryNotNeeded = new("runs.history.not.needed", "{count} not needed");
+
     /// <summary>The button that copies what a step found as a table.</summary>
     public static readonly TextEntry RunsCopyTable = new("runs.copy.table", "Copy table");
 

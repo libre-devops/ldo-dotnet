@@ -5,7 +5,8 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 
 /// <summary>Runs a runbook: stage by stage, the steps of a stage side by side.</summary>
 /// <remarks>
-/// A step that fails stops only the steps that depend on it, which are skipped. Everything else
+/// A step that fails stops only the steps that depend on it, which are skipped. A step whose Only
+/// if is not met is not needed, and the steps after it run as if it had done its part. Everything else
 /// runs, and what succeeded is kept, so a second run does only what did not finish. Each run is
 /// a trace of its own, and each step a span under it saying how it ended, named by their ids, on
 /// the source <see cref="SourceName" />.
@@ -73,15 +74,21 @@ public sealed class RunbookRunner(TimeProvider clock)
                         done[step.Id] = off;
                         onChange(off);
                     }
-                    else if (step.DependsOn.All(id => done[id].State is StepState.Succeeded or StepState.TurnedOff))
-                    {
-                        started.Add(RunOneAsync(step, Inputs(step, done), onChange, cancellationToken));
-                    }
-                    else
+                    else if (!step.DependsOn.All(id => done[id].State is StepState.Succeeded or StepState.TurnedOff or StepState.NotNeeded))
                     {
                         StepReport skipped = new(step.Id, StepState.Skipped, null, null, TimeSpan.Zero);
                         done[step.Id] = skipped;
                         onChange(skipped);
+                    }
+                    else if (runbook.OnlyIf(step.Id) is { } condition && !condition.MetBy(done[condition.StepId].Outcome))
+                    {
+                        StepReport passed = new(step.Id, StepState.NotNeeded, null, null, TimeSpan.Zero);
+                        done[step.Id] = passed;
+                        onChange(passed);
+                    }
+                    else
+                    {
+                        started.Add(RunOneAsync(step, Inputs(step, done), onChange, cancellationToken));
                     }
                 }
 

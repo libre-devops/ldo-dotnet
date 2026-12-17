@@ -23,7 +23,8 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <param name="stage">Which column of the diagram the step is in, counted from zero.</param>
     /// <param name="lane">Which place in its column the step has, counted from zero.</param>
     /// <param name="lanesInStage">How many steps share its column.</param>
-    public RunbookStepViewModel(RunbookStep step, int stage, int lane, int lanesInStage)
+    /// <param name="onlyIf">What it runs only if, in words, such as Read the alerts found some; null when it always runs.</param>
+    public RunbookStepViewModel(RunbookStep step, int stage, int lane, int lanesInStage, string? onlyIf = null)
     {
         Step = step;
         Id = step.Id;
@@ -35,7 +36,12 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         Stage = stage;
         Lane = lane;
         LanesInStage = lanesInStage;
-        PlanFacts = [.. step.Plan.Select(fact => new StepFactViewModel(fact))];
+        OnlyIfText = onlyIf ?? string.Empty;
+        PlanFacts =
+        [
+            .. onlyIf is null ? Array.Empty<StepFactViewModel>() : [new StepFactViewModel(new StepFact(AppTexts.RunsOnlyIf.With(), onlyIf))],
+            .. step.Plan.Select(fact => new StepFactViewModel(fact)),
+        ];
         StateText = string.Empty;
         StatusLine = string.Empty;
         Summary = string.Empty;
@@ -46,6 +52,12 @@ public sealed partial class RunbookStepViewModel : ObservableObject
 
     /// <summary>The step itself, for what can be done with what it found.</summary>
     public RunbookStep Step { get; }
+
+    /// <summary>What it runs only if, in words; empty when it always runs.</summary>
+    public string OnlyIfText { get; }
+
+    /// <summary>Whether it runs only if an earlier step ended a certain way.</summary>
+    public bool HasOnlyIf => OnlyIfText.Length > 0;
 
     /// <summary>Whether it is a hunt, whose query can be opened on the Hunting page.</summary>
     public bool IsHunt => Step is HuntStep;
@@ -206,7 +218,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
             StepState.Waiting when IsOff => AppTexts.RunsStateTurnedOff.Format(),
-            StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped or StepState.TurnedOff => StateText,
+            StepState.Waiting or StepState.Running or StepState.Skipped or StepState.Stopped or StepState.TurnedOff or StepState.NotNeeded => StateText,
             _ => StateText,
         };
         Summary = report.State == StepState.Waiting && IsOff ? AppTexts.RunsWhyTurnedOff.Format() : Say(report);
@@ -215,8 +227,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         Table = report.Outcome?.Table;
     }
 
-    private static string Say(StepReport report) => report.State switch
+    private string Say(StepReport report) => report.State switch
     {
+        StepState.NotNeeded => AppTexts.RunsWhyNotNeeded.Format(new TextValue("condition", OnlyIfText)),
         StepState.Waiting => AppTexts.RunsWhyWaiting.Format(),
         StepState.Running => AppTexts.RunsWhyRunning.Format(),
         StepState.Skipped => AppTexts.RunsWhySkipped.Format(),
@@ -245,6 +258,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         StepState.Skipped => AppTexts.RunsStateSkipped.Format(),
         StepState.Stopped => AppTexts.RunsStateStopped.Format(),
         StepState.TurnedOff => AppTexts.RunsStateTurnedOff.Format(),
+        StepState.NotNeeded => AppTexts.RunsStateNotNeeded.Format(),
         _ => state.ToString(),
     };
 

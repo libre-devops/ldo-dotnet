@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -67,6 +68,35 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual("Saved Morning MDE check. It is on the rail.", toasts.Single().Text);
         Assert.AreEqual(RunbookJson.Write([saved]), page.CodeText);
         SpokenLines.AssertEachSaysWhatItIs(page);
+    }
+
+    // Only if the alerts found some, hunt deeper: saved as only_if, and moved above the alerts it
+    // asks about, the runbook says so until another is chosen.
+    [TestMethod]
+    public void A_step_set_to_run_only_if_an_earlier_one_is_saved_so_and_moved_above_it_says_so()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Chain";
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel deep = (HuntStepViewModel)page.Selected!;
+        deep.Name = "Deep";
+        deep.Query = "AlertEvidence | take 10";
+        Assert.AreEqual((false, true), (page.Steps[0].ShowsOnlyIf, deep.ShowsOnlyIf));
+
+        deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[1]);
+
+        Assert.AreEqual(string.Empty, page.ProblemText);
+        Assert.Contains("\"only_if\": {\n            \"step\": \"alerts\",\n            \"found\": \"some\"\n          }", page.CodeText.ReplaceLineEndings("\n"));
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), own.Read().Runbooks.Single().Steps[1].Basics.OnlyIf);
+
+        page.UpCommand.Execute(deep);
+
+        Assert.AreEqual("Step 1 runs only if a step that is no longer before it: choose another, or Always.", page.ProblemText);
+        Assert.IsTrue(deep.ShowsOnlyIf);
+        deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[0]);
+        Assert.AreEqual((string.Empty, false), (page.ProblemText, deep.ShowsOnlyIf));
     }
 
     [TestMethod]

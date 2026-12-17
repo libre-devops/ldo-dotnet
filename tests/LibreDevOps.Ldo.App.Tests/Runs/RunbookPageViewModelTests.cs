@@ -201,6 +201,39 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual("Succeeded Succeeded", string.Join(' ', page.Steps.Select(each => each.State)));
     }
 
+    // Only if the alerts found some: they found none, so the deep hunt is not needed, the run is
+    // all done, and a run again has nothing left over to run.
+    [TestMethod]
+    public async Task A_step_not_needed_is_counted_apart_and_leaves_nothing_to_run_again()
+    {
+        FakeStep alerts = new("alerts", [], (_, _) => Task.FromResult(new StepOutcome(FakeStep.Outcome("alerts").Summary, [], new StepTable(["Id"], []))));
+        FakeStep deep = FakeStep.Passing("deep", "alerts");
+        FakeStep record = FakeStep.Passing("record", "alerts", "deep");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [alerts, deep, record], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.FoundSome) });
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+        string condition = AppTexts.RunsOnlyIfFoundSome.Format(new TextValue("step", "Step alerts"));
+        Assert.AreEqual(",True,", string.Join(',', page.Steps.Select(step => step.HasOnlyIf ? "True" : string.Empty)));
+        Assert.AreEqual(condition, page.Steps[1].OnlyIfText);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("Succeeded NotNeeded Succeeded", string.Join(' ', page.Steps.Select(each => each.State)));
+        Assert.AreEqual((0, 1), (deep.Runs, record.Runs));
+        Assert.AreEqual(AppTexts.RunsSummaryDone.Format(new TextValue("count", 2), new TextValue("seconds", 0.0)) + " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", 1)), page.SummaryText);
+        Assert.AreEqual((PageMark.Good, true), (page.Mark, page.History[0].AllDone));
+        Assert.AreEqual((AppTexts.RunsHistoryAllDone.Format(new TextValue("count", 2)), AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", 1))), (page.History[0].OutcomeText, page.History[0].OffText));
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+    }
+
+    // Each test in words, naming the step it asks about.
+    [TestMethod]
+    [DataRow(StepTest.FoundSome, "Check alerts found some")]
+    [DataRow(StepTest.FoundNone, "Check alerts found none")]
+    [DataRow(StepTest.NeedsLook, "Check alerts needs a look")]
+    [DataRow(StepTest.LooksFine, "Check alerts looks fine")]
+    public void A_condition_is_said_in_words_naming_its_step(StepTest test, string said) =>
+        Assert.AreEqual(said, RunbookPageViewModel.ConditionWords(test, "Check alerts"));
+
     [TestMethod]
     public void Steps_turned_off_before_start_show_so_and_one_that_cannot_be_kept_says_so()
     {

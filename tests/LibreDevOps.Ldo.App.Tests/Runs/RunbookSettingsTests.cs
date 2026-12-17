@@ -153,8 +153,37 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"jira","issue":"OPS-1"}]}}""", "runbooks.d.steps[0].after should be the steps whose findings it records.", DisplayName = "a record of nothing")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"]}]}}""", "runbooks.d.steps[1] has no issue.", DisplayName = "no issue")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS 1"}]}}""", "runbooks.d.steps[1].issue should be an issue key, such as OPS-123.", DisplayName = "an issue key that is not one")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"c","found":"some"}},{"id":"c","kind":"alerts"}]}}""", "runbooks.d.steps[1].only_if.step names c, which is not a step before it.", DisplayName = "only if a later step")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a"}}]}}""", "runbooks.d.steps[1].only_if.found should be some or none, or needs_look in its place", DisplayName = "only if with no test")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some","needs_look":true}}]}}""", "runbooks.d.steps[1].only_if.found should be some or none, or needs_look in its place", DisplayName = "only if with two tests")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"many"}}]}}""", "runbooks.d.steps[1].only_if.found should be some or none.", DisplayName = "only if found many")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"none"}}]}}""", "runbooks.d.steps[1].only_if.found should be used only on a step that lists rows", DisplayName = "only if a step that lists no rows found none")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some","when":"now"}}]}}""", "runbooks.d.steps[1].only_if.when.", DisplayName = "only if with a key it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":"a"}]}}""", "runbooks.d.steps[1].only_if", DisplayName = "only if that is not a table")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"sign-in","only_if":{"step":"a","needs_look":true}}]}}""", "runbooks.d.steps[1].only_if.", DisplayName = "a sign-in only if")]
     public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
+
+    // Only if the alerts found some, hunt deeper; record in Jira only if the hunt needs a look.
+    // The step asked about is waited for, named in after or not.
+    [TestMethod]
+    public void A_step_runs_only_if_a_step_before_it_found_some_or_none_or_needs_a_look_and_waits_for_it()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"deep","kind":"hunt","query":"T","only_if":{"step":"alerts","found":"some"}},
+              {"id":"quiet","kind":"pim-read","after":["alerts"],"only_if":{"step":"alerts","found":"none"}},
+              {"id":"note","kind":"jira","issue":"OPS-1","after":["alerts"],"only_if":{"step":"deep","needs_look":true}},
+              {"id":"fine","kind":"jira-check","only_if":{"step":"quiet","needs_look":false}}]}}
+            """)).Single();
+
+        Assert.AreEqual("alerts:FoundSome alerts:FoundNone deep:NeedsLook quiet:LooksFine", string.Join(' ', runbook.Steps.Skip(1).Select(step => $"{step.Basics.OnlyIf!.StepId}:{step.Basics.OnlyIf.Test}")));
+        Assert.IsNull(runbook.Steps[0].Basics.OnlyIf);
+        Assert.AreEqual("|alerts|alerts|alerts,deep|quiet", string.Join('|', runbook.Steps.Select(step => string.Join(',', step.Basics.After))));
+        Assert.IsTrue(RunbookSettings.FindsRows(runbook.Steps[0]));
+        Assert.IsFalse(RunbookSettings.FindsRows(runbook.Steps[2]));
+    }
 
     [TestMethod]
     public void A_hunt_runs_in_a_workspace_when_it_names_one_and_in_defender_xdr_when_not()

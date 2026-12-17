@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
@@ -103,6 +104,30 @@ public static class RunbookJson
         json.WriteEndObject();
     }
 
+    private static void OnlyIf(Utf8JsonWriter json, StepCondition condition)
+    {
+        json.WriteStartObject("only_if");
+        json.WriteString("step", condition.StepId);
+        switch (condition.Test)
+        {
+            case StepTest.FoundSome:
+                json.WriteString("found", "some");
+                break;
+            case StepTest.FoundNone:
+                json.WriteString("found", "none");
+                break;
+            case StepTest.NeedsLook:
+                json.WriteBoolean("needs_look", true);
+                break;
+            case StepTest.LooksFine:
+            default:
+                json.WriteBoolean("needs_look", false);
+                break;
+        }
+
+        json.WriteEndObject();
+    }
+
     private static void Step(Utf8JsonWriter json, StepSettings step)
     {
         StepBasics basics = step.Basics;
@@ -114,6 +139,11 @@ public static class RunbookJson
         if (basics.After.Count > 0 && step is not SignInStepSettings)
         {
             Lines(json, "after", basics.After);
+        }
+
+        if (basics.OnlyIf is { } condition)
+        {
+            OnlyIf(json, condition);
         }
 
         switch (step)

@@ -594,6 +594,7 @@
                               <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+                            <TextBlock AutomationProperties.AutomationId="BuilderOnlyIfLine" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Caption}" Text="{Binding OnlyIfSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlyIfSummary}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
                           </StackPanel>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
                             <Button AutomationProperties.Name="{Binding UpName}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
@@ -607,7 +608,21 @@
                             </Button>
                           </StackPanel>
                         </Grid>
-                        <ContentControl Margin="62,2,8,6" Content="{Binding}" Focusable="False" Visibility="{Binding IsSelected, Converter={StaticResource Show.WhenTrue}}" />
+                        <StackPanel Margin="62,2,8,6" Visibility="{Binding IsSelected, Converter={StaticResource Show.WhenTrue}}">
+                          <ContentControl Content="{Binding}" Focusable="False" />
+                          <!-- What the step runs only if: a step before it, then what is asked of it -->
+                          <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsOnlyIf, Converter={StaticResource Show.WhenTrue}}">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{DynamicResource Column.96}" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.only.if}" ToolTip="{m:Text builder.only.if.tip}" />
+                            <StackPanel Grid.Column="1">
+                              <ContentControl Content="{Binding OnlyIfSteps}" Focusable="False" />
+                              <ContentControl Content="{Binding OnlyIfTests}" Focusable="False" Visibility="{Binding HasOnlyIf, Converter={StaticResource Show.WhenTrue}}" />
+                            </StackPanel>
+                          </Grid>
+                        </StackPanel>
                       </StackPanel>
                     </Border>
                   </StackPanel>

@@ -65,7 +65,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             IReadOnlyList<RunbookStep> lanes = runbook.Stages[stage];
             for (int lane = 0; lane < lanes.Count; lane++)
             {
-                steps.Add(new RunbookStepViewModel(lanes[lane], stage, lane, lanes.Count));
+                steps.Add(new RunbookStepViewModel(lanes[lane], stage, lane, lanes.Count, OnlyIfWords(runbook, lanes[lane])));
             }
         }
 
@@ -186,7 +186,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     // Anything left over can run again: what failed, what was skipped behind it, what was
     // stopped, and what a stop kept from starting.
-    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State != StepState.Succeeded && !(step.State == StepState.TurnedOff && step.IsOff));
+    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State is not (StepState.Succeeded or StepState.NotNeeded) && !(step.State == StepState.TurnedOff && step.IsOff));
 
     private bool CanTurn(RunbookStepViewModel? step) => !IsRunning && step is not null;
 
@@ -405,10 +405,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         CopyTableCommand.NotifyCanExecuteChanged();
         int done = Steps.Count(step => step.State == StepState.Succeeded);
         int off = Steps.Count(step => step.State == StepState.TurnedOff);
+        int notNeeded = Steps.Count(step => step.State == StepState.NotNeeded);
         TextValue doneValue = new("done", done);
 
-        // A step turned off is not one to do: the counts are of the steps that run.
-        TextValue count = new("count", Steps.Count - off);
+        // A step turned off or not needed is not one to do: the counts are of the steps that run.
+        TextValue count = new("count", Steps.Count - off - notNeeded);
         if (IsRunning)
         {
             SummaryText = AppTexts.RunsSummaryRunning.Format(doneValue, count);
@@ -417,7 +418,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             SummaryText = Idle();
         }
-        else if (done > 0 && done + off == Steps.Count)
+        else if (done > 0 && done + off + notNeeded == Steps.Count)
         {
             TextValue seconds = new("seconds", Math.Round(took.TotalSeconds, 1));
             TextValue ran = new("count", done);
@@ -428,6 +429,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             if (off > 0)
             {
                 SummaryText += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
+            }
+
+            if (notNeeded > 0)
+            {
+                SummaryText += " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", notNeeded));
             }
         }
         else if (Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting))
@@ -475,9 +481,36 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         RunHistoryRowViewModel last = History[0];
         TextValue done = new("done", last.Run.Done);
-        TextValue count = new("count", last.Run.Steps.Count - last.Run.TurnedOff);
+        TextValue count = new("count", last.Run.ToRun);
         return last.IsToday
             ? AppTexts.RunsSummaryToday.Format(new TextValue("time", last.TimeText), done, count)
             : AppTexts.RunsSummaryNotToday.Format(new TextValue("when", last.WhenText), done, count);
+    }
+
+    // What a step runs only if, in words, naming the step it asks about as the runbook names it.
+    private static string? OnlyIfWords(Runbook runbook, RunbookStep step)
+    {
+        if (runbook.OnlyIf(step.Id) is not { } condition)
+        {
+            return null;
+        }
+
+        return ConditionWords(condition.Test, runbook.Steps.First(each => each.Id == condition.StepId).Name.ToString());
+    }
+
+    /// <summary>What a step runs only if, in words, such as Check alerts found some.</summary>
+    /// <param name="test">What it asks.</param>
+    /// <param name="step">The name of the step it asks about.</param>
+    /// <returns>The words.</returns>
+    public static string ConditionWords(StepTest test, string step)
+    {
+        TextValue asked = new("step", step);
+        return test switch
+        {
+            StepTest.FoundSome => AppTexts.RunsOnlyIfFoundSome.Format(asked),
+            StepTest.FoundNone => AppTexts.RunsOnlyIfFoundNone.Format(asked),
+            StepTest.NeedsLook => AppTexts.RunsOnlyIfNeedsLook.Format(asked),
+            StepTest.LooksFine or _ => AppTexts.RunsOnlyIfLooksFine.Format(asked),
+        };
     }
 }

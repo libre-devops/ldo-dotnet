@@ -698,6 +698,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             Steps[place].Number = place + 1;
         }
 
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            Steps[place].Offer([.. Steps.Take(place)]);
+        }
+
         RunbookSettings draft = Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()));
         if (!typing)
         {
@@ -740,6 +745,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         if (Steps.Select(step => step.Problem()).FirstOrDefault(problem => problem is not null) is { } stepProblem)
         {
             return stepProblem;
+        }
+
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            if (Steps[place].HasOnlyIf && Steps.Take(place).All(step => step.Id != Steps[place].OnlyIfStep))
+            {
+                return AppTexts.BuilderProblemOnlyIf.Format(new TextValue("number", place + 1));
+            }
         }
 
         for (int place = 0; place < Steps.Count; place++)

@@ -54,6 +54,29 @@ public sealed class BuilderTests : DemoTest
         Assert.AreEqual(before + 1, Steps(), "Dropping Record in Jira added more than one step.");
     }
 
+    // The chips under a step opened set what it runs only if, and its card says so.
+    [TestMethod]
+    public void A_step_set_to_run_only_if_check_alerts_found_some_says_so_on_its_card()
+    {
+        OpenBuilder();
+        foreach (string block in new[] { "Sign in", "Check alerts", "Check approvals" })
+        {
+            int before = Steps();
+            Click(block);
+            App.WaitUntil(() => Steps() > before, $"a step added for {block}");
+            Thread.Sleep(800);
+        }
+
+        App.Press("2. Check alerts");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts found some", "the card's Only if line");
+        App.Press("Found none");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts found none", "the card's line saying found none");
+        Picture("only-if");
+
+        App.Press("Always");
+        App.WaitUntil(() => OnlyIfLines().Length == 0, "the card's Only if line gone");
+    }
+
     // Through Windows' own Save and Open dialogs, typed into as a person types a path.
     [TestMethod]
     public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()
@@ -117,4 +140,7 @@ public sealed class BuilderTests : DemoTest
     private AutomationElement Block(string name) => App.Find(DemoApp.All(DemoApp.Id("BuilderBlock"), DemoApp.Named(name)), $"the step '{name}' in Steps to add");
 
     private int Steps() => App.FindAll(DemoApp.Id("BuilderStepRemove")).Count;
+
+    // What the steps' cards say they run only if; a card that always runs shows no line.
+    private string OnlyIfLines() => string.Join('|', App.FindAll(DemoApp.Id("BuilderOnlyIfLine")).Select(line => line.Current.Name));
 }

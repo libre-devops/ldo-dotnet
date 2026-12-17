@@ -116,6 +116,10 @@ or more.
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
 
+- **A step can run only if an earlier one found something.** `only_if` chains a runbook's steps
+  (hunt deeper only if the alerts check found some), which a shell script around the CLI would do
+  with its own `if`. A step not needed sends nothing and lets the rest run.
+
 ## Cases
 
 - **Cases are the app's own.** The CLI has no cases command yet. The page reads Graph's beta case

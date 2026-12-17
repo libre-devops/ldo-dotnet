@@ -180,7 +180,7 @@ public sealed class RunbookCanvas : Panel
     {
         StepState.Succeeded => DoneColour,
         StepState.Failed or StepState.Skipped or StepState.Stopped => EndedColour,
-        StepState.Waiting or StepState.Running or StepState.TurnedOff => WaitingColour,
+        StepState.Waiting or StepState.Running or StepState.TurnedOff or StepState.NotNeeded => WaitingColour,
         _ => WaitingColour,
     };
 

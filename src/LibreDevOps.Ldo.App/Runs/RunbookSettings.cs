@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
@@ -19,7 +20,8 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <param name="Purpose">Why it is there, or null for its kind's own words.</param>
 /// <param name="After">The steps it waits for, each listed before it.</param>
 /// <param name="Place">Where it is in the file, such as runbooks.daily.steps[2], for a problem to name.</param>
-public sealed record StepBasics(string Id, string? Name, string? Purpose, IReadOnlyList<string> After, string Place);
+/// <param name="OnlyIf">What it runs only if, such as only if the alerts check found some; null when it always runs. The step it asks about is one of those it waits for.</param>
+public sealed record StepBasics(string Id, string? Name, string? Purpose, IReadOnlyList<string> After, string Place, StepCondition? OnlyIf = null);
 
 /// <summary>A step as the settings file writes it.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -120,18 +122,20 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     public const string SetupCheckId = "setup-check";
 
     private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check"];
-    private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
+    private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
-    private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "area", "role", "scope", "reason", "duration"];
-    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "query", "window", "expect", "workspace"];
-    private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "window", "severity", "status", "expect"];
+    private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace"];
+    private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
-    private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
-    private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "older_than", "expect"];
-    private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "within", "service_principals"];
-    private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "workspace", "window", "quiet_after"];
-    private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "severity"];
+    private static readonly string[] OnlyIfKeys = ["step", "found", "needs_look"];
+    private static readonly string[] Founds = ["some", "none"];
+    private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue"];
+    private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "only_if", "older_than", "expect"];
+    private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "only_if", "within", "service_principals"];
+    private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "only_if", "workspace", "window", "quiet_after"];
+    private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "only_if", "severity"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
     /// <param name="root">The settings file's top level.</param>
@@ -209,8 +213,55 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.after"), new TextValue("id", earlier)), CoreTexts.SettingsFixHint.With());
         }
 
-        return new StepBasics(id, table.Text("name"), table.Text("purpose"), after, table.Name);
+        StepCondition? onlyIf = table.Table("only_if") is { } condition ? OnlyIf(condition, before) : null;
+
+        // A step waits for the step it runs only if, whether or not after names it.
+        if (onlyIf is not null && !after.Contains(onlyIf.StepId, StringComparer.Ordinal))
+        {
+            after = [.. after, onlyIf.StepId];
+        }
+
+        return new StepBasics(id, table.Text("name"), table.Text("purpose"), after, table.Name, onlyIf);
     }
+
+    // Only if a step before it found some or none (only a step that lists rows finds any), or
+    // needs a look or not: {"step": "alerts", "found": "some"} or {"step": "alerts", "needs_look": true}.
+    private static StepCondition OnlyIf(SettingsTable table, List<StepSettings> before)
+    {
+        table.AllowOnly(OnlyIfKeys);
+        string step = table.Required("step");
+        if (before.FirstOrDefault(earlier => earlier.Basics.Id == step) is not { } asked)
+        {
+            throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.step"), new TextValue("id", step)), CoreTexts.SettingsFixHint.With());
+        }
+
+        string? found = table.OneOf("found", Founds);
+        bool? look = table.Flag("needs_look");
+        if ((found is null) == (look is null))
+        {
+            throw table.Wrong("found", "some or none, or needs_look in its place, true or false: one of the two");
+        }
+
+        if (found is not null && !FindsRows(asked))
+        {
+            throw table.Wrong("found", "used only on a step that lists rows: a hunt or a check");
+        }
+
+        StepTest test = (found, look) switch
+        {
+            ("some", _) => StepTest.FoundSome,
+            ("none", _) => StepTest.FoundNone,
+            (_, true) => StepTest.NeedsLook,
+            _ => StepTest.LooksFine,
+        };
+        return new StepCondition(step, test);
+    }
+
+    /// <summary>Whether a step lists rows, so that what it runs only if may ask whether it found some.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool FindsRows(StepSettings step) => step is HuntStepSettings or IncidentsStepSettings or AlertsStepSettings or DevicesStepSettings
+        or ExpiryStepSettings or ApprovalsStepSettings or IngestionStepSettings or DefenderForCloudStepSettings;
 
     // A step that only reads takes no keys beyond those every step has.
     private static StepSettings Reads(SettingsTable table, StepSettings step)

@@ -35,7 +35,13 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             steps.Add(Step(step, settings, steps));
         }
 
-        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps);
+        Dictionary<string, StepCondition> onlyIf = [];
+        foreach (StepSettings step in settings.Steps.Where(step => step.Basics.OnlyIf is not null))
+        {
+            onlyIf[step.Basics.Id] = step.Basics.OnlyIf!;
+        }
+
+        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf);
     }
 
     private RunbookStep Step(StepSettings step, RunbookSettings runbook, List<RunbookStep> built)

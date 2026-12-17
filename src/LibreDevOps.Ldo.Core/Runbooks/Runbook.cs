@@ -5,18 +5,30 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 /// <summary>A named set of steps that is always run the same way: the rails a routine job runs on.</summary>
 public sealed class Runbook
 {
+    private readonly IReadOnlyDictionary<string, StepCondition> conditions;
+
     /// <summary>Makes a runbook, and works out which steps can run side by side.</summary>
     /// <param name="id">A short fixed name, such as windows-11-daily-checks.</param>
     /// <param name="name">The runbook's name, as a person reads it.</param>
     /// <param name="purpose">What the runbook is for.</param>
     /// <param name="steps">The steps. Each may depend only on steps listed before it.</param>
-    /// <exception cref="ArgumentException">Two steps share an id, or a step depends on one that is not before it.</exception>
-    public Runbook(string id, Phrase name, Phrase purpose, IReadOnlyList<RunbookStep> steps)
+    /// <param name="onlyIf">What a step runs only if, by its id; a step not named always runs. The step a condition asks about must be one it waits for.</param>
+    /// <exception cref="ArgumentException">Two steps share an id, a step depends on one that is not before it, or a condition asks about a step its step does not wait for.</exception>
+    public Runbook(string id, Phrase name, Phrase purpose, IReadOnlyList<RunbookStep> steps, IReadOnlyDictionary<string, StepCondition>? onlyIf = null)
     {
         Id = id;
         Name = name;
         Purpose = purpose;
         Steps = steps;
+        conditions = onlyIf ?? new Dictionary<string, StepCondition>();
+        foreach ((string stepId, StepCondition condition) in conditions)
+        {
+            // What a step runs only if is known only once the step it asks about has run.
+            if (steps.FirstOrDefault(step => step.Id == stepId) is not { } step || !step.DependsOn.Contains(condition.StepId, StringComparer.Ordinal))
+            {
+                throw new ArgumentException($"The step {stepId} runs only if {condition.StepId}, which it does not wait for.", nameof(onlyIf));
+            }
+        }
 
         // Listing a step after what it depends on is what rules out a circle.
         Dictionary<string, int> stageOf = [];
@@ -67,4 +79,9 @@ public sealed class Runbook
     /// so the steps of one stage run side by side.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<RunbookStep>> Stages { get; }
+
+    /// <summary>What a step runs only if, when it has a condition.</summary>
+    /// <param name="stepId">The step's id.</param>
+    /// <returns>Its condition, or null when it always runs.</returns>
+    public StepCondition? OnlyIf(string stepId) => conditions.GetValueOrDefault(stepId);
 }

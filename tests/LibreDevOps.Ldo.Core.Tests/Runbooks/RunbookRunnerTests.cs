@@ -175,6 +175,42 @@ public sealed class RunbookRunnerTests
         Assert.IsNull(reports[0].Outcome);
     }
 
+    // Only if alerts found some: the deep hunt runs when they did; when they did not, it is not
+    // needed, and the record after it runs as if it had done its part.
+    [TestMethod]
+    [DataRow(true, "Succeeded Succeeded Succeeded", 1)]
+    [DataRow(false, "Succeeded NotNeeded Succeeded", 0)]
+    public async Task A_step_runs_only_if_its_condition_is_met_and_the_steps_after_one_not_needed_still_run(bool found, string states, int deepRuns)
+    {
+        StepTable rows = new(["Device"], found ? [["web01"]] : []);
+        FakeStep alerts = new("alerts", [], (_, _) => Task.FromResult(new StepOutcome(FakeStep.Outcome("alerts").Summary, [], rows)));
+        FakeStep deep = FakeStep.Passing("deep", "alerts");
+        FakeStep record = FakeStep.Passing("record", "alerts", "deep");
+        List<string> told = [];
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [alerts, deep, record], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.FoundSome) });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], report => told.Add($"{report.StepId}:{report.State}"), CancellationToken.None);
+
+        Assert.AreEqual(states, string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual((deepRuns, 1), (deep.Runs, record.Runs));
+        Assert.AreEqual(found ? 2 : 1, record.Given!.Count);
+        Assert.AreEqual(!found, told.Contains("deep:NotNeeded"));
+    }
+
+    // A condition on a step that did not run, turned off here, is never met.
+    [TestMethod]
+    public async Task A_step_whose_condition_asks_about_a_step_turned_off_is_not_needed()
+    {
+        FakeStep alerts = FakeStep.Passing("alerts");
+        FakeStep deep = FakeStep.Passing("deep", "alerts");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [alerts, deep], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.LooksFine) });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, new HashSet<string>(["alerts"]), CancellationToken.None);
+
+        Assert.AreEqual("TurnedOff NotNeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual(0, deep.Runs);
+    }
+
     [TestMethod]
     public async Task A_step_run_again_is_still_given_what_a_kept_step_gave()
     {

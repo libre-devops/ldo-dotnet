@@ -44,6 +44,31 @@ public sealed class RunbookTests
         StringAssert.Contains(error.Message, needs, StringComparison.Ordinal);
     }
 
+    [TestMethod]
+    public void A_step_may_run_only_if_a_step_it_waits_for_and_the_condition_is_found_by_its_id()
+    {
+        Runbook book = new("b", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("alerts"), FakeStep.Passing("deep", "alerts")], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.NeedsLook) });
+
+        Assert.AreEqual(new StepCondition("alerts", StepTest.NeedsLook), book.OnlyIf("deep"));
+        Assert.IsNull(book.OnlyIf("alerts"));
+        Assert.IsNull(FakeStep.Book(FakeStep.Passing("a")).OnlyIf("a"));
+    }
+
+    [TestMethod]
+    [DataRow("deep", "other", DisplayName = "a step it does not wait for")]
+    [DataRow("missing", "alerts", DisplayName = "a step that is not in the runbook")]
+    public void A_condition_on_a_step_it_does_not_wait_for_is_refused(string step, string asks)
+    {
+        ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() => new Runbook(
+            "b",
+            FakeStep.Outcome("b").Summary,
+            FakeStep.Outcome("b").Summary,
+            [FakeStep.Passing("alerts"), FakeStep.Passing("other"), FakeStep.Passing("deep", "alerts")],
+            new Dictionary<string, StepCondition> { [step] = new(asks, StepTest.FoundSome) }));
+
+        Assert.AreEqual("onlyIf", error.ParamName);
+    }
+
     private static string Shape(Runbook runbook) =>
         string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id))));
 }

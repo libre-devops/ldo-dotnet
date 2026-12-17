@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Runbooks: a step can run only if a step before it found some, found none, needs a look or looks
+  fine, such as a deeper hunt only if the alerts check found some. Set it under a step in the
+  builder (**Only if**), or with `only_if` in the file. When the answer is no, the step shows Not
+  needed, sends nothing, and the steps after it still run.
 - Runbooks: a check that reads what a page shows has a button to that page beside its name, to act
   on what it found: Open Incidents, Open Alerts, Open Devices, Open Expiry, Open Approvals, and
   Open PIM on a step that reads your roles.

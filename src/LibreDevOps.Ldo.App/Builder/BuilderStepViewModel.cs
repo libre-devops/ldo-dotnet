@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -27,6 +28,14 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     // Kept as it was written in a team's file, though the builder does not edit it.
     private readonly string? purpose;
 
+    // What it may ask of the step it runs only if: all four of a step that lists rows, and only
+    // whether to look of one that does not, so a chip never offers what the file would refuse.
+    private readonly ChoiceRow foundTests;
+    private readonly ChoiceRow lookTests;
+
+    // The steps before it it may run only if: id, number, name, and whether it lists rows.
+    private List<(string Id, int Number, string Title, bool Finds)> offered = [];
+
     /// <summary>Makes the step.</summary>
     /// <param name="block">Its kind.</param>
     /// <param name="id">Its id, kept for as long as it is in the runbook: its past runs are found by it.</param>
@@ -39,6 +48,19 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         Id = id;
         this.purpose = purpose;
         Name = name ?? string.Empty;
+        foundTests = Watched(new ChoiceRow(
+        [
+            new("some", AppTexts.BuilderOnlyIfFoundSome.Format()),
+            new("none", AppTexts.BuilderOnlyIfFoundNone.Format()),
+            new("look", AppTexts.BuilderOnlyIfNeedsLook.Format()),
+            new("fine", AppTexts.BuilderOnlyIfLooksFine.Format()),
+        ], "some"));
+        lookTests = Watched(new ChoiceRow(
+        [
+            new("look", AppTexts.BuilderOnlyIfNeedsLook.Format()),
+            new("fine", AppTexts.BuilderOnlyIfLooksFine.Format()),
+        ], "look"));
+        OnlyIfSteps = StepsRow();
     }
 
     /// <summary>Raised when anything about it changes.</summary>
@@ -85,6 +107,33 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";
 
+    /// <summary>Whether it lists rows, so that a step after it may run only if it found some or none.</summary>
+    public bool FindsRows => IsCheck || Kind is "ingestion" or "defender-for-cloud";
+
+    /// <summary>The chips for the step it runs only if: Always, then each step before it.</summary>
+    [ObservableProperty]
+    public partial ChoiceRow OnlyIfSteps { get; private set; }
+
+    /// <summary>The id of the step it runs only if, or empty when it always runs.</summary>
+    public string OnlyIfStep { get; private set; } = string.Empty;
+
+    /// <summary>Whether it runs only if a step before it ended a certain way.</summary>
+    public bool HasOnlyIf => OnlyIfStep.Length > 0;
+
+    /// <summary>Whether its Only if row shows: on every step but a sign-in, once there is a step before it to ask about.</summary>
+    public bool ShowsOnlyIf => Kind != "sign-in" && (offered.Count > 0 || HasOnlyIf);
+
+    /// <summary>The chips for what it asks of that step: found some or none only when that step lists rows.</summary>
+    public ChoiceRow OnlyIfTests => AsksRows ? foundTests : lookTests;
+
+    /// <summary>What it runs only if, in a line for its card, or empty when it always runs.</summary>
+    public string OnlyIfSummary => Condition() is { } condition
+        ? AppTexts.BuilderOnlyIfSummary.Format(new TextValue("condition", RunbookPageViewModel.ConditionWords(condition.Test, offered.FirstOrDefault(each => each.Id == condition.StepId).Title ?? condition.StepId)))
+        : string.Empty;
+
+    // Whether the step it asks about lists rows; until the steps before it are known, as read.
+    private bool AsksRows { get; set; } = true;
+
     /// <summary>A step for one read from a runbook.</summary>
     /// <param name="step">The step as written.</param>
     /// <returns>The step to build with.</returns>
@@ -92,7 +141,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(step);
         StepBasics basics = step.Basics;
-        return step switch
+        BuilderStepViewModel made = step switch
         {
             PimStepSettings pim => new PimStepViewModel(basics.Id, pim.Role, basics.Name, basics.Purpose),
             HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
@@ -105,6 +154,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
             _ => new PlainStepViewModel(StepBlock.Of(RunbookJson.KindOf(step)), basics.Id, basics.Name, basics.Purpose),
         };
+        made.Load(basics.OnlyIf);
+        return made;
     }
 
     /// <summary>A new step of a kind, set up as a daily check would want it.</summary>
@@ -133,8 +184,68 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <param name="after">The steps it waits for.</param>
     /// <param name="place">Where it is in the file, for a message.</param>
     /// <returns>The step's settings.</returns>
-    public StepSettings ToSettings(IReadOnlyList<string> after, string place) =>
-        Settings(new StepBasics(Id, Name.Trim() is { Length: > 0 } own ? own : null, purpose, after, place));
+    public StepSettings ToSettings(IReadOnlyList<string> after, string place)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+
+        // A step waits for the step it runs only if, as the file would have it.
+        StepCondition? onlyIf = Condition();
+        IReadOnlyList<string> waits = onlyIf is null || after.Contains(onlyIf.StepId, StringComparer.Ordinal) ? after : [.. after, onlyIf.StepId];
+        return Settings(new StepBasics(Id, Name.Trim() is { Length: > 0 } own ? own : null, purpose, waits, place, onlyIf));
+    }
+
+    /// <summary>What it runs only if, or null when it always runs.</summary>
+    /// <returns>The condition.</returns>
+    public StepCondition? Condition() => HasOnlyIf
+        ? new StepCondition(OnlyIfStep, OnlyIfTests.Value switch
+        {
+            "some" => StepTest.FoundSome,
+            "none" => StepTest.FoundNone,
+            "look" => StepTest.NeedsLook,
+            _ => StepTest.LooksFine,
+        })
+        : null;
+
+    /// <summary>Tells it the steps before it, which it may run only if; its chips change only when they do.</summary>
+    /// <param name="earlier">The steps before it, in order.</param>
+    public void Offer(IReadOnlyList<BuilderStepViewModel> earlier)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        List<(string Id, int Number, string Title, bool Finds)> now = [.. earlier.Where(step => step.Kind != "sign-in").Select(step => (step.Id, step.Number, step.Title, step.FindsRows))];
+
+        // Made again only when what it offers changed, so a chip being clicked keeps its focus.
+        if (now.SequenceEqual(offered))
+        {
+            return;
+        }
+
+        offered = now;
+        OnlyIfSteps = StepsRow();
+        Asked();
+    }
+
+    /// <summary>Reads what a step runs only if, as a team's file has it.</summary>
+    /// <param name="condition">The condition, or null when it always runs.</param>
+    internal void Load(StepCondition? condition)
+    {
+        if (condition is null)
+        {
+            return;
+        }
+
+        string test = condition.Test switch
+        {
+            StepTest.FoundSome => "some",
+            StepTest.FoundNone => "none",
+            StepTest.NeedsLook => "look",
+            StepTest.LooksFine or _ => "fine",
+        };
+        Pick(foundTests, test);
+        Pick(lookTests, test);
+        OnlyIfStep = condition.StepId;
+        OnlyIfSteps = StepsRow();
+        Asked();
+    }
 
     /// <summary>What is missing before it can be saved, or null.</summary>
     /// <returns>The problem, or null.</returns>
@@ -149,6 +260,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     protected void Touch()
     {
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(OnlyIfSummary));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -227,4 +339,40 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     protected static string Joined(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
 
     partial void OnNameChanged(string value) => Touch();
+
+    private static void Pick(ChoiceRow row, string value)
+    {
+        if (row.Choices.FirstOrDefault(choice => choice.Value == value) is { } choice)
+        {
+            row.ChooseCommand.Execute(choice);
+        }
+    }
+
+    // Always, then each step before it; a step it asks about that is no longer before it keeps
+    // its chip, by its id, until another is chosen, and the runbook's problem says so.
+    private ChoiceRow StepsRow()
+    {
+        ChoiceRow row = new([new(string.Empty, AppTexts.BuilderOnlyIfAlways.Format()), .. offered.Select(step => new BuilderChoice(step.Id, AppTexts.BuilderOnlyIfStep.Format(new TextValue("number", step.Number), new TextValue("step", step.Title))))], OnlyIfStep);
+        row.Changed += (_, _) =>
+        {
+            OnlyIfStep = row.Value;
+            Asked();
+            Touch();
+        };
+        return row;
+    }
+
+    // What it asks of the step changed: which chips show, and its card's line.
+    private void Asked()
+    {
+        if (offered.FirstOrDefault(step => step.Id == OnlyIfStep) is { Id: not null } asked)
+        {
+            AsksRows = asked.Finds;
+        }
+
+        OnPropertyChanged(nameof(HasOnlyIf));
+        OnPropertyChanged(nameof(ShowsOnlyIf));
+        OnPropertyChanged(nameof(OnlyIfTests));
+        OnPropertyChanged(nameof(OnlyIfSummary));
+    }
 }

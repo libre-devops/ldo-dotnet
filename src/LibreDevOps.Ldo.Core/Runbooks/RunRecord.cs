@@ -14,8 +14,14 @@ public sealed record RunRecord(string RunbookId, DateTimeOffset Started, TimeSpa
     /// <summary>How many steps were turned off.</summary>
     public int TurnedOff => Steps.Count(step => step.State == StepState.TurnedOff);
 
-    /// <summary>Whether every step succeeded, apart from those turned off, and at least one ran.</summary>
-    public bool AllDone => Done > 0 && Done + TurnedOff == Steps.Count;
+    /// <summary>How many steps did not run because what they run only if was not so.</summary>
+    public int NotNeeded => Steps.Count(step => step.State == StepState.NotNeeded);
+
+    /// <summary>How many steps were to run: all of them but those turned off or not needed.</summary>
+    public int ToRun => Steps.Count - TurnedOff - NotNeeded;
+
+    /// <summary>Whether every step succeeded, apart from those turned off or not needed, and at least one ran.</summary>
+    public bool AllDone => Done > 0 && Done == ToRun;
 
     /// <summary>How many steps succeeded with something someone should look at.</summary>
     public int ToLookAt => Steps.Count(step => step.NeedsAttention);

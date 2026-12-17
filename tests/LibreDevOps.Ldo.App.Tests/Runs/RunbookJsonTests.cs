@@ -16,16 +16,16 @@ public sealed class RunbookJsonTests
               { "id": "roles", "kind": "pim-read", "after": ["pim"] },
               { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
               { "id": "alerts", "kind": "alerts", "after": ["pim"], "window": "1h", "severity": "medium", "status": "open", "expect": "none" },
-              { "id": "one-line", "kind": "hunt", "after": ["pim"], "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
+              { "id": "one-line", "kind": "hunt", "after": ["pim"], "only_if": { "step": "alerts", "found": "some" }, "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
               { "id": "sentinel", "kind": "hunt", "after": ["pim"], "query": "SigninLogs | take 1", "window": "24h", "workspace": "law-soc" },
-              { "id": "jira-check", "kind": "jira-check" },
+              { "id": "jira-check", "kind": "jira-check", "only_if": { "step": "queue", "found": "none" } },
               { "id": "quiet", "kind": "devices", "after": ["pim"], "older_than": "45d", "expect": "none" },
               { "id": "ending", "kind": "expiry", "after": ["pim"], "within": "7d", "service_principals": true },
               { "id": "ending-apps", "kind": "expiry" },
-              { "id": "waiting", "kind": "approvals", "after": ["pim"] },
+              { "id": "waiting", "kind": "approvals", "after": ["pim"], "only_if": { "step": "roles", "needs_look": true } },
               { "id": "tables", "kind": "ingestion", "after": ["pim"], "workspace": "law-soc", "window": "90d", "quiet_after": "48h" },
               { "id": "tables-here", "kind": "ingestion", "window": "30d", "quiet_after": "24h" },
-              { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "severity": "medium" },
+              { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "only_if": { "step": "quiet", "needs_look": false }, "severity": "medium" },
               { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" }
             ]
           }
@@ -56,6 +56,10 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"status\": \"any\"", written);
         Assert.Contains("\"older_than\": \"45d\"", written);
         Assert.Contains("\"expect\": \"some\"", written);
+        Assert.Contains("\"name\": \"One line\",\n          \"after\": [\n            \"pim\",\n            \"alerts\"\n          ],\n          \"only_if\": {\n            \"step\": \"alerts\",\n            \"found\": \"some\"\n          },", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"after\": [\n            \"queue\"\n          ],\n          \"only_if\": {\n            \"step\": \"queue\",\n            \"found\": \"none\"", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"step\": \"roles\",\n            \"needs_look\": true", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"step\": \"quiet\",\n            \"needs_look\": false", written.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }

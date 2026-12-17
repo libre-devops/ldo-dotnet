@@ -384,6 +384,48 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // The made-up tenant has alerts: the hunt set to run only if they found none is not needed,
+    // and the approvals check set to run only if they found some runs.
+    [TestMethod]
+    public void A_step_set_to_run_only_if_an_earlier_one_found_none_is_not_needed_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Quiet morning";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Status.ChooseCommand.Execute(alerts.Status.Choices.Single(choice => choice.Value == "any"));
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        BuilderStepViewModel approvals = builder.Selected!;
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices[1]);
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "Sweep the quiet devices";
+        hunt.Query = "DeviceInfo\n| where Timestamp > ago(1d)\n| summarize arg_max(Timestamp, *) by DeviceId";
+        hunt.OnlyIfSteps.ChooseCommand.Execute(hunt.OnlyIfSteps.Choices[1]);
+        hunt.OnlyIfTests.ChooseCommand.Execute(hunt.OnlyIfTests.Choices.Single(choice => choice.Value == "none"));
+        Assert.AreEqual(string.Empty, builder.ProblemText);
+        builder.ChooseCommand.Execute(approvals);
+        Picture building = Draw(app.Shell, "builder-only-if");
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel quiet = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/quiet-morning");
+        app.Shell.CurrentPage = quiet;
+        quiet.RunCommand.Execute(null);
+        PassUntil(clock, quiet, "Succeeded Succeeded Succeeded NotNeeded");
+        UiThreadHost.Until(() => quiet.History.Count == 1);
+        quiet.SelectedStep = quiet.Steps.Single(step => step.State == StepState.NotNeeded);
+        Picture run = Draw(app.Shell, "only-if-step");
+
+        Assert.AreEqual("Not needed this time: it runs only if Read the alerts found none. The steps after it ran as if it had done its part.", quiet.SelectedStep.Summary);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // The demo profile names three vaults, one of which refuses: the step says so beside what it found.
     [TestMethod]
     public void An_expiry_step_is_set_up_in_the_builder_and_lists_what_ends_soon_once_run() => UiThreadHost.Run(() =>

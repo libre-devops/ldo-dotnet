@@ -34,7 +34,8 @@ lower-case letters, digits and hyphens:
 A runbook has a `name`, an optional `purpose`, and its `steps` in order. Every step has an `id`
 and a `kind`, and may have a `name` and a `purpose` (each kind has its own words otherwise), and
 `after`: the steps it waits for, which must come before it. Steps that wait for the same ones
-run side by side.
+run side by side. Any step but a sign-in may also have `only_if`, to run only when a step before it
+ended a certain way (see [Only if](#only-if)).
 
 | kind      | keys                                                         | what it does |
 |-----------|--------------------------------------------------------------|--------------|
@@ -118,6 +119,32 @@ in `steps-off.json` beside the runs kept; the team's runbook in the settings fil
 changed. **Turn back on** undoes it, and after a run, a step turned back on is left over, so "Run
 again" runs it. The run's summary and the runs kept say how many steps were turned off.
 
+## Only if
+
+A step can run only when a step before it ended a certain way: hunt deeper only if the alerts
+check found some, or note in Jira only if the hunt needs a look.
+
+```json
+{ "id": "deep", "kind": "hunt", "after": ["sign-in"], "only_if": { "step": "alerts", "found": "some" },
+  "query": "AlertEvidence | where Timestamp > ago(1d)" }
+```
+
+`only_if` names the `step` it asks about, which must come before it, and one of:
+
+- `"found": "some"` or `"found": "none"`: whether that step's table has any rows. Only a step that
+  lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
+  `approvals`, `ingestion` or `defender-for-cloud` check.
+- `"needs_look": true` or `false`: whether that step was marked "Needs a look". Any step can be
+  asked this.
+
+The step waits for the step it asks about, whether `after` names it or not. When the answer is
+no, the step shows **Not needed**, greyed, and says what it runs only if: nothing is sent, and the
+steps after it run as if it had done its part, as they do for a step turned off. A step it asks
+about that did not run (it failed, was skipped or turned off) never says yes. What a step runs
+only if is shown first under "what it sends" on its panel, and the run's summary and the runs kept
+say how many steps were not needed. **Run again** leaves them be: asked again, the answer is the
+same.
+
 ## Taking a step's results further
 
 A step opened under the diagram has buttons beside its name for what it found. Its table shows
@@ -165,6 +192,12 @@ own on the **My runbooks** page, without writing anything:
   are kept. Changes not saved are only let go once you say so.
 - **Start from the team's** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
+
+- Under a step opened, **Only if** lists **Always** and each step before it but the sign-in:
+  choose one, then what it should have ended with (**Found some**, **Found none**, **Needs a
+  look** or **Looks fine**; the first two only for a step that lists rows). The step's card says
+  what it runs only if. A step moved above the one it asks about keeps the choice, and the
+  runbook says so until you choose another, or Always.
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record

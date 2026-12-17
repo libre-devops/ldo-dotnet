@@ -25,11 +25,17 @@ public sealed class RunHistoryRowViewModel
         WhenText = When(run.Started, clock);
         TimeText = Time(run.Started, clock);
         IsToday = Day(run.Started, clock) == Day(clock.GetUtcNow(), clock);
-        TextValue count = new("count", run.Steps.Count - run.TurnedOff);
+        TextValue count = new("count", run.ToRun);
         OutcomeText = run.AllDone
             ? AppTexts.RunsHistoryAllDone.Format(count)
             : AppTexts.RunsHistorySomeDone.Format(new TextValue("done", run.Done), count);
-        OffText = run.TurnedOff > 0 ? AppTexts.RunsHistoryOff.Format(new TextValue("off", run.TurnedOff)) : string.Empty;
+        OffText = string.Join(
+            ", ",
+            new[]
+            {
+                run.TurnedOff > 0 ? AppTexts.RunsHistoryOff.Format(new TextValue("off", run.TurnedOff)) : string.Empty,
+                run.NotNeeded > 0 ? AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", run.NotNeeded)) : string.Empty,
+            }.Where(part => part.Length > 0));
         TookText = AppTexts.RunsHistoryTook.Format(new TextValue("seconds", Math.Round(run.Took.TotalSeconds, 1)));
         AgainText = run.Again ? AppTexts.RunsHistoryAgain.Format() : string.Empty;
         IsStopped = run.Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting);

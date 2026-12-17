@@ -145,6 +145,28 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual(("step.no.site", true), (outcome.Summary.Code, outcome.NeedsAttention));
     }
 
+    // The made-up tenant has alerts: the step that runs only if they found some runs, the one
+    // that runs only if they found none is not needed, and the step after that still runs.
+    [TestMethod]
+    public async Task A_step_runs_only_if_an_earlier_check_found_some_and_one_not_needed_lets_the_rest_run()
+    {
+        Runbook runbook = Build("""
+            {"chain":{"name":"Chain","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"],"window":"7d","severity":"medium","status":"any"},
+              {"id":"deep","kind":"pim-read","after":["sign-in"],"only_if":{"step":"alerts","found":"some"}},
+              {"id":"calm","kind":"approvals","after":["sign-in"],"only_if":{"step":"alerts","found":"none"}},
+              {"id":"later","kind":"devices","after":["calm"]}]}}
+            """, null);
+
+        Assert.AreEqual((new StepCondition("alerts", StepTest.FoundSome), new StepCondition("alerts", StepTest.FoundNone)), (runbook.OnlyIf("deep"), runbook.OnlyIf("calm")));
+        Assert.IsNull(runbook.OnlyIf("later"));
+        Assert.AreEqual("sign-in alerts", string.Join(' ', runbook.Steps[2].DependsOn));
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded NotNeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+    }
+
     [TestMethod]
     public async Task Steps_that_only_read_are_built_with_their_own_words_and_change_nothing()
     {

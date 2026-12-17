@@ -47,6 +47,8 @@ public sealed class RunHistoryTests : IDisposable
         RunRecord withOff = new("daily", Morning, TimeSpan.Zero, false, [new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero), new StepRecord("hunt", StepState.Succeeded, "Found.", null, TimeSpan.Zero)]);
         Assert.AreEqual((true, 1, 1), (withOff.AllDone, withOff.Done, withOff.TurnedOff));
         Assert.IsFalse(new RunRecord("daily", Morning, TimeSpan.Zero, false, [new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero)]).AllDone);
+        RunRecord withNotNeeded = new("daily", Morning, TimeSpan.Zero, false, [new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero), new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero), withOff.Steps[0]]);
+        Assert.AreEqual((true, 1, 1, 1), (withNotNeeded.AllDone, withNotNeeded.NotNeeded, withNotNeeded.TurnedOff, withNotNeeded.ToRun));
     }
 
     [TestMethod]
@@ -81,6 +83,7 @@ public sealed class RunHistoryTests : IDisposable
             new StepRecord("busy", StepState.Running, null, null, TimeSpan.Zero),
             new StepRecord("halted", StepState.Stopped, null, null, TimeSpan.FromSeconds(2)),
             new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero),
+            new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero),
         ]);
         using (RunHistory writer = new(folder))
         {

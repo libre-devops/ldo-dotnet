@@ -49,6 +49,22 @@ public sealed class RunHistoryRowViewModelTests
             Row(Now, [new StepRecord("jira", StepState.Failed, null, null, TimeSpan.Zero)]).ProblemText);
     }
 
+    // Steps turned off and steps not needed are both left out of the count, and both said.
+    [TestMethod]
+    public void A_run_with_steps_turned_off_and_not_needed_counts_only_those_it_ran_and_says_both()
+    {
+        RunHistoryRowViewModel row = Row(Now,
+        [
+            new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero),
+            new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero),
+            new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero),
+        ]);
+
+        Assert.AreEqual((true, AppTexts.RunsHistoryAllDone.Format(new TextValue("count", 1))), (row.AllDone, row.OutcomeText));
+        Assert.AreEqual(AppTexts.RunsHistoryOff.Format(new TextValue("off", 1)) + ", " + AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", 1)), row.OffText);
+        Assert.AreEqual(string.Empty, Row(Now, [new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero)]).OffText);
+    }
+
     private static RunHistoryRowViewModel Row(DateTimeOffset started, StepRecord[] steps)
     {
         FakeTimeProvider clock = new(Now);

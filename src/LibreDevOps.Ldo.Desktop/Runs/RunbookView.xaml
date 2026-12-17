@@ -35,6 +35,10 @@
               <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
                 <Setter Property="Opacity" Value="0.55" />
               </DataTrigger>
+              <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.NotNeeded}">
+                <Setter Property="Opacity" Value="0.55" />
+                <Setter TargetName="Card" Property="Background" Value="{DynamicResource Bg.Base}" />
+              </DataTrigger>
               <DataTrigger Binding="{Binding IsOff}" Value="True">
                 <Setter Property="Opacity" Value="0.55" />
                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
@@ -112,6 +116,10 @@
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Skipped}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.NotNeeded}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Muted}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding IsOff}" Value="True">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Skipped}" />

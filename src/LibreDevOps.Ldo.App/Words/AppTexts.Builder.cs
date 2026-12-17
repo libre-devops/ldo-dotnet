@@ -103,6 +103,33 @@ public static partial class AppTexts
     /// <summary>What an expiry step does.</summary>
     public static readonly TextEntry BlockExpiryPurpose = new("block.expiry.purpose", "Finds app secrets and certificates, and the profile's vault items, ended or ending soon.");
 
+    /// <summary>The label of the row that sets what a step runs only if.</summary>
+    public static readonly TextEntry BuilderOnlyIf = new("builder.only.if", "Only if", kind: TextKind.Label);
+
+    /// <summary>What the Only if row is for.</summary>
+    public static readonly TextEntry BuilderOnlyIfTip = new("builder.only.if.tip", "Run this step only when a step before it ended a certain way, such as a deeper hunt only if the alerts check found some. When it is not so, the step shows Not needed and the rest of the run carries on.");
+
+    /// <summary>The chip for a step that always runs.</summary>
+    public static readonly TextEntry BuilderOnlyIfAlways = new("builder.only.if.always", "Always");
+
+    /// <summary>The chip for a step before it, by its number and name.</summary>
+    public static readonly TextEntry BuilderOnlyIfStep = new("builder.only.if.step", "{number}. {step}");
+
+    /// <summary>The chip: only if that step found some.</summary>
+    public static readonly TextEntry BuilderOnlyIfFoundSome = new("builder.only.if.found.some", "Found some");
+
+    /// <summary>The chip: only if that step found none.</summary>
+    public static readonly TextEntry BuilderOnlyIfFoundNone = new("builder.only.if.found.none", "Found none");
+
+    /// <summary>The chip: only if that step needs a look.</summary>
+    public static readonly TextEntry BuilderOnlyIfNeedsLook = new("builder.only.if.needs.look", "Needs a look");
+
+    /// <summary>The chip: only if that step looks fine.</summary>
+    public static readonly TextEntry BuilderOnlyIfLooksFine = new("builder.only.if.looks.fine", "Looks fine");
+
+    /// <summary>A step card's line saying what it runs only if.</summary>
+    public static readonly TextEntry BuilderOnlyIfSummary = new("builder.only.if.summary", "Runs only if {condition}");
+
     /// <summary>The label for how far ahead an expiry step looks.</summary>
     public static readonly TextEntry BuilderWithin = new("builder.within", "Ends within", kind: TextKind.Label);
 
@@ -375,6 +402,9 @@ public static partial class AppTexts
 
     /// <summary>A Jira record with no good issue key.</summary>
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
+
+    /// <summary>A problem: a step runs only if a step that is no longer before it.</summary>
+    public static readonly TextEntry BuilderProblemOnlyIf = new("builder.problem.only.if", "Step {number} runs only if a step that is no longer before it: choose another, or Always.");
 
     /// <summary>A Jira record with nothing to record.</summary>
     public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it to record, such as a hunt or Check incidents.");
