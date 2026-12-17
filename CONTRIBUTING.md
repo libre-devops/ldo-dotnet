@@ -12,7 +12,7 @@ Working with an AI coding assistant? Its instructions are in [AI.md](AI.md), whi
 
 1. Fork the repository and branch from `main`.
 2. Install the .NET SDK that `global.json` names and [just](https://github.com/casey/just), and
-   clone with `--recurse-submodules` (or run `git submodule update --init`).
+   clone with `--recurse-submodules` (or run `just submodules` in the clone).
    The app runs on Windows. It builds on Linux too, and is developed in WSL with the tests
    that need Windows run on the Windows side.
 3. Make your change, with tests.

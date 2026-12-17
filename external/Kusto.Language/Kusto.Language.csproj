@@ -33,7 +33,7 @@
   </ItemGroup>
   <!-- A clone made without its submodules has no source to build: say so, not a thousand missing types. -->
   <Target Name="CheckKustoSource" BeforeTargets="FindKustoGenerated;BeforeBuild;CoreCompile">
-    <Error Condition="!Exists('$(KustoSource)Kusto.Language.csproj')" Text="Microsoft's KQL parser is built from the kusto-query-language submodule, which is not checked out. Run: git submodule update --init" />
+    <Error Condition="!Exists('$(KustoSource)Kusto.Language.csproj')" Text="Microsoft's KQL parser is built from the kusto-query-language submodule, which is not checked out. Run: just submodules (or git submodule update --init)" />
   </Target>
   <!-- Where the generated files go is known only once the SDK has set the intermediate folder. -->
   <Target Name="FindKustoGenerated" BeforeTargets="GenerateKustoCode">

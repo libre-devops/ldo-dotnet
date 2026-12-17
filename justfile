@@ -20,6 +20,14 @@ props := "-p:ArtifactsPath=" + out
 default:
     @just --list --unsorted
 
+# Microsoft's KQL parser is one: it is fetched at the commit this repository pins, without its
+# history. A clone made with --recurse-submodules has it already; run this again after a pull
+# that moves the pin. `just --list` shows the line below.
+# Fetch the source the build needs from other repositories: once after cloning.
+submodules:
+    git submodule sync --recursive
+    git submodule update --init --recursive --depth 1
+
 # Check every project's packages.lock.json still matches its packages, as CI's restore does.
 # After changing a package, `dotnet restore --force-evaluate` writes them again.
 locked:

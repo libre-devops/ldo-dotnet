@@ -152,9 +152,10 @@ With no settings file, the app opens on a welcome page with a form for your firs
 You need the .NET 10 SDK and [just](https://github.com/casey/just). The app runs on Windows; it
 builds and most of its tests run on Linux too, which is how it is developed (in WSL, running the
 WPF tests on the Windows side). Microsoft's KQL parser is built from its source in a submodule, so
-clone with `git clone --recurse-submodules`, or run `git submodule update --init` in a clone.
+clone with `git clone --recurse-submodules`, or run `just submodules` in a clone made without it.
 
 ```bash
+just submodules    # fetch the source the build needs from other repositories, once after a clone
 just build         # build every project
 just test          # the tests that run on Linux
 just test-windows  # the WPF tests, on Windows, with no window shown

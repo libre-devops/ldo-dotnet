@@ -75,7 +75,8 @@ Where the app deliberately does something other than `ldo` and `ldo-go`, say so 
   `Microsoft.Azure.Kusto.Language` NuGet package: it comes under the Azure Data Explorer SDK
   terms, not Apache 2.0. It is off until the person turns it on in Settings, which says whose it
   is and shows its licence. Never change a file inside the submodule, and keep `external/` out of
-  formatting and of our own rules (its `Directory.Build.props` stops the root's). To move the pin:
+  formatting and of our own rules (its `Directory.Build.props` stops the root's). `just submodules`
+  fetches it in a clone made without `--recurse-submodules`. To move the pin:
   `git -C external/kusto-query-language fetch --depth 1 origin <commit>` and check it out, grep the
   source again for anything that reaches the network, starts a process, reads the environment or
   writes a file (there was none), build, run the tests, and change the commit and date in
