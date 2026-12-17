@@ -20,6 +20,7 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
         new("incidents", AppTexts.BlockIncidentsName.Format(), AppTexts.BlockIncidentsPurpose.Format()),
         new("alerts", AppTexts.BlockAlertsName.Format(), AppTexts.BlockAlertsPurpose.Format()),
         new("devices", AppTexts.BlockDevicesName.Format(), AppTexts.BlockDevicesPurpose.Format()),
+        new("expiry", AppTexts.BlockExpiryName.Format(), AppTexts.BlockExpiryPurpose.Format()),
         new("hunt", AppTexts.BlockHuntName.Format(), AppTexts.BlockHuntPurpose.Format()),
         new("ingestion", AppTexts.BlockIngestionName.Format(), AppTexts.BlockIngestionPurpose.Format()),
         new("defender-for-cloud", AppTexts.BlockDefenderForCloudName.Format(), AppTexts.BlockDefenderForCloudPurpose.Format()),

@@ -195,6 +195,9 @@ or more.
   key and takes the vaults on the command line or from a file.
 - **A run of the page never exits 3**: the rail's mark is how it says something has ended or is
   ending.
+- **Expiry is a runbook step too.** The `expiry` step reads what the page reads, the vaults the
+  profile names alone, and lists what has ended or ends within its `within` (`30d` when not
+  given), for a check at the start of a shift.
 
 ## Timeline
 

@@ -35,6 +35,12 @@ public static partial class AppTexts
     /// <summary>An alerts step's own purpose.</summary>
     public static readonly TextEntry StepAlertsPurpose = new("step.alerts.purpose", "Reads Defender for Endpoint's alerts, changing nothing.");
 
+    /// <summary>An expiry step's own name.</summary>
+    public static readonly TextEntry StepExpiryName = new("step.expiry.name", "Find what ends soon");
+
+    /// <summary>An expiry step's own purpose.</summary>
+    public static readonly TextEntry StepExpiryPurpose = new("step.expiry.purpose", "Finds the app secrets and certificates, and the vault items, that have ended or end soon, changing nothing.");
+
     /// <summary>An incidents step's own name.</summary>
     public static readonly TextEntry StepIncidentsName = new("step.incidents.name", "Read the incident queue");
 

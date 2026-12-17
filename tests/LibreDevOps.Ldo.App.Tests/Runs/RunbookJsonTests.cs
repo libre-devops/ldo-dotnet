@@ -20,6 +20,8 @@ public sealed class RunbookJsonTests
               { "id": "sentinel", "kind": "hunt", "after": ["pim"], "query": "SigninLogs | take 1", "window": "24h", "workspace": "law-soc" },
               { "id": "jira-check", "kind": "jira-check" },
               { "id": "quiet", "kind": "devices", "after": ["pim"], "older_than": "45d", "expect": "none" },
+              { "id": "ending", "kind": "expiry", "after": ["pim"], "within": "7d", "service_principals": true },
+              { "id": "ending-apps", "kind": "expiry" },
               { "id": "tables", "kind": "ingestion", "after": ["pim"], "workspace": "law-soc", "window": "90d", "quiet_after": "48h" },
               { "id": "tables-here", "kind": "ingestion", "window": "30d", "quiet_after": "24h" },
               { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "severity": "medium" },

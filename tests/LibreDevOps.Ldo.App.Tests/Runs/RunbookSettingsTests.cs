@@ -72,6 +72,21 @@ public sealed class RunbookSettingsTests
     }
 
     [TestMethod]
+    public void An_expiry_step_takes_its_days_as_the_cli_does_and_reads_the_enterprise_apps_only_when_told()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"e":{"name":"E","steps":[
+              {"id":"week","kind":"expiry","within":"7d","service_principals":true},
+              {"id":"month","kind":"expiry"}]}}
+            """)).Single();
+
+        ExpiryStepSettings week = (ExpiryStepSettings)runbook.Steps[0];
+        ExpiryStepSettings month = (ExpiryStepSettings)runbook.Steps[1];
+        Assert.AreEqual((7, true), (week.Days, week.ServicePrincipals));
+        Assert.AreEqual((30, false), (month.Days, month.ServicePrincipals));
+    }
+
+    [TestMethod]
     public void A_devices_step_takes_its_days_as_the_cli_does_and_thirty_when_not_given()
     {
         RunbookSettings runbook = RunbookSettings.AllFrom(File("""
@@ -104,7 +119,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id is a, which an earlier step is already.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after names b, which is not a step before it.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] has no kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, alerts, devices, ingestion, defender-for-cloud, jira or jira-check.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind should be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, ingestion, defender-for-cloud, jira or jira-check.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] has no area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area should be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -123,6 +138,8 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","workspace":"law soc"}]}}""", "runbooks.d.steps[0].workspace should be a Log Analytics workspace's Workspace ID, resource id or name.", DisplayName = "a workspace that names none")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","status":"closed"}]}}""", "runbooks.d.steps[0].status should be open or any.", DisplayName = "an incidents status it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","severity":"critical"}]}}""", "runbooks.d.steps[0].severity should be high, medium, low or informational.", DisplayName = "a severity it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"expiry","within":"400d"}]}}""", "runbooks.d.steps[0].within should be a number of days from 1d to 365d, such as 30d.", DisplayName = "an expiry step looking too far ahead")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"expiry","vaults":["kv-a"]}]}}""", "runbooks.d.steps[0].vaults.", DisplayName = "an expiry step naming its own vaults")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts","status":"closed"}]}}""", "runbooks.d.steps[0].status should be open or any.", DisplayName = "an alerts step with a status it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts","older_than":"7d"}]}}""", "runbooks.d.steps[0].older_than.", DisplayName = "an alerts step with a devices key")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","query":"T"}]}}""", "runbooks.d.steps[0].query.", DisplayName = "an incidents step with a hunt's key")]

@@ -79,8 +79,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether others wait for it: a sign-in or a role.</summary>
     public bool IsGate => Kind is "sign-in" or "pim";
 
-    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts or devices check.</summary>
-    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices";
+    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts, devices or expiry check.</summary>
+    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry";
 
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";
@@ -99,6 +99,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
             AlertsStepSettings alerts => new AlertsStepViewModel(basics.Id, alerts, basics.Purpose),
             DevicesStepSettings devices => new DevicesStepViewModel(basics.Id, devices, basics.Purpose),
+            ExpiryStepSettings expiry => new ExpiryStepViewModel(basics.Id, expiry, basics.Purpose),
             IngestionStepSettings ingestion => new IngestionStepViewModel(basics.Id, ingestion, basics.Purpose),
             DefenderForCloudStepSettings cloud => new DefenderForCloudStepViewModel(basics.Id, cloud, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose),
@@ -120,6 +121,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "incidents" => new IncidentsStepViewModel(id),
             "alerts" => new AlertsStepViewModel(id),
             "devices" => new DevicesStepViewModel(id),
+            "expiry" => new ExpiryStepViewModel(id),
             "ingestion" => new IngestionStepViewModel(id),
             "defender-for-cloud" => new DefenderForCloudStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),

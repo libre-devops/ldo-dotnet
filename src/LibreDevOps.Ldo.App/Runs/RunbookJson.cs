@@ -59,6 +59,7 @@ public static class RunbookJson
         IncidentsStepSettings => "incidents",
         AlertsStepSettings => "alerts",
         DevicesStepSettings => "devices",
+        ExpiryStepSettings => "expiry",
         IngestionStepSettings => "ingestion",
         DefenderForCloudStepSettings => "defender-for-cloud",
         JiraCheckStepSettings => "jira-check",
@@ -140,6 +141,14 @@ public static class RunbookJson
             case DevicesStepSettings devices:
                 json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");
                 Optional(json, "expect", ExpectName(devices.Expect));
+                break;
+            case ExpiryStepSettings expiry:
+                json.WriteString("within", $"{expiry.Days.ToString(CultureInfo.InvariantCulture)}d");
+                if (expiry.ServicePrincipals)
+                {
+                    json.WriteBoolean("service_principals", true);
+                }
+
                 break;
             case DefenderForCloudStepSettings cloud:
                 json.WriteString("severity", cloud.Severity);

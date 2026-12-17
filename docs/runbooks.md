@@ -44,6 +44,7 @@ run side by side.
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
 | `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 in the window, and says when there may be more; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
+| `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
@@ -145,10 +146,11 @@ own on the **My runbooks** page, without writing anything:
   or use its arrows; the cross takes it out.
 - Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
   window and what it expects; an incidents or alerts check's window, least severity, open (not
-  resolved, for alerts) or all, and what it expects; a Jira record's issue. Each starts as a daily
-  check would want it: an incidents check reads the last day's open high incidents and an alerts
-  check the last day's high alerts not resolved, each expecting none, and a devices check lists
-  those not seen for 30 days and expects none.
+  resolved, for alerts) or all, and what it expects; an expiry check's days ahead and whether it
+  reads the enterprise apps too; a Jira record's issue. Each starts as a daily check would want
+  it: an incidents check reads the last day's open high incidents and an alerts check the last
+  day's high alerts not resolved, each expecting none, a devices check lists those not seen for
+  30 days and expects none, and an expiry check looks 30 days ahead at the app registrations.
 - A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
   stop it running keeps the runbook from being saved. A warning does not.
@@ -160,7 +162,7 @@ own on the **My runbooks** page, without writing anything:
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
-waits for every hunt, incidents, alerts and devices check before it. A sign-in is always first, and only
+waits for every hunt, incidents, alerts, devices and expiry check before it. A sign-in is always first, and only
 once.
 
 **Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes

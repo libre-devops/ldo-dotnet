@@ -91,6 +91,30 @@ public static partial class AppTexts
     /// <summary>What an alerts step does.</summary>
     public static readonly TextEntry BlockAlertsPurpose = new("block.alerts.purpose", "Reads Defender for Endpoint's alerts, and can expect none.");
 
+    /// <summary>An expiry step.</summary>
+    public static readonly TextEntry BlockExpiryName = new("block.expiry.name", "Check expiry");
+
+    /// <summary>What an expiry step does.</summary>
+    public static readonly TextEntry BlockExpiryPurpose = new("block.expiry.purpose", "Finds app secrets and certificates, and the profile's vault items, ended or ending soon.");
+
+    /// <summary>The label for how far ahead an expiry step looks.</summary>
+    public static readonly TextEntry BuilderWithin = new("builder.within", "Ends within", kind: TextKind.Label);
+
+    /// <summary>The label for which apps an expiry step reads.</summary>
+    public static readonly TextEntry BuilderApps = new("builder.apps", "Apps", kind: TextKind.Label);
+
+    /// <summary>The choice of app registrations alone.</summary>
+    public static readonly TextEntry BuilderAppsRegistrations = new("builder.apps.registrations", "App registrations");
+
+    /// <summary>The choice of enterprise apps too.</summary>
+    public static readonly TextEntry BuilderAppsEnterprise = new("builder.apps.enterprise", "Enterprise apps too");
+
+    /// <summary>An expiry step's summary.</summary>
+    public static readonly TextEntry BuilderExpirySummary = new("builder.expiry.summary", "Ended or ending within {days} days");
+
+    /// <summary>An expiry step's summary, reading the enterprise apps too.</summary>
+    public static readonly TextEntry BuilderExpiryEnterprise = new("builder.expiry.enterprise", "enterprise apps too");
+
     /// <summary>An incidents step.</summary>
     public static readonly TextEntry BlockIncidentsName = new("block.incidents.name", "Check incidents");
 
@@ -347,7 +371,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
 
     /// <summary>A Jira record with nothing to record.</summary>
-    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents, alerts or devices.");
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents, alerts, devices or expiry.");
 
     /// <summary>Something the settings file's own rules refuse.</summary>
     public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "It would not be read back: {problem}");

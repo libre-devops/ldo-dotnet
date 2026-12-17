@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -152,18 +153,21 @@ public sealed class RunbookBuilderTests : IDisposable
               {"id":"roles","kind":"pim-read","after":["sign-in"]},
               {"id":"queue","kind":"incidents","after":["sign-in"],"severity":"high","expect":"none"},
               {"id":"token","kind":"jira-check"},
-              {"id":"alerts","kind":"alerts","after":["sign-in"],"window":"7d","severity":"medium","status":"any"}]}}
+              {"id":"alerts","kind":"alerts","after":["sign-in"],"window":"7d","severity":"medium","status":"any"},
+              {"id":"ending","kind":"expiry","after":["sign-in"],"within":"90d"}]}}
             """, jira);
 
-        Assert.AreEqual("sign-in token | roles queue alerts", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
-        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Read the incident queue|Check the Jira token|Read the alerts", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        Assert.AreEqual("sign-in token | roles queue alerts ending", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("Sign in to Azure|Read your PIM roles|Read the incident queue|Check the Jira token|Read the alerts|Find what ends soon", string.Join('|', runbook.Steps.Select(step => step.Name.ToString())));
+        ExpiryStep ending = Assert.IsInstanceOfType<ExpiryStep>(runbook.Steps[5]);
+        Assert.AreEqual((90, false, "kv-contoso-app kv-contoso-soc kv-contoso-finance"), (ending.Days, ending.ServicePrincipals, string.Join(' ', ending.Vaults)));
         AlertsStep alerts = Assert.IsInstanceOfType<AlertsStep>(runbook.Steps[4]);
         Assert.AreEqual((HuntWindow.LastWeek, "medium", false, HuntExpect.Anything), (alerts.Window, alerts.Severity, alerts.OpenOnly, alerts.Expect));
         IncidentsStep queue = Assert.IsInstanceOfType<IncidentsStep>(runbook.Steps[2]);
         Assert.AreEqual((HuntWindow.LastDay, "high", true, HuntExpect.NoRows), (queue.Window, queue.Severity, queue.OpenOnly, queue.Expect));
         IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
 
-        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
         StepOutcome raised = run.Single(report => report.StepId == "alerts").Outcome!;
         Assert.AreEqual(("Id Severity Status Title Device Category Incident Created", false), (string.Join(' ', raised.Table!.Columns), raised.NeedsAttention));
         Assert.IsNotEmpty(raised.Table.Rows);

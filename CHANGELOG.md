@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Runbooks: a new step kind, `expiry` (**Check expiry** in the builder), finds the app
+  registrations' secrets and certificates, and what the profile's vaults hold, that have ended or
+  end within 7, 30 or 90 days (any from 1 to 365 in the file), soonest first, as the Expiry page
+  reads them. Anything it finds needs a look, and a vault it could not read is said beside the rest.
+- Runbooks: a step that reads and weighs what it finds (a hunt, the incidents, the alerts, the
+  devices, what ends soon) is marked Check on its panel. Before, every one was marked Hunt.
 - Runbooks: a new step kind, `alerts` (**Check alerts** in the builder), reads Defender for
   Endpoint's alerts over a window, from a severity up, those not resolved unless told otherwise,
   and can expect none, as an incidents check does. Its table goes into a Jira record and a run's

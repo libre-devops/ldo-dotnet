@@ -377,6 +377,37 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // The demo profile names three vaults, one of which refuses: the step says so beside what it found.
+    [TestMethod]
+    public void An_expiry_step_is_set_up_in_the_builder_and_lists_what_ends_soon_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Ending soon";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("expiry"));
+        ExpiryStepViewModel expiry = (ExpiryStepViewModel)builder.Selected!;
+        expiry.Days.ChooseCommand.Execute(expiry.Days.Choices.Single(choice => choice.Value == "90"));
+        expiry.Apps.ChooseCommand.Execute(expiry.Apps.Choices.Single(choice => choice.Value == "enterprise"));
+        Picture building = Draw(app.Shell, "builder-expiry");
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel ending = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/ending-soon");
+        app.Shell.CurrentPage = ending;
+        ending.RunCommand.Execute(null);
+        PassUntil(clock, ending, "Succeeded Succeeded");
+        UiThreadHost.Until(() => ending.History.Count == 1);
+        ending.SelectedStep = ending.Steps[1];
+        Picture run = Draw(app.Shell, "expiry-step");
+
+        Assert.IsTrue(ending.Steps[1].HasTable);
+        Assert.AreEqual(PageMark.Attention, ending.Mark);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // A window snapped to half a 1920 screen is 960 wide, the least it may be: the runbook keeps
     // its room there, with the person's runbooks above it, and the buttons above its name.
     [TestMethod]

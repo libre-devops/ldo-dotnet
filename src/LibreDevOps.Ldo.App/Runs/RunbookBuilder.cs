@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -93,6 +94,17 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 basics.After,
                 devices.Days,
                 devices.Expect),
+            ExpiryStepSettings expiry => new ExpiryStep(
+                basics.Id,
+                Named(basics, AppTexts.StepExpiryName.With()),
+                Meant(basics, AppTexts.StepExpiryPurpose.With()),
+                session.AppCredentials,
+                session.KeyVaults,
+                session.Profile.Vaults,
+                clock,
+                basics.After,
+                expiry.Days,
+                expiry.ServicePrincipals),
             IngestionStepSettings ingestion => new IngestionStep(
                 basics.Id,
                 Named(basics, AppTexts.StepIngestionName.With()),

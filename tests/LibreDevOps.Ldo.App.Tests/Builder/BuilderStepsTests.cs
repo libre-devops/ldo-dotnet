@@ -75,4 +75,22 @@ public sealed class BuilderStepsTests
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.From(kept));
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("alerts"), "alerts-2"));
     }
+    [TestMethod]
+    public void An_expiry_step_starts_a_month_ahead_on_the_app_registrations_and_keeps_what_it_was_given()
+    {
+        ExpiryStepViewModel fresh = new("expiry");
+        Assert.AreEqual("Ended or ending within 30 days", fresh.Summary);
+        ExpiryStepSettings made = (ExpiryStepSettings)fresh.ToSettings([], "here");
+        Assert.AreEqual((30, false), (made.Days, made.ServicePrincipals));
+
+        ExpiryStepViewModel written = new("expiry", new ExpiryStepSettings(new StepBasics("expiry", null, null, [], "here"), 7, ServicePrincipals: true));
+        Assert.AreEqual("Ended or ending within 7 days · enterprise apps too", written.Summary);
+        written.Days.ChooseCommand.Execute(written.Days.Choices.Single(choice => choice.Value == "90"));
+        written.Apps.ChooseCommand.Execute(written.Apps.Choices.Single(choice => choice.Value == "registrations"));
+        ExpiryStepSettings kept = (ExpiryStepSettings)written.ToSettings([], "here");
+        Assert.AreEqual((90, false, "Ended or ending within 90 days"), (kept.Days, kept.ServicePrincipals, written.Summary));
+        Assert.IsTrue(written.IsCheck);
+        Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.From(kept));
+        Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("expiry"), "expiry-2"));
+    }
 }

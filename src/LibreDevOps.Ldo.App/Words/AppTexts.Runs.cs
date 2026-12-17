@@ -53,8 +53,8 @@ public static partial class AppTexts
     /// <summary>The kind of step that activates a role.</summary>
     public static readonly TextEntry RunsKindElevate = new("runs.kind.elevate", "PIM");
 
-    /// <summary>The kind of step that runs a query.</summary>
-    public static readonly TextEntry RunsKindQuery = new("runs.kind.query", "Hunt");
+    /// <summary>The kind of a step that reads and weighs what it finds: a hunt, the incidents, the alerts, the devices, what ends soon.</summary>
+    public static readonly TextEntry RunsKindQuery = new("runs.kind.query", "Check");
 
     /// <summary>The kind of step that records findings.</summary>
     public static readonly TextEntry RunsKindRecord = new("runs.kind.record", "Record");

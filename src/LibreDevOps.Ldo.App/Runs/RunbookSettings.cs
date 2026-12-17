@@ -69,6 +69,12 @@ public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSet
 /// <param name="Expect">What it expects.</param>
 public sealed record DevicesStepSettings(StepBasics Basics, int Days = 30, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
 
+/// <summary>A step that finds the app secrets and certificates, and the profile's vault items, that have ended or end soon.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Days">How many days ahead counts as ending soon: within in the file, 30d when not given.</param>
+/// <param name="ServicePrincipals">Whether the enterprise apps (service principals) are read too: service_principals in the file, false when not given.</param>
+public sealed record ExpiryStepSettings(StepBasics Basics, int Days = 30, bool ServicePrincipals = false) : StepSettings(Basics);
+
 /// <summary>A step that reads how each subscription stands in Defender for Cloud, and lists the recommendations failing.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Severity">The least severe counted: high, medium or low.</param>
@@ -109,7 +115,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "ingestion", "defender-for-cloud", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "ingestion", "defender-for-cloud", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -119,6 +125,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "issue"];
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "older_than", "expect"];
+    private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "within", "service_principals"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "workspace", "window", "quiet_after"];
     private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "severity"];
 
@@ -170,6 +177,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "incidents" => Incidents(table, basics),
             "alerts" => Alerts(table, basics),
             "devices" => Devices(table, basics),
+            "expiry" => Expiry(table, basics),
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
@@ -291,6 +299,20 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
 
         return new DevicesStepSettings(basics, days, HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+    }
+
+    // A number of days ahead, as the CLI's keyvault expiry --within takes it: 30d, from 1 to 365.
+    private static ExpiryStepSettings Expiry(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(ExpiryKeys);
+        Match shape = DaysShape().Match(table.Text("within") ?? "30d");
+        int days = shape.Success ? int.Parse(shape.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        if (days is < 1 or > 365)
+        {
+            throw table.Wrong("within", "a number of days from 1d to 365d, such as 30d");
+        }
+
+        return new ExpiryStepSettings(basics, days, table.Flag("service_principals") ?? false);
     }
 
     // As the CLI's recommendations --severity takes it: high, medium or low, the least severe counted.

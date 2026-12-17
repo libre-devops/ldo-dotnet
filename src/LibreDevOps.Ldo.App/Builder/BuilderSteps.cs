@@ -387,6 +387,45 @@ public sealed class DevicesStepViewModel : BuilderStepViewModel
     private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
 }
 
+/// <summary>A step that finds the app secrets and certificates, and the profile's vault items, that have ended or end soon.</summary>
+public sealed class ExpiryStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one looks 30 days ahead at the app registrations and the profile's vaults.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="expiry">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public ExpiryStepViewModel(string id, ExpiryStepSettings? expiry = null, string? purpose = null)
+        : base(StepBlock.Of("expiry"), id, expiry?.Basics.Name, purpose)
+    {
+        Days = Watched(new ChoiceRow(
+            [Chip(7), Chip(30), Chip(90)],
+            (expiry?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
+        Apps = Watched(new ChoiceRow(
+            [
+                new("registrations", AppTexts.BuilderAppsRegistrations.Format()),
+                new("enterprise", AppTexts.BuilderAppsEnterprise.Format()),
+            ],
+            expiry?.ServicePrincipals == true ? "enterprise" : "registrations"));
+    }
+
+    /// <summary>How many days ahead counts as ending soon.</summary>
+    public ChoiceRow Days { get; }
+
+    /// <summary>Whether the enterprise apps are read too.</summary>
+    public ChoiceRow Apps { get; }
+
+    /// <inheritdoc />
+    public override string Summary => Joined(
+        AppTexts.BuilderExpirySummary.Format(new TextValue("days", Days.Value)),
+        Apps.Value == "enterprise" ? AppTexts.BuilderExpiryEnterprise.Format() : null);
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) =>
+        new ExpiryStepSettings(basics, int.Parse(Days.Value, CultureInfo.InvariantCulture), Apps.Value == "enterprise");
+
+    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+}
+
 /// <summary>A step that reads how each subscription stands in Defender for Cloud.</summary>
 public sealed class DefenderForCloudStepViewModel : BuilderStepViewModel
 {
