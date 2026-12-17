@@ -49,6 +49,59 @@ public static class TableText
         return text.ToString();
     }
 
+    /// <summary>
+    /// The table in Markdown: a line of column names, a line under them, and a line for each row.
+    /// Each cell is made safe with <see cref="MarkdownSafe"/>, so what a hunt found reads as it is.
+    /// </summary>
+    /// <param name="columns">The column names.</param>
+    /// <param name="rows">The rows, a cell for each column.</param>
+    /// <returns>The text, each line ended.</returns>
+    public static string Markdown(IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<string>> rows)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentNullException.ThrowIfNull(rows);
+        StringBuilder text = new();
+        _ = text.Append("| ").AppendJoin(" | ", columns.Select(MarkdownSafe)).AppendLine(" |");
+        _ = text.Append('|').AppendJoin('|', columns.Select(_ => " --- ")).AppendLine("|");
+        foreach (IReadOnlyList<string> row in rows)
+        {
+            _ = text.Append("| ").AppendJoin(" | ", row.Select(MarkdownSafe)).AppendLine(" |");
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// Text that reads as itself in Markdown: on one line, with every character Markdown would act
+    /// on escaped, so a value from a tenant can never become a link, emphasis, HTML or a new cell,
+    /// nor, at the start of a line, a heading, a list or a quote.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The text, safe to put anywhere in a Markdown line.</returns>
+    public static string MarkdownSafe(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string flat = Flat(text);
+        StringBuilder safe = new(flat.Length + 8);
+        int digits = flat.TakeWhile(char.IsAsciiDigit).Count();
+        for (int at = 0; at < flat.Length; at++)
+        {
+            char each = flat[at];
+            bool acts = MarkdownActs.Contains(each, StringComparison.Ordinal)
+                || (at == 0 && LineStartActs.Contains(each, StringComparison.Ordinal))
+                || (at == digits && digits > 0 && each is '.' or ')');
+            _ = acts ? safe.Append('\\').Append(each) : safe.Append(each);
+        }
+
+        return safe.ToString();
+    }
+
+    // What Markdown acts on anywhere in a line; CommonMark lets any ASCII punctuation be escaped with a backslash.
+    private const string MarkdownActs = "\\`*_[]<>|~&";
+
+    // What it acts on only at the start of a line: a heading, a list, a quote, a rule.
+    private const string LineStartActs = "#-+=";
+
     private static string Flat(string cell) => cell.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
     private static string CsvCell(string cell)

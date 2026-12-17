@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Runbooks: in a window too short for the diagram and a step's panel, the page now scrolls, and
+  the panel keeps room for its words. Before, it was squeezed to nothing.
+- Runbooks: once a run has finished, **Copy report** and **Save report** write it up in Markdown
+  for a ticket, a chat or a handover: when it ran, each step with how it went and what came back,
+  and each table a step found.
 - Runbooks: a step opened under the diagram now has **Copy table**, which copies its rows
   tab-separated with their column names, and, on a hunt step, **Open in Hunting**, which shows its
   query on the Hunting page with its window and workspace, ready to run and take further. The

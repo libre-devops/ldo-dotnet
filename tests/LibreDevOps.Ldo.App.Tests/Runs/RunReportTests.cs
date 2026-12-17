@@ -1,0 +1,73 @@
+using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Testing.Runbooks;
+
+namespace LibreDevOps.Ldo.App.Tests.Runs;
+
+[TestClass]
+public sealed class RunReportTests
+{
+    private static readonly TextEntry Found = new("test.report.found", "The query gave 1 row, where none were expected.");
+    private static readonly TextEntry What = new("test.report.what", "The sign-in has expired.");
+    private static readonly TextEntry Fix = new("test.report.fix", "Sign in again.");
+
+    // Written for whoever comes next: the steps and how each went, then what each hunt found.
+    [TestMethod]
+    public void A_report_lists_each_step_how_it_went_and_what_came_back_then_each_table_found()
+    {
+        RunbookStepViewModel signIn = Step("sign-in");
+        RunbookStepViewModel hunt = Step("hunt");
+        RunbookStepViewModel jira = Step("jira");
+        RunbookStepViewModel quiet = Step("quiet");
+        signIn.Apply(new StepReport("sign-in", StepState.Succeeded, FakeStep.Outcome("sign-in"), null, TimeSpan.FromSeconds(0.4)));
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), [], new StepTable(["Device", "Who"], [["web01", "a_b"]]), NeedsAttention: true), null, TimeSpan.FromSeconds(2)));
+        jira.Apply(new StepReport("jira", StepState.Failed, null, new AuthException(What.With(), Fix.With()), TimeSpan.FromSeconds(2)));
+        quiet.Apply(new StepReport("quiet", StepState.Succeeded, new StepOutcome(Found.With(), [], new StepTable(["Device"], [])), null, TimeSpan.FromSeconds(1)));
+        Assert.IsTrue(jira.HasHint);
+
+        string report = RunReport.Markdown("Morning *checks*", "Run at 2026-12-17 09:00, taking 4 s.", "3 of 4 steps done.", [signIn, hunt, jira, quiet]);
+
+        string[] expected =
+        [
+            @"# Morning \*checks\*",
+            string.Empty,
+            "Run at 2026-12-17 09:00, taking 4 s. 3 of 4 steps done.",
+            string.Empty,
+            "| Step | How it went | What came back |",
+            "| --- | --- | --- |",
+            $"| Step sign-in | {signIn.StatusLine} | Step sign-in is done. |",
+            $"| Step hunt | {AppTexts.RunsLineAttention.Format(new TextValue("seconds", 2.0))} | {Found.Format()} |",
+            $"| Step jira | {AppTexts.RunsLineFailed.Format(new TextValue("seconds", 2.0))} | {jira.Summary} {Fix.Format()} |",
+            $"| Step quiet | {quiet.StatusLine} | {Found.Format()} |",
+            string.Empty,
+            "## Step hunt",
+            string.Empty,
+            Found.Format(),
+            string.Empty,
+            "| Device | Who |",
+            "| --- | --- |",
+            @"| web01 | a\_b |",
+            string.Empty,
+        ];
+        Assert.AreEqual(string.Join('\n', expected), report.ReplaceLineEndings("\n"));
+    }
+
+    [TestMethod]
+    public void A_table_longer_than_a_steps_panel_shows_is_cut_to_its_first_rows_with_a_line_saying_so()
+    {
+        RunbookStepViewModel hunt = Step("hunt");
+        StepTable table = new(["Device"], [.. Enumerable.Range(1, RunbookStepViewModel.MostRowsShown + 3).Select(number => new[] { $"web{number}" })]);
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), [], table), null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Checks", "Run at 2026-12-17 09:00, taking 1 s.", "All done.", [hunt]).ReplaceLineEndings("\n");
+
+        StringAssert.Contains(report, "| web50 |\n\nThe first 50 of 53 rows.\n", StringComparison.Ordinal);
+        Assert.DoesNotContain("web51", report);
+        Assert.ThrowsExactly<ArgumentNullException>(() => RunReport.Markdown("Checks", "when", "summary", null!));
+    }
+
+    private static RunbookStepViewModel Step(string id) => new(FakeStep.Passing(id), 0, 0, 1);
+}

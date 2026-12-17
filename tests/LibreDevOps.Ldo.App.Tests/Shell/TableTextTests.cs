@@ -38,4 +38,33 @@ public sealed class TableTextTests
         Assert.AreEqual("DeviceName,ProcessCommandLine\r\nweb01,a\r\nweb02,b\r\n", TableText.Csv(Columns, rows));
         Assert.AreEqual("DeviceName,ProcessCommandLine\r\n", TableText.Csv(Columns, []));
     }
+
+    [TestMethod]
+    public void A_markdown_table_has_the_column_names_a_line_under_them_and_a_line_for_each_row()
+    {
+        IReadOnlyList<string>[] rows = [["web01", "a | b"], ["web02", "two\nlines"]];
+
+        Assert.AreEqual(
+            "| DeviceName | ProcessCommandLine |\n| --- | --- |\n| web01 | a \\| b |\n| web02 | two lines |\n",
+            TableText.Markdown(Columns, rows).ReplaceLineEndings("\n"));
+        Assert.AreEqual("| DeviceName | ProcessCommandLine |\n| --- | --- |\n", TableText.Markdown(Columns, []).ReplaceLineEndings("\n"));
+    }
+
+    // A value from a tenant reads as itself: never a link, HTML, emphasis or a new cell, nor a
+    // heading or a list where it starts a line.
+    [TestMethod]
+    [DataRow("web01.contoso.com", "web01.contoso.com")]
+    [DataRow("<img src=x>", "\\<img src=x\\>")]
+    [DataRow("[click](https://example.com)", "\\[click\\](https://example.com)")]
+    [DataRow("a_b *c* `d` ~e~ & | \\", "a\\_b \\*c\\* \\`d\\` \\~e\\~ \\& \\| \\\\")]
+    [DataRow("# heading", "\\# heading")]
+    [DataRow("- item - not", "\\- item - not")]
+    [DataRow("+ item", "\\+ item")]
+    [DataRow("== rule", "\\== rule")]
+    [DataRow("12. item 3.", "12\\. item 3.")]
+    [DataRow("1) item", "1\\) item")]
+    [DataRow("2026 started", "2026 started")]
+    [DataRow("line\r\nbreak\ttab", "line  break tab")]
+    public void Markdown_safe_text_escapes_what_markdown_would_act_on(string text, string safe) =>
+        Assert.AreEqual(safe, TableText.MarkdownSafe(text));
 }

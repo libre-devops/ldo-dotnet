@@ -65,8 +65,8 @@ public sealed partial class TextViewModel : ObservableObject
     /// <summary>The sizes, in points at 100%, the views set words in: each is drawn at the text size.</summary>
     public static IReadOnlyList<double> Sizes { get; } = [11, 12, 12.5, 13, 14, 15, 16, 17, 18, 20, 24, 32];
 
-    /// <summary>The heights, at 100%, that hold a set number of lines: each grows with the text size.</summary>
-    public static IReadOnlyList<int> Heights { get; } = [34];
+    /// <summary>The heights, at 100%, that hold a set number of lines or the least room for words: each grows with the text size.</summary>
+    public static IReadOnlyList<int> Heights { get; } = [34, 300];
 
     /// <summary>
     /// The widths, at 100%, of the views' columns and panes that hold words: each grows with the

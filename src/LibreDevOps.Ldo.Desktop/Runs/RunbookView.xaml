@@ -308,82 +308,100 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{Binding PromptText}" />
-    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{Binding Title}" />
-    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
-
-    <StackPanel Grid.Row="3" Margin="0,18,0,0" Orientation="Horizontal">
-      <Button MinHeight="36" Padding="14,0" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
-        <StackPanel Orientation="Horizontal">
-          <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Text.OnAccent}" Stroke="{DynamicResource Text.OnAccent}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
-        </StackPanel>
-      </Button>
-      <Button Margin="10,0,0,0" MinHeight="36" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
-      <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" />
-    </StackPanel>
-
-    <!-- The diagram -->
-    <Border Grid.Row="4" Margin="0,16,0,0" Padding="18,12,18,18" Style="{StaticResource Card}">
-      <StackPanel>
-        <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text runs.diagram}" />
-        <!-- Larger text grows the steps' boxes past the card: it scrolls sideways, the wheel still scrolls the page -->
-        <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-        <ListBox HorizontalAlignment="Center"
-                 AutomationProperties.Name="{m:Text runs.diagram}"
-                 ItemContainerStyle="{StaticResource Run.Node}"
-                 ItemTemplate="{StaticResource Run.NodeContent}"
-                 ItemsSource="{Binding Steps}"
-                 SelectedItem="{Binding SelectedStep}"
-                 Style="{StaticResource List.Bare}">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <local:RunbookCanvas Pulse="{Binding Progress}" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-        </ListBox>
-        </ScrollViewer>
-      </StackPanel>
+  <!-- The page scrolls when the window is too short for the diagram and a step's panel; in a tall one the panel fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{Binding PromptText}" />
+        <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{Binding Title}" />
+        <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
+    
+        <!-- Run and stop, how the run stands, and once one has finished, its report to pass on -->
+        <Grid Grid.Row="3" Margin="0,18,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button MinHeight="36" Padding="14,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+            <StackPanel Orientation="Horizontal">
+              <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Text.OnAccent}" Stroke="{DynamicResource Text.OnAccent}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+          <TextBlock Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" TextWrapping="Wrap" />
+          <StackPanel Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasRun, Converter={StaticResource Show.WhenTrue}}">
+            <Button MinHeight="36" AutomationProperties.AutomationId="RunCopyReport" Command="{Binding CopyReportCommand}" Content="{m:Text runs.copy.report}" Style="{StaticResource Button.Quiet}" />
+            <Button Margin="8,0,0,0" MinHeight="36" AutomationProperties.AutomationId="RunSaveReport" Command="{Binding SaveReportCommand}" Content="{m:Text runs.save.report}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanSaveReports, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </Grid>
+    
+        <!-- The diagram -->
+        <Border Grid.Row="4" Margin="0,16,0,0" Padding="18,12,18,18" Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text runs.diagram}" />
+            <!-- Larger text grows the steps' boxes past the card: it scrolls sideways, the wheel still scrolls the page -->
+            <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ListBox HorizontalAlignment="Center"
+                     AutomationProperties.Name="{m:Text runs.diagram}"
+                     ItemContainerStyle="{StaticResource Run.Node}"
+                     ItemTemplate="{StaticResource Run.NodeContent}"
+                     ItemsSource="{Binding Steps}"
+                     SelectedItem="{Binding SelectedStep}"
+                     Style="{StaticResource List.Bare}">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <local:RunbookCanvas Pulse="{Binding Progress}" />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+            </ListBox>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+    
+        <!-- The chosen step, and the runs kept beside it -->
+        <parts:FillRest Grid.Row="5" Margin="0,16,0,0" MinHeight="{DynamicResource Height.300}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="{DynamicResource Column.300}" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}">
+              <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
+            </Border>
+            <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text runs.history}" />
+                <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+                <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" FontSize="{DynamicResource Size.12}" Text="{m:Text runs.history.none}" TextWrapping="Wrap">
+                  <TextBlock.Style>
+                    <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasHistory}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding HasHistory, Converter={StaticResource Show.WhenTrue}}">
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Kept}" ItemsSource="{Binding History}" />
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </parts:FillRest>
+      </Grid>
     </Border>
-
-    <!-- The chosen step, and the runs kept beside it -->
-    <Grid Grid.Row="5" Margin="0,16,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="{DynamicResource Column.300}" />
-      </Grid.ColumnDefinitions>
-      <Border Style="{StaticResource Card}">
-        <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
-      </Border>
-      <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text runs.history}" />
-          <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
-          <TextBlock DockPanel.Dock="Top" Margin="0,8,0,0" FontSize="{DynamicResource Size.12}" Text="{m:Text runs.history.none}" TextWrapping="Wrap">
-            <TextBlock.Style>
-              <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding HasHistory}" Value="True">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding HasHistory, Converter={StaticResource Show.WhenTrue}}">
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Kept}" ItemsSource="{Binding History}" />
-          </ScrollViewer>
-        </DockPanel>
-      </Border>
-    </Grid>
-  </Grid>
+  </ScrollViewer>
 </UserControl>

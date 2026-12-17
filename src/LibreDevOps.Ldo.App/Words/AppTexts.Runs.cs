@@ -177,6 +177,36 @@ public static partial class AppTexts
     /// <summary>Said when the clipboard could not take a step's table.</summary>
     public static readonly TextEntry RunsTableCopyFailed = new("runs.table.copy.failed", "The clipboard is busy with another program. Try again.");
 
+    /// <summary>The button that copies a run's report.</summary>
+    public static readonly TextEntry RunsCopyReport = new("runs.copy.report", "Copy report");
+
+    /// <summary>The button that saves a run's report as a file.</summary>
+    public static readonly TextEntry RunsSaveReport = new("runs.save.report", "Save report");
+
+    /// <summary>Said once a run's report is on the clipboard.</summary>
+    public static readonly TextEntry RunsReportCopied = new("runs.report.copied", "Copied the run's report as Markdown, to paste into a ticket, a chat or a handover note.");
+
+    /// <summary>Said once a run's report is saved.</summary>
+    public static readonly TextEntry RunsReportSaved = new("runs.report.saved", "Saved the run's report as Markdown.");
+
+    /// <summary>Said when a run's report could not be written where the person chose.</summary>
+    public static readonly TextEntry RunsReportSaveFailed = new("runs.report.save.failed", "The file could not be written there. Choose another place.");
+
+    /// <summary>A run's report: when the run began and how long it took.</summary>
+    public static readonly TextEntry RunsReportWhen = new("runs.report.when", "Run at {when}, taking {seconds} s.");
+
+    /// <summary>A run's report: the heading over the steps' names.</summary>
+    public static readonly TextEntry RunsReportStep = new("runs.report.step", "Step");
+
+    /// <summary>A run's report: the heading over how each step went.</summary>
+    public static readonly TextEntry RunsReportHow = new("runs.report.how", "How it went");
+
+    /// <summary>A run's report: the heading over what each step found.</summary>
+    public static readonly TextEntry RunsReportFound = new("runs.report.found", "What came back");
+
+    /// <summary>A run's report: under a step's table, when it holds only the first rows.</summary>
+    public static readonly TextEntry RunsReportRowsShown = new("runs.report.rows.shown", "The first {shown} of {count} rows.");
+
     /// <summary>Under a step's table, when it shows only the first rows.</summary>
     public static readonly TextEntry RunsRowsShown = new("runs.rows.shown", "The first {shown} of {count} rows. Copy table copies them all.");
 

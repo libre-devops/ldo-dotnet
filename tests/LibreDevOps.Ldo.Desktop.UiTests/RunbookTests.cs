@@ -34,7 +34,7 @@ public sealed class RunbookTests : DemoTest
 
     // What a hunt step found goes on: its rows to the clipboard, its query to Hunting as the step ran it.
     [TestMethod]
-    public void A_hunt_steps_rows_are_copied_and_its_query_opens_in_hunting_from_the_run()
+    public void A_hunt_steps_rows_and_the_runs_report_are_copied_and_its_query_opens_in_hunting_from_the_run()
     {
         App.Invoke(App.Line("RailPage", "Windows 11 daily checks"), "opening the daily checks");
         AutomationElement run = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Run Windows 11 daily checks")), "the run button"));
@@ -50,6 +50,10 @@ public sealed class RunbookTests : DemoTest
         App.Click(DemoApp.Centre(copy), "copying the step's table");
         _ = App.Find(DemoApp.Named("Copied 1 row, with its column names."), "the note that the row was copied");
         Picture("table-copied");
+
+        AutomationElement report = App.InSight(App.Find(DemoApp.Id("RunCopyReport"), "Copy report"));
+        App.Click(DemoApp.Centre(report), "copying the run's report");
+        _ = App.Find(DemoApp.Named("Copied the run's report as Markdown, to paste into a ticket, a chat or a handover note."), "the note that the report was copied");
 
         AutomationElement open = App.InSight(App.Find(DemoApp.Id("RunOpenInHunting"), "Open in Hunting"));
         App.Click(DemoApp.Centre(open), "opening the step's query in Hunting");

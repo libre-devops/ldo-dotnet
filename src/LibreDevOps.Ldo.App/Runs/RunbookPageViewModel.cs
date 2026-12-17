@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
@@ -30,6 +31,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     // Set by Connect: where a step's table and a hunt step's query can go.
     private Func<string, bool>? copy;
     private Action<HuntStep>? openInHunting;
+    private IFileSaver? saver;
+
+    // When the run the steps show began: a run again of what was left over adds to it.
+    private DateTimeOffset firstStarted;
     private TimeSpan took;
 
     /// <summary>Makes the page for a runbook.</summary>
@@ -113,22 +118,38 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [NotifyCanExecuteChangedFor(nameof(OpenInHuntingCommand))]
     public partial RunbookStepViewModel SelectedStep { get; set; }
 
-    /// <summary>Gives the page what it needs to pass on what a step found: the clipboard, and the Hunting page.</summary>
+    /// <summary>Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, and a way to save a file.</summary>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="openInHunting">Shows the Hunting page with a hunt step's query, ready to run; none where there is no Hunting page.</param>
-    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null)
+    /// <param name="saver">Asks where to save a file and saves it; none where nothing is saved.</param>
+    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null, IFileSaver? saver = null)
     {
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         this.openInHunting = openInHunting;
+        this.saver = saver;
+        OnPropertyChanged(nameof(CanSaveReports));
         CopyTableCommand.NotifyCanExecuteChanged();
         OpenInHuntingCommand.NotifyCanExecuteChanged();
+        CopyReportCommand.NotifyCanExecuteChanged();
+        SaveReportCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>Whether a run has finished here, so there is a report of it to copy or save.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CopyReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveReportCommand))]
+    public partial bool HasRun { get; private set; }
+
+    /// <summary>Whether a report can be saved as a file here.</summary>
+    public bool CanSaveReports => saver is not null;
 
     /// <summary>Whether a run is under way.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunAgainCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveReportCommand))]
     public partial bool IsRunning { get; set; }
 
     /// <summary>Where the run has got to, in a sentence.</summary>
@@ -220,6 +241,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         SynchronizationContext? home = SynchronizationContext.Current;
         DateTimeOffset startedAt = clock.GetUtcNow();
         long started = clock.GetTimestamp();
+        if (keep.Count == 0)
+        {
+            firstStarted = startedAt;
+        }
+
         TimeSpan thisRun;
         try
         {
@@ -230,6 +256,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             thisRun = clock.GetElapsedTime(started);
             took += thisRun;
+            HasRun = true;
             IsRunning = false;
         }
 
@@ -322,6 +349,38 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         {
             openInHunting?.Invoke(hunt);
         }
+    }
+
+    // A run written up for whoever comes next, in Markdown: for a ticket, a chat or a handover note.
+    private bool CanCopyReport() => copy is not null && HasRun && !IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanCopyReport))]
+    private void CopyReport()
+    {
+        bool copied = copy!(Report());
+        Toast(new ToastEventArgs(copied ? AppTexts.RunsReportCopied.Format() : AppTexts.RunsTableCopyFailed.Format(), !copied));
+    }
+
+    private bool CanSaveReport() => saver is not null && HasRun && !IsRunning;
+
+    // A file named for the runbook and when the run began; a cancelled dialog says nothing.
+    [RelayCommand(CanExecute = nameof(CanSaveReport))]
+    private void SaveReport()
+    {
+        string name = $"{runbook.Id}-{TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone):yyyyMMdd-HHmm}.md";
+        SaveOutcome outcome = saver!.Save(new FileOffer(name, "Markdown", "md", Report()));
+        if (outcome != SaveOutcome.Cancelled)
+        {
+            bool saved = outcome == SaveOutcome.Saved;
+            Toast(new ToastEventArgs(saved ? AppTexts.RunsReportSaved.Format() : AppTexts.RunsReportSaveFailed.Format(), !saved));
+        }
+    }
+
+    private string Report()
+    {
+        string when = TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        TextValue seconds = new("seconds", Math.Round(took.TotalSeconds));
+        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), SummaryText, Steps);
     }
 
     private void Summarise()

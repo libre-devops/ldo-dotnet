@@ -403,6 +403,75 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.ThrowsExactly<ArgumentNullException>(() => page.Connect(null!));
     }
 
+    // A finished run is written up for whoever comes next: copied, or saved as a file named for the
+    // runbook and when the run began, in the person's own time.
+    [TestMethod]
+    public async Task A_finished_run_is_copied_as_a_report_or_saved_as_markdown_named_for_when_it_began()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"));
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        List<string> copied = [];
+        Saver saver = new(SaveOutcome.Saved);
+        Assert.IsFalse(page.CanSaveReports);
+        page.Connect(text => { copied.Add(text); return true; }, saver: saver);
+        Assert.IsTrue(page.CanSaveReports);
+        Assert.IsFalse(page.HasRun);
+        Assert.IsFalse(page.CopyReportCommand.CanExecute(null), "Nothing to report before a run.");
+        Assert.IsFalse(page.SaveReportCommand.CanExecute(null));
+
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.HasRun);
+        page.CopyReportCommand.Execute(null);
+        page.SaveReportCommand.Execute(null);
+
+        string report = copied.Single().ReplaceLineEndings("\n");
+        Assert.StartsWith("# A runbook for tests\n\nRun at 2026-12-16 07:30, taking 0 s. ", report);
+        StringAssert.Contains(report, "| Step a | ", StringComparison.Ordinal);
+        Assert.AreEqual(("book-20261216-0730.md", "md", copied[0]), (saver.Offered!.Name, saver.Offered.Extension, saver.Offered.Text));
+        Assert.AreEqual(
+            $"{AppTexts.RunsReportCopied.Format()}|{AppTexts.RunsReportSaved.Format()}",
+            string.Join('|', shell.Toasts.Items.Select(toast => toast.Text)));
+    }
+
+    [TestMethod]
+    public async Task A_report_the_clipboard_or_the_disk_would_not_take_says_so_and_a_cancelled_save_says_nothing()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"));
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        Saver saver = new(SaveOutcome.Failed);
+        page.Connect(_ => false, saver: saver);
+        await page.RunCommand.ExecuteAsync(null);
+
+        page.CopyReportCommand.Execute(null);
+        page.SaveReportCommand.Execute(null);
+        saver.Outcome = SaveOutcome.Cancelled;
+        page.SaveReportCommand.Execute(null);
+
+        Assert.AreEqual(
+            $"{AppTexts.RunsTableCopyFailed.Format()}:True|{AppTexts.RunsReportSaveFailed.Format()}:True",
+            string.Join('|', shell.Toasts.Items.Select(toast => $"{toast.Text}:{toast.IsFailure}")));
+    }
+
+    // A run again of what was left over is part of the same run: the report keeps when it began.
+    [TestMethod]
+    public async Task A_run_again_keeps_the_reports_start()
+    {
+        int tries = 0;
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), flaky);
+        List<string> copied = [];
+        page.Connect(text => { copied.Add(text); return true; });
+        await page.RunCommand.ExecuteAsync(null);
+        clock.Advance(TimeSpan.FromMinutes(5));
+
+        await page.RunAgainCommand.ExecuteAsync(null);
+        page.CopyReportCommand.Execute(null);
+
+        StringAssert.Contains(copied.Single(), "Run at 2026-12-16 07:30", StringComparison.Ordinal);
+        Assert.IsFalse(page.CanSaveReports);
+        Assert.IsFalse(page.SaveReportCommand.CanExecute(null));
+    }
+
     private static FakeTimeProvider Clock()
     {
         FakeTimeProvider made = new(Morning);
@@ -430,5 +499,18 @@ public sealed class RunbookPageViewModelTests : IDisposable
     {
         public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
             Task.FromResult(new HuntResult(["Name"], [["web01"], ["web02"]], TimeSpan.Zero));
+    }
+
+    private sealed class Saver(SaveOutcome outcome) : IFileSaver
+    {
+        public SaveOutcome Outcome { get; set; } = outcome;
+
+        public FileOffer? Offered { get; private set; }
+
+        public SaveOutcome Save(FileOffer offer)
+        {
+            Offered = offer;
+            return Outcome;
+        }
     }
 }

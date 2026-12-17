@@ -356,7 +356,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             List<PageViewModel> pages = [.. frame.Shell.Pages];
             RunbookPageViewModel added = RunbookPage(runbook, session);
             HuntPageViewModel hunt = pages.OfType<HuntPageViewModel>().Single();
-            added.Connect(Copy, step => ShowStepHunt(frame.Shell, hunt, step));
+            added.Connect(Copy, step => ShowStepHunt(frame.Shell, hunt, step), new FileSaver());
             frame.Shell.Put(added, pages.FindIndex(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)));
         }
     }
@@ -562,7 +562,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             pages.Add(Settings);
             foreach (RunbookPageViewModel runbookPage in pages.OfType<RunbookPageViewModel>())
             {
-                runbookPage.Connect(Copy, step => ShowStepHunt(shell, hunt, step));
+                runbookPage.Connect(Copy, step => ShowStepHunt(shell, hunt, step), new FileSaver());
             }
 
             ProfilePickerViewModel picker = new([.. profiles.Select(each => ProfileChoice.Of(each, each.Name == profile.Name))], SwitchTo);

@@ -126,6 +126,14 @@ workspace, if the step names one), ready to run and change: to see every row, or
 lead the runbook found. It works before a run too. The query that was in the Hunting editor is
 not lost: if it was not kept, it goes with the earlier ones, with its own window.
 
+Once a run has finished, **Copy report** and **Save report** beside the run button write it up
+for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of
+every step with how it went and what came back (and what to do, for a step that failed), then
+each table a step found, its first 50 rows. Paste it into a ticket, a chat or a handover note, or
+save it as a `.md` file named for the runbook and when the run began. Anything from the tenant is
+escaped, so a value can never turn into a link or a heading. A run again of what was left over
+belongs to the same report.
+
 ## Your own runbooks
 
 The team's runbooks are written by hand in the settings file. You can also build runbooks of your

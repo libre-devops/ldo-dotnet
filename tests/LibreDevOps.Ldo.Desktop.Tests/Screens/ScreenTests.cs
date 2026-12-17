@@ -888,6 +888,9 @@ public sealed class ScreenTests
         Assert.IsTrue(admins.HasTable);
         Assert.AreEqual(Visibility.Visible, copy.Visibility);
         Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunOpenInHunting").Visibility);
+        Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunCopyReport").Visibility);
+        Assert.AreEqual(Visibility.Visible, Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunSaveReport").Visibility);
+        Assert.IsTrue(runs.CopyReportCommand.CanExecute(null));
         Assert.IsTrue(runs.CopyTableCommand.CanExecute(null));
         Assert.IsTrue(runs.OpenInHuntingCommand.CanExecute(null));
         AssertDrawn(picture);
