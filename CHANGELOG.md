@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A page's description no longer sits under its title. It is behind a (?) beside the title, which
+  opens it as "What's this?"; Escape or a second click closes it.
 - Right-clicking one of your own runbooks on the rail offers Edit and Delete. Both open it in the
   builder, and Delete asks first. Before, a runbook could only be deleted by finding it in the
   builder's list.

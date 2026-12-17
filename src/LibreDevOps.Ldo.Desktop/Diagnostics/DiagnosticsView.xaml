@@ -1,15 +1,15 @@
 <UserControl x:Class="LibreDevOps.Ldo.Desktop.Diagnostics.DiagnosticsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <Grid Margin="32,24,32,24">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
     <StackPanel MaxWidth="880" HorizontalAlignment="Left">
-      <TextBlock Style="{StaticResource Text.Title}" Text="{m:Text diagnostics.title}" />
-      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text diagnostics.intro}" TextWrapping="Wrap" />
+      <parts:PageTitle About="{m:Text diagnostics.intro}" Title="{m:Text diagnostics.title}" />
     </StackPanel>
 
     <!-- Before any request -->

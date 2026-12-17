@@ -11,6 +11,9 @@ public static partial class AppTexts
     /// <summary>The maker's name, beside the prompt.</summary>
     public static readonly TextEntry ShellBrand = new("shell.brand", "Libre DevOps");
 
+    /// <summary>The (?) beside a page's title, which shows what the page is for.</summary>
+    public static readonly TextEntry PageAbout = new("page.about", "What's this?", kind: TextKind.Label);
+
     /// <summary>The heading above the list of pages.</summary>
     public static readonly TextEntry ShellPages = new("shell.pages", "workspace", kind: TextKind.Label);
 

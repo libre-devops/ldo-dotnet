@@ -1,7 +1,8 @@
 <UserControl x:Class="LibreDevOps.Ldo.Desktop.Incidents.IncidentsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <UserControl.Resources>
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
@@ -69,8 +70,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
     <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text incidents.prompt}" />
-    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text incidents.title}" />
-    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text incidents.intro}" TextWrapping="Wrap" />
+    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text incidents.intro}" Title="{m:Text incidents.title}" />
 
     <StackPanel Grid.Row="3" Margin="0,20,0,0">
       <!-- How many, the window, open only, and the refresh -->

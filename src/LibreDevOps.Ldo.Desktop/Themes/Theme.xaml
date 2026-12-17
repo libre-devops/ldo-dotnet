@@ -483,6 +483,33 @@
     </Setter>
   </Style>
 
+  <!-- The round (?) beside a page's title that opens what the page is for -->
+  <Style x:Key="About" TargetType="ToggleButton">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Ring" MinWidth="22" MinHeight="22" Padding="6,0" VerticalAlignment="Center" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="11">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontSize="{DynamicResource Size.12}" TextElement.FontWeight="SemiBold" TextElement.Foreground="{TemplateBinding Foreground}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+              <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Ring" Property="Background" Value="{DynamicResource Accent.Tint}" />
+              <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Accent.Fill}" />
+              <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- A drop-down to pick one of a list: a box like the text boxes, its list in a raised card -->
   <Style x:Key="Input.Pick" TargetType="ComboBox">
     <Setter Property="Background" Value="{DynamicResource Bg.Base}" />

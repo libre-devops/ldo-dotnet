@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <UserControl.Resources>
     <!-- A column heading as a button: only what it holds is drawn, with the focus ring on the keyboard -->
     <Style x:Key="Heading" TargetType="Button">
@@ -34,9 +35,8 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text hunt.prompt}" />
-      <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text hunt.title}" />
+      <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text hunt.intro}" Title="{m:Text hunt.title}" />
       <StackPanel Grid.Row="2" Margin="0,2,0,0">
-        <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text hunt.intro}" TextWrapping="Wrap" />
 
         <!-- Where the query runs: Defender XDR, or a Log Analytics (or Sentinel) workspace -->
         <WrapPanel Margin="0,12,0,0" Visibility="{Binding CanUseWorkspaces, Converter={StaticResource Show.WhenTrue}}">

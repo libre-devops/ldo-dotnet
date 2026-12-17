@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:jira="clr-namespace:LibreDevOps.Ldo.App.Jira;assembly=LibreDevOps.Ldo.App"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <UserControl.Resources>
     <!-- An issue's status: grey to do, blue in progress, green done, as Jira colours them -->
     <Style x:Key="StatusBadge" TargetType="Border">
@@ -54,8 +55,7 @@
   <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text jira.prompt}" />
-      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text jira.title}" />
-      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text jira.intro}" TextWrapping="Wrap" />
+      <parts:PageTitle Margin="0,4,0,0" About="{m:Text jira.intro}" Title="{m:Text jira.title}" />
 
       <!-- What was wrong with the settings file's Atlassian table -->
       <Border Margin="0,20,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasSettingsProblem, Converter={StaticResource Show.WhenTrue}}">

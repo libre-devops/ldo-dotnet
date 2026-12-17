@@ -367,9 +367,8 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <TextBlock Style="{StaticResource Text.Prompt}" Text="{Binding PromptText}" />
-        <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{Binding Title}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{Binding Intro}" Title="{Binding Title}" />
         <StackPanel Grid.Row="2">
-          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Intro}" />
 
           <!-- What it asks for before it runs, checked as it is typed: Run waits until each is right -->
           <Border Margin="0,16,0,0" Padding="18,12,18,14" Style="{StaticResource Card}" Visibility="{Binding HasInputs, Converter={StaticResource Show.WhenTrue}}">

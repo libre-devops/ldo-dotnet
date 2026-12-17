@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <UserControl.Resources>
     <!-- A step's mark: the same as its page's on the rail -->
     <Style x:Key="KindMark" TargetType="Path" BasedOn="{StaticResource Icon}">
@@ -479,8 +480,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
     <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text builder.prompt}" />
-    <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text builder.title}" />
-    <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text builder.intro}" TextWrapping="Wrap" />
+    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text builder.intro}" Title="{m:Text builder.title}" />
 
     <Grid Grid.Row="3" Margin="0,20,0,0">
       <Grid.RowDefinitions>

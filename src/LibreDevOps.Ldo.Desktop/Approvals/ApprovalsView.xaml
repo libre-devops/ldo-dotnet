@@ -1,7 +1,8 @@
 <UserControl x:Class="LibreDevOps.Ldo.Desktop.Approvals.ApprovalsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup">
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
   <UserControl.Resources>
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
@@ -28,8 +29,7 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text approvals.prompt}" />
-      <TextBlock Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource Text.Title}" Text="{m:Text approvals.title}" />
-      <TextBlock Grid.Row="2" Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text approvals.intro}" TextWrapping="Wrap" />
+      <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text approvals.intro}" Title="{m:Text approvals.title}" />
 
       <!-- How many wait, and the refresh -->
       <Grid Grid.Row="3" Margin="0,20,0,0">
