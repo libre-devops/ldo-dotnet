@@ -93,4 +93,14 @@ public sealed class BuilderStepsTests
         Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.From(kept));
         Assert.IsInstanceOfType<ExpiryStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("expiry"), "expiry-2"));
     }
+
+    [TestMethod]
+    public void An_approvals_step_has_nothing_to_set_and_counts_as_a_check()
+    {
+        BuilderStepViewModel approvals = BuilderStepViewModel.New(StepBlock.Of("approvals"), "approvals");
+
+        Assert.AreEqual(("Lists the PIM requests waiting on you to approve them, and expects none.", true), (approvals.Summary, approvals.IsCheck));
+        _ = Assert.IsInstanceOfType<ApprovalsStepSettings>(approvals.ToSettings([], "here"));
+        _ = Assert.IsInstanceOfType<PlainStepViewModel>(BuilderStepViewModel.From(new ApprovalsStepSettings(new StepBasics("approvals", null, null, [], "here"))));
+    }
 }

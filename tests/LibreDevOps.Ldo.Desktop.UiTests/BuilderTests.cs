@@ -9,7 +9,7 @@ namespace LibreDevOps.Ldo.Desktop.UiTests;
 public sealed class BuilderTests : DemoTest
 {
     // Every kind in Steps to add, as it lists them: a kind added later must be added here too.
-    private static readonly string[] Blocks = ["Sign in", "Activate a PIM role", "Check incidents", "Check alerts", "Devices gone quiet", "Check expiry", "Hunt", "Tables gone quiet", "Defender for Cloud", "Read your PIM roles", "Check Jira", "Record in Jira"];
+    private static readonly string[] Blocks = ["Sign in", "Activate a PIM role", "Check incidents", "Check alerts", "Devices gone quiet", "Check expiry", "Check approvals", "Hunt", "Tables gone quiet", "Defender for Cloud", "Read your PIM roles", "Check Jira", "Record in Jira"];
 
     [TestMethod]
     public void Each_step_clicked_in_steps_to_add_adds_one_step_and_a_second_sign_in_none()

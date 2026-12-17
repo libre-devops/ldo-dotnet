@@ -94,6 +94,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 basics.After,
                 devices.Days,
                 devices.Expect),
+            ApprovalsStepSettings => new ApprovalsStep(basics.Id, Named(basics, AppTexts.StepApprovalsName.With()), Meant(basics, AppTexts.StepApprovalsPurpose.With()), session.Pim, basics.After),
             ExpiryStepSettings expiry => new ExpiryStep(
                 basics.Id,
                 Named(basics, AppTexts.StepExpiryName.With()),

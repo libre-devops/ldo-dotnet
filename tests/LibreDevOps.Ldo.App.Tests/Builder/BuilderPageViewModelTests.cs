@@ -166,7 +166,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Step 1: give an issue key, such as OPS-123.", "Give the issue to comment on"), (page.ProblemText, jira.Summary));
 
         jira.Issue = "OPS-1";
-        Assert.AreEqual(("Step 1: a Jira record needs a check before it: a hunt, incidents, alerts, devices or expiry.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: a Jira record needs a check before it to record, such as a hunt or Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
 
         page.Drop(Block("incidents"), 0);
         page.Steps[0].Name = "Queue";
@@ -286,7 +286,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
-        Assert.HasCount(12, page.Blocks);
+        Assert.HasCount(13, page.Blocks);
     }
 
     [TestMethod]

@@ -60,6 +60,7 @@ public static class RunbookJson
         AlertsStepSettings => "alerts",
         DevicesStepSettings => "devices",
         ExpiryStepSettings => "expiry",
+        ApprovalsStepSettings => "approvals",
         IngestionStepSettings => "ingestion",
         DefenderForCloudStepSettings => "defender-for-cloud",
         JiraCheckStepSettings => "jira-check",

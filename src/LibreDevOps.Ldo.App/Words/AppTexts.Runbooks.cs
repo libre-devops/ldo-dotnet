@@ -35,6 +35,12 @@ public static partial class AppTexts
     /// <summary>An alerts step's own purpose.</summary>
     public static readonly TextEntry StepAlertsPurpose = new("step.alerts.purpose", "Reads Defender for Endpoint's alerts, changing nothing.");
 
+    /// <summary>An approvals step's own name.</summary>
+    public static readonly TextEntry StepApprovalsName = new("step.approvals.name", "Approvals waiting on you");
+
+    /// <summary>An approvals step's own purpose.</summary>
+    public static readonly TextEntry StepApprovalsPurpose = new("step.approvals.purpose", "Lists the PIM requests waiting on you to approve them, changing nothing: you decide them on the Approvals page.");
+
     /// <summary>An expiry step's own name.</summary>
     public static readonly TextEntry StepExpiryName = new("step.expiry.name", "Find what ends soon");
 

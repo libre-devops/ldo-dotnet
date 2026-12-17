@@ -47,6 +47,8 @@ or more.
 - **Requests waiting on you can be approved or denied.** The other tools only activate and
   deactivate your own roles. Deciding uses Graph beta and an Azure preview API, the only ones
   Microsoft has for it.
+- **The requests waiting on you are a runbook step too.** The `approvals` step lists them, for a
+  check at the start of a shift; it decides none.
 
 ## Profiles
 

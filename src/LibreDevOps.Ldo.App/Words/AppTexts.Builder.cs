@@ -91,6 +91,12 @@ public static partial class AppTexts
     /// <summary>What an alerts step does.</summary>
     public static readonly TextEntry BlockAlertsPurpose = new("block.alerts.purpose", "Reads Defender for Endpoint's alerts, and can expect none.");
 
+    /// <summary>An approvals step.</summary>
+    public static readonly TextEntry BlockApprovalsName = new("block.approvals.name", "Check approvals");
+
+    /// <summary>What an approvals step does.</summary>
+    public static readonly TextEntry BlockApprovalsPurpose = new("block.approvals.purpose", "Lists the PIM requests waiting on you to approve them, and expects none.");
+
     /// <summary>An expiry step.</summary>
     public static readonly TextEntry BlockExpiryName = new("block.expiry.name", "Check expiry");
 
@@ -371,7 +377,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
 
     /// <summary>A Jira record with nothing to record.</summary>
-    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it: a hunt, incidents, alerts, devices or expiry.");
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira record needs a check before it to record, such as a hunt or Check incidents.");
 
     /// <summary>Something the settings file's own rules refuse.</summary>
     public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "It would not be read back: {problem}");

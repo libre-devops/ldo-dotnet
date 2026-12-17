@@ -408,6 +408,30 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    [TestMethod]
+    public void An_approvals_step_lists_the_requests_waiting_on_the_person_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Waiting on me";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel waiting = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/waiting-on-me");
+        app.Shell.CurrentPage = waiting;
+        waiting.RunCommand.Execute(null);
+        PassUntil(clock, waiting, "Succeeded Succeeded");
+        UiThreadHost.Until(() => waiting.History.Count == 1);
+        waiting.SelectedStep = waiting.Steps[1];
+        Picture run = Draw(app.Shell, "approvals-step");
+
+        Assert.HasCount(3, waiting.Steps[1].Table!.Rows);
+        Assert.AreEqual(PageMark.Attention, waiting.Mark);
+        AssertDrawn(run);
+    });
+
     // A window snapped to half a 1920 screen is 960 wide, the least it may be: the runbook keeps
     // its room there, with the person's runbooks above it, and the buttons above its name.
     [TestMethod]

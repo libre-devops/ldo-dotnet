@@ -79,8 +79,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether others wait for it: a sign-in or a role.</summary>
     public bool IsGate => Kind is "sign-in" or "pim";
 
-    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts, devices or expiry check.</summary>
-    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry";
+    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts, devices, expiry or approvals check.</summary>
+    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals";
 
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";

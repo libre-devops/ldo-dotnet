@@ -28,6 +28,7 @@ public sealed class PlainStepViewModel(StepBlock block, string id, string? name 
     {
         "sign-in" => new SignInStepSettings(basics),
         "pim-read" => new PimReadStepSettings(basics),
+        "approvals" => new ApprovalsStepSettings(basics),
         _ => new JiraCheckStepSettings(basics),
     };
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Runbooks: a new step kind, `approvals` (**Check approvals** in the builder), lists the PIM
+  requests waiting on you to approve them, in Azure, Entra and groups, with who asked, why and for
+  how long. It decides nothing: that stays on the Approvals page. Anything waiting needs a look.
 - Runbooks: a new step kind, `expiry` (**Check expiry** in the builder), finds the app
   registrations' secrets and certificates, and what the profile's vaults hold, that have ended or
   end within 7, 30 or 90 days (any from 1 to 365 in the file), soonest first, as the Expiry page

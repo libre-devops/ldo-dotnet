@@ -94,6 +94,10 @@ public sealed record IngestionStepSettings(StepBasics Basics, WorkspaceRef? Work
 /// <param name="Basics">What every step has.</param>
 public sealed record PimReadStepSettings(StepBasics Basics) : StepSettings(Basics);
 
+/// <summary>A step that lists the PIM requests waiting on the person to approve them, changing nothing.</summary>
+/// <param name="Basics">What every step has.</param>
+public sealed record ApprovalsStepSettings(StepBasics Basics) : StepSettings(Basics);
+
 /// <summary>A step that checks the Jira token kept, changing nothing.</summary>
 /// <param name="Basics">What every step has.</param>
 public sealed record JiraCheckStepSettings(StepBasics Basics) : StepSettings(Basics);
@@ -115,7 +119,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "ingestion", "defender-for-cloud", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -178,6 +182,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "alerts" => Alerts(table, basics),
             "devices" => Devices(table, basics),
             "expiry" => Expiry(table, basics),
+            "approvals" => Reads(table, new ApprovalsStepSettings(basics)),
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
