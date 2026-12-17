@@ -284,14 +284,24 @@ own on the **My runbooks** page, without writing anything:
 - Drag a step from **Available steps** into the runbook, or choose it to add it after the step
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
   or use its arrows; the cross takes it out.
-- Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
-  window and what it expects; an incidents or alerts check's window, least severity, open (not
-  resolved, for alerts) or all, and what it expects; an expiry check's days ahead and whether it
-  reads the enterprise apps too; a Jira record's issue; a raised issue's project, its kind (Task
-  until changed) and its labels, apart by spaces. Each starts as a daily check would want
-  it: an incidents check reads the last day's open high incidents and an alerts check the last
+- Choose a step to set it up: a PIM step's role, reason and how long; a hunt's name, query,
+  workspace, window and what it expects; an incidents or alerts check's window, least severity,
+  open (not resolved, for alerts) or all, and what it expects; an expiry check's days ahead and
+  whether it reads the enterprise apps too; a Jira record's issue; a raised issue's project, its
+  issue type (Task until changed) and its labels, apart by spaces. Each starts as a daily check
+  would want it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
   30 days and expects none, and an expiry check looks 30 days ahead at the app registrations.
+- Anything that names something in your tenant or Jira is picked from a list read from the
+  profile, never typed: a PIM step's **Role** lists the roles you're eligible for in Entra, PIM
+  for Groups and Azure (a group's access or an Azure role keeps its scope, so the runbook
+  activates that one); a hunt's or a stale tables check's **Workspace** lists the Log Analytics
+  workspaces you can read, after Defender XDR or the profile's own; a Jira record's **Issue**
+  lists the 50 most recently updated open issues; a raised issue's **Project** lists Jira's
+  projects and **Issue type** that project's types. Each list is read once, when a step first
+  needs it; **Refresh** reads it again. A value in a runbook made on another profile stays until
+  you pick another, marked "Not eligible on this profile", "Not found on this profile" or the
+  like.
 - A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
   stop it running keeps the runbook from being saved. A warning does not.

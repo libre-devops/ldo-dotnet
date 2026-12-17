@@ -115,7 +115,7 @@ public sealed class BuilderTests : DemoTest
         App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderAskLine")).Count == 0, "the device taken out");
     }
 
-    // A step that raises a Jira issue, added after a check: its project typed in, and Task its kind until changed.
+    // A step that raises a Jira issue, added after a check: its project picked from Jira's, and Task its kind until changed.
     [TestMethod]
     public void A_step_raising_a_jira_issue_is_added_after_a_check_and_given_a_project()
     {
@@ -128,14 +128,24 @@ public sealed class BuilderTests : DemoTest
             Thread.Sleep(800);
         }
 
-        AutomationElement project = App.InSight(App.Find(DemoApp.Id("BuilderJiraProject"), "the project box"));
-        App.Click(DemoApp.Centre(project), "clicking into the project box");
-        _ = App.WaitForKeyboard("BuilderJiraProject");
-        App.Type("SOC", "typing the project");
-        App.WaitUntil(() => Typed(project) == "SOC", "the project typed");
+        Pick("BuilderJiraProject", "SOC, Security Operations");
+        AutomationElement type = App.Find(DemoApp.Id("BuilderJiraType"), "the issue type list");
+        App.WaitUntil(() => Picked(type) == "Task", "Task picked as the issue type");
         Picture("raise");
+    }
 
-        Assert.AreEqual("Task", Typed(App.Find(DemoApp.Id("BuilderJiraType"), "the type box")));
+    // The role is picked from those the profile is eligible for, never typed.
+    [TestMethod]
+    public void A_pim_step_picks_its_role_from_the_eligible_roles()
+    {
+        OpenBuilder();
+        Click("Activate PIM role");
+        App.WaitUntil(() => Steps() == 1, "the PIM step added");
+
+        Pick("BuilderPimRole", "owner of Contoso Platform Admins, Groups");
+
+        _ = App.Find(DemoApp.Named("Activates owner (Contoso Platform Admins) in PIM for Groups"), "the step's summary");
+        Picture("pim-role");
     }
 
     // Saved, the note in the corner offers the runbook's own page, and its Open button shows it.
@@ -205,6 +215,22 @@ public sealed class BuilderTests : DemoTest
         App.Click(DemoApp.Centre(button), step);
     }
 
+    // A choice in a list: opened with the mouse, then the choice clicked once it is in sight.
+    private void Pick(string id, string choice)
+    {
+        AutomationElement box = App.InSight(App.Find(DemoApp.Id(id), $"the list {id}"));
+        App.Click(DemoApp.Centre(box), $"opening the list {id}");
+        AutomationElement item = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.ListItem), DemoApp.Named(choice)), $"'{choice}' in the list {id}"));
+        App.Click(DemoApp.Centre(item), $"picking {choice}");
+        App.WaitUntil(() => Picked(box) == choice, $"{choice} picked");
+    }
+
+    // What a list has picked, as a screen reader says it.
+    private static string Picked(AutomationElement box) =>
+        box.TryGetCurrentPattern(SelectionPattern.Pattern, out object pattern) && ((SelectionPattern)pattern).Current.GetSelection() is [AutomationElement chosen, ..]
+            ? chosen.Current.Name
+            : string.Empty;
+
     // A new runbook, with no steps.
     private void OpenBuilder()
     {
@@ -224,10 +250,6 @@ public sealed class BuilderTests : DemoTest
     // The runbook's name, as typed in its box.
     private string NameTyped() =>
         App.Find(DemoApp.Id("BuilderName"), "the name box").GetCurrentPattern(ValuePattern.Pattern) is ValuePattern value ? value.Current.Value : string.Empty;
-
-    // What a box holds.
-    private static string Typed(AutomationElement box) =>
-        box.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : string.Empty;
 
     // A kind of step in Steps to add.
     private AutomationElement Block(string name) => App.Find(DemoApp.All(DemoApp.Id("BuilderBlock"), DemoApp.Named(name)), $"the step '{name}' in Steps to add");

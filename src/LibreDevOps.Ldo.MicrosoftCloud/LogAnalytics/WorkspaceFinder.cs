@@ -27,6 +27,9 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
     private const string ResourceGraphApi = "2022-10-01";
     private const string ResourceGraph = "/providers/Microsoft.ResourceGraph/resources";
 
+    // The most workspaces a list holds: far more than a team's tenant has.
+    private const int MostListed = 1000;
+
     /// <summary>Finds the workspace a person named.</summary>
     /// <param name="named">The workspace, as named.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
@@ -43,6 +46,28 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
             WorkspaceNaming.ResourceId => await ByIdAsync(named, cancellationToken).ConfigureAwait(false),
             WorkspaceNaming.Name or _ => await ByNameAsync(named, cancellationToken).ConfigureAwait(false),
         };
+    }
+
+    /// <summary>Lists the workspaces the person can read, in every subscription, by name.</summary>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The workspaces, in order of name; one without a Workspace ID is left out.</returns>
+    /// <exception cref="ApiException">Resource Manager refused, or did not answer.</exception>
+    public async Task<IReadOnlyList<Workspace>> ListAsync(CancellationToken cancellationToken)
+    {
+        const string Query = "resources | where type =~ 'microsoft.operationalinsights/workspaces' | project id, name, properties | order by name asc";
+        ApiResponse answer = await resourceManager.GetAsync(
+            ReadRequest.Post(ResourceGraph, ResourceGraph, Body(Query, MostListed), [new("api-version", ResourceGraphApi)]),
+            cancellationToken).ConfigureAwait(false);
+        List<Workspace> found = [];
+        foreach (JsonElement row in JsonFields.Items(answer.Body, "data").Where(row => row.ValueKind == JsonValueKind.Object))
+        {
+            if (Guid.TryParseExact(JsonFields.Text(JsonFields.Mapping(row, "properties"), "customerId"), "D", out Guid workspaceId))
+            {
+                found.Add(new Workspace(JsonFields.Text(row, "name"), JsonFields.Text(row, "id"), workspaceId.ToString("D")));
+            }
+        }
+
+        return found;
     }
 
     private async Task<Workspace> ByIdAsync(WorkspaceRef named, CancellationToken cancellationToken)
@@ -65,7 +90,7 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
         // The name has been checked: letters, digits and hyphens only, so it cannot end the string.
         string query = $"resources | where type =~ 'microsoft.operationalinsights/workspaces' and name =~ '{named.Value}' | project id, name, properties";
         ApiResponse answer = await resourceManager.GetAsync(
-            ReadRequest.Post(ResourceGraph, ResourceGraph, Body(query), [new("api-version", ResourceGraphApi)]),
+            ReadRequest.Post(ResourceGraph, ResourceGraph, Body(query, 10), [new("api-version", ResourceGraphApi)]),
             cancellationToken).ConfigureAwait(false);
         List<JsonElement> found = [.. JsonFields.Items(answer.Body, "data").Where(row => row.ValueKind == JsonValueKind.Object)];
         if (found.Count == 0)
@@ -96,7 +121,7 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
         CloudTexts.WorkspaceNotFound.With(new TextValue("kind", (named.Kind == WorkspaceNaming.ResourceId ? CloudTexts.WorkspaceKindResourceId : CloudTexts.WorkspaceKindName).Format()), new TextValue("value", named.Value)),
         CloudTexts.WorkspaceNotFoundHint.With());
 
-    private static byte[] Body(string query)
+    private static byte[] Body(string query, int top)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
@@ -104,7 +129,7 @@ public sealed class WorkspaceFinder(ApiClient resourceManager)
             writer.WriteStartObject();
             writer.WriteString("query", query);
             writer.WriteStartObject("options");
-            writer.WriteNumber("$top", 10);
+            writer.WriteNumber("$top", top);
             writer.WriteEndObject();
             writer.WriteEndObject();
         }

@@ -245,28 +245,50 @@ public sealed class BuilderPageViewModelTests
     }
 
     [TestMethod]
-    public void A_pim_step_asks_for_a_reason_and_takes_a_scope_only_in_azure()
+    public void A_pim_step_asks_for_a_reason_and_writes_the_scope_its_role_is_named_by()
     {
         BuilderPageViewModel page = Page();
         page.DraftName = "Roles";
         page.AddCommand.Execute(Block("pim"));
         PimStepViewModel pim = (PimStepViewModel)page.Selected!;
         pim.Role = "Reader";
-        pim.Scope = "/subscriptions/0000";
         pim.Reason = " ";
 
-        Assert.AreEqual(("Step 1: Reason is required.", false), (page.ProblemText, pim.ShowsScope));
+        Assert.AreEqual("Step 1: Reason is required.", page.ProblemText);
         pim.Reason = "Checks";
         Assert.DoesNotContain("scope", page.CodeText);
 
         pim.Area.ChooseCommand.Execute(pim.Area.Choices[2]);
+        pim.Scope = "/subscriptions/0000";
         pim.Duration.ChooseCommand.Execute(pim.Duration.Choices[2]);
 
-        Assert.IsTrue(pim.ShowsScope);
         Assert.Contains("\"area\": \"azure\"", page.CodeText);
         Assert.Contains("\"scope\": \"/subscriptions/0000\"", page.CodeText);
         Assert.Contains("\"duration\": \"4h\"", page.CodeText);
-        Assert.AreEqual("Activates Reader in Azure", pim.Summary);
+        Assert.AreEqual("Activates Reader (/subscriptions/0000) in Azure", pim.Summary);
+    }
+
+    // Each step that picks from the profile is given its list as it goes in, added or copied, and
+    // every step shares the one read.
+    [TestMethod]
+    public void Steps_added_or_copied_in_are_given_the_profiles_lists_and_share_one_read()
+    {
+        int reads = 0;
+        BuilderLists lists = new(roles: _ =>
+        {
+            reads++;
+            return Task.FromResult(new PickRead([]));
+        });
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, lists: lists);
+
+        page.CopyTeamCommand.Execute(page.Team[0]);
+        page.AddCommand.Execute(Block("pim"));
+
+        Assert.HasCount(2, page.Steps.OfType<PimStepViewModel>());
+        Assert.IsTrue(page.Steps.OfType<PimStepViewModel>().All(pim => ReferenceEquals(pim.RoleField.List, lists.Roles)));
+        Assert.AreEqual(1, reads);
+        Assert.AreEqual("Security Reader", page.Steps.OfType<PimStepViewModel>().First().RoleField.Chosen!.Text);
+        Assert.IsTrue(page.Steps.OfType<JiraRecordStepViewModel>().Single().IssueField.StatusText.StartsWith("Add a Jira site", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -276,7 +298,7 @@ public sealed class BuilderPageViewModelTests
         page.DraftName = "Record";
         page.AddCommand.Execute(Block("jira"));
         JiraRecordStepViewModel jira = (JiraRecordStepViewModel)page.Selected!;
-        Assert.AreEqual(("Step 1: enter a valid issue key, such as OPS-123.", "No issue key set"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: Issue is required.", "No issue set"), (page.ProblemText, jira.Summary));
 
         jira.Issue = "OPS-1";
         Assert.AreEqual(("Step 1: a Jira step needs an earlier check to report on, such as a hunt or Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
@@ -468,7 +490,7 @@ public sealed class BuilderPageViewModelTests
         Assert.DoesNotContain("\"workspace\"", page.CodeText);
 
         ingestion.Workspace = "law soc";
-        Assert.AreEqual(("Step 1: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use the profile's workspace.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+        Assert.AreEqual(("Step 1: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
 
         ingestion.Workspace = "law-soc";
         ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[0]);
@@ -711,7 +733,7 @@ public sealed class BuilderPageViewModelTests
         hunt.Query = "SigninLogs\n| where ResultType != 0";
 
         hunt.Workspace = "law soc";
-        Assert.AreEqual(("Step 1: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use Defender XDR.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+        Assert.AreEqual(("Step 1: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
 
         hunt.Workspace = "law-soc";
         Assert.AreEqual(("", "SigninLogs · in law-soc · last 24h"), (page.ProblemText, hunt.Summary));

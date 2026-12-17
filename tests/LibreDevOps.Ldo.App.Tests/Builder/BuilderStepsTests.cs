@@ -1,8 +1,16 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Tests.Pim;
 using LibreDevOps.Ldo.App.Tests.Runs;
+using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
 
@@ -212,16 +220,16 @@ public sealed class BuilderStepsTests
     public void A_step_that_raises_an_issue_needs_a_project_and_a_kind_and_takes_labels_apart_by_spaces()
     {
         JiraIssueStepViewModel raise = new("raise") { Number = 5 };
-        Assert.AreEqual(("Task", "No project key set"), (raise.Type, raise.Summary));
-        Assert.AreEqual("Step 5: enter a valid project key, such as SOC.", raise.Problem());
+        Assert.AreEqual(("Task", "No project set"), (raise.Type, raise.Summary));
+        Assert.AreEqual("Step 5: Project is required.", raise.Problem());
         int changed = 0;
         raise.Changed += (_, _) => changed++;
 
         raise.Project = "soc";
         raise.Type = " ";
-        Assert.AreEqual("Step 5: Issue type is required, such as Task.", raise.Problem());
+        Assert.AreEqual("Step 5: Issue type is required.", raise.Problem());
         raise.Type = new string('t', 61);
-        Assert.AreEqual("Step 5: Issue type is required, such as Task.", raise.Problem());
+        Assert.AreEqual("Step 5: Issue type is required.", raise.Problem());
         raise.Type = "Bug";
         raise.Labels = string.Join(' ', Enumerable.Range(1, 11).Select(number => $"l{number}"));
         Assert.AreEqual("Step 5: up to 10 labels, with no spaces in a label.", raise.Problem());
@@ -247,5 +255,117 @@ public sealed class BuilderStepsTests
         JiraIssueStepSettings settings = (JiraIssueStepSettings)fresh.ToSettings(["fixes"], "runbooks.d.steps[5]");
         Assert.AreEqual(("Task", null), (settings.Type, settings.Labels));
         Assert.AreEqual("Creates a Task in SOC", fresh.Summary);
+    }
+
+    // The role is picked from those the profile is eligible for: the pick sets where it is held,
+    // its name and the scope that tells it apart, and a role kept that isn't eligible is marked.
+    [TestMethod]
+    public async Task A_pim_step_picks_its_role_from_the_eligible_ones_with_the_scope_that_names_it()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim") { Number = 2 };
+        pim.Use(demo.Lists);
+        await demo.Lists.Roles!.WantAsync();
+
+        Assert.HasCount(12, pim.RoleField.Choices);
+        Assert.IsNull(pim.RoleField.Chosen);
+        Assert.AreEqual(("No role set", "Step 2: Role is required."), (pim.Summary, pim.Problem()));
+
+        pim.RoleField.Chosen = pim.RoleField.Choices.Single(choice => choice.Text == "owner of Contoso Platform Admins");
+
+        Assert.AreEqual(("groups", "owner", "Contoso Platform Admins"), (pim.Area.Value, pim.Role, pim.Scope));
+        Assert.AreEqual("Activates owner (Contoso Platform Admins) in PIM for Groups", pim.Summary);
+        Assert.AreEqual("owner of Contoso Platform Admins", pim.RoleField.Chosen!.Text);
+
+        pim.RoleField.Chosen = pim.RoleField.Choices.Single(choice => choice.Text == "Security Reader");
+
+        Assert.AreEqual(("entra", "Security Reader", string.Empty, "Security Reader"), (pim.Area.Value, pim.Role, pim.Scope, pim.RoleField.Chosen!.Text));
+
+        PimStepViewModel kept = new("kept", new PimStepRole(PimArea.Azure, "Owner", "/subscriptions/cccccccc-0000-0000-0000-000000000001", "Checks", null));
+        PimStepViewModel gone = new("gone", new PimStepRole(PimArea.Entra, "Global Administrator", null, "Checks", null));
+        kept.Use(demo.Lists);
+        gone.Use(demo.Lists);
+
+        Assert.AreEqual("Owner", kept.RoleField.Chosen!.Text);
+        Assert.AreEqual(("Global Administrator", "Not eligible on this profile"), (gone.RoleField.Chosen!.Text, gone.RoleField.Chosen.Detail));
+    }
+
+    [TestMethod]
+    public async Task A_hunt_and_an_ingestion_step_pick_a_workspace_with_their_own_default_first()
+    {
+        using Demo demo = new();
+        HuntStepViewModel hunt = new("hunt");
+        IngestionStepViewModel ingestion = new("ingestion", new IngestionStepSettings(new StepBasics("ingestion", "Quiet tables", null, [], "here"), WorkspaceRef.Parse(DemoTenant.WorkspaceId), 30, 24));
+        hunt.Use(demo.Lists);
+        ingestion.Use(demo.Lists);
+        await demo.Lists.Workspaces!.WantAsync();
+
+        Assert.AreEqual("Defender XDR (advanced hunting)|law-contoso-platform|law-contoso-sentinel", string.Join('|', hunt.WorkspaceField.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(string.Empty, hunt.WorkspaceField.Chosen!.Value);
+        Assert.AreEqual(("Profile default", "law-contoso-sentinel"), (ingestion.WorkspaceField.Choices[0].Text, ingestion.WorkspaceField.Chosen!.Text));
+
+        hunt.WorkspaceField.Chosen = hunt.WorkspaceField.Choices[2];
+
+        Assert.AreEqual(("law-contoso-sentinel", "law-contoso-sentinel"), (hunt.Workspace, hunt.WorkspaceField.Chosen!.Value));
+        hunt.WorkspaceField.Chosen = hunt.WorkspaceField.Choices[0];
+        Assert.AreEqual(string.Empty, hunt.Workspace);
+    }
+
+    [TestMethod]
+    public async Task Jira_steps_pick_an_open_issue_and_a_project_whose_issue_types_follow_it()
+    {
+        using Demo demo = new(jira: true);
+        JiraRecordStepViewModel record = new("jira");
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "OPS", "Epic", null));
+        record.Use(demo.Lists);
+        raise.Use(demo.Lists);
+        await demo.Lists.Issues!.WantAsync();
+        await demo.Lists.Projects!.WantAsync();
+        await demo.Lists.IssueTypes("OPS")!.WantAsync();
+
+        record.IssueField.Chosen = record.IssueField.Choices.Single(choice => choice.Value == "SOC-1042");
+        Assert.AreEqual(("SOC-1042", "Comments on SOC-1042"), (record.Issue, record.Summary));
+        Assert.AreEqual(("Epic", "Not an issue type in this project"), (raise.TypeField.Chosen!.Value, raise.TypeField.Chosen.Detail));
+
+        raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "SOC");
+        await demo.Lists.IssueTypes("SOC")!.WantAsync();
+        raise.TypeField.Chosen = raise.TypeField.Choices.Single(choice => choice.Value == "Incident");
+
+        Assert.AreEqual(("SOC", "Incident", "Task Bug Story Incident"), (raise.Project, raise.Type, string.Join(' ', raise.TypeField.Choices.Select(choice => choice.Value))));
+        Assert.AreSame(demo.Lists.IssueTypes("SOC"), raise.TypeField.List);
+    }
+
+    [TestMethod]
+    public void Without_a_jira_site_a_jira_step_says_where_to_add_one_and_issue_types_wait_for_a_project()
+    {
+        JiraIssueStepViewModel raise = new("raise");
+        JiraRecordStepViewModel record = new("jira");
+        raise.Use(new BuilderLists());
+
+        Assert.AreEqual("Add a Jira site in Settings to load this list.", record.IssueField.StatusText);
+        Assert.AreEqual(("Add a Jira site in Settings to load this list.", "Select a project first."), (raise.ProjectField.StatusText, raise.TypeField.StatusText));
+    }
+
+    // The made-up tenant and its Jira site, for the steps that pick from them.
+    private sealed class Demo : IDisposable
+    {
+        private readonly DemoNetwork network;
+        private readonly ProfileSessions sessions;
+
+        public Demo(bool jira = false)
+        {
+            FakeTimeProvider clock = new(PimPages.Morning);
+            network = new DemoNetwork(clock, strict: true);
+            sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
+            Lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira ? new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)) : null);
+        }
+
+        public BuilderLists Lists { get; }
+
+        public void Dispose()
+        {
+            sessions.Dispose();
+            network.Dispose();
+        }
     }
 }

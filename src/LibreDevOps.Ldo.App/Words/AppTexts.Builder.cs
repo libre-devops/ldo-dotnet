@@ -247,11 +247,8 @@ public static partial class AppTexts
     /// <summary>An ingestion step's summary.</summary>
     public static readonly TextEntry BuilderIngestionSummary = new("builder.ingestion.summary", "No data for {hours} hours, last {days} days");
 
-    /// <summary>An ingestion step's workspace hint.</summary>
-    public static readonly TextEntry BuilderIngestionWorkspaceHint = new("builder.ingestion.workspace.hint", "Optional, defaults to the profile's workspace");
-
     /// <summary>An ingestion step's workspace that names none.</summary>
-    public static readonly TextEntry BuilderProblemIngestionWorkspace = new("builder.problem.ingestion.workspace", "Step {number}: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use the profile's workspace.");
+    public static readonly TextEntry BuilderProblemIngestionWorkspace = new("builder.problem.ingestion.workspace", "Step {number}: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.");
 
     /// <summary>A hunt step.</summary>
     public static readonly TextEntry BlockHuntName = new("block.hunt.name", "Run hunting query");
@@ -286,9 +283,6 @@ public static partial class AppTexts
     /// <summary>A hunt's name hint: it needs one.</summary>
     public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Defender switched off");
 
-    /// <summary>The area label.</summary>
-    public static readonly TextEntry BuilderArea = new("builder.area", "Area", kind: TextKind.Label);
-
     /// <summary>Entra roles.</summary>
     public static readonly TextEntry BuilderAreaEntra = new("builder.area.entra", "Entra roles");
 
@@ -300,15 +294,6 @@ public static partial class AppTexts
 
     /// <summary>The role label.</summary>
     public static readonly TextEntry BuilderRole = new("builder.role", "Role", kind: TextKind.Label);
-
-    /// <summary>The role box's hint.</summary>
-    public static readonly TextEntry BuilderRoleHint = new("builder.role.hint", "Security Reader");
-
-    /// <summary>The scope label.</summary>
-    public static readonly TextEntry BuilderScope = new("builder.scope", "Scope", kind: TextKind.Label);
-
-    /// <summary>The scope box's hint.</summary>
-    public static readonly TextEntry BuilderScopeHint = new("builder.scope.hint", "Optional: subscription or resource group");
 
     /// <summary>The reason label.</summary>
     public static readonly TextEntry BuilderReason = new("builder.reason", "Reason", kind: TextKind.Label);
@@ -404,28 +389,19 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderSeverityEvery = new("builder.severity.every", "any severity");
 
     /// <summary>The issue label.</summary>
-    public static readonly TextEntry BuilderIssue = new("builder.issue", "Issue key", kind: TextKind.Label);
-
-    /// <summary>The issue box's hint.</summary>
-    public static readonly TextEntry BuilderIssueHint = new("builder.issue.hint", "OPS-123");
+    public static readonly TextEntry BuilderIssue = new("builder.issue", "Issue", kind: TextKind.Label);
 
     /// <summary>A Jira record's summary.</summary>
     public static readonly TextEntry BuilderJiraSummary = new("builder.jira.summary", "Comments on {issue}");
 
     /// <summary>A Jira record with no issue yet.</summary>
-    public static readonly TextEntry BuilderJiraNoIssue = new("builder.jira.no.issue", "No issue key set");
+    public static readonly TextEntry BuilderJiraNoIssue = new("builder.jira.no.issue", "No issue set");
 
     /// <summary>The label of the project an issue is raised in.</summary>
-    public static readonly TextEntry BuilderProject = new("builder.project", "Project key", kind: TextKind.Label);
-
-    /// <summary>An example of a project's key.</summary>
-    public static readonly TextEntry BuilderProjectHint = new("builder.project.hint", "SOC");
+    public static readonly TextEntry BuilderProject = new("builder.project", "Project", kind: TextKind.Label);
 
     /// <summary>The label of the kind of issue raised.</summary>
     public static readonly TextEntry BuilderIssueType = new("builder.issue.type", "Issue type", kind: TextKind.Label);
-
-    /// <summary>What the kind of issue raised may be.</summary>
-    public static readonly TextEntry BuilderIssueTypeHint = new("builder.issue.type.hint", "Task");
 
     /// <summary>The label of the labels a raised issue gets.</summary>
     public static readonly TextEntry BuilderLabels = new("builder.labels", "Labels", kind: TextKind.Label);
@@ -437,7 +413,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderJiraIssueSummary = new("builder.jira.issue.summary", "Creates a {type} in {project}");
 
     /// <summary>A step that raises an issue, with no project yet.</summary>
-    public static readonly TextEntry BuilderJiraNoProject = new("builder.jira.no.project", "No project key set");
+    public static readonly TextEntry BuilderJiraNoProject = new("builder.jira.no.project", "No project set");
 
     /// <summary>No name.</summary>
     public static readonly TextEntry BuilderProblemName = new("builder.problem.name", "Name is required.");
@@ -461,25 +437,22 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemQueryMistake = new("builder.problem.query.mistake", "Step {number}: query error at {position}: {problem}");
 
     /// <summary>A hunt step's workspace that names none.</summary>
-    public static readonly TextEntry BuilderProblemWorkspace = new("builder.problem.workspace", "Step {number}: Workspace must be a workspace ID (GUID), resource ID or workspace name. Leave it empty to use Defender XDR.");
+    public static readonly TextEntry BuilderProblemWorkspace = new("builder.problem.workspace", "Step {number}: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.");
 
     /// <summary>The workspace field's label.</summary>
     public static readonly TextEntry BuilderWorkspace = new("builder.workspace", "Workspace", kind: TextKind.Label);
-
-    /// <summary>The workspace field's hint.</summary>
-    public static readonly TextEntry BuilderWorkspaceHint = new("builder.workspace.hint", "Optional, defaults to Defender XDR");
 
     /// <summary>Where a hunt runs, in its summary.</summary>
     public static readonly TextEntry BuilderInWorkspace = new("builder.in.workspace", "in {workspace}");
 
     /// <summary>A Jira record with no good issue key.</summary>
-    public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: enter a valid issue key, such as OPS-123.");
+    public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: Issue is required.");
 
     /// <summary>A step that raises an issue has no project, or not a key.</summary>
-    public static readonly TextEntry BuilderProblemProject = new("builder.problem.project", "Step {number}: enter a valid project key, such as SOC.");
+    public static readonly TextEntry BuilderProblemProject = new("builder.problem.project", "Step {number}: Project is required.");
 
     /// <summary>A step that raises an issue has no kind of issue.</summary>
-    public static readonly TextEntry BuilderProblemIssueType = new("builder.problem.issue.type", "Step {number}: Issue type is required, such as Task.");
+    public static readonly TextEntry BuilderProblemIssueType = new("builder.problem.issue.type", "Step {number}: Issue type is required.");
 
     /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
     public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: up to 10 labels, with no spaces in a label.");
@@ -615,4 +588,73 @@ public static partial class AppTexts
 
     /// <summary>The palette's action.</summary>
     public static readonly TextEntry PaletteBuilderNew = new("palette.builder.new", "New runbook");
+
+    /// <summary>A role with the scope it is named by.</summary>
+    public static readonly TextEntry BuilderPimHeld = new("builder.pim.held", "{role} ({scope})");
+
+    /// <summary>Under a pick list while it is read.</summary>
+    public static readonly TextEntry BuilderPickLoading = new("builder.pick.loading", "Loading...");
+
+    /// <summary>Under a pick list that could not be read.</summary>
+    public static readonly TextEntry BuilderPickFailed = new("builder.pick.failed", "Couldn't load the list: {problem}");
+
+    /// <summary>The button that reads a pick list again.</summary>
+    public static readonly TextEntry BuilderPickRefresh = new("builder.pick.refresh", "Refresh");
+
+    /// <summary>What the refresh button does, for a screen reader.</summary>
+    public static readonly TextEntry BuilderPickRefreshTip = new("builder.pick.refresh.tip", "Reload the list from the profile.");
+
+    /// <summary>Under the role list when the profile has no eligible role.</summary>
+    public static readonly TextEntry BuilderPickRolesNone = new("builder.pick.roles.none", "No eligible roles on this profile.");
+
+    /// <summary>Beside a role kept in the runbook that the profile isn't eligible for.</summary>
+    public static readonly TextEntry BuilderPickRoleMissing = new("builder.pick.role.missing", "Not eligible on this profile");
+
+    /// <summary>What a role in the list is, and where: an area, then a scope.</summary>
+    public static readonly TextEntry BuilderPickRoleDetail = new("builder.pick.role.detail", "{area}, {scope}");
+
+    /// <summary>Under the role list when PIM couldn't be read for one area.</summary>
+    public static readonly TextEntry BuilderPickRolesPart = new("builder.pick.roles.part", "Couldn't load {area} roles: {problem}");
+
+    /// <summary>The workspace choice that runs a hunt in Defender XDR.</summary>
+    public static readonly TextEntry BuilderPickXdr = new("builder.pick.xdr", "Defender XDR (advanced hunting)");
+
+    /// <summary>The workspace choice that uses the profile's own workspace.</summary>
+    public static readonly TextEntry BuilderPickProfileWorkspace = new("builder.pick.profile.workspace", "Profile default");
+
+    /// <summary>Under the workspace list when there are none.</summary>
+    public static readonly TextEntry BuilderPickWorkspacesNone = new("builder.pick.workspaces.none", "No Log Analytics workspaces on this profile.");
+
+    /// <summary>Beside a workspace kept in the runbook that the profile can't read.</summary>
+    public static readonly TextEntry BuilderPickWorkspaceMissing = new("builder.pick.workspace.missing", "Not found on this profile");
+
+    /// <summary>Where a workspace in the list is: its resource group.</summary>
+    public static readonly TextEntry BuilderPickWorkspaceDetail = new("builder.pick.workspace.detail", "Resource group {group}");
+
+    /// <summary>Under a Jira list when no Jira site is set up.</summary>
+    public static readonly TextEntry BuilderPickNoJira = new("builder.pick.no.jira", "Add a Jira site in Settings to load this list.");
+
+    /// <summary>Under a list when the profile has nothing to read it from.</summary>
+    public static readonly TextEntry BuilderPickNoProfile = new("builder.pick.no.profile", "Sign in to a profile to load this list.");
+
+    /// <summary>Under the project list when there are none.</summary>
+    public static readonly TextEntry BuilderPickProjectsNone = new("builder.pick.projects.none", "No Jira projects found.");
+
+    /// <summary>Beside a project kept in the runbook that Jira doesn't have.</summary>
+    public static readonly TextEntry BuilderPickProjectMissing = new("builder.pick.project.missing", "Not found in Jira");
+
+    /// <summary>Under the issue type list before a project is chosen.</summary>
+    public static readonly TextEntry BuilderPickTypesNoProject = new("builder.pick.types.no.project", "Select a project first.");
+
+    /// <summary>Under the issue type list when the project has none.</summary>
+    public static readonly TextEntry BuilderPickTypesNone = new("builder.pick.types.none", "No issue types in this project.");
+
+    /// <summary>Beside an issue type kept in the runbook that the project doesn't have.</summary>
+    public static readonly TextEntry BuilderPickTypeMissing = new("builder.pick.type.missing", "Not an issue type in this project");
+
+    /// <summary>Under the issue list when there are no open issues.</summary>
+    public static readonly TextEntry BuilderPickIssuesNone = new("builder.pick.issues.none", "No open issues found.");
+
+    /// <summary>Beside an issue kept in the runbook that isn't among the open issues.</summary>
+    public static readonly TextEntry BuilderPickIssueMissing = new("builder.pick.issue.missing", "Not in the open issues");
 }

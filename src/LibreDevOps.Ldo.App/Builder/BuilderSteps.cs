@@ -53,7 +53,6 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
                 new(RunbookJson.AreaName(PimArea.Azure), AppTexts.BuilderAreaAzure.Format()),
             ],
             RunbookJson.AreaName(role?.Area ?? PimArea.Entra)));
-        Area.Changed += (_, _) => OnPropertyChanged(nameof(ShowsScope));
         Duration = Watched(new ChoiceRow(
             [
                 new(string.Empty, AppTexts.BuilderDurationLongest.Format()),
@@ -65,7 +64,18 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
         Role = role?.Role ?? string.Empty;
         Scope = role?.Scope ?? string.Empty;
         Reason = role?.Reason ?? AppTexts.BuilderDefaultReason.Format();
+        RoleField = new PickField(
+            "BuilderPimRole",
+            AppTexts.BuilderRole.Format(),
+            [],
+            IsRole,
+            Held,
+            Choose,
+            new PickWords(AppTexts.BuilderPickRoleMissing, AppTexts.BuilderPickRolesNone, AppTexts.BuilderPickNoProfile));
     }
+
+    /// <summary>The role, picked from those the person is eligible for.</summary>
+    public PickField RoleField { get; }
 
     /// <summary>Where the role is held.</summary>
     public ChoiceRow Area { get; }
@@ -73,11 +83,11 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
     /// <summary>How long to ask for.</summary>
     public ChoiceRow Duration { get; }
 
-    /// <summary>The role's name.</summary>
+    /// <summary>The role's name, as picked.</summary>
     [ObservableProperty]
     public partial string Role { get; set; }
 
-    /// <summary>An Azure role's scope, or empty.</summary>
+    /// <summary>The scope the role is named by, as picked, or empty when its name is enough.</summary>
     [ObservableProperty]
     public partial string Scope { get; set; }
 
@@ -85,11 +95,8 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
     [ObservableProperty]
     public partial string Reason { get; set; }
 
-    /// <summary>Whether a scope can be given: Azure roles only.</summary>
-    public bool ShowsScope => Area.Value == RunbookJson.AreaName(PimArea.Azure);
-
     /// <inheritdoc />
-    public override string Summary => Role.Trim() is { Length: > 0 } role
+    public override string Summary => Held() is { } role
         ? AppTexts.BuilderPimSummary.Format(new TextValue("role", role), new TextValue("area", Area.Choices.First(choice => choice.IsChosen).Text))
         : AppTexts.BuilderPimNoRole.Format();
 
@@ -108,14 +115,56 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
             "azure" => PimArea.Azure,
             _ => PimArea.Entra,
         };
-        string? scope = ShowsScope && Scope.Trim().Length > 0 ? Scope.Trim() : null;
+        string? scope = Scope.Trim().Length > 0 ? Scope.Trim() : null;
         string? duration = Duration.Value.Length > 0 ? Duration.Value : null;
         return new PimStepSettings(basics, new PimStepRole(area, Role.Trim(), scope, Reason.Trim(), duration));
     }
 
-    partial void OnRoleChanged(string value) => Touch();
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        RoleField.List = lists.Roles;
+    }
 
-    partial void OnScopeChanged(string value) => Touch();
+    // The role as held, with its scope when it is named by one; null for none.
+    private string? Held() => Role.Trim() is not { Length: > 0 } role ? null
+        : Scope.Trim() is { Length: > 0 } scope ? AppTexts.BuilderPimHeld.Format(new TextValue("role", role), new TextValue("scope", scope))
+        : role;
+
+    // Whether a role in the list is the one held: the same area and name, and the scope too when one is held.
+    private bool IsRole(PickOption option) =>
+        option.Item is PimPick pick
+        && RunbookJson.AreaName(pick.Standing.Key.Area) == Area.Value
+        && string.Equals(pick.Standing.Role, Role.Trim(), StringComparison.OrdinalIgnoreCase)
+        && (Scope.Trim().Length == 0
+            || string.Equals(pick.Standing.Scope, Scope.Trim(), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(pick.Standing.Place, Scope.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Choose(PickOption option)
+    {
+        if (option.Item is not PimPick pick)
+        {
+            return;
+        }
+
+        string area = RunbookJson.AreaName(pick.Standing.Key.Area);
+        Area.ChooseCommand.Execute(Area.Choices.First(choice => choice.Value == area));
+        Role = pick.Standing.Role;
+        Scope = pick.Scope ?? string.Empty;
+    }
+
+    partial void OnRoleChanged(string value)
+    {
+        Touch();
+        RoleField?.Refresh();
+    }
+
+    partial void OnScopeChanged(string value)
+    {
+        Touch();
+        RoleField?.Refresh();
+    }
 
     partial void OnReasonChanged(string value) => Touch();
 }
@@ -146,9 +195,13 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         StepChosen();
         Query = hunt?.Query ?? string.Empty;
         Workspace = hunt?.Workspace?.Value ?? string.Empty;
+        WorkspaceField = WorkspacePick("BuilderHuntWorkspace", AppTexts.BuilderPickXdr.Format(), () => Workspace, workspace => Workspace = workspace);
         made = true;
         CheckQuery();
     }
+
+    /// <summary>The workspace, picked from the profile's: Defender XDR first.</summary>
+    public PickField WorkspaceField { get; }
 
     /// <summary>
     /// Which checks the query gets, as the Hunting page's: the app's own, or Microsoft's parser once
@@ -400,6 +453,14 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         CheckQuery();
         Touch();
+        WorkspaceField?.Refresh();
+    }
+
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        WorkspaceField.List = lists.Workspaces;
     }
 }
 
@@ -653,7 +714,11 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
             [HoursChip(6), HoursChip(24), HoursChip(48)],
             (ingestion?.QuietHours ?? 24).ToString(CultureInfo.InvariantCulture)));
         Workspace = ingestion?.Workspace?.Value ?? string.Empty;
+        WorkspaceField = WorkspacePick("BuilderIngestionWorkspace", AppTexts.BuilderPickProfileWorkspace.Format(), () => Workspace, workspace => Workspace = workspace);
     }
+
+    /// <summary>The workspace, picked from the profile's: the profile's own first.</summary>
+    public PickField WorkspaceField { get; }
 
     /// <summary>The workspace by any of its names; empty for the profile's.</summary>
     [ObservableProperty]
@@ -687,7 +752,18 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
 
     private static BuilderChoice HoursChip(int hours) => new(hours.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderHoursChip.Format(new TextValue("hours", hours)));
 
-    partial void OnWorkspaceChanged(string value) => Touch();
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        WorkspaceField.List = lists.Workspaces;
+    }
+
+    partial void OnWorkspaceChanged(string value)
+    {
+        Touch();
+        WorkspaceField?.Refresh();
+    }
 }
 
 /// <summary>A step that comments what the checks before it found on a Jira issue.</summary>
@@ -699,7 +775,21 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
     /// <param name="name">Its own name, or null.</param>
     /// <param name="purpose">What it is for, as written, or null.</param>
     public JiraRecordStepViewModel(string id, string? issue = null, string? name = null, string? purpose = null)
-        : base(StepBlock.Of("jira"), id, name, purpose) => Issue = issue ?? string.Empty;
+        : base(StepBlock.Of("jira"), id, name, purpose)
+    {
+        Issue = issue ?? string.Empty;
+        IssueField = new PickField(
+            "BuilderJiraIssue",
+            AppTexts.BuilderIssue.Format(),
+            [],
+            option => string.Equals(option.Value, Issue.Trim(), StringComparison.OrdinalIgnoreCase),
+            () => Issue.Trim().ToUpperInvariant(),
+            option => Issue = option.Value,
+            new PickWords(AppTexts.BuilderPickIssueMissing, AppTexts.BuilderPickIssuesNone, AppTexts.BuilderPickNoJira));
+    }
+
+    /// <summary>The issue, picked from the open issues.</summary>
+    public PickField IssueField { get; }
 
     /// <summary>The issue's key.</summary>
     [ObservableProperty]
@@ -727,7 +817,18 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) => new JiraStepSettings(basics, Issue.Trim().ToUpperInvariant());
 
-    partial void OnIssueChanged(string value) => Touch();
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        IssueField.List = lists.Issues;
+    }
+
+    partial void OnIssueChanged(string value)
+    {
+        Touch();
+        IssueField?.Refresh();
+    }
 }
 
 /// <summary>A step that raises a Jira issue with what the checks before it found, once a day.</summary>
@@ -735,6 +836,9 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
 {
     private const int MostLabels = 10;
     private const int LongestType = 60;
+
+    // The profile's lists, once the builder gives them: a project picked asks them for its issue types.
+    private BuilderLists? lists;
 
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
@@ -746,7 +850,29 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
         Project = raise?.Project ?? string.Empty;
         Type = raise?.Type ?? JiraIssueStepSettings.DefaultType;
         Labels = string.Join(' ', raise?.Labels ?? []);
+        ProjectField = new PickField(
+            "BuilderJiraProject",
+            AppTexts.BuilderProject.Format(),
+            [],
+            option => string.Equals(option.Value, Project.Trim(), StringComparison.OrdinalIgnoreCase),
+            () => Project.Trim().ToUpperInvariant(),
+            option => Project = option.Value,
+            new PickWords(AppTexts.BuilderPickProjectMissing, AppTexts.BuilderPickProjectsNone, AppTexts.BuilderPickNoJira));
+        TypeField = new PickField(
+            "BuilderJiraType",
+            AppTexts.BuilderIssueType.Format(),
+            [],
+            option => string.Equals(option.Value, Type.Trim(), StringComparison.OrdinalIgnoreCase),
+            () => Type.Trim(),
+            option => Type = option.Value,
+            new PickWords(AppTexts.BuilderPickTypeMissing, AppTexts.BuilderPickTypesNone, AppTexts.BuilderPickTypesNoProject));
     }
+
+    /// <summary>The project, picked from those the account can see.</summary>
+    public PickField ProjectField { get; }
+
+    /// <summary>The issue type, picked from those the project offers.</summary>
+    public PickField TypeField { get; }
 
     /// <summary>The project's key.</summary>
     [ObservableProperty]
@@ -797,9 +923,29 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
 
     private string[] LabelList() => Labels.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-    partial void OnProjectChanged(string value) => Touch();
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        this.lists = lists ?? throw new ArgumentNullException(nameof(lists));
+        ProjectField.List = lists.Projects;
+        TypeField.List = lists.IssueTypes(Project);
+    }
 
-    partial void OnTypeChanged(string value) => Touch();
+    partial void OnProjectChanged(string value)
+    {
+        Touch();
+        ProjectField?.Refresh();
+        if (TypeField is not null)
+        {
+            TypeField.List = lists?.IssueTypes(value);
+        }
+    }
+
+    partial void OnTypeChanged(string value)
+    {
+        Touch();
+        TypeField?.Refresh();
+    }
 
     partial void OnLabelsChanged(string value) => Touch();
 }

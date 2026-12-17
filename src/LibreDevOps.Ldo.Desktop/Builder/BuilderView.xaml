@@ -88,6 +88,30 @@
       </ItemsControl>
     </DataTemplate>
 
+    <!-- A setting picked from what the profile has: a role, a workspace, a Jira project or issue -->
+    <DataTemplate DataType="{x:Type b:PickField}">
+      <StackPanel>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ComboBox AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Label}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" Visibility="{Binding HasDetail, Converter={StaticResource Show.WhenTrue}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}Refresh}" AutomationProperties.HelpText="{m:Text builder.pick.refresh.tip}" Command="{Binding List.RefreshCommand}" Content="{m:Text builder.pick.refresh}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.pick.refresh.tip}" Visibility="{Binding HasList, Converter={StaticResource Show.WhenTrue}}" />
+        </Grid>
+        <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding StatusText}" TextWrapping="Wrap" Visibility="{Binding HasStatus, Converter={StaticResource Show.WhenTrue}}" />
+      </StackPanel>
+    </DataTemplate>
+
     <!-- Each kind's fields, shown on its card while it is chosen -->
     <DataTemplate x:Key="NameField">
       <Grid Style="{StaticResource Field}">
@@ -110,24 +134,8 @@
             <ColumnDefinition Width="{DynamicResource Column.96}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.area}" />
-          <ContentControl Grid.Column="1" Content="{Binding Area}" Focusable="False" />
-        </Grid>
-        <Grid Style="{StaticResource Field}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
-          <TextBox AutomationProperties.HelpText="{m:Text builder.role.hint}" AutomationProperties.Name="{m:Text builder.role}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.role.hint}" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
-        </Grid>
-        <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsScope, Converter={StaticResource Show.WhenTrue}}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.scope}" />
-          <TextBox AutomationProperties.Name="{m:Text builder.scope}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.scope.hint}" Text="{Binding Scope, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding RoleField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -210,7 +218,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
-          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderWorkspace" AutomationProperties.Name="{m:Text builder.workspace}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.workspace.hint}" Text="{Binding Workspace, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding WorkspaceField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -368,7 +376,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
-          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderIngestionWorkspace" AutomationProperties.Name="{m:Text builder.workspace}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ingestion.workspace.hint}" Text="{Binding Workspace, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding WorkspaceField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -397,7 +405,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
-          <TextBox AutomationProperties.HelpText="{m:Text builder.issue.hint}" AutomationProperties.Name="{m:Text builder.issue}" Grid.Column="1" Width="{DynamicResource Width.160}" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding IssueField}" Focusable="False" />
         </Grid>
       </StackPanel>
     </DataTemplate>
@@ -410,7 +418,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.project}" />
-          <TextBox AutomationProperties.AutomationId="BuilderJiraProject" AutomationProperties.HelpText="{m:Text builder.project.hint}" AutomationProperties.Name="{m:Text builder.project}" Grid.Column="1" Width="{DynamicResource Width.160}" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.project.hint}" Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding ProjectField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -418,7 +426,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue.type}" />
-          <TextBox AutomationProperties.AutomationId="BuilderJiraType" AutomationProperties.HelpText="{m:Text builder.issue.type.hint}" AutomationProperties.Name="{m:Text builder.issue.type}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.type.hint}" Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl Grid.Column="1" Content="{Binding TypeField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>

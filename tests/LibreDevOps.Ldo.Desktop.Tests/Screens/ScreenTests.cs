@@ -272,9 +272,14 @@ public sealed class ScreenTests
         hunt.Query = "DeviceInfo\n| summarize arg_max(Timestamp, *) by DeviceId\n| where Timestamp < ago(7d)";
         hunt.Expect.ChooseCommand.Execute(hunt.Expect.Choices[1]);
         builder.AddCommand.Execute(StepBlock.Of("jira"));
-        ((JiraRecordStepViewModel)builder.Selected!).Issue = "SOC-7";
+        ((JiraRecordStepViewModel)builder.Selected!).Issue = "SOC-1042";
         builder.ChooseCommand.Execute(builder.Steps[1]);
         builder.ShowDrop(3);
+
+        // The role is picked from the made-up tenant's eligible roles, read as the step went in.
+        PimStepViewModel pim = (PimStepViewModel)builder.Steps[1];
+        UiThreadHost.Until(() => pim.RoleField.List is { IsRead: true });
+        Assert.AreEqual("Security Reader", pim.RoleField.Chosen!.Text);
         Picture building = Draw(app.Shell, "builder");
 
         builder.ShowDrop(null);

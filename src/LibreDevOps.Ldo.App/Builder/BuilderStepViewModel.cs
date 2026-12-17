@@ -259,6 +259,12 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <returns>The problem, or null.</returns>
     public virtual string? Problem() => null;
 
+    /// <summary>Gives the step the profile's lists, for those of its settings picked from one.</summary>
+    /// <param name="lists">The lists.</param>
+    public virtual void Use(BuilderLists lists)
+    {
+    }
+
     /// <summary>The step as the settings file writes it.</summary>
     /// <param name="basics">What every step has.</param>
     /// <returns>The step's settings.</returns>
@@ -335,6 +341,21 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         _ => null,
     };
 
+    /// <summary>A workspace field: the app's own choice first, then the profile's workspaces.</summary>
+    /// <param name="automationId">What UI Automation finds it by.</param>
+    /// <param name="first">The choice for no workspace.</param>
+    /// <param name="held">The workspace the step holds.</param>
+    /// <param name="choose">Takes a workspace into the step.</param>
+    /// <returns>The field.</returns>
+    protected static PickField WorkspacePick(string automationId, string first, Func<string> held, Action<string> choose) => new(
+        automationId,
+        AppTexts.BuilderWorkspace.Format(),
+        [new PickOption(string.Empty, first, string.Empty)],
+        option => IsWorkspace(option, held().Trim()),
+        () => held().Trim(),
+        option => choose(option.Value),
+        new PickWords(AppTexts.BuilderPickWorkspaceMissing, AppTexts.BuilderPickWorkspacesNone, AppTexts.BuilderPickNoProfile));
+
     /// <summary>A workspace as typed, or null when none is or it names none: the step's problem says which.</summary>
     /// <param name="text">What was typed.</param>
     /// <returns>The workspace, or null.</returns>
@@ -397,4 +418,13 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         OnPropertyChanged(nameof(OnlyIfTests));
         OnPropertyChanged(nameof(OnlyIfSummary));
     }
+
+    // Whether a choice is the workspace held, which may be kept by its name, resource ID or Workspace ID.
+    private static bool IsWorkspace(PickOption option, string held) =>
+        held.Length == 0
+            ? option.Value.Length == 0
+            : option.Item is Workspace workspace
+                && (string.Equals(workspace.Name, held, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(workspace.ResourceId, held, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(workspace.WorkspaceId, held, StringComparison.OrdinalIgnoreCase));
 }

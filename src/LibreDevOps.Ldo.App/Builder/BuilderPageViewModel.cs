@@ -45,6 +45,9 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     private readonly KqlChecks checks;
 
+    // What steps pick from: the profile's roles, workspaces and Jira. Without them, nothing is listed.
+    private readonly BuilderLists? lists;
+
     // Set while the JSON is written from the blocks, so it is not read back as if typed.
     private bool writingCode;
 
@@ -59,9 +62,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <param name="saver">Asks where to export a runbook; without one, none is exported.</param>
     /// <param name="picker">Asks which file to import; without one, none is imported.</param>
     /// <param name="checks">Which checks a hunt's query gets, as on the Hunting page; the app's own when not given.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null)
+    /// <param name="lists">What steps pick their roles, workspaces and Jira issues from; none when not given.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
+        this.lists = lists;
         this.checks = checks ?? new KqlChecks();
         this.checks.PropertyChanged += (_, _) => CheckQueries();
         this.own = own;
@@ -773,6 +778,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         if (step is HuntStepViewModel hunt)
         {
             hunt.Checks = checks;
+        }
+
+        if (lists is not null)
+        {
+            step.Use(lists);
         }
 
         step.Changed += OnStepChanged;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- My runbooks: a step's PIM role, Log Analytics workspace, Jira project, issue type and issue are
+  picked from lists read from the profile (eligible roles, readable workspaces, Jira's projects and
+  open issues), not typed. A value from another profile stays, marked, until another is picked;
+  **Refresh** reads a list again.
 - The app's text is rewritten as plain UI copy, in the terms Defender, Entra, Azure and Jira use:
   Inputs and Add input in the builder, step states Pending, Succeeded, Failed, Skipped, Cancelled
   and Disabled, a check's result Passed or Warning, run conditions Has results, No results,

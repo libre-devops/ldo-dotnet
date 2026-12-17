@@ -55,6 +55,19 @@ public sealed class WorkspaceFinderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Every_workspace_the_person_can_read_is_listed_by_name_and_one_without_an_id_is_left_out()
+    {
+        network.Answer(HttpStatusCode.OK, $$$"""{"data": [{{{Found}}}, {"id": "/x", "name": "law-broken", "properties": {}}, "not an object"]}""");
+
+        IReadOnlyList<Workspace> all = await finder.ListAsync(CancellationToken.None);
+
+        JsonElement body = JsonDocument.Parse(network.Sent.Single().BodyText!).RootElement;
+        Assert.AreEqual("resources | where type =~ 'microsoft.operationalinsights/workspaces' | project id, name, properties | order by name asc", body.GetProperty("query").GetString());
+        Assert.AreEqual(1000, body.GetProperty("options").GetProperty("$top").GetInt32());
+        Assert.AreEqual(("law-soc", ResourceId, "aaaaaaaa-0000-0000-0000-00000000a001"), (all.Single().Name, all.Single().ResourceId, all.Single().WorkspaceId));
+    }
+
+    [TestMethod]
     public async Task A_name_is_looked_for_with_resource_graph()
     {
         network.Answer(HttpStatusCode.OK, $$"""{"totalRecords": 1, "data": [{{Found}}]}""");
