@@ -399,7 +399,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied the JSON of New runbook.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("Build a runbook of your own", page.PaletteActions.Single().Name);
-        Assert.HasCount(13, page.Blocks);
+        Assert.HasCount(14, page.Blocks);
     }
 
     [TestMethod]

@@ -86,6 +86,36 @@ public static class AtlassianTexts
     /// <summary>The comment was not taken.</summary>
     public static readonly TextEntry StepRefused = new("step.jira.refused", "{issue} did not get the record: {problem}");
 
+    /// <summary>The label of the project an issue is raised in.</summary>
+    public static readonly TextEntry StepProject = new("step.jira.project", "project", kind: TextKind.Label);
+
+    /// <summary>What raising an issue adds.</summary>
+    public static readonly TextEntry StepAddsIssue = new("step.jira.adds.issue", "a new {type} of what was found, once a day");
+
+    /// <summary>The issue was raised.</summary>
+    public static readonly TextEntry StepRaised = new("step.jira.raised", "Raised {issue} in {project}. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>The issue was raised today already.</summary>
+    public static readonly TextEntry StepRaisedAlready = new("step.jira.raised.already", "{issue} was raised for this today already, so nothing was sent. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>The issue was not taken.</summary>
+    public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "{project} did not take the issue: {problem}");
+
+    /// <summary>A raised issue's summary.</summary>
+    public static readonly TextEntry RaiseSummary = new("jira.raise.summary", "{title}, {date}");
+
+    /// <summary>A raised issue's summary, for a runbook given something at Run.</summary>
+    public static readonly TextEntry RaiseSummaryGiven = new("jira.raise.summary.given", "{title} ({given}), {date}");
+
+    /// <summary>The project has no kind of issue of the name given.</summary>
+    public static readonly TextEntry RaiseNoType = new("jira.raise.no.type", "{project} has no kind of issue called {type}. It has {types}.");
+
+    /// <summary>What to do about a kind of issue the project does not have.</summary>
+    public static readonly TextEntry RaiseNoTypeHint = new("jira.raise.no.type.hint", "Change the step's type, in the builder or the runbook's file, to one of those.");
+
+    /// <summary>A label Jira would not take.</summary>
+    public static readonly TextEntry RaiseLabelBad = new("jira.raise.label.bad", "\"{label}\" is not a label Jira takes: one word, with no spaces.");
+
     /// <summary>The Jira check, when the site takes the token.</summary>
     public static readonly TextEntry StepChecked = new("step.jira.checked", "{site} takes the token kept, as {person}.");
 

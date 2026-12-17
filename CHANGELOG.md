@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A runbook can raise a Jira issue: the "Raise a Jira issue" step (`jira-issue`) files a Task, or
+  the kind you name, in a project with what the checks before it found, named for the runbook, what
+  it was given at Run and the day, with labels of your own. It reads first and raises one a day, so
+  running it again changes nothing; with Only if, it raises one only when something was found.
 - Runbooks: each check in a run's diagram shows its own icon (the bell for alerts, the hourglass for
   expiry and so on), as the builder's blocks do, where every check showed the hunt's.
 - Runbooks: a runbook can ask for something at Run, such as the device to look into, a user, an IP

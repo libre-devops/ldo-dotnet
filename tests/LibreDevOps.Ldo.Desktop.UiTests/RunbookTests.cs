@@ -76,7 +76,7 @@ public sealed class RunbookTests : DemoTest
         App.Type("lt-con-0142", "typing the device");
         App.WaitUntil(() => run.Current.IsEnabled, "Run to wait no longer");
         App.Click(DemoApp.Centre(App.InSight(run)), "running for the device");
-        App.WaitUntil(() => Summary().StartsWith("All 4 steps done", StringComparison.Ordinal), "every step done");
+        App.WaitUntil(() => Summary().StartsWith("All 5 steps done", StringComparison.Ordinal), "every step done");
         Picture("device-run");
     }
 

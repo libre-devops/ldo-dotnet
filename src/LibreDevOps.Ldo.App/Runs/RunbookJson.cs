@@ -66,6 +66,7 @@ public static class RunbookJson
         DefenderForCloudStepSettings => "defender-for-cloud",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
+        JiraIssueStepSettings => "jira-issue",
         _ => throw new ArgumentException($"The step {step.Basics.Id} is of a kind the settings file does not know.", nameof(step)),
     };
 
@@ -225,6 +226,25 @@ public static class RunbookJson
                 break;
             case JiraStepSettings jira:
                 json.WriteString("issue", jira.Issue);
+                break;
+            case JiraIssueStepSettings raise:
+                json.WriteString("project", raise.Project);
+                if (raise.Type != JiraIssueStepSettings.DefaultType)
+                {
+                    json.WriteString("type", raise.Type);
+                }
+
+                if (raise.Labels is { Count: > 0 } labels)
+                {
+                    json.WriteStartArray("labels");
+                    foreach (string label in labels)
+                    {
+                        json.WriteStringValue(label);
+                    }
+
+                    json.WriteEndArray();
+                }
+
                 break;
             default:
                 break;

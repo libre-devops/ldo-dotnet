@@ -20,6 +20,7 @@ public sealed class AtlassianSession
         Jira = new JiraClient(api);
         SignIn = new AtlassianSignIn(profile, parts.Secrets, Jira);
         Comments = new JiraComments(Jira, parts.Clock);
+        NewIssues = new JiraNewIssues(Jira, parts.Clock);
         Plans = new JiraPlanner(Jira, parts.Clock);
         Changes = new JiraSender(Jira);
     }
@@ -35,6 +36,9 @@ public sealed class AtlassianSession
 
     /// <summary>Comments added to issues, under the change rules.</summary>
     public JiraComments Comments { get; }
+
+    /// <summary>Issues raised by runbooks, under the change rules.</summary>
+    public JiraNewIssues NewIssues { get; }
 
     /// <summary>Plans changes to issues: who has them, their status, labels and comments.</summary>
     public JiraPlanner Plans { get; }

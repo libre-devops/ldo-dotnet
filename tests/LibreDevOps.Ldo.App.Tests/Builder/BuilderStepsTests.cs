@@ -207,4 +207,45 @@ public sealed class BuilderStepsTests
         _ = Assert.IsInstanceOfType<ApprovalsStepSettings>(approvals.ToSettings([], "here"));
         _ = Assert.IsInstanceOfType<PlainStepViewModel>(BuilderStepViewModel.From(new ApprovalsStepSettings(new StepBasics("approvals", null, null, [], "here"))));
     }
+
+    [TestMethod]
+    public void A_step_that_raises_an_issue_needs_a_project_and_a_kind_and_takes_labels_apart_by_spaces()
+    {
+        JiraIssueStepViewModel raise = new("raise") { Number = 5 };
+        Assert.AreEqual(("Task", "Give the project to raise it in"), (raise.Type, raise.Summary));
+        Assert.AreEqual("Step 5: give a project's key, such as SOC.", raise.Problem());
+        int changed = 0;
+        raise.Changed += (_, _) => changed++;
+
+        raise.Project = "soc";
+        raise.Type = " ";
+        Assert.AreEqual("Step 5: give the kind of issue to raise, such as Task.", raise.Problem());
+        raise.Type = new string('t', 61);
+        Assert.AreEqual("Step 5: give the kind of issue to raise, such as Task.", raise.Problem());
+        raise.Type = "Bug";
+        raise.Labels = string.Join(' ', Enumerable.Range(1, 11).Select(number => $"l{number}"));
+        Assert.AreEqual("Step 5: labels are up to 10 words, each with no spaces.", raise.Problem());
+        raise.Labels = "  device-review   weekly ";
+
+        Assert.IsNull(raise.Problem());
+        Assert.AreEqual(("Raises a Bug in SOC", 6), (raise.Summary, changed));
+        JiraIssueStepSettings settings = (JiraIssueStepSettings)raise.ToSettings(["fixes"], "runbooks.d.steps[4]");
+        Assert.AreEqual(("SOC", "Bug", "device-review weekly", "fixes"), (settings.Project, settings.Type, string.Join(' ', settings.Labels!), string.Join(' ', settings.Basics.After)));
+    }
+
+    [TestMethod]
+    public void A_step_that_raises_an_issue_is_read_back_as_written_and_a_blank_kind_is_a_task()
+    {
+        JiraIssueStepSettings written = new(new StepBasics("raise", "Raise it", "Why", ["fixes"], "runbooks.d.steps[4]"), "OPS", "Incident", ["a", "b"]);
+
+        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)BuilderStepViewModel.From(written);
+        JiraIssueStepViewModel fresh = (JiraIssueStepViewModel)BuilderStepViewModel.New(StepBlock.Of("jira-issue"), "raise-2");
+        fresh.Project = "SOC";
+        fresh.Type = "";
+
+        Assert.AreEqual(("OPS", "Incident", "a b", "Raise it", true), (raise.Project, raise.Type, raise.Labels, raise.Name, raise.IsRecord));
+        JiraIssueStepSettings settings = (JiraIssueStepSettings)fresh.ToSettings(["fixes"], "runbooks.d.steps[5]");
+        Assert.AreEqual(("Task", null), (settings.Type, settings.Labels));
+        Assert.AreEqual("Raises a Task in SOC", fresh.Summary);
+    }
 }

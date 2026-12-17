@@ -135,6 +135,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 session.DefenderForCloud,
                 cloud.Severity),
             JiraStepSettings record => Jira(record, runbook, built),
+            JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };
     }
@@ -153,6 +154,21 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
 
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
         return new JiraRecordStep(basics.Id, name, purpose, new JiraRecord(record.Issue, runbook.Name, checks), jira, clock);
+    }
+
+    // As a record, a step that raises an issue stands in when there is no Atlassian profile.
+    private RunbookStep Raise(JiraIssueStepSettings raise, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built)
+    {
+        StepBasics basics = raise.Basics;
+        Phrase name = Named(basics, AppTexts.StepJiraIssueName.With());
+        Phrase purpose = Meant(basics, AppTexts.StepJiraIssuePurpose.With(new TextValue("project", raise.Project), new TextValue("type", raise.Type)));
+        if (jira is null)
+        {
+            return new NoSiteStep(basics.Id, name, purpose, basics.After);
+        }
+
+        RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
+        return new JiraIssueStep(basics.Id, name, purpose, new JiraRaise(raise.Project, raise.Type, runbook.Name, raise.Labels ?? [], checks), jira, clock, inputs);
     }
 
     private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;

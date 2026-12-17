@@ -74,6 +74,17 @@ public sealed record AlertsStepSettings(StepBasics Basics, HuntWindow Window = H
 /// <param name="Issue">The issue's key.</param>
 public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics);
 
+/// <summary>Raising a Jira issue in a project with what the steps it waits for found, once a day.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Project">The project's key.</param>
+/// <param name="Type">The kind of issue, as the project names it: Task when not given.</param>
+/// <param name="Labels">Labels it gets besides the app's own; none when not given.</param>
+public sealed record JiraIssueStepSettings(StepBasics Basics, string Project, string Type = JiraIssueStepSettings.DefaultType, IReadOnlyList<string>? Labels = null) : StepSettings(Basics)
+{
+    /// <summary>The kind of issue raised when none is given.</summary>
+    public const string DefaultType = "Task";
+}
+
 /// <summary>A step that lists the devices Defender for Endpoint has not seen for a number of days.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Days">How many days without a report makes a device stale.</param>
@@ -134,7 +145,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
@@ -149,6 +160,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private const int MostUses = 5;
     private static readonly string[] Founds = ["some", "none"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue"];
+    private static readonly string[] JiraIssueKeys = ["id", "kind", "name", "purpose", "after", "only_if", "project", "type", "labels"];
+    private const int MostLabels = 10;
+    private const int LongestType = 60;
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "only_if", "older_than", "expect"];
     private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "only_if", "within", "service_principals"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "only_if", "workspace", "window", "quiet_after"];
@@ -261,6 +275,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
+            "jira-issue" => JiraIssue(table, basics),
             _ => Jira(table, basics),
         };
     }
@@ -566,6 +581,39 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         {
             throw table.Wrong("issue", "an issue key, such as OPS-123");
         }
+    }
+
+    private static JiraIssueStepSettings JiraIssue(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(JiraIssueKeys);
+        if (basics.After.Count == 0)
+        {
+            throw table.Wrong("after", "the steps whose findings it raises");
+        }
+
+        string project;
+        try
+        {
+            project = JiraQueries.RequireProject(table.Required("project"));
+        }
+        catch (InputException)
+        {
+            throw table.Wrong("project", "a project's key, such as SOC");
+        }
+
+        string type = table.Text("type") ?? JiraIssueStepSettings.DefaultType;
+        if (type.Length > LongestType || type.Any(char.IsControl))
+        {
+            throw table.Wrong("type", "a kind of issue the project has, such as Task or Bug");
+        }
+
+        IReadOnlyList<string> labels = table.TextList("labels") ?? [];
+        if (labels.Count > MostLabels || labels.Any(label => !JiraNewIssues.IsLabel(label)))
+        {
+            throw table.Wrong("labels", "a list of up to 10 labels, each one word with no spaces");
+        }
+
+        return new JiraIssueStepSettings(basics, project, type, labels.Count == 0 ? null : labels);
     }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]

@@ -309,6 +309,62 @@ public sealed class DemoJiraSiteTests : IDisposable
         _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Send(other));
     }
 
+    [TestMethod]
+    public async Task An_issue_is_raised_in_soc_with_the_next_key_and_found_again_by_its_label()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("SOC", "task", "Look into a device (pc-01), 2026-12-16", "Found\nOne row", ["device-review"], CancellationToken.None);
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+        Plan<JiraIssueChange> again = await session.NewIssues.PlanAsync("SOC", "Task", "Look into a device (pc-01), 2026-12-16", "Found", [], CancellationToken.None);
+
+        Assert.AreEqual((ChangeResult.Changed, "SOC-1052"), (report.Rows[0].Outcome.Result, report.Rows[0].Outcome.ServiceStatus));
+        Assert.AreEqual((PlannedState.AsAskedAlready, "SOC-1052"), (again.Rows[0].State, again.Rows[0].Name));
+        (string key, string summary, IReadOnlyList<string> labels) = network.Jira.Raised().Single();
+        Assert.AreEqual(("SOC-1052", "Look into a device (pc-01), 2026-12-16", "ldo-runbook device-review"), (key, summary, string.Join(' ', labels)));
+        JiraIssue raised = await session.Jira.IssueAsync("SOC-1052", CancellationToken.None);
+        Assert.AreEqual(("Task", "To Do"), (raised.Type, raised.Status));
+        Assert.IsNull(raised.Assignee);
+    }
+
+    [TestMethod]
+    public async Task A_projects_kinds_of_issue_are_given_and_a_project_it_does_not_have_is_not()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        IReadOnlyList<JiraIssueType> types = await session.Jira.IssueTypesAsync("OPS", CancellationToken.None);
+        ApiException missing = await Assert.ThrowsExactlyAsync<ApiException>(() => session.Jira.IssueTypesAsync("HR", CancellationToken.None));
+
+        Assert.AreEqual("Task Bug Story Incident", string.Join(' ', types.Select(type => type.Name)));
+        Assert.AreEqual(404, missing.Status);
+    }
+
+    [TestMethod]
+    public async Task The_ops_project_will_not_let_the_account_raise_an_issue()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("OPS", "Task", "Daily", "Found", [], CancellationToken.None);
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual((ChangeResult.Failed, 403), (report.Rows[0].Outcome.Result, report.Rows[0].Outcome.Problem?.Status));
+        Assert.IsEmpty(network.Jira.Raised());
+    }
+
+    [TestMethod]
+    [DataRow("""{"fields":{"project":{"key":"HR"},"issuetype":{"id":"10001"},"summary":"S","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "a project it does not have")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10005"},"summary":"S","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "a sub-task with no issue above it")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":" ","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "an empty summary")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S"}}""", DisplayName = "no description")]
+    [DataRow("{not json", DisplayName = "not json")]
+    public async Task An_issue_it_cannot_raise_is_refused_as_jira_refuses_it(string body)
+    {
+        using HttpRequestMessage request = Request(HttpMethod.Post, "/rest/api/3/issue", body);
+
+        Assert.AreEqual(400, (int)(await Send(request)).StatusCode);
+        Assert.IsEmpty(network.Jira.Raised());
+    }
+
     private async Task<ChangeReport<JiraChange>> SendAsync(AtlassianSession session, IReadOnlyList<string> keys, JiraAsk ask)
     {
         Plan<JiraChange> plan = await session.Plans.PlanAsync(keys, ask, CancellationToken.None);

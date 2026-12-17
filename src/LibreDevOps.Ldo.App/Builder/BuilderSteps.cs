@@ -729,3 +729,77 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
 
     partial void OnIssueChanged(string value) => Touch();
 }
+
+/// <summary>A step that raises a Jira issue with what the checks before it found, once a day.</summary>
+public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
+{
+    private const int MostLabels = 10;
+    private const int LongestType = 60;
+
+    /// <summary>Makes the step.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="raise">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public JiraIssueStepViewModel(string id, JiraIssueStepSettings? raise = null, string? purpose = null)
+        : base(StepBlock.Of("jira-issue"), id, raise?.Basics.Name, purpose)
+    {
+        Project = raise?.Project ?? string.Empty;
+        Type = raise?.Type ?? JiraIssueStepSettings.DefaultType;
+        Labels = string.Join(' ', raise?.Labels ?? []);
+    }
+
+    /// <summary>The project's key.</summary>
+    [ObservableProperty]
+    public partial string Project { get; set; }
+
+    /// <summary>The kind of issue, as the project names it.</summary>
+    [ObservableProperty]
+    public partial string Type { get; set; }
+
+    /// <summary>Labels it gets besides the app's own, apart by spaces.</summary>
+    [ObservableProperty]
+    public partial string Labels { get; set; }
+
+    /// <inheritdoc />
+    public override string Summary => Project.Trim() is { Length: > 0 } project
+        ? AppTexts.BuilderJiraIssueSummary.Format(new TextValue("type", TypeOrDefault()), new TextValue("project", project.ToUpperInvariant()))
+        : AppTexts.BuilderJiraNoProject.Format();
+
+    /// <inheritdoc />
+    public override string? Problem()
+    {
+        try
+        {
+            _ = JiraQueries.RequireProject(Project);
+        }
+        catch (InputException)
+        {
+            return Numbered(AppTexts.BuilderProblemProject);
+        }
+
+        if (Type.Trim().Length == 0 || Type.Trim().Length > LongestType || Type.Any(char.IsControl))
+        {
+            return Numbered(AppTexts.BuilderProblemIssueType);
+        }
+
+        string[] labels = LabelList();
+        return labels.Length > MostLabels || !labels.All(JiraNewIssues.IsLabel) ? Numbered(AppTexts.BuilderProblemLabels) : null;
+    }
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        string[] labels = LabelList();
+        return new JiraIssueStepSettings(basics, Project.Trim().ToUpperInvariant(), TypeOrDefault(), labels.Length == 0 ? null : labels);
+    }
+
+    private string TypeOrDefault() => Type.Trim() is { Length: > 0 } type ? type : JiraIssueStepSettings.DefaultType;
+
+    private string[] LabelList() => Labels.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+    partial void OnProjectChanged(string value) => Touch();
+
+    partial void OnTypeChanged(string value) => Touch();
+
+    partial void OnLabelsChanged(string value) => Touch();
+}

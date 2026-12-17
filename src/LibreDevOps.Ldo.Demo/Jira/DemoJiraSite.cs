@@ -49,6 +49,19 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         new("OPS-205", "Printer on floor 3 drops off the network", "Done", "done", "Incident", "Low", "Jordan Lee", "Casey Morgan", ["printers"], 20, 100),
     }.ToDictionary(issue => issue.Key, StringComparer.Ordinal);
 
+    // The kinds of issue each project takes.
+    private static readonly (string Id, string Name, bool Subtask)[] IssueTypes =
+    [
+        ("10001", "Task", false),
+        ("10002", "Bug", false),
+        ("10003", "Story", false),
+        ("10004", "Incident", false),
+        ("10005", "Sub-task", true),
+    ];
+
+    // The issues raised while it ran, oldest first.
+    private readonly List<string> raised = [];
+
     private static readonly (string Key, string Id, string Name, string Type)[] Projects =
     [
         ("OPS", "10001", "IT Operations", "service_desk"),
@@ -109,6 +122,16 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/search/jql")
         {
             return Search(FixtureReplies.QueryOf(url));
+        }
+
+        if (method == HttpMethod.Get && ProjectPath().Match(url.AbsolutePath) is { Success: true } projectPage)
+        {
+            return Project(projectPage.Groups[1].Value);
+        }
+
+        if (method == HttpMethod.Post && url.AbsolutePath == "/rest/api/3/issue")
+        {
+            return Raise(body);
         }
 
         if (method == HttpMethod.Get && url.AbsolutePath == "/rest/api/3/project/search")
@@ -193,6 +216,57 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         }
 
         return new DemoAnswer(201, new JsonObject { ["id"] = id.ToString(CultureInfo.InvariantCulture), ["body"] = document.DeepClone() }.ToJsonString());
+    }
+
+    // A project's page, with the kinds of issue it takes: a sub-task among them, as Jira gives one.
+    private static DemoAnswer Project(string key) =>
+        Projects.FirstOrDefault(project => project.Key == key) is { Key: not null } found
+            ? new DemoAnswer(200, new JsonObject
+            {
+                ["key"] = found.Key,
+                ["id"] = found.Id,
+                ["name"] = found.Name,
+                ["issueTypes"] = new JsonArray([.. IssueTypes.Select(type => (JsonNode)new JsonObject { ["id"] = type.Id, ["name"] = type.Name, ["subtask"] = type.Subtask })]),
+            }.ToJsonString())
+            : Refusal(404, $"No project could be found with key '{key}'.");
+
+    /// <summary>The issues raised on the site while it ran, by key, oldest first.</summary>
+    /// <returns>Each issue's key and summary.</returns>
+    public IReadOnlyList<(string Key, string Summary, IReadOnlyList<string> Labels)> Raised()
+    {
+        lock (issues)
+        {
+            return [.. raised.Select(key => (key, issues[key].Summary, issues[key].Labels))];
+        }
+    }
+
+    // A new issue in the SOC project. The account may not raise issues in OPS, as it may not edit
+    // them, so a refusal can be seen there too.
+    private DemoAnswer Raise(string? body)
+    {
+        JsonNode? fields = Body(body)?["fields"];
+        string project = fields?["project"]?["key"]?.GetValue<string>() ?? string.Empty;
+        string typeId = fields?["issuetype"]?["id"]?.GetValue<string>() ?? string.Empty;
+        string summary = fields?["summary"]?.GetValue<string>() ?? string.Empty;
+        if (project == "OPS")
+        {
+            return Refusal(403, "You do not have permission to create issues in this project.");
+        }
+
+        if (project != "SOC" || IssueTypes.All(type => type.Id != typeId || type.Subtask) || summary.Trim().Length == 0 || fields?["description"]?["type"]?.GetValue<string>() != "doc")
+        {
+            return new DemoAnswer(400, new JsonObject { ["errorMessages"] = new JsonArray(), ["errors"] = new JsonObject { ["summary"] = "The issue could not be created as given." } }.ToJsonString());
+        }
+
+        string[] labels = [.. fields["labels"]?.AsArray().Select(label => label?.GetValue<string>() ?? string.Empty) ?? []];
+        lock (issues)
+        {
+            int number = issues.Keys.Where(key => key.StartsWith("SOC-", StringComparison.Ordinal)).Max(key => int.Parse(key[4..], CultureInfo.InvariantCulture)) + 1;
+            string key = string.Create(CultureInfo.InvariantCulture, $"SOC-{number}");
+            issues[key] = new DemoIssue(key, summary, "To Do", "new", IssueTypes.Single(type => type.Id == typeId).Name, "Medium", null, Person, labels, 0, 0) { ChangedAt = clock.GetUtcNow() };
+            raised.Add(key);
+            return new DemoAnswer(201, new JsonObject { ["id"] = (20000 + number).ToString(CultureInfo.InvariantCulture), ["key"] = key, ["self"] = $"https://{Host}/rest/api/3/issue/{20000 + number}" }.ToJsonString());
+        }
     }
 
     private DemoAnswer Issue(string key) =>
@@ -440,6 +514,9 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
 
     [GeneratedRegex("^/rest/api/3/issue/([A-Z][A-Z0-9_]*-[0-9]+)\\z")]
     private static partial Regex IssuePath();
+
+    [GeneratedRegex("^/rest/api/3/project/([A-Z][A-Z0-9_]*)\\z")]
+    private static partial Regex ProjectPath();
 
     [GeneratedRegex("^/rest/api/3/issue/([A-Z][A-Z0-9_]*-[0-9]+)/comment\\z")]
     private static partial Regex CommentsPath();

@@ -92,6 +92,12 @@ public static partial class AppTexts
     /// <summary>A Jira step's own purpose.</summary>
     public static readonly TextEntry StepJiraPurpose = new("runbook.step.jira.purpose", "Adds what the steps before it found to {issue} as a comment, unless one says the same already.");
 
+    /// <summary>The name of a step that raises a Jira issue.</summary>
+    public static readonly TextEntry StepJiraIssueName = new("runbook.step.jira.issue.name", "Raise a Jira issue");
+
+    /// <summary>What a step that raises a Jira issue is for.</summary>
+    public static readonly TextEntry StepJiraIssuePurpose = new("runbook.step.jira.issue.purpose", "Raises a {type} in {project} with what the steps before it found, unless it raised one for this today already.");
+
     /// <summary>The prompt line above the help page's title.</summary>
     public static readonly TextEntry RunsHelpPrompt = new("runs.help.prompt", "$ ldo run", kind: TextKind.Decoration);
 

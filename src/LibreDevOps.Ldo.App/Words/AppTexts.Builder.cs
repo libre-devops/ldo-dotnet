@@ -271,6 +271,12 @@ public static partial class AppTexts
     /// <summary>What a Jira record step does.</summary>
     public static readonly TextEntry BlockJiraPurpose = new("block.jira.purpose", "Comments what the checks before it found on an issue.");
 
+    /// <summary>The name of the block that raises a Jira issue.</summary>
+    public static readonly TextEntry BlockJiraIssueName = new("block.jira.issue.name", "Raise a Jira issue");
+
+    /// <summary>What the block that raises a Jira issue does.</summary>
+    public static readonly TextEntry BlockJiraIssuePurpose = new("block.jira.issue.purpose", "Raises a new issue with what the checks before it found, once a day.");
+
     /// <summary>A step's name label.</summary>
     public static readonly TextEntry BuilderStepName = new("builder.step.name", "Name", kind: TextKind.Label);
 
@@ -409,6 +415,30 @@ public static partial class AppTexts
     /// <summary>A Jira record with no issue yet.</summary>
     public static readonly TextEntry BuilderJiraNoIssue = new("builder.jira.no.issue", "Give the issue to comment on");
 
+    /// <summary>The label of the project an issue is raised in.</summary>
+    public static readonly TextEntry BuilderProject = new("builder.project", "Project", kind: TextKind.Label);
+
+    /// <summary>An example of a project's key.</summary>
+    public static readonly TextEntry BuilderProjectHint = new("builder.project.hint", "SOC");
+
+    /// <summary>The label of the kind of issue raised.</summary>
+    public static readonly TextEntry BuilderIssueType = new("builder.issue.type", "Type", kind: TextKind.Label);
+
+    /// <summary>What the kind of issue raised may be.</summary>
+    public static readonly TextEntry BuilderIssueTypeHint = new("builder.issue.type.hint", "Task, Bug or Incident, as your project names it");
+
+    /// <summary>The label of the labels a raised issue gets.</summary>
+    public static readonly TextEntry BuilderLabels = new("builder.labels", "Labels", kind: TextKind.Label);
+
+    /// <summary>What the labels may be.</summary>
+    public static readonly TextEntry BuilderLabelsHint = new("builder.labels.hint", "Optional: words with no spaces, apart by spaces");
+
+    /// <summary>A step that raises an issue, in a line.</summary>
+    public static readonly TextEntry BuilderJiraIssueSummary = new("builder.jira.issue.summary", "Raises a {type} in {project}");
+
+    /// <summary>A step that raises an issue, with no project yet.</summary>
+    public static readonly TextEntry BuilderJiraNoProject = new("builder.jira.no.project", "Give the project to raise it in");
+
     /// <summary>No name.</summary>
     public static readonly TextEntry BuilderProblemName = new("builder.problem.name", "Give the runbook a name.");
 
@@ -444,6 +474,15 @@ public static partial class AppTexts
 
     /// <summary>A Jira record with no good issue key.</summary>
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
+
+    /// <summary>A step that raises an issue has no project, or not a key.</summary>
+    public static readonly TextEntry BuilderProblemProject = new("builder.problem.project", "Step {number}: give a project's key, such as SOC.");
+
+    /// <summary>A step that raises an issue has no kind of issue.</summary>
+    public static readonly TextEntry BuilderProblemIssueType = new("builder.problem.issue.type", "Step {number}: give the kind of issue to raise, such as Task.");
+
+    /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
+    public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: labels are up to 10 words, each with no spaces.");
 
     /// <summary>A problem: a hunt uses a column of a step that is no longer before it.</summary>
     public static readonly TextEntry BuilderProblemUse = new("builder.problem.use", "Step {number} uses a column of a step that is no longer before it: take it out, or move the step back.");

@@ -215,6 +215,25 @@ public sealed class JiraClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_projects_kinds_of_issue_are_read_from_its_page_leaving_out_sub_tasks()
+    {
+        network.Answer(HttpStatusCode.OK, """{"key":"SOC","issueTypes":[{"id":"1","name":"Task"},{"id":"5","name":"Sub-task","subtask":true},{"id":"2","name":"Bug","subtask":false}]}""");
+
+        IReadOnlyList<JiraIssueType> types = await Sites.Session(network, Sites.WithToken()).Jira.IssueTypesAsync("soc", CancellationToken.None);
+
+        CollectionAssert.AreEqual(new[] { new JiraIssueType("1", "Task"), new JiraIssueType("2", "Bug") }, types.ToArray());
+        Assert.AreEqual("https://contoso.atlassian.net/rest/api/3/project/SOC", network.Sent[0].Url.AbsoluteUri);
+    }
+
+    [TestMethod]
+    public async Task A_project_that_is_not_a_key_is_refused_before_its_kinds_are_asked_for()
+    {
+        _ = await Assert.ThrowsExactlyAsync<InputException>(() => Sites.Session(network, Sites.WithToken()).Jira.IssueTypesAsync("SOC/../x", CancellationToken.None));
+
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
     public async Task An_empty_page_of_projects_ends_the_read()
     {
         network.Answer(HttpStatusCode.OK, """{"values":[],"isLast":false}""");

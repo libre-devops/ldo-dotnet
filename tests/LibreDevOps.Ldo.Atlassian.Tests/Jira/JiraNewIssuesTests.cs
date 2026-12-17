@@ -1,0 +1,159 @@
+using System.Net;
+using System.Text.Json;
+using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Testing.Http;
+using Microsoft.Extensions.Time.Testing;
+
+namespace LibreDevOps.Ldo.Atlassian.Tests.Jira;
+
+[TestClass]
+public sealed class JiraNewIssuesTests : IDisposable
+{
+    private const string Project = /*lang=json,strict*/ """{"key":"SOC","id":"10000","issueTypes":[{"id":"1","name":"Task","subtask":false},{"id":"2","name":"Bug"},{"id":"5","name":"Sub-task","subtask":true}]}""";
+    private const string NoneRaised = /*lang=json,strict*/ """{"issues":[],"isLast":true}""";
+
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+    private readonly FakeTransport network = new();
+
+    public void Dispose() => network.Dispose();
+
+    [TestMethod]
+    [DataRow("device-review", true)]
+    [DataRow("SOC_2026", true)]
+    [DataRow("two words", false)]
+    [DataRow("", false)]
+    [DataRow("tab\there", false)]
+    public void A_label_is_one_word_with_no_spaces(string label, bool taken) =>
+        Assert.AreEqual(taken, JiraNewIssues.IsLabel(label));
+
+    [TestMethod]
+    public void A_label_of_more_than_255_letters_is_not_one() =>
+        Assert.IsFalse(JiraNewIssues.IsLabel(new string('a', 256)));
+
+    [TestMethod]
+    public void A_summary_is_one_line_cut_to_the_longest_jira_takes()
+    {
+        Assert.AreEqual("Look into a device (pc-01), 2026-12-16", JiraNewIssues.Summary("  Look into a device\r\n(pc-01),\t2026-12-16 "));
+        Assert.HasCount(JiraNewIssues.LongestSummary, JiraNewIssues.Summary(new string('x', 300)));
+    }
+
+    [TestMethod]
+    public async Task The_plan_reads_the_project_and_what_the_app_raised_there_and_raises_one_when_none_has_the_summary()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised);
+
+        Plan<JiraIssueChange> plan = await Plan("task", ["device-review", "ldo-runbook", "device-review"]);
+
+        JiraIssueChange row = plan.Rows[0];
+        Assert.AreEqual((PlannedState.WillChange, "SOC", "SOC Daily, 2026-12-16", 1), (row.State, row.Name, row.Key, plan.ToChange));
+        Assert.AreEqual(new JiraIssueType("1", "Task"), row.Type);
+        Assert.AreEqual("ldo-runbook device-review", string.Join(' ', row.Labels));
+        Assert.AreEqual("Found\nOne row", row.Text);
+        Assert.AreEqual(
+            "https://contoso.atlassian.net/rest/api/3/project/SOC https://contoso.atlassian.net/rest/api/3/search/jql?jql=project%20%3D%20SOC%20AND%20labels%20%3D%20ldo-runbook%20ORDER%20BY%20created%20DESC&fields=summary%2Cstatus%2Cissuetype%2Cpriority%2Cassignee%2Creporter%2Ccreated%2Cupdated%2Clabels%2Cproject&maxResults=100",
+            string.Join(' ', network.Sent.Select(sent => sent.Url.AbsoluteUri)));
+    }
+
+    [TestMethod]
+    public async Task One_raised_with_the_same_summary_already_is_left_alone_and_named()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, """{"issues":[{"key":"SOC-1","fields":{"summary":"Daily, 2026-12-15"}},{"key":"SOC-2","fields":{"summary":"Daily, 2026-12-16"}}],"isLast":true}""");
+
+        Plan<JiraIssueChange> plan = await Plan("Task", []);
+
+        Assert.AreEqual((PlannedState.AsAskedAlready, "SOC-2", 0), (plan.Rows[0].State, plan.Rows[0].Name, plan.ToChange));
+    }
+
+    [TestMethod]
+    public async Task A_kind_of_issue_the_project_does_not_have_is_refused_and_those_it_has_are_named()
+    {
+        network.Answer(HttpStatusCode.OK, Project);
+
+        ConfigException refused = await Assert.ThrowsExactlyAsync<ConfigException>(() => Plan("Sub-task", []));
+
+        Assert.AreEqual("jira.raise.no.type", refused.Code);
+        Assert.Contains("It has Task, Bug.", refused.Message);
+        Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_project_or_a_label_that_is_not_one_is_refused_before_anything_is_sent()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+
+        Assert.AreEqual("jira.project.key.bad", (await Assert.ThrowsExactlyAsync<InputException>(() => session.NewIssues.PlanAsync("SOC/../x", "Task", "Daily", "Found", [], CancellationToken.None))).Code);
+        Assert.AreEqual("jira.raise.label.bad", (await Assert.ThrowsExactlyAsync<InputException>(() => session.NewIssues.PlanAsync("SOC", "Task", "Daily", "Found", ["two words"], CancellationToken.None))).Code);
+        Assert.AreEqual("jira.comment.empty", (await Assert.ThrowsExactlyAsync<InputException>(() => session.NewIssues.PlanAsync("SOC", "Task", "Daily", " ", [], CancellationToken.None))).Code);
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_planned_issue_is_sent_once_with_its_fields_and_gives_its_key()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("SOC", "Bug", "Daily, 2026-12-16", "Found\nOne row", ["device-review"], CancellationToken.None);
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual((ChangeResult.Changed, "SOC-1052"), (report.Rows[0].Outcome.Result, report.Rows[0].Outcome.ServiceStatus));
+        SentRequest sent = network.Sent[2];
+        Assert.AreEqual(("POST", "https://contoso.atlassian.net/rest/api/3/issue"), (sent.Method, sent.Url.AbsoluteUri));
+        using JsonDocument body = JsonDocument.Parse(sent.BodyText!);
+        JsonElement fields = body.RootElement.GetProperty("fields");
+        Assert.AreEqual(
+            ("SOC", "2", "Daily, 2026-12-16", "doc", "ldo-runbook device-review"),
+            (fields.GetProperty("project").GetProperty("key").GetString(), fields.GetProperty("issuetype").GetProperty("id").GetString(), fields.GetProperty("summary").GetString(), fields.GetProperty("description").GetProperty("type").GetString(), string.Join(' ', fields.GetProperty("labels").EnumerateArray().Select(label => label.GetString()))));
+    }
+
+    [TestMethod]
+    public async Task A_refused_issue_fails_with_jiras_reason_and_one_with_no_answer_is_never_sent_again()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Forbidden, """{"errorMessages":["You do not have permission to create issues in this project."],"errors":{}}""");
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Fail(HttpRequestError.SecureConnectionError);
+
+        ChangeOutcome refused = await SendAsync(session);
+        ChangeOutcome unanswered = await SendAsync(session);
+
+        Assert.AreEqual((ChangeResult.Failed, 403), (refused.Result, refused.Problem?.Status));
+        Assert.Contains("You do not have permission to create issues in this project.", refused.Problem?.Text ?? string.Empty);
+        Assert.AreEqual((ChangeResult.Failed, null), (unanswered.Result, unanswered.ServiceStatus));
+        Assert.AreEqual(2, network.Sent.Count(sent => sent.Method == "POST"));
+        Assert.AreEqual(0, network.Left);
+    }
+
+    [TestMethod]
+    public async Task An_answer_with_no_key_gives_none()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, "{}");
+
+        ChangeOutcome made = await SendAsync(session);
+
+        Assert.AreEqual((ChangeResult.Changed, null), (made.Result, made.ServiceStatus));
+    }
+
+    [TestMethod]
+    public async Task It_takes_no_nulls()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => session.NewIssues.SendOneAsync(null!, null!));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => session.NewIssues.PlanAsync("SOC", null!, "Daily", "Found", [], CancellationToken.None));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => session.NewIssues.PlanAsync("SOC", "Task", "Daily", "Found", null!, CancellationToken.None));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraNewIssues.Summary(null!));
+    }
+
+    private Task<Plan<JiraIssueChange>> Plan(string type, IReadOnlyList<string> labels) =>
+        Sites.Session(network, Sites.WithToken()).NewIssues.PlanAsync("soc", type, "Daily, 2026-12-16", " Found \n\n One row ", labels, CancellationToken.None);
+
+    private async Task<ChangeOutcome> SendAsync(AtlassianSession session)
+    {
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("SOC", "Task", "Daily", "Found", [], CancellationToken.None);
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+        return report.Rows[0].Outcome;
+    }
+}

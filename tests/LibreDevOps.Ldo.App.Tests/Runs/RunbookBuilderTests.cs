@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
@@ -210,6 +211,42 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("device: lt-con-0142, as given at Run", run[1].Outcome!.Facts[0].Value);
         Assert.IsTrue(run[1].Outcome!.Table!.Rows.All(row => row[1] == "LT-CON-0142"), string.Join(',', run[1].Outcome!.Table!.Rows.Select(row => row[1])));
         Assert.HasCount(5, run[1].Outcome!.Table!.Rows);
+    }
+
+    // The device runbook raises an issue named for the device it was given, and only once that day.
+    [TestMethod]
+    public async Task A_runbook_raises_a_jira_issue_named_for_what_it_was_given_and_only_once_a_day()
+    {
+        const string Runbooks = """
+            {"device":{"name":"Device","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"ran","kind":"hunt","after":["sign-in"],"query":["DeviceProcessEvents","| where DeviceName =~ device"]},
+              {"id":"raise","kind":"jira-issue","after":["ran"],"project":"soc","labels":["device-review"]}]}}
+            """;
+        Runbook runbook = Build(Runbooks, jira);
+        JiraIssueStep raise = Assert.IsInstanceOfType<JiraIssueStep>(runbook.Steps[2]);
+        Assert.AreEqual(("Raise a Jira issue", "SOC"), (raise.Name.ToString(), raise.Project));
+        Assert.AreEqual("Raises a Task in SOC with what the steps before it found, unless it raised one for this today already.", raise.Purpose.ToString());
+
+        runbook.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
+        IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
+        Runbook again = Build(Runbooks, jira);
+        again.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
+        IReadOnlyList<StepReport> second = await RunAsync(again, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', first.Select(report => report.State)));
+        Assert.AreEqual(("step.jira.raised", "step.jira.raised.already"), (first[2].Outcome!.Summary.Code, second[2].Outcome!.Summary.Code));
+        (string key, string summary, IReadOnlyList<string> labels) = network.Jira.Raised().Single();
+        Assert.AreEqual(("SOC-1052", "Device (lt-con-0142), 2026-12-16", "ldo-runbook device-review"), (key, summary, string.Join(' ', labels)));
+    }
+
+    [TestMethod]
+    public void With_no_atlassian_profile_a_step_that_raises_an_issue_stands_in()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"a","kind":"alerts","after":["sign-in"]},{"id":"raise","kind":"jira-issue","after":["a"],"project":"SOC","type":"Bug","name":"File it"}]}}""", null);
+
+        NoSiteStep standIn = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[2]);
+        Assert.AreEqual(("raise", "File it", "a"), (standIn.Id, standIn.Name.ToString(), standIn.DependsOn.Single()));
     }
 
     [TestMethod]

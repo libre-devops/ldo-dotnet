@@ -20,12 +20,13 @@ public sealed class StepOrderTests
             Step("pim", "pim-2"),
             Step("hunt", "c"),
             Step("jira", "jira-2"),
+            Step("jira-issue", "raise"),
         ];
 
         IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);
 
         Assert.AreEqual(
-            "|sign-in|sign-in|pim|pim|pim|early a b|pim|pim-2|early a b c",
+            "|sign-in|sign-in|pim|pim|pim|early a b|pim|pim-2|early a b c|early a b c",
             string.Join('|', after.Select(ids => string.Join(' ', ids))));
     }
 

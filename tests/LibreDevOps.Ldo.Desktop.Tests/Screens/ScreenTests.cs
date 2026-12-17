@@ -442,13 +442,17 @@ public sealed class ScreenTests
 
         look.Inputs[0].Text = "lt-con-0142";
         look.RunCommand.Execute(null);
-        PassUntil(clock, look, "Succeeded Succeeded Succeeded Succeeded");
+        PassUntil(clock, look, "Succeeded Succeeded Succeeded Succeeded Succeeded");
         UiThreadHost.Until(() => look.History.Count == 1);
         look.SelectedStep = look.Steps.Single(step => step.Id == "processes");
         Picture run = Draw(app.Shell, "device-run");
 
         Assert.AreEqual("device: lt-con-0142, as given at Run", look.SelectedStep.ResultFacts[0].Value);
         Assert.StartsWith("let device = \"lt-con-0142\";", look.SelectedStep.SentQuery);
+        look.SelectedStep = look.Steps.Single(step => step.Id == "raise");
+        Picture raised = Draw(app.Shell, "device-raised");
+        Assert.AreEqual(("SOC-1052", "https://contoso-demo.atlassian.net/browse/SOC-1052"), (look.SelectedStep.ResultFacts[0].Value, look.SelectedStep.ResultFacts[1].Value));
+        Assert.StartsWith("Raised SOC-1052 in SOC.", look.SelectedStep.Summary);
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         app.Shell.CurrentPage = builder;
         builder.OpenCommand.Execute(builder.Mine.Single(item => item.Settings.Id == DemoRunbooks.DeviceLookId));
@@ -462,6 +466,29 @@ public sealed class ScreenTests
         AssertDrawn(run);
         AssertDrawn(building);
         AssertDrawn(form);
+        AssertDrawn(raised);
+    });
+
+    // A step that raises an issue when the alerts check found some, with labels of its own.
+    [TestMethod]
+    public void A_step_that_raises_a_jira_issue_is_set_up_in_the_builder() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose(Clock(), TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Alerts to Jira";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("jira-issue"));
+        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)builder.Selected!;
+        raise.Project = "soc";
+        raise.Labels = "alerts weekly";
+        raise.OnlyIfSteps.ChooseCommand.Execute(raise.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+
+        Picture building = Draw(app.Shell, "builder-raise");
+
+        Assert.AreEqual((string.Empty, "Raises a Task in SOC", "Runs only if Check alerts found some"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
+        AssertDrawn(building);
     });
 
     // The devices the alerts check found, given to a hunt as a list: set up with chips in the

@@ -149,8 +149,18 @@ public static class DemoRunbooks
             Step("sign-in", "sign-in", DemoTexts.SignInName, DemoTexts.SignInPurpose, []),
             Hunt("fixes", DemoTexts.DeviceFixesName, DemoTexts.DeviceFixesPurpose, DeviceFixesQuery, "7d", null, "sign-in"),
             Hunt("processes", DemoTexts.DeviceProcessesName, DemoTexts.DeviceProcessesPurpose, DeviceProcessesQuery, "24h", null, "sign-in"),
-            Hunt("events", DemoTexts.DeviceEventsName, DemoTexts.DeviceEventsPurpose, DeviceEventsQuery, "24h", null, "sign-in")),
+            Hunt("events", DemoTexts.DeviceEventsName, DemoTexts.DeviceEventsPurpose, DeviceEventsQuery, "24h", null, "sign-in"),
+            RaiseWhenMissingFixes()),
     };
+
+    // Raises an issue in the SOC project with what the hunts found, but only when the device is missing fixes.
+    private static JsonObject RaiseWhenMissingFixes()
+    {
+        JsonObject step = With(Step("raise", "jira-issue", DemoTexts.DeviceRaiseName, DemoTexts.DeviceRaisePurpose, ["fixes", "processes", "events"]), ("project", "SOC"));
+        step["only_if"] = new JsonObject { ["step"] = "fixes", ["found"] = "some" };
+        step["labels"] = new JsonArray("device-review");
+        return step;
+    }
 
     private static JsonObject Step(string id, string kind, TextEntry name, TextEntry purpose, string[] after)
     {

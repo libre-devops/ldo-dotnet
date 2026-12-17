@@ -31,8 +31,10 @@ public sealed class DemoRunbooksTests
         JsonArray steps = runbook["steps"]!.AsArray();
 
         Assert.AreEqual("[{\"as\":\"device\",\"kind\":\"device\"}]", runbook["inputs"]!.ToJsonString());
-        Assert.AreEqual("sign-in:sign-in fixes:hunt<sign-in processes:hunt<sign-in events:hunt<sign-in", string.Join(' ', steps.Select(step => $"{step!["id"]}:{step["kind"]}{After(step)}")));
-        foreach (JsonNode? hunt in steps.Skip(1))
+        Assert.AreEqual("sign-in:sign-in fixes:hunt<sign-in processes:hunt<sign-in events:hunt<sign-in raise:jira-issue<fixes,processes,events", string.Join(' ', steps.Select(step => $"{step!["id"]}:{step["kind"]}{After(step)}")));
+        Assert.AreEqual("""{"step":"fixes","found":"some"}""", steps[4]!["only_if"]!.ToJsonString());
+        Assert.AreEqual("SOC", steps[4]!["project"]!.GetValue<string>());
+        foreach (JsonNode? hunt in steps.Skip(1).Take(3))
         {
             string query = hunt!["query"]!.GetValue<string>();
             StringAssert.Contains(query, "| where DeviceName =~ device", StringComparison.Ordinal);

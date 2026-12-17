@@ -51,6 +51,7 @@ ended a certain way (see [Only if](#only-if)).
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Tables gone quiet](#tables-gone-quiet)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
+| `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day (see [Raising a Jira issue](#raising-a-jira-issue)) |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
 
@@ -66,7 +67,35 @@ first, and a comment that says the same already (the same day, the same findings
 so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
 It needs an Atlassian profile, as the Jira page shows. On a computer with none, the `jira` and
 `jira-check` steps stand in: they send nothing and pass needing a look, so the rest of the team's
-runbook still runs for someone without Jira, who can turn the step off.
+runbook still runs for someone without Jira, who can turn the step off. The same goes for
+`jira-issue`.
+
+## Raising a Jira issue
+
+Where `jira` comments on one issue kept for the purpose, `jira-issue` raises a new one, for
+something to be followed up:
+
+```json
+{ "id": "raise", "kind": "jira-issue", "after": ["fixes", "processes", "events"],
+  "only_if": { "step": "fixes", "found": "some" },
+  "project": "SOC", "type": "Task", "labels": ["device-review"] }
+```
+
+Its summary is the runbook's name, what the runbook was given at Run in brackets, and the day:
+"Look into a device (lt-con-0142), 2026-12-17". Its description is what the steps it waits for
+found, as the `jira` step's comment has it: a line for each, the first 20 rows of each table, and
+the totals. It gets the label `ldo-runbook` as well as its own.
+
+It follows the change rules. It reads the project first: a `type` the project does not have stops
+the step, naming the kinds it has. Then it reads the issues with `ldo-runbook` in the project, and
+one with the same summary is left alone, so running the runbook again the same day for the same
+device raises nothing, and the step names the issue raised already. The issue is sent once, never
+again on a timeout: when Jira did not answer, run the step again, and it finds the issue if Jira made
+it. To raise one only when something was found, give the step `only_if` (see [Only if](#only-if));
+without it, an issue is raised every day the runbook runs.
+
+The made-up tenant's "Look into a device" ends with one: it raises a Task in SOC when the device is
+missing fixes.
 
 After changing a runbook, "Read the settings file again" in the command palette (Ctrl+K) picks
 the change up without closing the app.
@@ -253,7 +282,8 @@ own on the **My runbooks** page, without writing anything:
 - Choose a step to set it up: a PIM step's area, role, reason and how long; a hunt's name, query,
   window and what it expects; an incidents or alerts check's window, least severity, open (not
   resolved, for alerts) or all, and what it expects; an expiry check's days ahead and whether it
-  reads the enterprise apps too; a Jira record's issue. Each starts as a daily check would want
+  reads the enterprise apps too; a Jira record's issue; a raised issue's project, its kind (Task
+  until changed) and its labels, apart by spaces. Each starts as a daily check would want
   it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
   30 days and expects none, and an expiry check looks 30 days ahead at the app registrations.
@@ -282,7 +312,7 @@ own on the **My runbooks** page, without writing anything:
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
-waits for every hunt, incidents, alerts, devices, expiry and approvals check before it. A sign-in is always first, and only
+or raised issue waits for every hunt, incidents, alerts, devices, expiry and approvals check before it. A sign-in is always first, and only
 once.
 
 **Code** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes

@@ -72,33 +72,8 @@ public sealed class JiraRecordStep : RunbookStep
     /// <summary>The comment for what the checks gave, and how many rows they found between them.</summary>
     /// <param name="earlier">What each check gave, by its id.</param>
     /// <returns>The comment and the count.</returns>
-    internal (string Text, int Findings) Record(IReadOnlyDictionary<string, StepOutcome> earlier)
-    {
-        string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        List<string> lines = [AtlassianTexts.RecordHeading.Format(new TextValue("title", heading), new TextValue("date", day))];
-        int findings = 0;
-        foreach (RunbookStep check in checks)
-        {
-            if (!earlier.TryGetValue(check.Id, out StepOutcome? outcome))
-            {
-                continue;
-            }
-
-            lines.Add(AtlassianTexts.RecordCheck.Format(new TextValue("name", check.Name.ToString()), new TextValue("summary", outcome.Summary.ToString())));
-            if (outcome.Table is { } table)
-            {
-                findings += table.Rows.Count;
-                lines.AddRange(table.Rows.Take(JiraRows.Listed).Select(row => JiraRows.Line(table.Columns, row)));
-                if (table.Rows.Count > JiraRows.Listed)
-                {
-                    lines.Add(AtlassianTexts.RecordMore.Format(new TextValue("count", table.Rows.Count - JiraRows.Listed)));
-                }
-            }
-        }
-
-        lines.Add(AtlassianTexts.RecordTotal.Format(new TextValue("checks", checks.Count), new TextValue("findings", findings)));
-        return (string.Join('\n', lines), findings);
-    }
+    internal (string Text, int Findings) Record(IReadOnlyDictionary<string, StepOutcome> earlier) =>
+        JiraFindings.Of(heading, clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), checks, earlier);
 
     private static string[] Ids(JiraRecord record)
     {

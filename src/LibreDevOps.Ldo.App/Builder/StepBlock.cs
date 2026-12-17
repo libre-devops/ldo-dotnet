@@ -28,6 +28,7 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
         new("pim-read", AppTexts.BlockPimReadName.Format(), AppTexts.BlockPimReadPurpose.Format()),
         new("jira-check", AppTexts.BlockJiraCheckName.Format(), AppTexts.BlockJiraCheckPurpose.Format()),
         new("jira", AppTexts.BlockJiraName.Format(), AppTexts.BlockJiraPurpose.Format()),
+        new("jira-issue", AppTexts.BlockJiraIssueName.Format(), AppTexts.BlockJiraIssuePurpose.Format()),
     ];
 
     /// <summary>The block of a kind.</summary>

@@ -23,6 +23,8 @@ public sealed class JiraClient(ApiClient api)
     // The most people one search for an assignee gives.
     private const string People = "50";
     private const string ProjectSearch = "/rest/api/3/project/search";
+    private const string ProjectTemplate = "/rest/api/3/project/{key}";
+    private const string NewIssue = "/rest/api/3/issue";
 
     // The most issues Jira gives in a page of a search, and projects in a page of theirs.
     private const int SearchPage = 100;
@@ -106,6 +108,21 @@ public sealed class JiraClient(ApiClient api)
                 return [.. found.OrderBy(project => project.Key, StringComparer.Ordinal)];
             }
         }
+    }
+
+    /// <summary>The kinds of issue a project takes, as its page gives them, leaving out sub-tasks, which need an issue above them.</summary>
+    /// <param name="project">The project's key.</param>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The kinds, in the project's order.</returns>
+    /// <exception cref="InputException">The project is not a key.</exception>
+    /// <exception cref="ApiException">Jira would not give the project, such as one that is not there.</exception>
+    public async Task<IReadOnlyList<JiraIssueType>> IssueTypesAsync(string project, CancellationToken cancellationToken)
+    {
+        string key = JiraQueries.RequireProject(project);
+        ApiResponse answer = await api.GetAsync(new ReadRequest(ProjectTemplate, $"/rest/api/3/project/{key}"), cancellationToken).ConfigureAwait(false);
+        return [.. JsonFields.Items(answer.Body, "issueTypes")
+            .Where(type => JsonFields.Flag(type, "subtask") != true)
+            .Select(type => new JiraIssueType(JsonFields.Text(type, "id"), JsonFields.Text(type, "name")))];
     }
 
     /// <summary>The text of every comment on an issue, oldest first, each as plain lines (<see cref="AdfText.Text"/>).</summary>
@@ -232,6 +249,32 @@ public sealed class JiraClient(ApiClient api)
         WriteRequest request = new(HttpMethod.Post, CommentTemplate, $"/rest/api/3/issue/{IssueKeys.Require(key)}/comment", buffer.WrittenMemory);
         return api.WriteAsync(request, permit);
     }
+
+    /// <summary>Raises an issue: a POST, sent once.</summary>
+    /// <param name="change">The issue, as planned.</param>
+    /// <param name="permit">Leave to send it.</param>
+    /// <returns>Jira's answer: the issue's id and key.</returns>
+    internal Task<ApiResponse> CreateIssueAsync(JiraIssueChange change, WritePermit permit) =>
+        api.WriteAsync(new WriteRequest(HttpMethod.Post, NewIssue, NewIssue, Json(json =>
+        {
+            json.WriteStartObject("fields");
+            json.WriteStartObject("project");
+            json.WriteString("key", change.Project);
+            json.WriteEndObject();
+            json.WriteStartObject("issuetype");
+            json.WriteString("id", change.Type.Id);
+            json.WriteEndObject();
+            json.WriteString("summary", change.Summary);
+            AdfText.Write(json, "description", change.Text);
+            json.WriteStartArray("labels");
+            foreach (string label in change.Labels)
+            {
+                json.WriteStringValue(label);
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        })), permit);
 
     private static JiraTransition Transition(JsonElement move)
     {

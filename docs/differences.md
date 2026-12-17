@@ -77,6 +77,10 @@ or more.
 - **The runbook's record is a comment written for it**, a line for each check and its rows, rather
   than text a person passes to `ldo jira comment`. Like the CLI, it reads the issue's comments
   first and leaves alone a comment that says the same already.
+- **A runbook can raise an issue** (`jira-issue`), which the CLI has no command for. It reads the
+  project's kinds of issue and the issues it raised there first, and leaves alone one with the same
+  summary (the runbook, what it was given at Run, the day), so a run again the same day raises
+  nothing; the issue is sent once, never again on a timeout.
 - **A search reads the first 50, 200 or 1000 issues**, chosen on a chip, rather than any number
   given to `--limit`; it says when there are more than it read. A project chosen from the list
   replaces the query with that project's issues not done, where `ldo jira issues` refuses a query

@@ -27,7 +27,9 @@ public sealed class RunbookJsonTests
               { "id": "tables", "kind": "ingestion", "after": ["pim"], "workspace": "law-soc", "window": "90d", "quiet_after": "48h" },
               { "id": "tables-here", "kind": "ingestion", "window": "30d", "quiet_after": "24h" },
               { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "only_if": { "step": "quiet", "needs_look": false }, "severity": "medium" },
-              { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" }
+              { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" },
+              { "id": "raise", "kind": "jira-issue", "after": ["queue"], "only_if": { "step": "queue", "found": "some" }, "project": "soc", "type": "Bug", "labels": ["morning", "queue"] },
+              { "id": "raise-task", "kind": "jira-issue", "after": ["alerts"], "project": "SOC", "type": "Task" }
             ]
           }
         }
@@ -64,6 +66,8 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"step\": \"roles\",\n            \"needs_look\": true", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"step\": \"quiet\",\n            \"needs_look\": false", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"workspace\": \"law-soc\",\n          \"use\": [\n            {\n              \"step\": \"alerts\",\n              \"column\": \"Device\",\n              \"as\": \"alerts_Device\"\n            },", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"kind\": \"jira-issue\",\n          \"after\": [\n            \"queue\"\n          ],\n          \"only_if\": {\n            \"step\": \"queue\",\n            \"found\": \"some\"\n          },\n          \"project\": \"SOC\",\n          \"type\": \"Bug\",\n          \"labels\": [\n            \"morning\",\n            \"queue\"\n          ]", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"project\": \"SOC\"\n        }", written.ReplaceLineEndings("\n"), "A Task, the kind raised when none is given, is not written.");
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }

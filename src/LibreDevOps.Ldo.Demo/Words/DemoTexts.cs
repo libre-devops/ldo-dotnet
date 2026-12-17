@@ -44,6 +44,12 @@ public static class DemoTexts
     /// <summary>What the device runbook's events hunt is for.</summary>
     public static readonly TextEntry DeviceEventsPurpose = new("demo.device.events.purpose", "The events Defender for Endpoint recorded on the device in the last day.");
 
+    /// <summary>The device runbook's step that raises an issue.</summary>
+    public static readonly TextEntry DeviceRaiseName = new("demo.device.raise.name", "Raise an issue for the device");
+
+    /// <summary>What the device runbook's step that raises an issue is for.</summary>
+    public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "When the device is missing fixes, raises a Task in SOC with what the hunts found, so it is followed up.");
+
     /// <summary>The weekly runbook's incidents step.</summary>
     public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "The week's open incidents");
 

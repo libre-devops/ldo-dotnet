@@ -115,6 +115,29 @@ public sealed class BuilderTests : DemoTest
         App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderAskLine")).Count == 0, "the device taken out");
     }
 
+    // A step that raises a Jira issue, added after a check: its project typed in, and Task its kind until changed.
+    [TestMethod]
+    public void A_step_raising_a_jira_issue_is_added_after_a_check_and_given_a_project()
+    {
+        OpenBuilder();
+        foreach (string block in new[] { "Check alerts", "Raise a Jira issue" })
+        {
+            int before = Steps();
+            Click(block);
+            App.WaitUntil(() => Steps() > before, $"a step added for {block}");
+            Thread.Sleep(800);
+        }
+
+        AutomationElement project = App.InSight(App.Find(DemoApp.Id("BuilderJiraProject"), "the project box"));
+        App.Click(DemoApp.Centre(project), "clicking into the project box");
+        _ = App.WaitForKeyboard("BuilderJiraProject");
+        App.Type("SOC", "typing the project");
+        App.WaitUntil(() => Typed(project) == "SOC", "the project typed");
+        Picture("raise");
+
+        Assert.AreEqual("Task", Typed(App.Find(DemoApp.Id("BuilderJiraType"), "the type box")));
+    }
+
     // Through Windows' own Save and Open dialogs, typed into as a person types a path.
     [TestMethod]
     public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()
@@ -181,6 +204,10 @@ public sealed class BuilderTests : DemoTest
     // The runbook's name, as typed in its box.
     private string NameTyped() =>
         App.Find(DemoApp.Id("BuilderName"), "the name box").GetCurrentPattern(ValuePattern.Pattern) is ValuePattern value ? value.Current.Value : string.Empty;
+
+    // What a box holds.
+    private static string Typed(AutomationElement box) =>
+        box.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : string.Empty;
 
     // A kind of step in Steps to add.
     private AutomationElement Block(string name) => App.Find(DemoApp.All(DemoApp.Id("BuilderBlock"), DemoApp.Named(name)), $"the step '{name}' in Steps to add");
