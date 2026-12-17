@@ -42,7 +42,8 @@
     </PropertyGroup>
   </Target>
   <Target Name="GenerateKustoCode" BeforeTargets="BeforeBuild;CoreCompile" Inputs="@(KustoGeneratorInput)" Outputs="$(KustoGenerated)GeneratedSyntaxNodes.cs">
-    <Exec Command="&quot;$(KustoDotnet)&quot; run --project &quot;$(KustoGenerator)&quot; -c Release -- &quot;$(KustoGenerated)&quot;" />
+    <!-- The folder ends in a separator, and on Windows a backslash before the closing quote escapes it: "." ends it instead. -->
+    <Exec Command="&quot;$(KustoDotnet)&quot; run --project &quot;$(KustoGenerator)&quot; -c Release -- &quot;$(KustoGenerated).&quot;" />
     <Touch Files="$(KustoGenerated)GeneratedSyntaxNodes.cs" />
   </Target>
   <Target Name="IncludeKustoCode" AfterTargets="GenerateKustoCode" BeforeTargets="CoreCompile">
