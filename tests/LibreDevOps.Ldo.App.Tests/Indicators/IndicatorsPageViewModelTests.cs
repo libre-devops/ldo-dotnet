@@ -46,6 +46,7 @@ public sealed class IndicatorsPageViewModelTests : IDisposable
         Assert.AreEqual(("Never", "ALLOW"), (page.Rows[5].ExpiresText, page.Rows[5].ActionKey));
         Assert.AreEqual((PageMark.Attention, "1 indicator expires within a week"), (page.Mark, page.MarkText));
         Assert.AreEqual("GET api.securitycenter.microsoft.com/api/indicators", network.Asked.Single());
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

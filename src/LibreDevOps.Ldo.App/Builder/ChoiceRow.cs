@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <param name="text">What it says.</param>
 public sealed partial class BuilderChoice(string value, string text) : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>What it stands for.</summary>
     public string Value { get; } = value;
 

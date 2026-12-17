@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using LibreDevOps.Ldo.Desktop.UiTests.Harness;
@@ -53,6 +54,45 @@ public sealed class BuilderTests : DemoTest
         Assert.AreEqual(before + 1, Steps(), "Dropping Record in Jira added more than one step.");
     }
 
+    // Through Windows' own Save and Open dialogs, typed into as a person types a path.
+    [TestMethod]
+    public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()
+    {
+        string file = Path.Join(Path.GetTempPath(), $"ldo-ui-export-{Guid.NewGuid():N}.json");
+        try
+        {
+            OpenBuilder();
+            // In Yours: the rail has a line of the same name.
+            AutomationElement yours = App.Find(DemoApp.Id("Yours"), "Yours");
+            AutomationElement daily = App.InSight(App.FindIn(yours, DemoApp.All(DemoApp.Of(ControlType.DataItem), DemoApp.Named("Windows 11 daily checks")), "the daily checks in Yours"));
+            App.Click(DemoApp.Centre(daily), "opening the daily checks");
+            App.WaitUntil(() => NameTyped() == "Windows 11 daily checks", "the daily checks open");
+            App.Press("Code");
+            App.Press("Export...");
+            _ = App.WaitForKeyboard("1001");
+            App.Type(file, "typing where to save it");
+            App.Keys("{ENTER}", "saving");
+            App.WaitUntil(() => File.Exists(file), "the file written");
+            StringAssert.Contains(File.ReadAllText(file), "\"Windows 11 daily checks\"", StringComparison.Ordinal);
+
+            // Back to the blocks, where Yours is.
+            App.Press("Code");
+            App.Press("New runbook");
+            App.WaitUntil(() => NameTyped().Length == 0, "a new runbook");
+            App.Press("Import...");
+            _ = App.WaitForKeyboard("1148");
+            App.Type(file, "typing the file to open");
+            App.Keys("{ENTER}", "opening it");
+            App.WaitUntil(() => NameTyped() == "Windows 11 daily checks", "the runbook imported");
+            Assert.AreEqual(7, Steps(), "The runbook imported has its seven steps.");
+            Picture("imported");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     // A new runbook, with no steps.
     private void OpenBuilder()
     {
@@ -68,6 +108,10 @@ public sealed class BuilderTests : DemoTest
         button.SetFocus();
         App.Click(DemoApp.Centre(button), $"clicking {block}");
     }
+
+    // The runbook's name, as typed in its box.
+    private string NameTyped() =>
+        App.Find(DemoApp.Id("BuilderName"), "the name box").GetCurrentPattern(ValuePattern.Pattern) is ValuePattern value ? value.Current.Value : string.Empty;
 
     // A kind of step in Steps to add.
     private AutomationElement Block(string name) => App.Find(DemoApp.All(DemoApp.Id("BuilderBlock"), DemoApp.Named(name)), $"the step '{name}' in Steps to add");

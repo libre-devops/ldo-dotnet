@@ -30,6 +30,10 @@ public abstract partial class RailEntry : ObservableObject
 /// <param name="title">The name.</param>
 public sealed class RailSectionEntry(string title) : RailEntry
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>The name.</summary>
     public string Title { get; } = title;
 }
@@ -37,11 +41,20 @@ public sealed class RailSectionEntry(string title) : RailEntry
 /// <summary>One thing a line's menu offers.</summary>
 /// <param name="Header">What it says.</param>
 /// <param name="Command">What it does.</param>
-public sealed record RailMenuAction(string Header, ICommand Command);
+public sealed record RailMenuAction(string Header, ICommand Command)
+{
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Header;
+}
 
 /// <summary>A page on the rail, which shows it when chosen.</summary>
 public sealed partial class RailPageEntry : RailEntry
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Page.Name;
+
     internal RailPageEntry(PageViewModel page, RailViewModel rail, string? folder, bool isPinned, bool? isOpen)
     {
         Page = page;
@@ -86,6 +99,9 @@ public sealed partial class RailPageEntry : RailEntry
 
     /// <summary>Whether it has runbooks under it to open or close.</summary>
     public bool HasChevron => IsOpen is not null;
+
+    /// <summary>What a screen reader says for its chevron, naming the page whose runbooks it opens or closes.</summary>
+    public string ToggleName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.RailToggle.Format()), new TextValue("item", Page.Name));
 
     /// <summary>Whether it is the page on show.</summary>
     [ObservableProperty]
@@ -149,6 +165,10 @@ public sealed partial class RailPageEntry : RailEntry
 /// <summary>A group of runbooks that opens and closes: the team's, or one of the person's folders.</summary>
 public sealed partial class RailGroupEntry : RailEntry
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     private readonly RailViewModel rail;
 
     internal RailGroupEntry(string key, string title, int count, bool isOpen, bool isFolder, RailViewModel rail)

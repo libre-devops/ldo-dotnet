@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- My runbooks: with the code shown, the runbook stays beside it, with the Code button to go back
+  to the blocks. Since the page was fitted to a narrow window, the code took the runbook's room
+  and left no way back but another page.
+- A screen reader now hears what each line of a list is (a step's name and how it stands, a
+  role and where it applies, an incident's title) where it heard the name of the code behind it,
+  on every page. A tick or button on a line names its line too ("Choose Global Reader,
+  Directory", "Remove Hunt"), so the lines no longer sound the same. A box to type in is named
+  by its label, with any example as its help, where some had no name at all (the welcome form,
+  a decision's reason, the builder's fields) and others were read out as their example
+  ("OPS-123", a GUID of zeros). Every page the tests draw is checked for all three.
 - A failure the app did not expect now leaves a crash report in its local folder, with tokens
   and passwords taken out, and on the window's thread the app carries on and says where the
   report is, rather than closing without a word.

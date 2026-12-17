@@ -9,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Indicators;
 /// <summary>One custom indicator on the Indicators page, and the rest of it for when it is chosen.</summary>
 public sealed class IndicatorRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>How soon an expiry is flagged.</summary>
     public static readonly TimeSpan Soon = TimeSpan.FromDays(7);
 

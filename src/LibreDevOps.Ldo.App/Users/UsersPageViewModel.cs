@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
-using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -70,7 +70,7 @@ public sealed partial class UsersPageViewModel : PageViewModel, IPaletteActions
     public bool HasUser => User is not null;
 
     /// <summary>Their account's facts.</summary>
-    public ObservableCollection<StepFact> Facts { get; } = [];
+    public ObservableCollection<DetailFact> Facts { get; } = [];
 
     /// <summary>Whether their account cannot sign in.</summary>
     [ObservableProperty]
@@ -216,13 +216,13 @@ public sealed partial class UsersPageViewModel : PageViewModel, IPaletteActions
         IsDisabled = user.Enabled is false;
         StatusText = AppTexts.UsersFound.Format(new TextValue("name", user.Name), new TextValue("principal", user.PrincipalName));
         Facts.Clear();
-        Facts.Add(new StepFact(AppTexts.UsersObjectId.With(), user.Id));
-        Facts.Add(new StepFact(AppTexts.UsersAccount.With(), AccountState(user.Enabled).Format()));
-        Facts.Add(new StepFact(AppTexts.UsersType.With(), user.UserType.Length > 0 ? user.UserType : AppTexts.UsersUnknown.Format()));
-        Facts.Add(new StepFact(AppTexts.UsersSource.With(), (user.Synced is true ? AppTexts.UsersSynced : AppTexts.UsersCloud).Format()));
+        Facts.Add(new DetailFact(AppTexts.UsersObjectId.Format(), user.Id));
+        Facts.Add(new DetailFact(AppTexts.UsersAccount.Format(), AccountState(user.Enabled).Format()));
+        Facts.Add(new DetailFact(AppTexts.UsersType.Format(), user.UserType.Length > 0 ? user.UserType : AppTexts.UsersUnknown.Format()));
+        Facts.Add(new DetailFact(AppTexts.UsersSource.Format(), (user.Synced is true ? AppTexts.UsersSynced : AppTexts.UsersCloud).Format()));
         if (user.Mail.Length > 0)
         {
-            Facts.Add(new StepFact(AppTexts.UsersMail.With(), user.Mail));
+            Facts.Add(new DetailFact(AppTexts.UsersMail.Format(), user.Mail));
         }
 
         Groups.Clear();

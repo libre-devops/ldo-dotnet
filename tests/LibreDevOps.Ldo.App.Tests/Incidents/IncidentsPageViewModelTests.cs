@@ -49,6 +49,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         Assert.IsTrue(page.HasRows);
         Assert.IsFalse(page.IsFiltered || page.HasWarning || page.IsLoading);
         Assert.HasCount(1, network.Asked);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

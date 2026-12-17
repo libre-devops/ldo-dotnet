@@ -10,6 +10,10 @@ namespace LibreDevOps.Ldo.App.Devices;
 /// <summary>One device on the Devices page: a name looked up, or a device not seen lately, and everything its details show.</summary>
 public sealed class DeviceRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     private const string Dash = "-";
 
     /// <summary>A name looked up: its record seen last, or a row saying it is not in Defender.</summary>

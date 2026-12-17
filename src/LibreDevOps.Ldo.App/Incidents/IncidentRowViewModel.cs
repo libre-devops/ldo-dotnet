@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 
 namespace LibreDevOps.Ldo.App.Incidents;
@@ -10,6 +11,13 @@ namespace LibreDevOps.Ldo.App.Incidents;
 /// <summary>One incident in the queue, and everything the details panel shows of it.</summary>
 public sealed partial class IncidentRowViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
+    /// <summary>What a screen reader says for its tick, so that each line's sounds different.</summary>
+    public string TickName => AppTexts.SpokenTick.Format(new TextValue("item", Title));
+
     private const string Dash = "-";
 
     /// <summary>Makes the row.</summary>

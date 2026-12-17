@@ -117,6 +117,13 @@ internal sealed class DemoApp : IDisposable
     public AutomationElement Find(Condition condition, string what) =>
         Wait(() => Windows().Select(window => window.FindFirst(TreeScope.Descendants, condition)).FirstOrDefault(found => found is not null), what);
 
+    /// <summary>The first element to match inside another, once there is one.</summary>
+    public AutomationElement FindIn(AutomationElement within, Condition condition, string what)
+    {
+        ArgumentNullException.ThrowIfNull(within);
+        return Wait(() => within.FindFirst(TreeScope.Descendants, condition), what);
+    }
+
     /// <summary>Every element that matches now, in the order drawn.</summary>
     public List<AutomationElement> FindAll(Condition condition) =>
         [.. Windows().SelectMany(window => window.FindAll(TreeScope.Descendants, condition).Cast<AutomationElement>())];
@@ -198,6 +205,22 @@ internal sealed class DemoApp : IDisposable
         IsOver(at, step);
         Input.Click(at);
         AssertRunning(step);
+    }
+
+    /// <summary>Presses the button of a name with the mouse, as a person does, once it is in sight.</summary>
+    public void Press(string name)
+    {
+        AutomationElement button = InSight(Find(All(Of(ControlType.Button), Named(name)), $"the button '{name}'"));
+        button.SetFocus();
+        Click(Centre(button), $"pressing {name}");
+    }
+
+    /// <summary>Ticks the box of a name with the mouse and waits until it shows ticked.</summary>
+    public void Tick(string name)
+    {
+        AutomationElement tick = InSight(Find(All(Of(ControlType.CheckBox), Named(name)), $"the tick '{name}'"));
+        Click(Centre(tick), $"ticking {name}");
+        WaitUntil(() => tick.GetCurrentPattern(TogglePattern.Pattern) is TogglePattern toggle && toggle.Current.ToggleState == ToggleState.On, $"{name} ticked");
     }
 
     /// <summary>Drags from one point to another, both over the app's window, once it has the keyboard.</summary>

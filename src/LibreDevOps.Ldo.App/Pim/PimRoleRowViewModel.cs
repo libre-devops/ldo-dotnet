@@ -24,6 +24,19 @@ public enum PimRowState
 /// <summary>One role in the PIM table, from how the reader found it.</summary>
 public sealed partial class PimRoleRowViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Spoken;
+
+    /// <summary>The role and where it applies, as a screen reader says them.</summary>
+    public string Spoken => AppTexts.SpokenRole.Format(new TextValue("role", Role), new TextValue("scope", Scope));
+
+    /// <summary>What a screen reader says for its tick, so that each line's sounds different.</summary>
+    public string TickName => AppTexts.SpokenTick.Format(new TextValue("item", Spoken));
+
+    /// <summary>What a screen reader says for its button: what it does, to which role.</summary>
+    public string ActName => AppTexts.SpokenAct.Format(new TextValue("action", ActionText), new TextValue("item", Spoken));
+
     /// <summary>Makes the row.</summary>
     /// <param name="role">The role as read.</param>
     /// <param name="now">The moment to count an active role's time left from.</param>

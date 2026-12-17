@@ -30,6 +30,7 @@ public sealed class DeviceFindingsViewModelTests : IDisposable
         Assert.AreEqual("Critical 1 · Medium 28", findings.VulnerabilitiesText);
         Assert.AreEqual(("CRITICAL", "Critical", "", false), (findings.Vulnerabilities[0].Severity, findings.Vulnerabilities[0].SeverityText, findings.Vulnerabilities[0].Score, findings.Vulnerabilities[0].HasExploit));
         Assert.AreEqual("CVE-0", findings.Vulnerabilities[0].Description, "with no description its name stands in");
+        SpokenLines.AssertEachSaysWhatItIs(findings);
     }
 
     [TestMethod]

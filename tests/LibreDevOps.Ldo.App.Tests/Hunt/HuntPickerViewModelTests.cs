@@ -24,6 +24,7 @@ public sealed class HuntPickerViewModelTests
         Assert.AreEqual(Alerts, picker.Matches.Single());
         picker.Filter = "nothing like it";
         Assert.AreEqual((0, null, AppTexts.HuntPickNoMatch.Format()), (picker.Matches.Count, picker.Selected, picker.NoneText));
+        SpokenLines.AssertEachSaysWhatItIs(picker);
     }
 
     [TestMethod]

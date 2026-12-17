@@ -1,6 +1,8 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Jira;
 
@@ -8,6 +10,16 @@ namespace LibreDevOps.Ldo.App.Jira;
 /// <param name="issue">The issue.</param>
 public sealed partial class JiraIssueRowViewModel(JiraIssue issue) : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Spoken;
+
+    /// <summary>The issue's key and summary, as a screen reader says them.</summary>
+    public string Spoken => AppTexts.SpokenIssue.Format(new TextValue("key", Key), new TextValue("summary", Summary));
+
+    /// <summary>What a screen reader says for its tick, so that each line's sounds different.</summary>
+    public string TickName => AppTexts.SpokenTick.Format(new TextValue("item", Spoken));
+
     /// <summary>Whether it is ticked, to be changed with the others ticked.</summary>
     [ObservableProperty]
     public partial bool IsTicked { get; set; }

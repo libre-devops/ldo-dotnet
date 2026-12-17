@@ -28,6 +28,7 @@ public sealed class HuntTableViewModelTests
         table.SortByCommand.Execute(table.Columns[1]);
         Assert.AreEqual("m.lindqvist a.fraser j.okafor svc-backup", Names(table));
         Assert.AreEqual("None Down None", Ways(table));
+        SpokenLines.AssertEachSaysWhatItIs(table);
     }
 
     [TestMethod]

@@ -37,6 +37,7 @@ public sealed class HuntPageViewModelTests
         Assert.AreEqual("kql.literal.open kql.pipe.empty", string.Join(' ', page.Findings.Select(finding => finding.Code)));
         Assert.AreEqual(AppTexts.HuntProblemsCount.FormatCount(2), page.ProblemsText);
         Assert.IsFalse(page.RunCommand.CanExecute(null));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

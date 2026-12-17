@@ -137,7 +137,7 @@
         <StackPanel Margin="18,14">
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text jira.issue}" />
           <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-            <TextBox Width="{DynamicResource Width.200}" Style="{StaticResource Input.Line}" Tag="OPS-123" Text="{Binding IssueKey, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox AutomationProperties.Name="{m:Text jira.issue}" Width="{DynamicResource Width.200}" Style="{StaticResource Input.Line}" Tag="OPS-123" Text="{Binding IssueKey, UpdateSourceTrigger=PropertyChanged}">
               <TextBox.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding LookUpCommand}" />
               </TextBox.InputBindings>
@@ -251,7 +251,7 @@
                         <ColumnDefinition Width="{DynamicResource Column.128}" />
                         <ColumnDefinition Width="{DynamicResource Column.128}" />
                       </Grid.ColumnDefinitions>
-                      <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text jira.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                      <CheckBox VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text jira.tick}" AutomationProperties.Name="{Binding TickName}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
                       <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Key}" />
                       <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
@@ -308,8 +308,8 @@
                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
-                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
-                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                        <Button x:Name="LeaveOut" AutomationProperties.Name="{Binding LeaveOutName}" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" AutomationProperties.Name="{Binding PutBackName}" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
                       </StackPanel>
                     </Grid>
                   </Border>

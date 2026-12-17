@@ -46,6 +46,7 @@ public sealed class PivotPageViewModelTests : IDisposable
             string.Join('|', page.Rows.Select(row => $"{row.Indicator} {row.Table}.{row.Column} {row.EventsText} {row.LastText}")));
         Assert.AreEqual("Not seen: 192.0.2.250. Not in this tenant, so not searched: CloudAppEvents.", page.NoteText);
         Assert.AreEqual("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked.Single());
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

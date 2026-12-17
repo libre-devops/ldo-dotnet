@@ -57,6 +57,7 @@ public sealed class UsersPageViewModelTests : IDisposable
             page.SignIns[0]);
         Assert.AreEqual(("50074: Strong Authentication is required.", true), (page.SignIns[2].Result, page.SignIns[2].IsFailure));
         Assert.AreEqual(PageMark.None, page.Mark);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

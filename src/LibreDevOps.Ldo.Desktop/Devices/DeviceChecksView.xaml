@@ -95,7 +95,7 @@
           </StackPanel>
           <StackPanel Grid.Column="6">
             <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.signature}" />
-            <TextBox Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.HelpText="{m:Text device.checks.signature.hint}" AutomationProperties.Name="{m:Text device.checks.signature}" Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
         </Grid>
         <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />

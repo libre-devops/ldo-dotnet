@@ -10,6 +10,16 @@ namespace LibreDevOps.Ldo.App.Jira;
 /// <summary>One issue on the change panel: what the plan will do with it, then what became of it.</summary>
 public sealed partial class JiraChangeLineViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Row.ToString();
+
+    /// <summary>What a screen reader says for its Leave out button, naming the line.</summary>
+    public string LeaveOutName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimLeaveOut.Format()), new TextValue("item", ToString()));
+
+    /// <summary>What a screen reader says for its Put back button, naming the line.</summary>
+    public string PutBackName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimPutBack.Format()), new TextValue("item", ToString()));
+
     private string plannedWhat = string.Empty;
     private string plannedHint = string.Empty;
     private LineTone plannedTone = LineTone.Quiet;

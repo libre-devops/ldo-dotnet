@@ -5,6 +5,10 @@ namespace LibreDevOps.Ldo.App.Incidents;
 /// <summary>A chip that shows or hides the incidents of one severity, with how many there are.</summary>
 public sealed partial class SeverityChip : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Makes the chip, shown.</summary>
     /// <param name="severity">The severity as Graph writes it.</param>
     public SeverityChip(string severity)

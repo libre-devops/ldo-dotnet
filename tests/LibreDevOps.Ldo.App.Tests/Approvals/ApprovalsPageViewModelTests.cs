@@ -45,6 +45,7 @@ public sealed class ApprovalsPageViewModelTests : IDisposable
         Assert.IsTrue(page.HasRows);
         Assert.IsFalse(page.HasWarnings);
         Assert.IsFalse(page.IsLoading);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

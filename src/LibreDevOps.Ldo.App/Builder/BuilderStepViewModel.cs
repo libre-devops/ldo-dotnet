@@ -11,6 +11,19 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <summary>One step of the runbook being built: a card in the flow, opened to set it up.</summary>
 public abstract partial class BuilderStepViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
+    /// <summary>What a screen reader says for its Remove button, naming the step.</summary>
+    public string RemoveName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderRemove.Format()), new TextValue("item", Title));
+
+    /// <summary>What a screen reader says for its Move up button, naming the step.</summary>
+    public string UpName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderUp.Format()), new TextValue("item", Title));
+
+    /// <summary>What a screen reader says for its Move down button, naming the step.</summary>
+    public string DownName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderDown.Format()), new TextValue("item", Title));
+
     // Kept as it was written in a team's file, though the builder does not edit it.
     private readonly string? purpose;
 

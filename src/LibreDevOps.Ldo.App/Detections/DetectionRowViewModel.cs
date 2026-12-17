@@ -10,6 +10,10 @@ namespace LibreDevOps.Ldo.App.Detections;
 /// <summary>One custom detection rule, as the page lists it, with the rest of it to show when chosen.</summary>
 public sealed class DetectionRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     private const string Dash = "-";
 
     /// <summary>Makes the row.</summary>

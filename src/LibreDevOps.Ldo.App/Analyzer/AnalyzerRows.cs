@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Analyzer;
 /// <summary>One device's analyzer result, as the page lists it: its name, platform, where it came from, and what it found.</summary>
 public sealed class AnalyzerDeviceViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Host;
+
     /// <summary>Makes the device from its result.</summary>
     /// <param name="report">The result.</param>
     /// <param name="path">Where it was read from, which tells one result from another.</param>
@@ -70,6 +74,10 @@ public sealed class AnalyzerDeviceViewModel
 /// <summary>One finding, as the page lists it, with the rest of it to show when chosen.</summary>
 public sealed class AnalyzerFindingRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFinding.Format(new TextValue("severity", SeverityText), new TextValue("check", Check));
+
     /// <summary>Makes the row.</summary>
     /// <param name="host">The device's name.</param>
     /// <param name="finding">The finding.</param>
@@ -147,6 +155,10 @@ public sealed class AnalyzerFindingRowViewModel
 /// <param name="Fact">The fact.</param>
 public sealed record AnalyzerFactRowViewModel(string Host, AnalyzerFact Fact)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFact.Format(new TextValue("label", Fact.Name), new TextValue("value", Fact.Value));
+
     /// <summary>Its section.</summary>
     public string Section => Fact.Section;
 

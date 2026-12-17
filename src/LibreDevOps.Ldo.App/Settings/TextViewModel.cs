@@ -9,7 +9,12 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <summary>A font to choose: one on this computer, or the app's own.</summary>
 /// <param name="Family">The font's family name, or null for the app's own.</param>
 /// <param name="Name">What the list shows.</param>
-public sealed record FontOption(string? Family, string Name);
+public sealed record FontOption(string? Family, string Name)
+{
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+}
 
 /// <summary>
 /// The fonts words and code are set in, and how large words are drawn: as Windows' own text size

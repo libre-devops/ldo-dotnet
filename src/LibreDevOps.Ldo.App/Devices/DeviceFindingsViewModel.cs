@@ -156,6 +156,10 @@ public sealed partial class DeviceFindingsViewModel : ObservableObject
 /// <summary>An open alert on the device chosen.</summary>
 public sealed class AlertLineViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>Makes the line.</summary>
     /// <param name="alert">The alert.</param>
     /// <param name="now">The time now.</param>
@@ -191,6 +195,10 @@ public sealed class AlertLineViewModel
 /// <summary>A vulnerability on the device chosen.</summary>
 public sealed class VulnerabilityLineViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFinding.Format(new TextValue("severity", SeverityText), new TextValue("check", Id));
+
     /// <summary>Makes the line.</summary>
     /// <param name="found">The vulnerability.</param>
     public VulnerabilityLineViewModel(Vulnerability found)

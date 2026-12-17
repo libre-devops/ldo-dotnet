@@ -54,6 +54,7 @@ public sealed class DeviceRecordsViewModelTests : IDisposable
         Assert.IsTrue(records.HasEntraProblem);
         IntuneLineViewModel managed = records.IntuneLines.Single();
         Assert.AreEqual(("Config manager", "Configuration manager client mdm · synced - · Personal", string.Empty), (managed.ComplianceText, managed.Caption, managed.UserText));
+        SpokenLines.AssertEachSaysWhatItIs(records);
     }
 
     [TestMethod]

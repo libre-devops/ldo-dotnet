@@ -49,6 +49,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
             string.Join('|', page.Rows.Select(row => row.Name)));
         Assert.AreEqual((PageMark.Attention, "2 policies changed in the last week"), (page.Mark, page.MarkText));
         Assert.AreEqual("Require phishing-resistant MFA for admins Block sign-ins from outside the UK", string.Join(' ', page.Rows.Where(row => row.IsRecent).Select(row => row.Name).Reverse()));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

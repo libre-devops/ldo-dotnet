@@ -64,6 +64,7 @@ public sealed class TriageViewModelTests : IDisposable
 
         Assert.AreEqual(("Already as asked: nothing to change.", "Nothing to send: every incident is already as asked.", false), (again.Lines.Single().What, again.Said, again.CanSend));
         Assert.HasCount(2, network.Incidents.Changes);
+        SpokenLines.AssertEachSaysWhatItIs(triage);
     }
 
     [TestMethod]

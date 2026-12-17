@@ -9,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Alerts;
 /// <summary>One alert on the Alerts page, and the rest of it for when it is chosen.</summary>
 public sealed class AlertRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     private const string Dash = "-";
     private readonly string searched;
 

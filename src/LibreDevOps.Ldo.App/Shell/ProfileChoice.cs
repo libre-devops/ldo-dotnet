@@ -13,6 +13,10 @@ namespace LibreDevOps.Ldo.App.Shell;
 /// <param name="IsCurrent">Whether the app is open on it.</param>
 public sealed record ProfileChoice(string Name, string MethodText, string TargetText, string Description, bool IsCurrent)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Whether it has a description to show.</summary>
     public bool HasDescription => Description.Length > 0;
 

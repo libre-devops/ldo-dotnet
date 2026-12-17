@@ -45,6 +45,7 @@ public sealed class AlertsPageViewModelTests : IDisposable
         Assert.AreEqual("Antivirus", page.Rows[2].Caption.Split(" · ")[1]);
         Assert.AreEqual((PageMark.Attention, "1 open high-severity alert"), (page.Mark, page.MarkText));
         Assert.IsFalse(page.HasWarning);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

@@ -37,6 +37,7 @@ public sealed class ProfilePickerViewModelTests
         Assert.AreEqual((string.Empty, 3), (picker.Query, picker.Matches.Count));
         Assert.AreEqual("dev", picker.Selected?.Name);
         Assert.AreSame(picker.Current, picker.Selected);
+        SpokenLines.AssertEachSaysWhatItIs(picker);
     }
 
     [TestMethod]

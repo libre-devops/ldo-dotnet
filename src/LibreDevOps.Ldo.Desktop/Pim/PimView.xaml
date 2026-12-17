@@ -228,7 +228,7 @@
                           <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                         </Border.InputBindings>
                         <DockPanel Margin="18,0,14,0">
-                          <CheckBox Width="30" VerticalAlignment="Center" AutomationProperties.Name="{m:Text pim.tick}" DockPanel.Dock="Left" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" Visibility="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+                          <CheckBox Width="30" VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text pim.tick}" AutomationProperties.Name="{Binding TickName}" DockPanel.Dock="Left" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" Visibility="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
                           <Grid>
                             <Grid.ColumnDefinitions>
                               <ColumnDefinition Width="2.2*" />
@@ -243,7 +243,7 @@
                             </Border>
                             <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding EndsText}" />
                             <TextBlock Grid.Column="1" Margin="0,0,12,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Place}" />
-                            <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
+                            <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" AutomationProperties.Name="{Binding ActName}" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
                           </Grid>
                         </DockPanel>
                       </Border>
@@ -339,7 +339,7 @@
               </WrapPanel>
               <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
               <Border Margin="0,8,0,0" Padding="10,8" Background="{DynamicResource Bg.Base}" CornerRadius="6" Visibility="{Binding ShowRaw, Converter={StaticResource Show.WhenTrue}}">
-                <TextBox MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+                <TextBox AutomationProperties.Name="{m:Text pim.details.raw}" MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
               </Border>
             </StackPanel>
           </ScrollViewer>
@@ -388,10 +388,10 @@
               <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.duration}" />
               <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.ticket}" />
               <TextBlock Grid.Column="6" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.system}" />
-              <TextBox Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.reason.hint}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox Grid.Row="1" Grid.Column="2" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox Grid.Row="1" Grid.Column="4" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox Grid.Row="1" Grid.Column="6" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.HelpText="{m:Text pim.field.reason.hint}" AutomationProperties.Name="{m:Text pim.field.reason}" Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.reason.hint}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.HelpText="{m:Text pim.field.duration.hint}" AutomationProperties.Name="{m:Text pim.field.duration}" Grid.Row="1" Grid.Column="2" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.HelpText="{m:Text pim.field.ticket.hint}" AutomationProperties.Name="{m:Text pim.field.ticket}" Grid.Row="1" Grid.Column="4" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.HelpText="{m:Text pim.field.system.hint}" AutomationProperties.Name="{m:Text pim.field.system}" Grid.Row="1" Grid.Column="6" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
               <TextBlock Grid.Row="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonError}" TextWrapping="Wrap" />
               <TextBlock Grid.Row="2" Grid.Column="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
               <TextBlock Grid.Row="2" Grid.Column="4" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
@@ -419,8 +419,8 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
                       <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
-                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
-                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                        <Button x:Name="LeaveOut" AutomationProperties.Name="{Binding LeaveOutName}" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" AutomationProperties.Name="{Binding PutBackName}" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
                       </StackPanel>
                       <StackPanel Grid.Column="1">
                         <TextBlock x:Name="What" FontWeight="SemiBold" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />

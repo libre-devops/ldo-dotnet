@@ -37,7 +37,7 @@ internal sealed class Picture
         }
     }
 
-    /// <summary>Draws a view at a size and saves it under a name.</summary>
+    /// <summary>Draws a view at a size and saves it under a name, once it has checked what a screen reader is told of it.</summary>
     public static Picture Of(FrameworkElement view, int width, int height, string name)
     {
         view.Measure(new Size(width, height));
@@ -46,6 +46,7 @@ internal sealed class Picture
         // Bindings and templates settle at lower priorities than a test runs at: let them finish.
         view.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         view.UpdateLayout();
+        Spoken.Check(view, name);
 
         RenderTargetBitmap bitmap = new(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(view);

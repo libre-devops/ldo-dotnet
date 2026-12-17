@@ -1,6 +1,7 @@
 using System.Globalization;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 
 namespace LibreDevOps.Ldo.App.Timeline;
@@ -8,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Timeline;
 /// <summary>One event on the Timeline page, and the rest of it for when it is chosen.</summary>
 public sealed class TimelineRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenEvent.Format(new TextValue("time", TimeText), new TextValue("kind", KindText), new TextValue("action", Action));
+
     private const string Dash = "-";
     private readonly string searched;
 

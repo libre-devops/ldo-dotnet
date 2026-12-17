@@ -35,6 +35,7 @@ public sealed class CommandPaletteViewModelTests
 
         Assert.AreEqual((2, true, string.Empty, 4), (reads, palette.IsOpen, palette.Query, palette.Matches.Count));
         Assert.AreSame(GoPim, palette.Selected);
+        SpokenLines.AssertEachSaysWhatItIs(palette);
     }
 
     [TestMethod]

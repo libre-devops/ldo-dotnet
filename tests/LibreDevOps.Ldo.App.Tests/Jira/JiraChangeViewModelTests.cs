@@ -53,6 +53,7 @@ public sealed class JiraChangeViewModelTests : IDisposable
         Assert.AreEqual((TriageStage.Sent, PageMark.Good, "Sent 4 changes.", 1), (change.Stage, change.Tone, change.Said, sends));
         Assert.AreEqual((LineTone.Done, "Changed.", false), (line.Tone, line.What, line.Row.IsTicked));
         Assert.AreEqual("In Progress", (await session.Jira.IssueAsync("SOC-1050", CancellationToken.None)).Status);
+        SpokenLines.AssertEachSaysWhatItIs(change);
     }
 
     [TestMethod]

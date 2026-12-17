@@ -46,9 +46,9 @@
           <StackPanel>
             <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text welcome.starter.title}" />
             <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.profile}" />
-            <TextBox Style="{StaticResource Input.Line}" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text welcome.starter.profile}" Style="{StaticResource Input.Line}" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.tenant}" />
-            <TextBox Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text welcome.starter.tenant}" Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text welcome.starter.tenant.hint}" TextWrapping="Wrap" />
             <WrapPanel Margin="0,14,0,0">
               <RadioButton Content="{m:Text welcome.starter.azure.cli}" GroupName="SignIn" IsChecked="{Binding UseAzureCli}" Style="{StaticResource Choice}" />
@@ -56,10 +56,10 @@
             </WrapPanel>
             <StackPanel Visibility="{Binding UseBrowser, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.client}" />
-              <TextBox Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.Name="{m:Text welcome.starter.client}" Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
             <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.description}" />
-            <TextBox Style="{StaticResource Input.Line}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox AutomationProperties.Name="{m:Text welcome.starter.description}" Style="{StaticResource Input.Line}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Margin="0,18,0,0" Style="{StaticResource Text.Label}" Text="{m:Text welcome.starter.jira}" />
             <Grid>
               <Grid.ColumnDefinitions>
@@ -69,11 +69,11 @@
               </Grid.ColumnDefinitions>
               <StackPanel>
                 <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.jira.site}" />
-                <TextBox Style="{StaticResource Input.Line}" Text="{Binding JiraSite, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox AutomationProperties.Name="{m:Text welcome.starter.jira.site}" Style="{StaticResource Input.Line}" Text="{Binding JiraSite, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
               <StackPanel Grid.Column="2">
                 <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.jira.email}" />
-                <TextBox Style="{StaticResource Input.Line}" Text="{Binding JiraEmail, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox AutomationProperties.Name="{m:Text welcome.starter.jira.email}" Style="{StaticResource Input.Line}" Text="{Binding JiraEmail, UpdateSourceTrigger=PropertyChanged}" />
               </StackPanel>
             </Grid>
           </StackPanel>

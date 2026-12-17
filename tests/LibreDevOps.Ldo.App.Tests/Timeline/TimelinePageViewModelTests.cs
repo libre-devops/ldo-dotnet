@@ -44,6 +44,7 @@ public sealed class TimelinePageViewModelTests : IDisposable
         Assert.AreEqual(("ALERT", "Alert", "Medium"), (page.Rows[2].KindKey, page.Rows[2].KindText, page.Rows[2].Action));
         Assert.IsFalse(page.HasNote);
         Assert.AreEqual("POST graph.microsoft.com/v1.0/security/runHuntingQuery", network.Asked.Single());
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

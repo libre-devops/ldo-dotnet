@@ -14,6 +14,10 @@ namespace LibreDevOps.Ldo.App.Expiry;
 /// </summary>
 public sealed partial class ExpiryRowViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFact.Format(new TextValue("label", NameText), new TextValue("value", EndsText));
+
     private const string Dash = "-";
     private readonly string searched;
 

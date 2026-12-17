@@ -48,6 +48,7 @@ public sealed class ExpiryPageViewModelTests : IDisposable
         Assert.StartsWith("kv-contoso-finance could not be read: ", page.WarningText);
         Assert.Contains("Key Vault Reader", page.WarningText);
         Assert.IsTrue(page.HasWarning);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

@@ -1,4 +1,6 @@
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -6,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <param name="fact">The fact.</param>
 public sealed class StepFactViewModel(StepFact fact)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFact.Format(new TextValue("label", Label), new TextValue("value", Value));
+
     /// <summary>What the value is.</summary>
     public string Label { get; } = fact.Label.ToString();
 

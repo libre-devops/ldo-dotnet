@@ -46,6 +46,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.IsTrue(later.HasHistory);
         Assert.AreEqual((PageMark.Good, later.SummaryText), (later.Mark, later.MarkText));
         Assert.AreEqual(AppTexts.RunsSummaryToday.Format(new TextValue("time", "07:35"), new TextValue("done", 2), new TextValue("count", 2)), later.SummaryText);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

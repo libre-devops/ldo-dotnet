@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Windows.Automation;
 using Axe.Windows.Automation;
 using Axe.Windows.Automation.Data;
@@ -9,7 +10,7 @@ namespace LibreDevOps.Ldo.Desktop.UiTests;
 // What a screen reader is told: every control a person can press, type into, tick or choose says
 // what it is. A box with only a hint drawn in it, or a button with only an icon, says nothing.
 [TestClass]
-public sealed class AccessibilityTests : DemoTest
+public sealed partial class AccessibilityTests : DemoTest
 {
     private static readonly ControlType[] Controls =
     [
@@ -32,6 +33,28 @@ public sealed class AccessibilityTests : DemoTest
         }
 
         Assert.IsEmpty(nameless, $"Controls with no name:{Environment.NewLine}{string.Join(Environment.NewLine, nameless.Distinct())}");
+    }
+
+    // A line of a list with nothing to say for itself is read out as the type behind it.
+    [TestMethod]
+    public void Nothing_on_any_page_is_read_out_as_a_types_name()
+    {
+        List<string> said = [];
+        foreach (string page in App.Names("RailPage"))
+        {
+            App.Invoke(App.Line("RailPage", page), $"showing {page}");
+            Thread.Sleep(600);
+            foreach (AutomationElement element in App.Window.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+            {
+                string name = element.Current.Name;
+                if (TypeName().IsMatch(name) || RecordText().IsMatch(name))
+                {
+                    said.Add($"{page}: {element.Current.ControlType.ProgrammaticName} '{name}'");
+                }
+            }
+        }
+
+        Assert.IsEmpty(said, $"Read out as a type's name:{Environment.NewLine}{string.Join(Environment.NewLine, said.Distinct())}");
     }
 
     // Microsoft's own accessibility rules, as Accessibility Insights runs them, over each page.
@@ -95,6 +118,13 @@ public sealed class AccessibilityTests : DemoTest
 
         return found;
     }
+
+    [GeneratedRegex(@"^(LibreDevOps|System|MS|CommunityToolkit)\.[\w.`+]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex TypeName();
+
+    // What a record says of itself when nothing better is given: "Shortcut { Keys = ... }".
+    [GeneratedRegex(@"^[A-Z]\w* \{ \w+ = ", RegexOptions.CultureInvariant)]
+    private static partial Regex RecordText();
 
     private static bool InScrollBar(AutomationElement control)
     {

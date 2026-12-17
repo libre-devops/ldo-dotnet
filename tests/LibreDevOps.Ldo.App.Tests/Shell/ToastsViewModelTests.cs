@@ -61,6 +61,7 @@ public sealed class ToastsViewModelTests
         toasts.Show(new ToastEventArgs("four"));
 
         Assert.AreEqual("two three four", string.Join(' ', toasts.Items.Select(toast => toast.Text)));
+        SpokenLines.AssertEachSaysWhatItIs(toasts);
 
         // A note pushed out or closed is gone for good: its time running out later changes nothing.
         ToastViewModel two = toasts.Items[0];

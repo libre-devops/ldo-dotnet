@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Timeline;
 /// <param name="text">What its chip says.</param>
 public sealed partial class KindChoice(TimelineKind kind, string text) : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>The kind.</summary>
     public TimelineKind Kind { get; } = kind;
 

@@ -45,6 +45,7 @@ public sealed class DeviceChecksPageViewModelTests : IDisposable
         Assert.AreEqual(("1 of 3 meet every check.", true), (page.CountText, page.HasRows));
         Assert.AreEqual((PageMark.Attention, "2 devices not yet right"), (page.Mark, page.MarkText));
         Assert.IsFalse(page.HasProblem);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

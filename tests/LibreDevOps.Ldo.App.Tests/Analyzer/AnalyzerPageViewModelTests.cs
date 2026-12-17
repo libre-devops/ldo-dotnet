@@ -42,6 +42,7 @@ public sealed class AnalyzerPageViewModelTests
         Assert.AreEqual(("1 error", "1 warning", "1 informational"), (laptop.ErrorsText, laptop.WarningsText, laptop.InformationalText));
         Assert.AreEqual("Linux, web01-mde_support.zip", page.Devices[1].FromText);
         Assert.AreEqual((PageMark.Attention, "2 devices have errors or warnings"), (page.Mark, page.MarkText));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

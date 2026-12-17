@@ -116,7 +116,7 @@
                             <ColumnDefinition Width="{DynamicResource Column.52}" />
                             <ColumnDefinition Width="{DynamicResource Column.112}" />
                           </Grid.ColumnDefinitions>
-                          <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{m:Text approvals.tick}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                          <CheckBox VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text approvals.tick}" AutomationProperties.Name="{Binding TickName}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
                           <TextBlock Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
                           <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
@@ -206,8 +206,8 @@
                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding CanLeaveOut, Converter={StaticResource Show.WhenTrue}}">
-                        <Button x:Name="LeaveOut" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
-                        <Button x:Name="PutBack" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
+                        <Button x:Name="LeaveOut" AutomationProperties.Name="{Binding LeaveOutName}" Command="{Binding DataContext.LeaveOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.leave.out}" Style="{StaticResource Button.Row}" />
+                        <Button x:Name="PutBack" AutomationProperties.Name="{Binding PutBackName}" Command="{Binding DataContext.PutBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text pim.put.back}" Style="{StaticResource Button.Row}" Visibility="Collapsed" />
                       </StackPanel>
                     </Grid>
                   </Border>
@@ -235,7 +235,7 @@
           </ScrollViewer>
 
           <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text approvals.reason}" />
-          <TextBox IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox AutomationProperties.Name="{m:Text approvals.reason}" IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
           <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonProblem}" Visibility="{Binding HasReasonProblem, Converter={StaticResource Show.WhenTrue}}" />
 
           <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text approvals.reading}" Visibility="{Binding IsBusy, Converter={StaticResource Show.WhenTrue}}" />

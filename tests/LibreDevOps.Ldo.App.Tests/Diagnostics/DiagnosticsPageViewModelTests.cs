@@ -47,6 +47,7 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
         Assert.DoesNotContain(DemoJiraSite.Token, copied.Single());
         Assert.AreEqual(AppTexts.DiagnosticsCopied.Format(), page.CopiedText);
         Assert.AreEqual(new SpanStep("jira check", new CodeSite("LibreDevOps.Ldo.App.Jira.JiraPageViewModel.CheckAsync", "src/LibreDevOps.Ldo.App/Jira/JiraPageViewModel.cs", newest.Recorded.ReachedBy[0].Code.Line)), newest.Recorded.ReachedBy.Single());
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

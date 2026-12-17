@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// <param name="finding">The finding.</param>
 public sealed class HuntFindingViewModel(KqlFinding finding)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Message;
+
     /// <summary>The check's id.</summary>
     public string Code { get; } = finding.Code;
 

@@ -106,7 +106,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
-          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.role.hint}" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox AutomationProperties.HelpText="{m:Text builder.role.hint}" AutomationProperties.Name="{m:Text builder.role}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.role.hint}" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
         <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsScope, Converter={StaticResource Show.WhenTrue}}">
           <Grid.ColumnDefinitions>
@@ -122,7 +122,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.reason}" />
-          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox AutomationProperties.Name="{m:Text builder.reason}" Grid.Column="1" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -142,7 +142,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
-          <TextBox Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.hunt.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox AutomationProperties.HelpText="{m:Text builder.hunt.name.hint}" AutomationProperties.Name="{m:Text builder.step.name}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.hunt.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -150,7 +150,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.query}" />
-          <TextBox Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
+          <TextBox AutomationProperties.Name="{m:Text builder.query}" Grid.Column="1" MinHeight="84" MaxHeight="220" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Input.Lines}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -287,7 +287,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
-          <TextBox Grid.Column="1" Width="{DynamicResource Width.160}" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBox AutomationProperties.HelpText="{m:Text builder.issue.hint}" AutomationProperties.Name="{m:Text builder.issue}" Grid.Column="1" Width="{DynamicResource Width.160}" HorizontalAlignment="Left" Style="{StaticResource Input.Line}" Tag="{m:Text builder.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
       </StackPanel>
     </DataTemplate>
@@ -521,13 +521,13 @@
                             <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
                           </StackPanel>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
-                            <Button AutomationProperties.Name="{m:Text builder.up}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
+                            <Button AutomationProperties.Name="{Binding UpName}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
                               <Path Data="{StaticResource Icon.Up}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
-                            <Button AutomationProperties.Name="{m:Text builder.down}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
+                            <Button AutomationProperties.Name="{Binding DownName}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
                               <Path Data="{StaticResource Icon.Chevron}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
-                            <Button AutomationProperties.AutomationId="BuilderStepRemove" AutomationProperties.Name="{m:Text builder.remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                            <Button AutomationProperties.AutomationId="BuilderStepRemove" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
                               <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                           </StackPanel>
@@ -620,7 +620,7 @@
       </Border>
 
       <!-- The code behind it, as it is saved, in place of the steps to add -->
-      <Border Grid.Column="2" Width="{DynamicResource Width.460}" Margin="20,0,0,0" Padding="16,12" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding ShowsCode, Converter={StaticResource Show.WhenTrue}}">
+      <Border Grid.Row="1" Grid.Column="2" Width="{DynamicResource Width.460}" Margin="20,0,0,0" Padding="16,12" VerticalAlignment="Stretch" Style="{StaticResource Card}" Visibility="{Binding ShowsCode, Converter={StaticResource Show.WhenTrue}}">
         <DockPanel>
           <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
             <Button Command="{Binding CopyCodeCommand}" Content="{m:Text builder.copy.code}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />

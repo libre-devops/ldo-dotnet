@@ -16,6 +16,7 @@ public sealed class AppearanceViewModelTests
         Assert.IsTrue(look.Codes.All(option => option.About.Length > 0), "Each set of code colours says what it is.");
         Assert.IsTrue(look.Text.FollowsWindows);
         Assert.HasCount(1, look.Text.TextFonts, "No fonts were given: the app's own alone.");
+        SpokenLines.AssertEachSaysWhatItIs(look);
     }
 
     [TestMethod]

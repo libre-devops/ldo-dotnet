@@ -12,6 +12,10 @@ namespace LibreDevOps.Ldo.App.Users;
 /// <param name="Kind">Dynamic or assigned, security or not.</param>
 public sealed record UserGroupRow(string Name, string Id, string Membership, string Kind)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>The row for a group.</summary>
     /// <param name="group">The group.</param>
     /// <returns>The row.</returns>
@@ -35,6 +39,10 @@ public sealed record UserGroupRow(string Name, string Id, string Membership, str
 /// <param name="Ends">When it ends, in the computer's time, or permanent.</param>
 public sealed record UserRoleRow(string Name, string State, bool IsActive, string Scope, string Ends)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenRole.Format(new TextValue("role", Name), new TextValue("scope", Scope));
+
     /// <summary>The row for a role.</summary>
     /// <param name="role">The role.</param>
     /// <param name="zone">The computer's time zone.</param>
@@ -62,6 +70,10 @@ public sealed record UserRoleRow(string Name, string State, bool IsActive, strin
 /// <param name="ConditionalAccess">What Conditional Access made of it.</param>
 public sealed record SignInRow(string When, string App, string Result, bool IsFailure, string Address, string Device, string ConditionalAccess)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenSignIn.Format(new TextValue("when", When), new TextValue("app", App), new TextValue("result", Result));
+
     /// <summary>The row for a sign-in.</summary>
     /// <param name="signIn">The sign-in.</param>
     /// <param name="zone">The computer's time zone.</param>

@@ -56,6 +56,7 @@ public sealed class DevicesPageViewModelTests : IDisposable
         Assert.AreEqual("web01.contoso.example", page.Selected?.Name);
         page.ChooseCommand.Execute(page.Rows[0]);
         Assert.IsFalse(page.HasSelected);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

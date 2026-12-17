@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Incidents;
 /// <summary>One alert in the incident chosen, for the details panel.</summary>
 public sealed class IncidentAlertViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>Makes the alert's lines.</summary>
     /// <param name="alert">The alert as read.</param>
     /// <param name="zone">The person's time zone.</param>

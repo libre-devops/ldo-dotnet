@@ -51,6 +51,7 @@ public sealed class CasesPageViewModelTests : IDisposable
         Assert.AreEqual(("Incident 4127  ·  High", "Unassigned", true), (page.Rows[0].Subline, page.Rows[0].AssignedText, page.Rows[0].IsUnassigned));
         Assert.AreEqual(("Case  ·  High", "jordan.blake@contoso.example"), (page.Rows[3].Subline, page.Rows[3].AssignedText));
         Assert.AreEqual((PageMark.Attention, "1 case past its service level"), (page.Mark, page.MarkText));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

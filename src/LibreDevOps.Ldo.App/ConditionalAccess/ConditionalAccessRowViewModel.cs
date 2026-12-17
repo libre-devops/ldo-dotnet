@@ -14,6 +14,10 @@ namespace LibreDevOps.Ldo.App.ConditionalAccess;
 /// </summary>
 public sealed partial class ConditionalAccessRowViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>How recent a change is marked.</summary>
     public static readonly TimeSpan Recent = TimeSpan.FromDays(7);
 

@@ -25,6 +25,10 @@ public enum SortWay
 /// <summary>A column of the results: its name, how wide it is drawn, and whether the rows are sorted by it.</summary>
 public sealed partial class HuntColumnViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Makes the column.</summary>
     /// <param name="index">Where it is, counting from 0.</param>
     /// <param name="name">Its name.</param>
@@ -49,7 +53,12 @@ public sealed partial class HuntColumnViewModel : ObservableObject
 /// <param name="Text">The text.</param>
 /// <param name="Width">The column's width, in pixels.</param>
 /// <param name="Column">Which column it is in, counting from 0.</param>
-public sealed record HuntCell(string Text, double Width, int Column);
+public sealed record HuntCell(string Text, double Width, int Column)
+{
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+}
 
 /// <summary>
 /// The table a hunt gave, as it is looked at: sorted by a column when its heading is clicked

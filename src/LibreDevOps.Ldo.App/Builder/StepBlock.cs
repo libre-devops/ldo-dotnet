@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <param name="Purpose">What it does.</param>
 public sealed record StepBlock(string Kind, string Name, string Purpose)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Every kind, in the order a runbook usually takes them.</summary>
     public static IReadOnlyList<StepBlock> All { get; } =
     [

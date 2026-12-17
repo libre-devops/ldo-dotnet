@@ -10,6 +10,16 @@ namespace LibreDevOps.Ldo.App.Approvals;
 /// <summary>One request waiting on the person to approve it, as the table shows it.</summary>
 public sealed partial class ApprovalRowViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Spoken;
+
+    /// <summary>Who asked, and for what, as a screen reader says them.</summary>
+    public string Spoken => AppTexts.SpokenApproval.Format(new TextValue("who", Who), new TextValue("role", Role), new TextValue("scope", Scope));
+
+    /// <summary>What a screen reader says for its tick, so that each line's sounds different.</summary>
+    public string TickName => AppTexts.SpokenTick.Format(new TextValue("item", Spoken));
+
     private const string Dash = "-";
 
     /// <summary>Makes the row.</summary>

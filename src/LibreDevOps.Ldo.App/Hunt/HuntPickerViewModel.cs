@@ -14,6 +14,10 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// <param name="Window">How far back it looks, or looked when it ran.</param>
 public sealed record HuntChoice(string Name, string FromText, string Purpose, string Query, bool IsEarlier, HuntWindow Window = HuntWindow.LastMonth)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Whether every word typed is in its name, where it comes from, what it is for or its query, case ignored.</summary>
     /// <param name="filter">The words typed.</param>
     /// <returns>Whether it matches.</returns>

@@ -21,6 +21,10 @@ public enum TriageGroup
 /// <summary>One chip in a row of choices on the triage form: its value as Graph writes it, null to leave it.</summary>
 public sealed partial class TriageChoice : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>Makes the choice.</summary>
     /// <param name="group">The row it is in.</param>
     /// <param name="value">Its value, or null for "leave as it is".</param>

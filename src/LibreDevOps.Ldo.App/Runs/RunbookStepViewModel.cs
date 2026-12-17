@@ -9,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <summary>One step of a runbook as the diagram and the detail pane show it.</summary>
 public sealed partial class RunbookStepViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => StatusLine.Length > 0 ? AppTexts.SpokenStep.Format(new TextValue("name", Name), new TextValue("status", StatusLine)) : Name;
+
     /// <summary>Makes the step, not yet run.</summary>
     /// <param name="step">The step.</param>
     /// <param name="stage">Which column of the diagram the step is in, counted from zero.</param>

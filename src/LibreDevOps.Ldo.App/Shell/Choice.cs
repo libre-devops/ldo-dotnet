@@ -7,6 +7,10 @@ namespace LibreDevOps.Ldo.App.Shell;
 /// <param name="text">What the chip says.</param>
 public sealed partial class Choice(int value, string text) : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>What it stands for.</summary>
     public int Value { get; } = value;
 

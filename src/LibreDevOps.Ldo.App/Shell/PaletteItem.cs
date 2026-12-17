@@ -7,4 +7,9 @@ namespace LibreDevOps.Ldo.App.Shell;
 /// <param name="Detail">Where it is: the page's name.</param>
 /// <param name="Page">The page it goes to, or null to stay on the one on show.</param>
 /// <param name="Action">What it runs there, or null only to go.</param>
-public sealed record PaletteItem(string Name, string Detail, PageViewModel? Page, ICommand? Action);
+public sealed record PaletteItem(string Name, string Detail, PageViewModel? Page, ICommand? Action)
+{
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+}

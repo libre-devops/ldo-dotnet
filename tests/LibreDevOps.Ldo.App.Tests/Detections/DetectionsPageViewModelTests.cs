@@ -54,6 +54,7 @@ public sealed class DetectionsPageViewModelTests : IDisposable
         Assert.AreEqual(("Continuous", "20 h 0 min ago"), (page.Rows[4].ScheduleText, page.Rows[4].ChangedText));
         Assert.AreEqual("Defender turned 1 rule off itself, usually after its query failed again and again: fix the query before turning it back on.", page.NoteText);
         Assert.AreEqual((PageMark.Attention, "1 rule turned off by Defender"), (page.Mark, page.MarkText));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

@@ -186,11 +186,20 @@ public sealed partial class DeviceRecordsViewModel : ObservableObject
 /// <summary>Something about the device chosen.</summary>
 /// <param name="Level">How much it matters.</param>
 /// <param name="Text">What it is.</param>
-public sealed record NoteLineViewModel(NoteLevel Level, string Text);
+public sealed record NoteLineViewModel(NoteLevel Level, string Text)
+{
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+}
 
 /// <summary>One of the device's objects in Entra.</summary>
 public sealed class EntraLineViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>Makes the line.</summary>
     /// <param name="device">The object.</param>
     /// <param name="groups">The groups it is in, or null when they could not be read.</param>
@@ -245,6 +254,10 @@ public sealed class EntraLineViewModel
 /// <summary>One of the device's records in Intune.</summary>
 public sealed class IntuneLineViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Caption;
+
     /// <summary>Makes the line.</summary>
     /// <param name="device">The record.</param>
     /// <param name="now">The time now.</param>

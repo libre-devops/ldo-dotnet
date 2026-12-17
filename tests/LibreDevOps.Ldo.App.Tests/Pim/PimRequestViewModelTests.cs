@@ -56,6 +56,7 @@ public sealed class PimRequestViewModelTests : IDisposable
         page.Dispose();
         clock.Advance(TimeSpan.FromHours(1));
         Assert.HasCount(2, toasts);
+        SpokenLines.AssertEachSaysWhatItIs(request);
     }
 
     [TestMethod]

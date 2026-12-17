@@ -12,6 +12,10 @@ namespace LibreDevOps.Ldo.App.Cases;
 /// <param name="zone">The person's time zone, for when it is due.</param>
 public sealed class CaseTaskRowViewModel(CaseTask task, TimeZoneInfo zone)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Title;
+
     /// <summary>The task.</summary>
     public CaseTask Task { get; } = task;
 
@@ -44,6 +48,10 @@ public sealed class CaseTaskRowViewModel(CaseTask task, TimeZoneInfo zone)
 /// <param name="now">The time now, for how long ago.</param>
 public sealed class CaseActivityRowViewModel(CaseActivity activity, DateTimeOffset now)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFact.Format(new TextValue("label", Who), new TextValue("value", Text));
+
     /// <summary>The activity.</summary>
     public CaseActivity Activity { get; } = activity;
 

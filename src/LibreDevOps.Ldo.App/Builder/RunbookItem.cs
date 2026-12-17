@@ -9,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <param name="settings">The runbook.</param>
 public sealed partial class RunbookItem(RunbookSettings settings) : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>The runbook.</summary>
     public RunbookSettings Settings { get; } = settings;
 

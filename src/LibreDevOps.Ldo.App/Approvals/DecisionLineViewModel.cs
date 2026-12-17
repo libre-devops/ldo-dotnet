@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Changes;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Approvals;
@@ -9,6 +10,16 @@ namespace LibreDevOps.Ldo.App.Approvals;
 /// <summary>One request of a decision on several: what the plan will do with it, and afterwards what happened.</summary>
 public sealed partial class DecisionLineViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Row.ToString();
+
+    /// <summary>What a screen reader says for its Leave out button, naming the line.</summary>
+    public string LeaveOutName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimLeaveOut.Format()), new TextValue("item", ToString()));
+
+    /// <summary>What a screen reader says for its Put back button, naming the line.</summary>
+    public string PutBackName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimPutBack.Format()), new TextValue("item", ToString()));
+
     // What the line said when planned, for a line put back after it was left out.
     private string plannedWhat = string.Empty;
     private string plannedHint = string.Empty;

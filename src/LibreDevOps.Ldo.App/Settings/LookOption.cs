@@ -7,6 +7,10 @@ namespace LibreDevOps.Ldo.App.Settings;
 public sealed class LookOption<T> : ObservableObject
     where T : struct, Enum
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     private readonly Func<T> chosen;
     private readonly Action<T> choose;
 

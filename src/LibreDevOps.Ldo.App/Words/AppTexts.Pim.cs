@@ -359,6 +359,9 @@ public static partial class AppTexts
     /// <summary>Shows the record as the service sent it.</summary>
     public static readonly TextEntry PimDetailsShowRaw = new("pim.details.show.raw", "Show raw");
 
+    /// <summary>What a screen reader calls the box holding the record as the service sent it.</summary>
+    public static readonly TextEntry PimDetailsRaw = new("pim.details.raw", "The record as the service sent it");
+
     /// <summary>A label in the details panel: Copied..</summary>
     public static readonly TextEntry PimDetailsCopied = new("pim.details.copied", "Copied.");
 

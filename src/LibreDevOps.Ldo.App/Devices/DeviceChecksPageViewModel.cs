@@ -382,6 +382,10 @@ public sealed partial class DeviceChecksPageViewModel : PageViewModel, IPaletteA
 /// <param name="count">How many devices there are.</param>
 public sealed class CheckColumnViewModel(DeviceCheck check, int met, int count)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Label;
+
     /// <summary>The check's key.</summary>
     public string Key => check.Key;
 
@@ -398,6 +402,10 @@ public sealed class CheckColumnViewModel(DeviceCheck check, int met, int count)
 /// <summary>One device's checks.</summary>
 public sealed class DeviceCheckRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
     /// <summary>Makes the row.</summary>
     /// <param name="report">The device's checks.</param>
     /// <param name="checks">The checks, in the columns' order.</param>
@@ -433,6 +441,10 @@ public sealed class DeviceCheckRowViewModel
 /// <param name="Detail">What was found.</param>
 public sealed record CheckCellViewModel(string Check, CheckStatus Status, string Detail)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenFact.Format(new TextValue("label", Check), new TextValue("value", Detail));
+
     /// <summary>How it went, as the view's triggers and the copied text have it: MET, UNMET or ERROR.</summary>
     public string StatusKey { get; } = Status.ToString().ToUpperInvariant();
 }
@@ -440,6 +452,10 @@ public sealed record CheckCellViewModel(string Check, CheckStatus Status, string
 /// <summary>How long a watch waits between passes, on a chip.</summary>
 public sealed partial class IntervalChoice : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>Makes the choice.</summary>
     /// <param name="minutes">How many minutes.</param>
     public IntervalChoice(int minutes)

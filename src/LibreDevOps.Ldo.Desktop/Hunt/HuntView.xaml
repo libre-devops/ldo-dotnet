@@ -312,7 +312,7 @@
           <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Site}" />
 
           <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text hunt.record.issue}" />
-          <TextBox x:Name="RecordIssue" Width="{DynamicResource Width.220}" HorizontalAlignment="Left" IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Tag="{m:Text hunt.record.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}">
+          <TextBox AutomationProperties.HelpText="{m:Text hunt.record.issue.hint}" AutomationProperties.Name="{m:Text hunt.record.issue}" x:Name="RecordIssue" Width="{DynamicResource Width.220}" HorizontalAlignment="Left" IsEnabled="{Binding IsAsking}" Style="{StaticResource Input.Line}" Tag="{m:Text hunt.record.issue.hint}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}">
             <TextBox.InputBindings>
               <KeyBinding Key="Return" Command="{Binding ReviewCommand}" />
             </TextBox.InputBindings>
@@ -350,7 +350,7 @@
             <StackPanel>
               <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Said}" TextWrapping="Wrap" />
               <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding SaidHint}" TextWrapping="Wrap" />
-              <TextBox Margin="0,4,0,0" Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Accent}" IsReadOnly="True" Text="{Binding Link, Mode=OneWay}">
+              <TextBox AutomationProperties.Name="{m:Text hunt.record.link}" Margin="0,4,0,0" Padding="0" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Accent}" IsReadOnly="True" Text="{Binding Link, Mode=OneWay}">
                 <TextBox.Style>
                   <Style TargetType="TextBox">
                     <Style.Triggers>

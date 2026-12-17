@@ -261,7 +261,12 @@ public sealed class ScreenTests
         builder.ShowDrop(null);
         builder.ChooseCommand.Execute(builder.Steps[3]);
         builder.ShowsCode = true;
-        Picture code = Draw(app.Shell, "builder-code");
+        ShellView shown = new() { DataContext = app.Shell };
+        Picture code = Picture.Of(shown, Width, Height, "builder-code");
+
+        // The runbook stays beside its code, with the way back to the blocks: the code once took its row.
+        ScrollViewer editor = Descendants(shown).OfType<ScrollViewer>().Single(scroller => scroller.Name == "Editor");
+        Assert.IsGreaterThan(Height / 2, editor.ActualHeight, "The runbook went from beside its code.");
 
         builder.SaveCommand.Execute(null);
         app.Shell.CurrentPage = app.Shell.Pages.Single(page => page.Id == "runs/morning-mde-check");

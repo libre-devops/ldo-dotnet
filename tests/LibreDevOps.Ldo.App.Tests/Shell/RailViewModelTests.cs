@@ -32,6 +32,7 @@ public sealed class RailViewModelTests
         Assert.AreEqual(
             "# Workspace|Incidents*|Hunting|# Runbooks|[Team runbooks 2 open]|  Team A|  Team B|My runbooks v|  Mine A|  Mine B|# App|Setup check|Settings",
             Drawn(rail));
+        SpokenLines.AssertEachSaysWhatItIs(rail);
     }
 
     [TestMethod]

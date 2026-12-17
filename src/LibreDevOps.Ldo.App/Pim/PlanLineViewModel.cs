@@ -29,6 +29,16 @@ public enum LineTone
 /// <summary>One role of a plan: what will happen to it, what Microsoft will check, and afterwards what happened.</summary>
 public sealed partial class PlanLineViewModel : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Name;
+
+    /// <summary>What a screen reader says for its Leave out button, naming the role.</summary>
+    public string LeaveOutName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimLeaveOut.Format()), new TextValue("item", ToString()));
+
+    /// <summary>What a screen reader says for its Put back button, naming the role.</summary>
+    public string PutBackName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.PimPutBack.Format()), new TextValue("item", ToString()));
+
     // What the line said when planned, for a line put back after it was left out.
     private readonly string plannedWhat;
     private readonly LineTone plannedTone;

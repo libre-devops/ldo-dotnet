@@ -64,6 +64,7 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(page.Mine.Single().IsOpen);
         Assert.AreEqual("Saved Morning MDE check. It is on the rail.", toasts.Single().Text);
         Assert.AreEqual(RunbookJson.Write([saved]), page.CodeText);
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

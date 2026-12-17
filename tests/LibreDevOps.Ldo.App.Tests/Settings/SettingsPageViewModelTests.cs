@@ -42,5 +42,6 @@ public sealed class SettingsPageViewModelTests
         Assert.AreEqual("None: the demo reads no settings.", page.SettingsFileText);
         Assert.IsTrue(page.Shortcuts.All(shortcut => shortcut.Keys.Length > 0 && shortcut.What.Length > 0));
         Assert.Contains("Ctrl+K", page.Shortcuts.Select(shortcut => shortcut.Keys));
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 }

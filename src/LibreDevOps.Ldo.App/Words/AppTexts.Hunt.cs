@@ -221,6 +221,9 @@ public static partial class AppTexts
     /// <summary>The review button.</summary>
     public static readonly TextEntry HuntRecordReview = new("hunt.record.review", "Review");
 
+    /// <summary>What a screen reader calls the box holding the issue's address once the comment is on it.</summary>
+    public static readonly TextEntry HuntRecordLink = new("hunt.record.link", "The issue's address");
+
     /// <summary>The send button.</summary>
     public static readonly TextEntry HuntRecordSend = new("hunt.record.send", "Add the comment");
 

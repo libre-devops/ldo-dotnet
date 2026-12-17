@@ -70,7 +70,7 @@
             </WrapPanel>
             <StackPanel Visibility="{Binding HasRequestId, Converter={StaticResource Show.WhenTrue}}">
               <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.request.id}" />
-              <TextBox Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
+              <TextBox AutomationProperties.Name="{m:Text diagnostics.label.request.id}" Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
             </StackPanel>
             <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.reached.by}" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ReachedByText}" TextWrapping="Wrap" />

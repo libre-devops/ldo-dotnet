@@ -63,6 +63,7 @@ public sealed class PimPageViewModelTests : IDisposable
             string[] names = [.. area.Select(row => area.Key == PimArea.Groups ? row.Scope : row.Role)];
             CollectionAssert.AreEqual(names.Order(StringComparer.OrdinalIgnoreCase).ToArray(), names, area.Key.ToString());
         }
+        SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
     [TestMethod]

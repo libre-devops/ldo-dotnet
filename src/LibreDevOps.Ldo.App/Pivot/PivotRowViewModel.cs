@@ -2,6 +2,7 @@ using System.Globalization;
 using LibreDevOps.Ldo.App.Approvals;
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 
 namespace LibreDevOps.Ldo.App.Pivot;
@@ -9,6 +10,10 @@ namespace LibreDevOps.Ldo.App.Pivot;
 /// <summary>One place an indicator was seen, on the Pivot page, with a hunt that shows its events.</summary>
 public sealed class PivotRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenSighting.Format(new TextValue("indicator", Indicator), new TextValue("table", Table), new TextValue("column", Column));
+
     private const string Dash = "-";
 
     /// <summary>Makes the row.</summary>

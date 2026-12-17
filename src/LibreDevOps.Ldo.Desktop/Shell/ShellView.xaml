@@ -283,7 +283,7 @@
                     <TextBlock Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{DynamicResource Font.Text}" FontSize="{DynamicResource Size.14}" Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
                     <Path Grid.Column="3" Margin="6,0,0,0" Data="{StaticResource Icon.Pin}" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon.Small}" ToolTip="{m:Text rail.pinned}" Visibility="{Binding IsPinned, Converter={StaticResource Show.WhenTrue}}" />
                     <Ellipse x:Name="Dot" Grid.Column="4" Width="7" Height="7" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding Page.MarkText}" Visibility="Collapsed" />
-                    <Button Grid.Column="5" Margin="4,0,-6,0" AutomationProperties.AutomationId="RailChevron" AutomationProperties.Name="{m:Text rail.toggle}" Command="{Binding ToggleCommand}" Style="{StaticResource Rail.Chevron}" ToolTip="{m:Text rail.toggle}" Visibility="{Binding HasChevron, Converter={StaticResource Show.WhenTrue}}">
+                    <Button Grid.Column="5" Margin="4,0,-6,0" AutomationProperties.AutomationId="RailChevron" AutomationProperties.Name="{Binding ToggleName}" Command="{Binding ToggleCommand}" Style="{StaticResource Rail.Chevron}" ToolTip="{m:Text rail.toggle}" Visibility="{Binding HasChevron, Converter={StaticResource Show.WhenTrue}}">
                       <Path x:Name="Chevron" Data="{StaticResource Icon.Disclosure}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon.Small}" RenderTransformOrigin="0.5,0.5" />
                     </Button>
                   </Grid>
@@ -513,7 +513,7 @@
               </Grid.ColumnDefinitions>
               <Path x:Name="Mark" Margin="0,1,10,0" VerticalAlignment="Top" Data="{StaticResource Icon.Fine}" Stroke="{DynamicResource Success.Text}" Style="{StaticResource Icon}" />
               <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
-              <Button Grid.Column="2" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text toast.close}" Command="{Binding CloseCommand}" Style="{StaticResource Button.Quiet}">
+              <Button Grid.Column="2" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{Binding CloseName}" Command="{Binding CloseCommand}" Style="{StaticResource Button.Quiet}">
                 <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
               </Button>
             </Grid>

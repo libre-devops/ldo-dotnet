@@ -55,6 +55,7 @@ public sealed class DecisionViewModelTests : IDisposable
         Assert.IsFalse(decision.SendCommand.CanExecute(null));
         page.CloseDecisionCommand.Execute(null);
         Assert.IsFalse(page.HasDecision);
+        SpokenLines.AssertEachSaysWhatItIs(decision);
     }
 
     [TestMethod]

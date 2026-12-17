@@ -9,6 +9,10 @@ namespace LibreDevOps.Ldo.App.Diagnostics;
 /// <param name="recorded">The request, as recorded.</param>
 public sealed class RequestRow(RecordedExchange recorded)
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenRequest.Format(new TextValue("method", Method), new TextValue("address", ShortAddress), new TextValue("status", StatusText));
+
     /// <summary>The request, as recorded.</summary>
     public RecordedExchange Recorded { get; } = recorded ?? throw new ArgumentNullException(nameof(recorded));
 

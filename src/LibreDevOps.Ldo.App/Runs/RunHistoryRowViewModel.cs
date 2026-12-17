@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <summary>How a kept run reads in a runbook page's list of last runs.</summary>
 public sealed class RunHistoryRowViewModel
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => AppTexts.SpokenRun.Format(new TextValue("when", WhenText), new TextValue("time", TimeText), new TextValue("outcome", OutcomeText));
+
     /// <summary>Makes the row for a kept run.</summary>
     /// <param name="run">The run.</param>
     /// <param name="stepNames">The name of each of the runbook's steps, by id: a step since taken out keeps its id.</param>

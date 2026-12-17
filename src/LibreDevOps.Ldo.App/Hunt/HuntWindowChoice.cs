@@ -8,6 +8,10 @@ namespace LibreDevOps.Ldo.App.Hunt;
 /// <summary>One of the windows a hunt can look back over, as a chip: short words, a tooltip, and whether it is chosen.</summary>
 public sealed partial class HuntWindowChoice : ObservableObject
 {
+    /// <summary>What a screen reader says for it as a line of a list.</summary>
+    /// <returns>Its words.</returns>
+    public override string ToString() => Text;
+
     /// <summary>Makes the choice.</summary>
     /// <param name="window">The window.</param>
     /// <param name="tip">What the window means where it is chosen, with {span} for how far back; null for a hunt's.</param>
