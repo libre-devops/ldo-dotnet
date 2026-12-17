@@ -77,6 +77,20 @@ public sealed class HuntTableViewModelTests
         Assert.AreEqual(74.8, new HuntTableViewModel(Logons).Columns[1].Width, 0.001);
     }
 
+    // Drawn in the zone chosen for times; a filter, a copy and a save take the time as the service gave it.
+    [TestMethod]
+    public void A_time_is_drawn_in_the_zone_chosen_while_a_filter_or_a_copy_takes_it_as_the_service_gave_it()
+    {
+        HuntTableViewModel table = new(Logons, TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        HuntCell seen = table.Rows[0][2];
+
+        Assert.AreEqual(("2026-12-16T08:44:00Z", "2026-12-16 10:44:00", "2026-12-16 10:44:00"), (seen.Text, seen.Shown, seen.ToString()));
+        Assert.AreEqual("a.fraser", table.Rows[0][0].Shown);
+        StringAssert.Contains(table.FilterLine(seen, keep: true), "2026-12-16T08:44:00Z", StringComparison.Ordinal);
+        Assert.AreEqual("2026-12-16T08:44:00Z", table.ShownRows[0][2]);
+        Assert.AreEqual("2026-12-16 08:44:00", new HuntTableViewModel(Logons).Rows[0][2].Shown, "In UTC when no zone is given.");
+    }
+
     private static string Names(HuntTableViewModel table) => string.Join(' ', table.ShownRows.Select(row => row[0]));
 
     private static string Ways(HuntTableViewModel table) => string.Join(' ', table.Columns.Select(column => column.Sort));

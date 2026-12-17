@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -50,14 +51,17 @@ public sealed partial class HuntColumnViewModel : ObservableObject
 }
 
 /// <summary>A cell as drawn: its text, its column's width, and which column it is in.</summary>
-/// <param name="Text">The text.</param>
+/// <param name="Text">The text, as the service gave it: what a filter, a copy or a save takes.</param>
 /// <param name="Width">The column's width, in pixels.</param>
 /// <param name="Column">Which column it is in, counting from 0.</param>
 public sealed record HuntCell(string Text, double Width, int Column)
 {
     /// <summary>What a screen reader says for it as a line of a list.</summary>
     /// <returns>Its words.</returns>
-    public override string ToString() => Text;
+    public override string ToString() => Shown;
+
+    /// <summary>The text as drawn: a time in UTC in the time zone chosen for times, anything else as it is.</summary>
+    public string Shown { get; init; } = Text;
 }
 
 /// <summary>
@@ -75,13 +79,16 @@ public sealed partial class HuntTableViewModel : ObservableObject
     private const double Widest = 420;
 
     private readonly HuntResult result;
+    private readonly TimeZoneInfo zone;
 
     /// <summary>Makes the table for a result.</summary>
     /// <param name="result">What the hunt gave.</param>
-    public HuntTableViewModel(HuntResult result)
+    /// <param name="zone">The time zone times are shown in; UTC when null.</param>
+    public HuntTableViewModel(HuntResult result, TimeZoneInfo? zone = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         this.result = result;
+        this.zone = zone ?? TimeZoneInfo.Utc;
         Columns = [.. result.Columns.Select((name, index) => new HuntColumnViewModel(index, name, WidthOf(result, index)))];
         TotalWidth = Columns.Sum(column => column.Width) + 36;
         ShownRows = result.Rows;
@@ -159,7 +166,7 @@ public sealed partial class HuntTableViewModel : ObservableObject
         Rows.Clear();
         foreach (IReadOnlyList<string> row in ShownRows)
         {
-            Rows.Add([.. row.Select((cell, index) => new HuntCell(cell, Columns[index].Width, index))]);
+            Rows.Add([.. row.Select((cell, index) => new HuntCell(cell, Columns[index].Width, index) { Shown = TimeCells.Shown(cell, zone) })]);
         }
 
         ShownText = ShownRows.Count == result.Rows.Count ? string.Empty : AppTexts.HuntShown.Format(new TextValue("shown", ShownRows.Count), new TextValue("count", result.Rows.Count));

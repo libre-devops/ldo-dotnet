@@ -47,6 +47,20 @@ public static partial class AppTexts
     /// <summary>The dark theme.</summary>
     public static readonly TextEntry SettingsThemeDark = new("settings.theme.dark", "Dark");
 
+    /// <summary>The label of the choice of time zone.</summary>
+    public static readonly TextEntry SettingsTimes = new("settings.times", "Times");
+
+    /// <summary>Times shown in this computer's time zone.</summary>
+    public static readonly TextEntry SettingsTimesSystem = new("settings.times.system", "As Windows");
+
+    /// <summary>Times shown in UTC.</summary>
+    public static readonly TextEntry SettingsTimesUtc = new("settings.times.utc", "UTC");
+
+    /// <summary>What the choice of time zone does.</summary>
+    public static readonly TextEntry SettingsTimesAbout = new(
+        "settings.times.about",
+        "As Windows is this computer's time zone: {zone}. The pages, a runbook's tables and a hunt's results show times in the one chosen, a page from its next read. A runbook's report and a table copied or saved keep times as the service gave them, in UTC. The shift start's time is always this computer's.");
+
     /// <summary>Said while Windows' contrast theme is on, when neither choice makes a difference.</summary>
     public static readonly TextEntry SettingsThemeContrast = new("settings.theme.contrast", "Windows' contrast theme is on, so the app is drawn in its colours. These choices come back when it is off.");
 

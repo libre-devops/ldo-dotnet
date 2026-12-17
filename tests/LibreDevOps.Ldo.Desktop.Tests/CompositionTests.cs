@@ -50,6 +50,7 @@ public sealed class CompositionTests
         Assert.AreEqual("welcome settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
         Assert.IsFalse(app.Shell.HasSignIn);
         Assert.IsNull(app.Pim);
+        Assert.IsFalse(app.Settings.HasTimes, "No page shows a time, so there is no zone to choose.");
         app.Start();
     }
 
@@ -515,6 +516,40 @@ public sealed class CompositionTests
         demo.Shell.Zoom.ZoomInCommand.Execute(null);
         Assert.AreEqual(1.2, LookFile.Read(folders.LookFile).Zoom);
         Assert.AreEqual("None: the demo reads no settings.", demo.Settings.SettingsFileText);
+    }
+
+    // Times in UTC, once chosen, are how a runbook's table shows them, and are kept for the next
+    // start; the demo starts on this computer's zone and keeps nothing.
+    [TestMethod]
+    public void The_time_zone_chosen_is_applied_to_the_pages_at_once_and_kept_for_the_next_start_but_never_by_the_demo()
+    {
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}}}
+            """);
+        using (ComposedApp app = Composition.FromSettings(folders, clock, () => { }))
+        {
+            RunbookStepViewModel step = Found(app.Shell);
+            Assert.AreEqual((TimesChoice.System, "2026-12-16 10:52:13"), (app.Settings.Times!.Chosen, step.ShownRows[0][0]));
+            app.Settings.Times.Chosen = TimesChoice.Utc;
+            Assert.AreEqual("2026-12-16 08:52:13", step.ShownRows[0][0]);
+        }
+
+        using ComposedApp again = Composition.FromSettings(folders, clock, () => { });
+        Assert.AreEqual((TimesChoice.Utc, "2026-12-16 08:52:13"), (again.Settings.Times!.Chosen, Found(again.Shell).ShownRows[0][0]));
+
+        using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
+        Assert.AreEqual(TimesChoice.System, demo.Settings.Times!.Chosen);
+        demo.Settings.Times.Chosen = TimesChoice.System;
+        Assert.AreEqual(TimesChoice.Utc, LookFile.Read(folders.LookFile).Times);
+
+        // A runbook page's first step, as if it had found a time.
+        static RunbookStepViewModel Found(ShellViewModel shell)
+        {
+            RunbookStepViewModel step = shell.Pages.OfType<RunbookPageViewModel>().First().Steps[0];
+            step.Apply(new StepReport(step.Id, StepState.Succeeded, new StepOutcome(step.Step.Name, [], new StepTable(["At"], [["2026-12-16T08:52:13Z"]])), null, TimeSpan.Zero));
+            return step;
+        }
     }
 
     // The app's own checks let an operator with nothing after it through; Microsoft's parser does not.

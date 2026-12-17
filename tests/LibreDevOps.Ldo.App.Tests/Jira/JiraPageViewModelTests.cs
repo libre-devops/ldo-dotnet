@@ -66,7 +66,7 @@ public sealed class JiraPageViewModelTests : IDisposable
 
         await page.LookUpCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((true, "In Progress", "2026-12-16 06:00 UTC", false), (page.HasIssue, page.Issue?.Status, page.UpdatedText, page.HasLookUpProblem));
+        Assert.AreEqual((true, "In Progress", "2026-12-16 06:00", false), (page.HasIssue, page.Issue?.Status, page.UpdatedText, page.HasLookUpProblem));
         page.IssueKey = "SOC-9";
         await page.LookUpCommand.ExecuteAsync(null);
         Assert.AreEqual((false, true), (page.HasIssue, page.HasLookUpProblem));
@@ -214,10 +214,15 @@ public sealed class JiraPageViewModelTests : IDisposable
 
         Assert.AreEqual(("SOC-1051", "SOC-1051", false), (page.Issue?.Key, page.IssueKey, page.HasLookUpProblem));
         Assert.AreEqual(
-            "type: Incident|priority: Highest|project: SOC|reporter: Avery Quinn|labels: phishing, finance|created: 2026-12-14 09:00 UTC",
+            "type: Incident|priority: Highest|project: SOC|reporter: Avery Quinn|labels: phishing, finance|created: 2026-12-14 09:00",
             string.Join('|', page.IssueFacts.Select(fact => $"{fact.Label}: {fact.Value}")));
         page.ChooseIssueCommand.Execute(null);
         Assert.AreEqual("SOC-1051", page.Issue?.Key);
+
+        // In the zone chosen for times, as every page shows them.
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        await page.SearchCommand.ExecuteAsync(null);
+        Assert.AreEqual(("created: 2026-12-14 11:00", "2026-12-16 10:00"), ($"{page.IssueFacts[^1].Label}: {page.IssueFacts[^1].Value}", page.Results[0].UpdatedText));
     }
 
     [TestMethod]

@@ -7,7 +7,8 @@ namespace LibreDevOps.Ldo.App.Diagnostics;
 
 /// <summary>One request on the diagnostics page: a line in the list, and what the page shows of it when chosen.</summary>
 /// <param name="recorded">The request, as recorded.</param>
-public sealed class RequestRow(RecordedExchange recorded)
+/// <param name="zone">The time zone times are shown in; UTC when null.</param>
+public sealed class RequestRow(RecordedExchange recorded, TimeZoneInfo? zone = null)
 {
     /// <summary>What a screen reader says for it as a line of a list.</summary>
     /// <returns>Its words.</returns>
@@ -19,8 +20,8 @@ public sealed class RequestRow(RecordedExchange recorded)
     /// <summary>The request.</summary>
     public HttpExchange Exchange => Recorded.Exchange;
 
-    /// <summary>When it started, in UTC, to the second.</summary>
-    public string TimeText => Exchange.At.UtcDateTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    /// <summary>When it started, in the time zone times are shown in, to the second.</summary>
+    public string TimeText => TimeZoneInfo.ConvertTime(Exchange.At, zone ?? TimeZoneInfo.Utc).ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
     /// <summary>The method.</summary>
     public string Method => Exchange.Method;

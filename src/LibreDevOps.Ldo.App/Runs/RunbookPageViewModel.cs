@@ -65,7 +65,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             IReadOnlyList<RunbookStep> lanes = runbook.Stages[stage];
             for (int lane = 0; lane < lanes.Count; lane++)
             {
-                steps.Add(new RunbookStepViewModel(lanes[lane], stage, lane, lanes.Count, OnlyIfWords(runbook, lanes[lane])));
+                steps.Add(new RunbookStepViewModel(lanes[lane], stage, lane, lanes.Count, OnlyIfWords(runbook, lanes[lane]), clock));
             }
         }
 

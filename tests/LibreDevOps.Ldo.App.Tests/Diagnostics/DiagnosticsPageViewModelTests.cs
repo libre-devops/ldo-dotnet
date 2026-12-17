@@ -31,6 +31,19 @@ public sealed class DiagnosticsPageViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Each_requests_time_is_shown_in_the_zone_of_the_apps_clock()
+    {
+        FakeTimeProvider zoned = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        zoned.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        DiagnosticsPageViewModel page = new(recorder, Copy, zoned);
+
+        await Jira().CheckCommand.ExecuteAsync(null);
+
+        RequestRow newest = page.Requests[0];
+        Assert.AreEqual(newest.Exchange.At.UtcDateTime.AddHours(2).ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), newest.TimeText);
+    }
+
+    [TestMethod]
     public async Task Each_request_shows_as_it_ends_newest_first_and_copies_as_curl_with_no_token()
     {
         DiagnosticsPageViewModel page = new(recorder, Copy);

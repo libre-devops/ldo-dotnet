@@ -281,7 +281,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     partial void OnResultChanged(HuntResult? value)
     {
-        Table = value is null ? null : new HuntTableViewModel(value);
+        Table = value is null ? null : new HuntTableViewModel(value, clock.LocalTimeZone);
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(CanRecord));
         CopyResultsCommand.NotifyCanExecuteChanged();

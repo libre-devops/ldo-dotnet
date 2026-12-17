@@ -61,6 +61,15 @@ public sealed class SettingsPageViewModelTests
     }
 
     [TestMethod]
+    public void The_choice_of_time_zone_shows_when_there_is_one()
+    {
+        TimesViewModel times = new(new ShownClock(new FakeTimeProvider()));
+
+        Assert.AreSame(times, new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true, times: times).Times);
+        Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasTimes);
+    }
+
+    [TestMethod]
     public void The_shift_start_shows_when_there_is_one_and_offers_the_runbooks_there_are_as_the_page_is_shown()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 17, 7, 0, 0, TimeSpan.Zero));

@@ -1,4 +1,3 @@
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
@@ -8,7 +7,8 @@ namespace LibreDevOps.Ldo.App.Jira;
 
 /// <summary>One issue a search found: its key, summary and status, and in short what it is and who has it.</summary>
 /// <param name="issue">The issue.</param>
-public sealed partial class JiraIssueRowViewModel(JiraIssue issue) : ObservableObject
+/// <param name="zone">The time zone times are shown in; UTC when null.</param>
+public sealed partial class JiraIssueRowViewModel(JiraIssue issue, TimeZoneInfo? zone = null) : ObservableObject
 {
     /// <summary>What a screen reader says for it as a line of a list.</summary>
     /// <returns>Its words.</returns>
@@ -42,6 +42,6 @@ public sealed partial class JiraIssueRowViewModel(JiraIssue issue) : ObservableO
     /// <summary>What it is, who has it and how pressing it is.</summary>
     public string CaptionText => JiraWords.Caption(Issue);
 
-    /// <summary>When it last changed, in UTC as Jira gives it.</summary>
-    public string UpdatedText => Issue.Updated?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+    /// <summary>When it last changed, in the time zone times are shown in.</summary>
+    public string UpdatedText => JiraWords.Time(Issue.Updated, zone);
 }

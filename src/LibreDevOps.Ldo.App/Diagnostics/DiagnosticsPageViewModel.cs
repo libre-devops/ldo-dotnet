@@ -40,14 +40,18 @@ public sealed partial class DiagnosticsPageViewModel : PageViewModel
     [ObservableProperty]
     private string countText = string.Empty;
 
+    private readonly TimeProvider? clock;
+
     /// <summary>Makes the page.</summary>
     /// <param name="recorder">Keeps the requests; the page shows each as it is recorded.</param>
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
-    public DiagnosticsPageViewModel(DiagnosticsRecorder recorder, Func<string, bool> copy)
+    /// <param name="clock">The app's clock, whose time zone the requests' times are shown in; UTC when null.</param>
+    public DiagnosticsPageViewModel(DiagnosticsRecorder recorder, Func<string, bool> copy, TimeProvider? clock = null)
         : base("diagnostics", AppTexts.DiagnosticsName.Format())
     {
         this.recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
+        this.clock = clock;
         recorder.Recorded += (_, _) => page.Run(Refresh);
         Refresh();
     }
@@ -65,7 +69,8 @@ public sealed partial class DiagnosticsPageViewModel : PageViewModel
     private void Refresh()
     {
         RecordedExchange? chosen = Selected?.Recorded;
-        Requests = [.. recorder.Exchanges.Select(recorded => new RequestRow(recorded))];
+        TimeZoneInfo zone = clock?.LocalTimeZone ?? TimeZoneInfo.Utc;
+        Requests = [.. recorder.Exchanges.Select(recorded => new RequestRow(recorded, zone))];
         Selected = Requests.FirstOrDefault(row => ReferenceEquals(row.Recorded, chosen)) ?? (Requests.Count > 0 ? Requests[0] : null);
         Count();
     }

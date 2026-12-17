@@ -30,6 +30,10 @@ public sealed class RequestRowTests
     }
 
     [TestMethod]
+    public void Its_time_is_shown_in_the_zone_chosen_for_times() =>
+        Assert.AreEqual("10:30:05", new RequestRow(new RecordedExchange(Answered, []), TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead")).TimeText);
+
+    [TestMethod]
     public void A_request_that_waited_its_turn_says_how_long_and_a_moments_wait_is_not_mentioned()
     {
         RequestRow waited = new(new RecordedExchange(Answered with { Waited = TimeSpan.FromSeconds(12.34), Send = 2 }, []));

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Settings has Times: As Windows (this computer's time zone) or UTC. The pages, a runbook's step
+  tables and a hunt's results show times in the one chosen; step tables and hunts now show them as
+  `2026-12-16 08:52:13` rather than as the service wrote them. A report, a copied or saved table and
+  what is sent to Jira keep them in UTC.
 - A runbook check's Open Incidents, Open Alerts, Open Devices and Open Expiry show the page set
   as the check was (its window, severity, open only, days quiet, vaults) and read it again, so the
   page shows what the check found.

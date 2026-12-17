@@ -37,7 +37,7 @@ public static class RunReport
 
             _ = text.AppendLine().Append("## ").AppendLine(TableText.MarkdownSafe(step.Name)).AppendLine();
             _ = text.AppendLine(TableText.MarkdownSafe(step.Summary)).AppendLine();
-            _ = text.Append(TableText.Markdown(table.Columns, step.ShownRows));
+            _ = text.Append(TableText.Markdown(table.Columns, step.FirstRows));
             if (step.HasMoreRows)
             {
                 _ = text.AppendLine().AppendLine(AppTexts.RunsReportRowsShown.Format(new TextValue("shown", RunbookStepViewModel.MostRowsShown), new TextValue("count", table.Rows.Count)));

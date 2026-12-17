@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Testing.Runbooks;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
 
@@ -67,6 +68,21 @@ public sealed class RunReportTests
         StringAssert.Contains(report, "| web50 |\n\nThe first 50 of 53 rows.\n", StringComparison.Ordinal);
         Assert.DoesNotContain("web51", report);
         Assert.ThrowsExactly<ArgumentNullException>(() => RunReport.Markdown("Checks", "when", "summary", null!));
+    }
+
+    // A report goes to others, who may be anywhere: its times are as the service gave them, in UTC.
+    [TestMethod]
+    public void A_reports_times_are_in_utc_whatever_zone_the_page_shows_them_in()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        RunbookStepViewModel hunt = new(FakeStep.Passing("hunt"), 0, 0, 1, clock: clock);
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), [], new StepTable(["Device", "LastSeen"], [["web01", "2026-12-16T08:52:13Z"]])), null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Morning", "Run at 2026-12-16 11:00.", "Done.", [hunt]);
+
+        StringAssert.Contains(report, "| web01 | 2026-12-16T08:52:13Z |", StringComparison.Ordinal);
+        Assert.AreEqual("2026-12-16 10:52:13", hunt.ShownRows[0][1]);
     }
 
     private static RunbookStepViewModel Step(string id) => new(FakeStep.Passing(id), 0, 0, 1);

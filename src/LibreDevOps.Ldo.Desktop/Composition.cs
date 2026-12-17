@@ -143,10 +143,12 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
         AtlassianSession jira = atlassian = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
-        Jira = new JiraPageViewModel(jira, null, clock);
+        // The pages' clock shows times in the zone chosen in Settings; the engine's is the clock itself.
+        ShownClock shown = new(clock);
+        Jira = new JiraPageViewModel(jira, null, shown);
         // The demo's runs are kept in memory only: it never writes to the person's disk.
         history = new RunHistory(null);
-        (this.clock, isDemo, profiles) = (clock, true, DemoTenant.Profiles);
+        (this.clock, isDemo, profiles) = (shown, true, DemoTenant.Profiles);
         // The demo's own runbooks are kept in memory too. The made-up person has one saved, the
         // Windows 11 daily checks, as anyone's own flow would be; the made-up team has none.
         OwnRunbooksInMemory saved = new();
@@ -159,11 +161,12 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             .Pin(RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId))
             .MoveTo(RunbookPageViewModel.IdFor(DemoRunbooks.HandoverId), DemoRunbooks.WeeklyFolder));
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
-        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
 
-        // The demo's zoom, and its shift start, last as long as it does.
+        // The demo's zoom, its time zone and its shift start last as long as it does. A shift starts
+        // by this computer's time, whatever zone times are shown in.
         shift = new ShiftStartWatch(clock, ShiftStart.Off, _ => { }, RunbookPage, Say);
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new ShiftStartViewModel(shift, RunbookPages));
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new ShiftStartViewModel(shift, RunbookPages), new TimesViewModel(shown));
         Open(DemoTenant.Profile);
     }
 
@@ -196,19 +199,22 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         atlassian = settings.Atlassian.Default is { } site
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
-        Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem, clock);
+        // The pages' clock shows times in the zone chosen in Settings; the engine's is the clock itself.
+        LookKeeper looks = new(folders.LookFile);
+        ShownClock shown = new(clock, looks.Current.Times);
+        Jira = new JiraPageViewModel(atlassian, settings.AtlassianProblem, shown);
         collector = settings.Telemetry.Otlp;
         RunHistory runs = history = new RunHistory(folders.Runs);
-        (this.clock, isDemo, profiles) = (clock, false, settings.Microsoft.Profiles);
+        (this.clock, isDemo, profiles) = (shown, false, settings.Microsoft.Profiles);
         own = new OwnRunbookFile(folders.OwnRunbooksFile);
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
         this.folders = folders;
         rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
-        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, clock, runs);
+        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, shown, runs);
         huntLibrary = settings.HuntLibrary;
-        Diagnostics = new DiagnosticsPageViewModel(seen, Copy);
+        Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         shift = new ShiftStartWatch(clock, ShiftStartFile.Read(folders.ShiftStartFile), kept => _ = ShiftStartFile.Keep(folders.ShiftStartFile, kept), RunbookPage, Say);
-        Settings = SettingsPage(folders, new ShiftStartViewModel(shift, RunbookPages));
+        Settings = SettingsPage(folders, looks, new ShiftStartViewModel(shift, RunbookPages), shown);
         Open(profile);
     }
 
@@ -518,16 +524,18 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private static IReadOnlyCollection<string> InstalledFonts() =>
         [.. System.Windows.Media.Fonts.SystemFontFamilies.Select(family => family.Source).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    // The look read from the person's own file, and kept there whenever a part of it changes.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders, ShiftStartViewModel? shift = null)
+    // The look read from the person's own file, and kept there whenever a part of it changes; the
+    // time zone too, where there are pages to show times on.
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, ShiftStartViewModel? shift = null, ShownClock? shown = null)
     {
-        LookKeeper keeper = new(folders.LookFile);
+        LookKeeper keeper = looks ?? new(folders.LookFile);
         Look look = keeper.Current;
         ZoomViewModel zoom = new(look.Zoom, level => _ = keeper.Change(kept => kept with { Zoom = level }));
         TextViewModel text = new(InstalledFonts, look.TextFont, look.CodeFont, look.TextSize, (textFont, codeFont, size) => _ = keeper.Change(kept => kept with { TextFont = textFont, CodeFont = codeFont, TextSize = size }));
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), shift);
+        TimesViewModel? times = shown is null ? null : new TimesViewModel(shown, choice => _ = keeper.Change(kept => kept with { Times = choice }));
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), shift, times);
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.

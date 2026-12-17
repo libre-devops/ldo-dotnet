@@ -105,6 +105,30 @@
           </Grid>
           <TextBlock Margin="160,8,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.theme.contrast}" TextWrapping="Wrap" Visibility="{Binding Appearance.WindowsContrast, Converter={StaticResource Show.WhenTrue}}" />
 
+          <!-- The time zone times are shown in: this computer's, or UTC -->
+          <StackPanel Visibility="{Binding HasTimes, Converter={StaticResource Show.WhenTrue}}">
+            <Grid Margin="0,16,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{DynamicResource Column.160}" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Body}" Text="{m:Text settings.times}" />
+              <ItemsControl Grid.Column="1" AutomationProperties.Name="{m:Text settings.times}" Focusable="False" ItemsSource="{Binding Times.Options}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <RadioButton Margin="0,0,8,0" AutomationProperties.AutomationId="Times" Content="{Binding Name}" GroupName="Times" IsChecked="{Binding IsChosen}" Style="{StaticResource Choice}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+            <TextBlock Margin="160,8,0,0" AutomationProperties.AutomationId="TimesAbout" Style="{StaticResource Text.Soft}" Text="{Binding Times.About}" TextWrapping="Wrap" />
+          </StackPanel>
+
           <Grid Margin="0,16,0,0" IsEnabled="{Binding Appearance.CanChoose}">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="{DynamicResource Column.160}" />

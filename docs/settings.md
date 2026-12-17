@@ -33,6 +33,21 @@ A change shows at once, the title bar included. While one of Windows' contrast t
 (Accessibility, Contrast themes), the app is drawn in that theme's colours whatever is chosen,
 and the choices wait until it is off.
 
+## Times
+
+| Times | What it is |
+| --- | --- |
+| As Windows | This computer's time zone, as Windows is set (Time and language, Date and time), named under the choice. The first choice. |
+| UTC | Always UTC, as many teams that work across time zones prefer. |
+
+The pages (Jira's and Diagnostics' too), a runbook's step tables and a hunt's results show their
+times in the one chosen, step tables and hunts to the second (`2026-12-16 08:52:13`). A change
+applies at once to a runbook's tables; a page shows it from its next read. A PIM step's end time
+says UTC after it, so it is never in doubt. What leaves the app keeps the time as the
+service gave it, in UTC with its `Z`: a runbook's report, a table copied or saved as CSV, a value
+a hunt's filter takes, and what is sent to Jira. The shift start's time is always this computer's,
+since it is the time your shift starts. The demo starts on As Windows and keeps nothing.
+
 ## Code colours
 
 How KQL and the builder's code are coloured, in either theme: the app's own, Soft (quieter),
@@ -56,7 +71,8 @@ everything larger, pictures and spacing too. Use whichever reads better, or both
 
 A font kept that the computer no longer has is the app's own again.
 
-The theme, the code colours, the fonts and the text size are kept with the zoom, in `look.json`.
+The theme, the times, the code colours, the fonts and the text size are kept with the zoom, in
+`look.json`.
 
 ## Checking KQL
 

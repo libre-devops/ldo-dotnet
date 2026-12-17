@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
@@ -20,14 +21,18 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     /// <returns>Its words.</returns>
     public override string ToString() => StatusLine.Length > 0 ? AppTexts.SpokenStep.Format(new TextValue("name", Name), new TextValue("status", StatusLine)) : Name;
 
+    private readonly TimeProvider? clock;
+
     /// <summary>Makes the step, not yet run.</summary>
     /// <param name="step">The step.</param>
     /// <param name="stage">Which column of the diagram the step is in, counted from zero.</param>
     /// <param name="lane">Which place in its column the step has, counted from zero.</param>
     /// <param name="lanesInStage">How many steps share its column.</param>
     /// <param name="onlyIf">What it runs only if, in words, such as Read the alerts found some; null when it always runs.</param>
-    public RunbookStepViewModel(RunbookStep step, int stage, int lane, int lanesInStage, string? onlyIf = null)
+    /// <param name="clock">The app's clock, whose time zone its table's times are shown in; UTC when null.</param>
+    public RunbookStepViewModel(RunbookStep step, int stage, int lane, int lanesInStage, string? onlyIf = null, TimeProvider? clock = null)
     {
+        this.clock = clock;
         Step = step;
         Id = step.Id;
         Name = step.Name.ToString();
@@ -167,7 +172,17 @@ public sealed partial class RunbookStepViewModel : ObservableObject
     public partial StepTable? Table { get; set; }
 
     /// <summary>The rows the panel shows: the first <see cref="MostRowsShown"/>.</summary>
-    public IReadOnlyList<IReadOnlyList<string>> ShownRows => Table is { } table ? [.. table.Rows.Take(MostRowsShown)] : [];
+    public IReadOnlyList<IReadOnlyList<string>> ShownRows
+    {
+        get
+        {
+            TimeZoneInfo zone = clock?.LocalTimeZone ?? TimeZoneInfo.Utc;
+            return [.. FirstRows.Select(row => (IReadOnlyList<string>)[.. row.Select(cell => TimeCells.Shown(cell, zone))])];
+        }
+    }
+
+    /// <summary>The first <see cref="MostRowsShown"/> rows as the step gave them, times in UTC: what a report holds.</summary>
+    internal IReadOnlyList<IReadOnlyList<string>> FirstRows => Table is { } table ? [.. table.Rows.Take(MostRowsShown)] : [];
 
     /// <summary>Whether the table has more rows than the panel shows.</summary>
     public bool HasMoreRows => Table is { } table && table.Rows.Count > MostRowsShown;

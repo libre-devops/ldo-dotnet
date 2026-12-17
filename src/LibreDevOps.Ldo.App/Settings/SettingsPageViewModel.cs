@@ -24,7 +24,8 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <param name="appearance">The theme and the code's colours; Windows' own and the app's when null.</param>
     /// <param name="kql">The switch for Microsoft's KQL parser; off, and with no licence to show, when null.</param>
     /// <param name="shift">The shift start; the part is not shown when null.</param>
-    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null, ShiftStartViewModel? shift = null)
+    /// <param name="times">The time zone times are shown in; the choice is not shown when null.</param>
+    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null, ShiftStartViewModel? shift = null, TimesViewModel? times = null)
         : base("settings", AppTexts.SettingsName.Format())
     {
         Zoom = zoom ?? throw new ArgumentNullException(nameof(zoom));
@@ -35,6 +36,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         RuntimeText = AppTexts.SettingsRuntime.Format(new TextValue("runtime", RuntimeInformation.FrameworkDescription), new TextValue("os", RuntimeInformation.OSDescription));
         SettingsFileText = settingsFile ?? AppTexts.SettingsFileNone.Format();
         Shift = shift;
+        Times = times;
 
         // The runbooks offered are those there are when the page is shown.
         PropertyChanged += (_, changed) =>
@@ -51,6 +53,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     /// <summary>Whether the shift start's part shows.</summary>
     public bool HasShift => Shift is not null;
+
+    /// <summary>The time zone times are shown in, or null where there is no choice to make.</summary>
+    public TimesViewModel? Times { get; }
+
+    /// <summary>Whether there is a time zone to choose.</summary>
+    public bool HasTimes => Times is not null;
 
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }

@@ -39,6 +39,16 @@ public enum CodeColours
     Plain,
 }
 
+/// <summary>The time zone the app shows times in.</summary>
+public enum TimesChoice
+{
+    /// <summary>This computer's, as Windows is set, followed as it changes.</summary>
+    System,
+
+    /// <summary>Always UTC.</summary>
+    Utc,
+}
+
 /// <summary>How the app looks for this person, kept between runs.</summary>
 /// <param name="Zoom">How large the whole window is drawn, 1 for the actual size.</param>
 /// <param name="Theme">The theme chosen.</param>
@@ -46,14 +56,31 @@ public enum CodeColours
 /// <param name="TextFont">The words' font, or null for the app's own.</param>
 /// <param name="CodeFont">The code's font, or null for the app's own.</param>
 /// <param name="TextSize">How large words are drawn, in percent, or null to follow Windows' text size.</param>
+/// <param name="Times">The time zone times are shown in.</param>
 public sealed record Look(
     double Zoom = 1.0,
     ThemeChoice Theme = ThemeChoice.System,
     CodeColours Code = CodeColours.App,
     string? TextFont = null,
     string? CodeFont = null,
-    int? TextSize = null)
+    int? TextSize = null,
+    TimesChoice Times = TimesChoice.System)
 {
+    /// <summary>The word a choice of time zone is kept as.</summary>
+    /// <param name="times">The choice.</param>
+    /// <returns>Its word.</returns>
+    public static string Word(TimesChoice times) => times == TimesChoice.Utc ? "utc" : "system";
+
+    /// <summary>The choice of time zone a word names, or null for a word that names none.</summary>
+    /// <param name="word">The word.</param>
+    /// <returns>The choice.</returns>
+    public static TimesChoice? TimesFrom(string word) => word switch
+    {
+        "system" => TimesChoice.System,
+        "utc" => TimesChoice.Utc,
+        _ => null,
+    };
+
     /// <summary>The word a theme choice is kept as.</summary>
     /// <param name="theme">The choice.</param>
     /// <returns>Its word.</returns>

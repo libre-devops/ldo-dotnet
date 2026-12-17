@@ -22,12 +22,15 @@ public sealed class LookFileTests : IDisposable
     {
         Assert.AreEqual(new Look(), LookFile.Read(File));
 
-        Look look = new(1.3, ThemeChoice.Light, CodeColours.ColourSafe, "Verdana", "Consolas", 130);
+        Look look = new(1.3, ThemeChoice.Light, CodeColours.ColourSafe, "Verdana", "Consolas", 130, TimesChoice.Utc);
         Assert.IsTrue(LookFile.Keep(File, look));
 
         Assert.AreEqual(look, LookFile.Read(File));
         Assert.IsFalse(System.IO.File.Exists(File + ".new"));
-        StringAssert.Contains(System.IO.File.ReadAllText(File), "\"code\": \"colour-safe\"", StringComparison.Ordinal);
+        string written = System.IO.File.ReadAllText(File);
+        StringAssert.Contains(written, "\"code\": \"colour-safe\"", StringComparison.Ordinal);
+        StringAssert.Contains(written, "\"times\": \"utc\"", StringComparison.Ordinal);
+        StringAssert.Contains(written, "\"version\": 3", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -62,6 +65,8 @@ public sealed class LookFileTests : IDisposable
     [DataRow("[1, 2]")]
     [DataRow("""{"zoom":"large","theme":"purple","code":7}""")]
     [DataRow("""{"version":2}""")]
+    [DataRow("""{"version":3,"times":"local"}""")]
+    [DataRow("""{"version":3,"times":1}""")]
     public void A_file_that_says_nothing_usable_is_the_apps_own_look(string text)
     {
         Write(text);

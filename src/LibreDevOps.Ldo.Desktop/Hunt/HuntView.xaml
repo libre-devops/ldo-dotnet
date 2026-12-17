@@ -264,7 +264,7 @@
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
                             <!-- The page is the cell's tag, since a menu is not in the page's tree to find it -->
-                            <TextBlock m:Grow.Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" Background="Transparent" Style="{StaticResource Text.Mono}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}">
+                            <TextBlock m:Grow.Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" Background="Transparent" Style="{StaticResource Text.Mono}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Text="{Binding Shown}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}">
                               <TextBlock.ContextMenu>
                                 <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
                                   <MenuItem Command="{Binding ShowOnlyCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.show.only}" />

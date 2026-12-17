@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
@@ -150,13 +149,13 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
     public partial JiraIssue? Issue { get; private set; }
 
     /// <summary>What else is known of the issue shown: its type, priority, project, reporter, labels and when it was made.</summary>
-    public IReadOnlyList<Pim.DetailFact> IssueFacts => Issue is { } issue ? JiraWords.Facts(issue) : [];
+    public IReadOnlyList<Pim.DetailFact> IssueFacts => Issue is { } issue ? JiraWords.Facts(issue, clock.LocalTimeZone) : [];
 
     /// <summary>Whether an issue has been looked up.</summary>
     public bool HasIssue => Issue is not null;
 
     /// <summary>When the issue last changed, in UTC, or empty.</summary>
-    public string UpdatedText => Issue?.Updated?.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture) ?? string.Empty;
+    public string UpdatedText => JiraWords.Time(Issue?.Updated, clock.LocalTimeZone);
 
     /// <summary>Why the last look-up failed, or empty.</summary>
     [ObservableProperty]
@@ -387,7 +386,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>Opens the change panel for the issue shown.</summary>
     [RelayCommand(CanExecute = nameof(CanChangeIssue))]
-    private void ChangeIssue() => Open([Results.FirstOrDefault(row => row.Key == Issue!.Key) ?? new JiraIssueRowViewModel(Issue!)]);
+    private void ChangeIssue() => Open([Results.FirstOrDefault(row => row.Key == Issue!.Key) ?? new JiraIssueRowViewModel(Issue!, clock.LocalTimeZone)]);
 
     /// <summary>Opens the change panel for every issue ticked.</summary>
     [RelayCommand(CanExecute = nameof(CanChangeTicked))]
@@ -450,7 +449,7 @@ public sealed partial class JiraPageViewModel : PageViewModel, IPaletteActions
         Results.Clear();
         foreach (JiraIssue issue in issues)
         {
-            JiraIssueRowViewModel row = new(issue) { IsTicked = ticked.Contains(issue.Key) };
+            JiraIssueRowViewModel row = new(issue, clock.LocalTimeZone) { IsTicked = ticked.Contains(issue.Key) };
             row.PropertyChanged += OnRowChanged;
             Results.Add(row);
         }

@@ -20,7 +20,7 @@ internal static class JiraWords
         new[] { issue.Type, issue.Assignee ?? AppTexts.JiraUnassigned.Format(), issue.Priority }.Where(part => part.Length > 0));
 
     // What the issue card shows beyond its key, summary, status, assignee and last change.
-    public static IReadOnlyList<DetailFact> Facts(JiraIssue issue) =>
+    public static IReadOnlyList<DetailFact> Facts(JiraIssue issue, TimeZoneInfo? zone = null) =>
     [
         .. new DetailFact[]
         {
@@ -29,7 +29,11 @@ internal static class JiraWords
             new(AppTexts.JiraIssueProject.Format(), issue.Project),
             new(AppTexts.JiraIssueReporter.Format(), issue.Reporter ?? string.Empty),
             new(AppTexts.JiraIssueLabels.Format(), string.Join(", ", issue.Labels)),
-            new(AppTexts.JiraIssueCreated.Format(), issue.Created?.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture) ?? string.Empty),
+            new(AppTexts.JiraIssueCreated.Format(), Time(issue.Created, zone)),
         }.Where(fact => fact.Value.Length > 0),
     ];
+
+    // A time as the pages show one, in the zone chosen for times (UTC when none is given); empty for none.
+    internal static string Time(DateTimeOffset? at, TimeZoneInfo? zone) =>
+        at is { } time ? TimeZoneInfo.ConvertTime(time, zone ?? TimeZoneInfo.Utc).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : string.Empty;
 }

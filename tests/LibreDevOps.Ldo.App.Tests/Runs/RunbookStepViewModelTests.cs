@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
@@ -73,6 +74,24 @@ public sealed class RunbookStepViewModelTests
         Assert.IsTrue(step.HasTable);
         Assert.IsFalse(step.IsFailed);
         Assert.AreEqual(("web01", false, string.Empty), (step.ShownRows.Single()[0], step.HasMoreRows, step.MoreRowsText));
+    }
+
+    // Shown in the zone of the app's clock; the table itself keeps the time as the step gave it.
+    [TestMethod]
+    public void A_time_in_its_table_is_shown_in_the_zone_chosen_for_times()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        ShownClock shown = new(clock);
+        RunbookStepViewModel step = new(FakeStep.Passing("a"), 0, 0, 1, clock: shown);
+        StepTable table = new(["Device", "LastSeen"], [["web01", "2026-12-16T08:52:13Z"]]);
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], table), null, TimeSpan.Zero));
+
+        Assert.AreEqual("web01 2026-12-16 10:52:13", string.Join(' ', step.ShownRows.Single()));
+        shown.Times = TimesChoice.Utc;
+        Assert.AreEqual("web01 2026-12-16 08:52:13", string.Join(' ', step.ShownRows.Single()));
+        Assert.AreEqual("2026-12-16T08:52:13Z", step.Table!.Rows[0][1]);
     }
 
     // A hunt can bring back thousands of rows: the panel draws the first ones, and says so.
