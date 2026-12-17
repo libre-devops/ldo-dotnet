@@ -28,7 +28,8 @@ public sealed class DevicesStep(
     HuntExpect expect = HuntExpect.Anything)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
-    private static readonly string[] Columns = ["Device", "Health", "LastSeen", "Os", "DeviceGroup", "Id"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Device", "Health", "LastSeen", "Os", "DeviceGroup", "Id"];
 
     /// <summary>How many days without a report makes a device stale.</summary>
     public int Days { get; } = days;

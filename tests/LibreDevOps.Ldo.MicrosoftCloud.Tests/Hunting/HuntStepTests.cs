@@ -1,6 +1,8 @@
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.Hunting;
 
@@ -94,6 +96,87 @@ public sealed class HuntStepTests
         Assert.AreEqual("law-soc", step.Workspace);
         Assert.IsNull(Step(new StubRunner(0)).Workspace);
     }
+
+    // The devices an alerts check found, given to the hunt as a list before its query: once each,
+    // empty ones left out, each escaped, and one no KQL string can hold left out and said.
+    [TestMethod]
+    public async Task A_hunt_given_a_column_of_an_earlier_step_sends_it_as_a_list_before_its_query()
+    {
+        StubRunner runner = new(1);
+        HuntStep step = Given(runner, "Device");
+        StepTable alerts = new(["Id", "Device"], [["a1", "web01"], ["a2", "web\"02"], ["a3", "web01"], ["a4", ""], ["a5", "bad\u0001"], ["a6"]]);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(alerts) }, CancellationToken.None);
+
+        string lists = "let alerts_Device = dynamic([\"web01\", \"web\\\"02\"]);\n";
+        Assert.AreEqual(lists + DeviceQuery, runner.Asked);
+        Assert.AreEqual(("given", "alerts_Device: 2 values from Check alerts 1 left out: they hold characters a query cannot."), (outcome.Facts[0].Label.ToString(), outcome.Facts[0].Value));
+        Assert.AreEqual(("query sent", lists + DeviceQuery, true), (outcome.Facts[1].Label.ToString(), outcome.Facts[1].Value, outcome.Facts[1].IsCode));
+        Assert.AreEqual(("uses", "alerts_Device: the Device column of Check alerts"), (step.Plan[0].Label.ToString(), step.Plan[0].Value));
+        Assert.AreEqual(lists.Replace("\"web01\", \"web\\\"02\"", string.Empty, StringComparison.Ordinal) + DeviceQuery, step.WithEmptyLists);
+        Assert.AreEqual(Query, Step(runner).WithEmptyLists);
+
+        // What is sent is a query Microsoft's parser reads with no mistake.
+        Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
+    }
+
+    [TestMethod]
+    public async Task A_column_is_found_whatever_its_case_and_one_of_one_value_says_so()
+    {
+        StubRunner runner = new(0);
+
+        StepOutcome outcome = await Given(runner, "device").RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(new StepTable(["Id", "Device"], [["a1", "web01"]])) }, CancellationToken.None);
+
+        Assert.StartsWith("let alerts_Device = dynamic([\"web01\"]);\n", runner.Asked!);
+        Assert.AreEqual("alerts_Device: 1 value from Check alerts", outcome.Facts[0].Value);
+    }
+
+    // Not needed or turned off, the step gave nothing; run with no table, it found nothing.
+    [TestMethod]
+    public async Task A_step_that_did_not_run_or_listed_nothing_gives_an_empty_list()
+    {
+        StubRunner runner = new(0);
+        HuntStep step = Given(runner, "Device");
+
+        StepOutcome missing = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        Assert.StartsWith("let alerts_Device = dynamic([]);\n", runner.Asked!);
+        Assert.AreEqual("alerts_Device: an empty list, as Check alerts did not run", missing.Facts[0].Value);
+
+        StepOutcome bare = await step.RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = new(Name.With(), []) }, CancellationToken.None);
+        Assert.AreEqual("alerts_Device: 0 values from Check alerts", bare.Facts[0].Value);
+    }
+
+    [TestMethod]
+    public async Task A_list_holds_the_first_thousand_values_and_says_how_many_there_were()
+    {
+        StubRunner runner = new(0);
+        StepTable many = new(["Device"], [.. Enumerable.Range(1, 1234).Select(number => new[] { $"web{number}" })]);
+
+        StepOutcome outcome = await Given(runner, "Device").RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(many) }, CancellationToken.None);
+
+        Assert.AreEqual("alerts_Device: the first 1000 of 1234 values from Check alerts", outcome.Facts[0].Value);
+        Assert.Contains("\"web1000\"]);", runner.Asked!);
+        Assert.DoesNotContain("\"web1001\"", runner.Asked!);
+    }
+
+    [TestMethod]
+    public async Task A_column_the_table_does_not_have_is_the_runbooks_mistake_and_names_those_it_has()
+    {
+        StubRunner runner = new(0);
+
+        ConfigException error = await Assert.ThrowsExactlyAsync<ConfigException>(() => Given(runner, "Host").RunAsync(new Dictionary<string, StepOutcome> { ["alerts"] = Outcome(new StepTable(["Id", "Device"], [])) }, CancellationToken.None));
+
+        Assert.AreEqual(("hunting.used.no.column", "hunting.used.no.column.hint"), (error.What.Code, error.Hint?.Code));
+        Assert.AreEqual("Check alerts gave no Host column. It gave Id, Device.", error.What.ToString());
+        Assert.IsNull(runner.Asked);
+    }
+
+    private const string DeviceQuery = "DeviceInfo | where DeviceName in (alerts_Device)";
+
+    private static HuntStep Given(StubRunner runner, string column) =>
+        new("deep", Name.With(), Name.With(), DeviceQuery, runner, ["alerts"], uses: [new HuntInput("alerts_Device", "alerts", column, "Check alerts")]);
+
+    private static StepOutcome Outcome(StepTable table) => new(Name.With(), [], table);
 
     private static HuntStep Step(StubRunner runner, params string[] dependsOn) => new("hunt", Name.With(), Name.With(), Query, runner, dependsOn);
 

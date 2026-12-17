@@ -60,5 +60,16 @@ public sealed class HuntSettingsTests
         Assert.IsEmpty(HuntLibrary.Empty.Entries);
     }
 
+    // A runbook's hunt given lists runs on its own on the Hunting page, with each list empty.
+    [TestMethod]
+    public void A_runbooks_hunt_given_lists_is_offered_with_them_declared_empty()
+    {
+        IReadOnlyList<RunbookSettings> runbooks = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","steps":[{"id":"alerts","kind":"alerts"},{"id":"deep","kind":"hunt","query":"T | where D in (a_D)","use":[{"step":"alerts","column":"Device","as":"a_D"}]}]}}
+            """));
+
+        Assert.AreEqual("let a_D = dynamic([]);\nT | where D in (a_D)", HuntLibrary.From([], runbooks).Entries.Single().Query);
+    }
+
     private static SettingsTable File(string hunts) => SettingsFile.Parse($$"""{"hunts":{{hunts}}}""", "settings.json");
 }

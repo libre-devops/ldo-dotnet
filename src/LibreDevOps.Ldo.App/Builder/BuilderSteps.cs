@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Incidents;
 using LibreDevOps.Ldo.App.Runs;
@@ -121,6 +123,9 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
 /// <summary>A step that runs a KQL query in advanced hunting.</summary>
 public sealed partial class HuntStepViewModel : BuilderStepViewModel
 {
+    // The most columns a hunt is given, as the settings file allows.
+    private const int MostUses = 5;
+
     // Set once the query and the workspace are both in place, so the first check sees them together.
     private readonly bool made;
 
@@ -134,6 +139,11 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay)));
         Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any"));
         Findings = [];
+        Uses = [.. (hunt?.Uses ?? []).Select(use => new HuntUseViewModel(use))];
+        UseColumnTyped = string.Empty;
+        UseName = string.Empty;
+        UseSteps = UseStepsRow();
+        StepChosen();
         Query = hunt?.Query ?? string.Empty;
         Workspace = hunt?.Workspace?.Value ?? string.Empty;
         made = true;
@@ -165,11 +175,54 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     /// <summary>Checks the query again, as when the choice of checks changes.</summary>
     public void CheckQuery()
     {
-        if (made)
+        if (!made)
         {
-            Findings = Query.Trim().Length == 0 ? [] : [.. Checks.Check(Query, inWorkspace: Workspace.Trim().Length > 0).Select(finding => new HuntFindingViewModel(finding))];
+            return;
         }
+
+        // The lists it is given are checked as declared before it, empty, as they are sent; what is
+        // found is placed in the query as typed.
+        string lists = string.Concat(Uses.Select(use => HuntInput.Let(use.Use.Name, [])));
+        int lines = Uses.Count;
+        Findings = Query.Trim().Length == 0
+            ? []
+            : [.. Checks.Check(lists + Query, inWorkspace: Workspace.Trim().Length > 0)
+                .Where(finding => finding.Line > lines)
+                .Select(finding => new HuntFindingViewModel(finding with { Line = finding.Line - lines, Start = finding.Start - lists.Length }))];
     }
+
+    /// <summary>The columns of earlier steps' tables it is given, each a list its query calls by name.</summary>
+    public ObservableCollection<HuntUseViewModel> Uses { get; }
+
+    /// <summary>Whether its Uses row shows: once a step before it lists rows, or it is given a column already.</summary>
+    public bool ShowsUses => Uses.Count > 0 || CanChooseUse;
+
+    /// <summary>Whether there is a step before it to give it a column of: one that lists rows.</summary>
+    public bool CanChooseUse => Earlier.Any(step => FindsRowsOf(step.Kind));
+
+    /// <summary>The chips for the step to give it a column of: each step before it that lists rows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseColumns), nameof(TypesColumn))]
+    public partial ChoiceRow UseSteps { get; private set; }
+
+    /// <summary>The chips for the column, when the step chosen is a check, whose columns are known; null for a hunt.</summary>
+    public ChoiceRow? UseColumns { get; private set; }
+
+    /// <summary>Whether the column is typed: the step chosen is a hunt, whose columns are its query's.</summary>
+    public bool TypesColumn => UseSteps.Value.Length > 0 && UseColumns is null;
+
+    /// <summary>The column typed, for a hunt.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddUseCommand))]
+    public partial string UseColumnTyped { get; set; }
+
+    /// <summary>What the query will call the list.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddUseCommand))]
+    public partial string UseName { get; set; }
+
+    // The column chosen or typed.
+    private string UseColumn => UseColumns?.Value ?? UseColumnTyped.Trim();
 
     /// <summary>The Log Analytics (or Sentinel) workspace it runs in, by any of its names; empty for Defender XDR.</summary>
     [ObservableProperty]
@@ -201,7 +254,8 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
 
     /// <inheritdoc />
     public override string? Problem() =>
-        Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
+        Uses.Any(use => Earlier.All(step => step.Id != use.Use.Step)) ? Numbered(AppTexts.BuilderProblemUse)
+        : Name.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemHuntName)
         : Query.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemQuery)
         : Findings.FirstOrDefault(finding => finding.IsError) is { } mistake
             ? AppTexts.BuilderProblemQueryMistake.Format(new TextValue("number", Number), new TextValue("position", mistake.Position), new TextValue("problem", mistake.Message))
@@ -209,13 +263,118 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         : null;
 
     /// <inheritdoc />
-    protected override StepSettings Settings(StepBasics basics) =>
-        new HuntStepSettings(basics, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceFrom(Workspace));
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        ArgumentNullException.ThrowIfNull(basics);
+
+        // It waits for each step it is given a column of, as the file would have it.
+        List<string> after = [.. basics.After];
+        after.AddRange(Uses.Select(use => use.Use.Step).Where(step => !after.Contains(step, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal));
+        return new HuntStepSettings(basics with { After = after }, Query.Trim(), HuntWindows.FromName(Window.Value), ExpectOf(Expect.Value), WorkspaceFrom(Workspace), Uses.Count > 0 ? [.. Uses.Select(use => use.Use)] : null);
+    }
+
+    /// <inheritdoc />
+    protected override void Offered()
+    {
+        string before = UseSteps.Value;
+        UseSteps = UseStepsRow();
+        if (UseSteps.Value != before)
+        {
+            StepChosen();
+        }
+
+        foreach (HuntUseViewModel use in Uses)
+        {
+            use.ShowStep(Earlier.FirstOrDefault(step => step.Id == use.Use.Step) is { Id: not null } from ? StepChip(from.Number, from.Title) : use.Use.Step);
+        }
+
+        OnPropertyChanged(nameof(ShowsUses));
+        OnPropertyChanged(nameof(CanChooseUse));
+    }
 
     partial void OnQueryChanged(string value)
     {
         CheckQuery();
         Touch();
+    }
+
+    // The steps before it that list rows, the latest chosen: the one most likely wanted.
+    private ChoiceRow UseStepsRow()
+    {
+        List<BuilderChoice> steps = [.. Earlier.Where(step => FindsRowsOf(step.Kind)).Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))];
+        string chosen = UseSteps is { } row && steps.Any(step => step.Value == row.Value) ? row.Value : steps.LastOrDefault()?.Value ?? string.Empty;
+        ChoiceRow made = new(steps, chosen);
+        made.Changed += (_, _) => StepChosen();
+        return made;
+    }
+
+    private void StepChosen()
+    {
+        UseColumns = Columns(UseSteps.Value);
+        OnPropertyChanged(nameof(UseColumns));
+        OnPropertyChanged(nameof(TypesColumn));
+        Default();
+    }
+
+    // The chips of a check's columns, the first chosen; null for a hunt, or no step.
+    private ChoiceRow? Columns(string step)
+    {
+        if (Earlier.FirstOrDefault(each => each.Id == step) is not { Id: not null } chosen || RunbookSettings.ColumnsOf(chosen.Kind) is not { } columns)
+        {
+            return null;
+        }
+
+        ChoiceRow row = new(columns.Select(column => new BuilderChoice(column, column)), columns[0]);
+        row.Changed += (_, _) => Default();
+        return row;
+    }
+
+    // The list's name as the step and column chosen make it, such as alerts_Device, to change if wanted.
+    private void Default()
+    {
+        string made = new([.. $"{UseSteps.Value}_{UseColumn}".Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')]);
+        UseName = made.Length > 0 && char.IsAsciiDigit(made[0]) ? "_" + made : made;
+        AddUseCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanAddUse() =>
+        UseSteps.Value.Length > 0 && UseColumn.Length > 0 && UseColumn.Length <= 128 && Uses.Count < MostUses
+        && HuntInput.IsName(UseName.Trim()) && Uses.All(use => use.Use.Name != UseName.Trim());
+
+    [RelayCommand(CanExecute = nameof(CanAddUse))]
+    private void AddUse()
+    {
+        HuntUseViewModel use = new(new HuntUse(UseSteps.Value, UseColumn, UseName.Trim()));
+        use.ShowStep(UseSteps.Choices.Single(choice => choice.IsChosen).Text);
+        Uses.Add(use);
+        Used();
+    }
+
+    [RelayCommand]
+    private void RemoveUse(HuntUseViewModel? use)
+    {
+        if (use is not null && Uses.Remove(use))
+        {
+            Used();
+        }
+    }
+
+    // What it is given changed: the query is checked again with its lists, and the runbook told.
+    private void Used()
+    {
+        OnPropertyChanged(nameof(ShowsUses));
+        AddUseCommand.NotifyCanExecuteChanged();
+        CheckQuery();
+        Touch();
+    }
+
+    // Typed before the chips are made, as the step is first set up, there is nothing to name yet.
+    partial void OnUseColumnTypedChanged(string value)
+    {
+        if (UseSteps is not null)
+        {
+            Default();
+        }
     }
 
     // A workspace's tables are not Defender's: moving between them checks the query again.

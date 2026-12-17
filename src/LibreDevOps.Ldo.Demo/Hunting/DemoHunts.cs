@@ -77,7 +77,7 @@ internal static class DemoHunts
             return DemoPivot.Answer(query, now);
         }
 
-        (Column[] columns, object[][] all) = Table(FirstName(query), now);
+        (Column[] columns, object[][] all) = Table(FirstName(DemoFilters.WithoutLists(query)), now);
         string[] names = [.. columns.Select(column => column.Name)];
         object[][] rows = DemoFilters.Within(DemoFilters.Apply(query, names, all), names, now, timespan);
         JsonArray schema = [];

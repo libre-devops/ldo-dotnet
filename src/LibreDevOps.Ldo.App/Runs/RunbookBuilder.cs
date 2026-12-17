@@ -70,7 +70,8 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 basics.After,
                 hunt.Window,
                 hunt.Expect,
-                hunt.Workspace?.Value),
+                hunt.Workspace?.Value,
+                [.. (hunt.Uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))]),
             IncidentsStepSettings incidents => new IncidentsStep(
                 basics.Id,
                 Named(basics, AppTexts.StepIncidentsName.With()),

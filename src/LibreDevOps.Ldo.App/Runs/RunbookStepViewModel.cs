@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -52,6 +53,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject
 
     /// <summary>The step itself, for what can be done with what it found.</summary>
     public RunbookStep Step { get; }
+
+    /// <summary>The query a hunt sent in the last run, its lists and all; null before a run, or for a hunt given no lists.</summary>
+    public string? SentQuery { get; private set; }
 
     /// <summary>What it runs only if, in words; empty when it always runs.</summary>
     public string OnlyIfText { get; }
@@ -224,6 +228,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject
         Summary = report.State == StepState.Waiting && IsOff ? AppTexts.RunsWhyTurnedOff.Format() : Say(report);
         Hint = Advice(report.Error);
         ResultFacts = [.. (report.Outcome?.Facts ?? []).Select(fact => new StepFactViewModel(fact))];
+        SentQuery = report.Outcome?.Facts.FirstOrDefault(fact => fact.Label.Code == CloudTexts.HuntingSent.Id)?.Value;
         Table = report.Outcome?.Table;
     }
 

@@ -34,7 +34,8 @@ public sealed class IncidentsStep(
     HuntExpect expect = HuntExpect.Anything)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
-    private static readonly string[] Columns = ["Id", "Severity", "Status", "Title", "Owner", "Sources", "Created"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Id", "Severity", "Status", "Title", "Owner", "Sources", "Created"];
 
     /// <summary>How far back it looks.</summary>
     public HuntWindow Window { get; } = window;

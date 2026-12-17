@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using LibreDevOps.Ldo.Demo.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 
 namespace LibreDevOps.Ldo.Demo.Tests.Hunting;
@@ -65,6 +66,22 @@ public sealed class DemoHuntsTests
         Assert.IsEmpty(Rows(DemoHunts.ProcessQuery + "\n" + KqlFilter.Where("AccountName", "String", string.Empty, keep: true)));
         Assert.HasCount(2000, Rows(DemoHunts.ProcessQuery + "\n" + KqlFilter.Where("AccountName", "String", string.Empty, keep: false)));
         Assert.HasCount(2000, Rows(DemoHunts.ProcessQuery + "\n| where Nowhere == \"x\"\n| where FileName contains \"cert\"\n| where Timestamp == datetime(nonsense)"));
+    }
+
+    // A runbook's hunt given a list before its query: the table is still the first name after the
+    // lists, and a where line on a column in the list keeps the rows whose value is in it.
+    [TestMethod]
+    public void A_list_given_before_the_query_narrows_the_rows_to_its_values()
+    {
+        string device = Rows(DemoHunts.ProcessQuery)[0]!["DeviceName"]!.GetValue<string>();
+        string lists = HuntInput.Let("alerts_Device", [KqlFilter.Quoted(device)!, "\"nowhere \\\" here\""]) + HuntInput.Let("none_Device", []);
+
+        JsonArray kept = Rows(lists + DemoHunts.ProcessQuery + "\n| where DeviceName in (alerts_Device)");
+
+        Assert.IsNotEmpty(kept);
+        Assert.IsTrue(kept.All(row => row!["DeviceName"]!.GetValue<string>() == device));
+        Assert.IsEmpty(Rows(lists + DemoHunts.ProcessQuery + "\n| where DeviceName in (none_Device)"));
+        Assert.HasCount(2000, Rows(lists + DemoHunts.ProcessQuery + "\n| where DeviceName in (unknown_list)"));
     }
 
     [TestMethod]

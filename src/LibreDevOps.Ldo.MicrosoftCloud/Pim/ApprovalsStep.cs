@@ -22,7 +22,8 @@ public sealed class ApprovalsStep(string id, Phrase name, Phrase purpose, PimRea
 {
     // In this order, as the PIM and Approvals pages group them.
     private static readonly PimArea[] Areas = [PimArea.Azure, PimArea.Entra, PimArea.Groups];
-    private static readonly string[] Columns = ["Area", "Role", "Scope", "Who", "Reason", "Ticket", "Asked", "For", "Id"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Area", "Role", "Scope", "Who", "Reason", "Ticket", "Asked", "For", "Id"];
 
     /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan { get; } =

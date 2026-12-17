@@ -30,7 +30,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     // Set by Connect: where a step's table and a hunt step's query can go.
     private Func<string, bool>? copy;
-    private Action<HuntStep>? openInHunting;
+    private Action<HuntStep, string>? openInHunting;
     private Action<string>? openPage;
     private IFileSaver? saver;
 
@@ -122,10 +122,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, a way to save a file, and the pages a check leads to.</summary>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
-    /// <param name="openInHunting">Shows the Hunting page with a hunt step's query, ready to run; none where there is no Hunting page.</param>
+    /// <param name="openInHunting">Shows the Hunting page with a hunt step and the query to open, ready to run; none where there is no Hunting page.</param>
     /// <param name="saver">Asks where to save a file and saves it; none where nothing is saved.</param>
     /// <param name="openPage">Shows the page of the id given, such as the Alerts page for an alerts check; none where there are no other pages.</param>
-    public void Connect(Func<string, bool> copy, Action<HuntStep>? openInHunting = null, IFileSaver? saver = null, Action<string>? openPage = null)
+    public void Connect(Func<string, bool> copy, Action<HuntStep, string>? openInHunting = null, IFileSaver? saver = null, Action<string>? openPage = null)
     {
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         this.openInHunting = openInHunting;
@@ -350,9 +350,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     [RelayCommand(CanExecute = nameof(CanOpenInHunting))]
     private void OpenInHunting()
     {
+        // A hunt given lists opens as it last ran, lists and all, or with them empty before a run.
         if (SelectedStep.Step is HuntStep hunt)
         {
-            openInHunting?.Invoke(hunt);
+            openInHunting?.Invoke(hunt, SelectedStep.SentQuery ?? hunt.WithEmptyLists);
         }
     }
 

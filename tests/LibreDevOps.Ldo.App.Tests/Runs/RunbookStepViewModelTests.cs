@@ -10,6 +10,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
@@ -148,6 +149,20 @@ public sealed class RunbookStepViewModelTests
         Assert.AreEqual(AppTexts.RunsWhyNotNeeded.Format(new TextValue("condition", "Read the alerts found some")), step.Summary);
         Assert.IsFalse(step.IsLeftOver || step.IsFailed);
         Assert.IsFalse(Step().HasOnlyIf);
+    }
+
+    [TestMethod]
+    public void A_hunt_given_lists_keeps_the_query_it_sent_until_reset()
+    {
+        RunbookStepViewModel step = Step();
+        Assert.IsNull(step.SentQuery);
+        StepFact sent = new(CloudTexts.HuntingSent.With(), "let a = dynamic([]);\nT", IsCode: true);
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [sent]), null, TimeSpan.Zero));
+        Assert.AreEqual("let a = dynamic([]);\nT", step.SentQuery);
+
+        step.Reset();
+        Assert.IsNull(step.SentQuery);
     }
 
     [TestMethod]

@@ -33,8 +33,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     private readonly ChoiceRow foundTests;
     private readonly ChoiceRow lookTests;
 
-    // The steps before it it may run only if: id, number, name, and whether it lists rows.
-    private List<(string Id, int Number, string Title, bool Finds)> offered = [];
+    // The steps before it it may run only if: id, number, name and kind.
+    private List<(string Id, int Number, string Title, string Kind)> offered = [];
 
     /// <summary>Makes the step.</summary>
     /// <param name="block">Its kind.</param>
@@ -107,8 +107,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether it is a Jira record.</summary>
     public bool IsRecord => Kind == "jira";
 
-    /// <summary>Whether it lists rows, so that a step after it may run only if it found some or none.</summary>
-    public bool FindsRows => IsCheck || Kind is "ingestion" or "defender-for-cloud";
+    /// <summary>Whether it lists rows, so that a step after it may run only if it found some or none, or be given a column of them.</summary>
+    public bool FindsRows => FindsRowsOf(Kind);
 
     /// <summary>The chips for the step it runs only if: Always, then each step before it.</summary>
     [ObservableProperty]
@@ -211,7 +211,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     public void Offer(IReadOnlyList<BuilderStepViewModel> earlier)
     {
         ArgumentNullException.ThrowIfNull(earlier);
-        List<(string Id, int Number, string Title, bool Finds)> now = [.. earlier.Where(step => step.Kind != "sign-in").Select(step => (step.Id, step.Number, step.Title, step.FindsRows))];
+        List<(string Id, int Number, string Title, string Kind)> now = [.. earlier.Where(step => step.Kind != "sign-in").Select(step => (step.Id, step.Number, step.Title, step.Kind))];
 
         // Made again only when what it offers changed, so a chip being clicked keeps its focus.
         if (now.SequenceEqual(offered))
@@ -222,7 +222,13 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         offered = now;
         OnlyIfSteps = StepsRow();
         Asked();
+        Offered();
     }
+
+    /// <summary>Whether a step of a kind lists rows: a hunt, or a check that reads a table.</summary>
+    /// <param name="kind">The kind, as the settings file names it.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool FindsRowsOf(string kind) => kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals" or "ingestion" or "defender-for-cloud";
 
     /// <summary>Reads what a step runs only if, as a team's file has it.</summary>
     /// <param name="condition">The condition, or null when it always runs.</param>
@@ -255,6 +261,20 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <param name="basics">What every step has.</param>
     /// <returns>The step's settings.</returns>
     protected abstract StepSettings Settings(StepBasics basics);
+
+    /// <summary>The steps before it but the sign-in, as last offered: id, number, name and kind.</summary>
+    protected IReadOnlyList<(string Id, int Number, string Title, string Kind)> Earlier => offered;
+
+    /// <summary>A chip's words for a step before it, by its number and name.</summary>
+    /// <param name="number">Its number.</param>
+    /// <param name="title">Its name.</param>
+    /// <returns>The words.</returns>
+    protected static string StepChip(int number, string title) => AppTexts.BuilderOnlyIfStep.Format(new TextValue("number", number), new TextValue("step", title));
+
+    /// <summary>Told when the steps before it changed, for a step that offers them in its own chips.</summary>
+    protected virtual void Offered()
+    {
+    }
 
     /// <summary>Says it changed: its summary, and to the runbook.</summary>
     protected void Touch()
@@ -352,7 +372,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     // its chip, by its id, until another is chosen, and the runbook's problem says so.
     private ChoiceRow StepsRow()
     {
-        ChoiceRow row = new([new(string.Empty, AppTexts.BuilderOnlyIfAlways.Format()), .. offered.Select(step => new BuilderChoice(step.Id, AppTexts.BuilderOnlyIfStep.Format(new TextValue("number", step.Number), new TextValue("step", step.Title))))], OnlyIfStep);
+        ChoiceRow row = new([new(string.Empty, AppTexts.BuilderOnlyIfAlways.Format()), .. offered.Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))], OnlyIfStep);
         row.Changed += (_, _) =>
         {
             OnlyIfStep = row.Value;
@@ -367,7 +387,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     {
         if (offered.FirstOrDefault(step => step.Id == OnlyIfStep) is { Id: not null } asked)
         {
-            AsksRows = asked.Finds;
+            AsksRows = FindsRowsOf(asked.Kind);
         }
 
         OnPropertyChanged(nameof(HasOnlyIf));

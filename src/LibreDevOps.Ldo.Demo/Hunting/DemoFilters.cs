@@ -6,8 +6,9 @@ namespace LibreDevOps.Ldo.Demo.Hunting;
 
 /// <summary>
 /// The made-up tenant's reading of the where lines the app writes from a result's cell: a column
-/// equal to a value, not equal to it, empty or not empty. Every other line is ignored, since the
-/// made-up tenant runs no KQL.
+/// equal to a value, not equal to it, empty or not empty, and of a column in a list a runbook's hunt
+/// is given (<c>let name = dynamic([...]);</c> before the query). Every other line is ignored, since
+/// the made-up tenant runs no KQL.
 /// </summary>
 internal static partial class DemoFilters
 {
@@ -18,8 +19,27 @@ internal static partial class DemoFilters
     /// <returns>The rows kept.</returns>
     public static object[][] Apply(string query, IReadOnlyList<string> names, object[][] rows)
     {
-        List<Func<object[], bool>> filters = [.. query.Split('\n').Select(line => Read(line.Trim(), names)).OfType<Func<object[], bool>>()];
+        Dictionary<string, HashSet<string>> lists = Lists(query);
+        List<Func<object[], bool>> filters = [.. query.Split('\n').Select(line => Read(line.Trim(), names, lists)).OfType<Func<object[], bool>>()];
         return [.. rows.Where(row => filters.TrueForAll(filter => filter(row)))];
+    }
+
+    /// <summary>The query without the lists given before it, whose first name is then its table.</summary>
+    /// <param name="query">The query.</param>
+    /// <returns>The query from its first line that is not a list.</returns>
+    public static string WithoutLists(string query) =>
+        string.Join('\n', query.Split('\n').SkipWhile(line => List().IsMatch(line.Trim())));
+
+    // The lists given before the query, by name, each value unescaped.
+    private static Dictionary<string, HashSet<string>> Lists(string query)
+    {
+        Dictionary<string, HashSet<string>> lists = new(StringComparer.Ordinal);
+        foreach (Match list in query.Split('\n').Select(line => List().Match(line.Trim())).TakeWhile(match => match.Success))
+        {
+            lists[list.Groups["name"].Value] = new HashSet<string>(Quoted().Matches(list.Groups["values"].Value).Select(value => Unescaped(value.Value[1..^1])), StringComparer.Ordinal);
+        }
+
+        return lists;
     }
 
     /// <summary>
@@ -43,8 +63,14 @@ internal static partial class DemoFilters
     }
 
     // A test on a row, or null for a line that is not one of the app's.
-    private static Func<object[], bool>? Read(string line, IReadOnlyList<string> names)
+    private static Func<object[], bool>? Read(string line, IReadOnlyList<string> names, Dictionary<string, HashSet<string>> lists)
     {
+        if (InList().Match(line) is { Success: true } within && Index(names, within.Groups["column"].Value) is int place
+            && lists.TryGetValue(within.Groups["list"].Value, out HashSet<string>? values))
+        {
+            return row => values.Contains(Text(row[place]));
+        }
+
         if (Emptiness().Match(line) is { Success: true } empty && Index(names, empty.Groups["column"].Value) is int column)
         {
             bool wanted = empty.Groups["test"].Value == "isempty";
@@ -119,6 +145,15 @@ internal static partial class DemoFilters
 
         return plain.ToString();
     }
+
+    [GeneratedRegex(@"\Alet\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*dynamic\(\[(?<values>.*)\]\);\z")]
+    private static partial Regex List();
+
+    [GeneratedRegex(@"""(?:[^""\\]|\\.)*""")]
+    private static partial Regex Quoted();
+
+    [GeneratedRegex(@"\A\|\s*where\s+(?<column>[A-Za-z_][A-Za-z0-9_]*)\s+in\s*\(\s*(?<list>[A-Za-z_][A-Za-z0-9_]*)\s*\)\z")]
+    private static partial Regex InList();
 
     [GeneratedRegex(@"\A\|\s*where\s+(?<test>isempty|isnotempty)\((?<column>[A-Za-z_][A-Za-z0-9_]*)\)\z")]
     private static partial Regex Emptiness();

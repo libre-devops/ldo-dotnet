@@ -77,6 +77,29 @@ public sealed class BuilderTests : DemoTest
         App.WaitUntil(() => OnlyIfLines().Length == 0, "the card's Only if line gone");
     }
 
+    // A hunt given the devices the alerts check found: the chips under it choose the column, Add
+    // lists it, and its cross takes it out.
+    [TestMethod]
+    public void A_hunt_is_given_the_device_column_of_check_alerts_and_it_is_taken_out_again()
+    {
+        OpenBuilder();
+        foreach (string block in new[] { "Check alerts", "Hunt" })
+        {
+            int before = Steps();
+            Click(block);
+            App.WaitUntil(() => Steps() > before, $"a step added for {block}");
+            Thread.Sleep(800);
+        }
+
+        App.Press("Device");
+        Press("BuilderUseAdd", "adding the list");
+        App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderUseRemove")).Count == 1, "the list given to the hunt");
+        Picture("use");
+
+        Press("BuilderUseRemove", "taking the list out");
+        App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderUseRemove")).Count == 0, "the list taken out");
+    }
+
     // Through Windows' own Save and Open dialogs, typed into as a person types a path.
     [TestMethod]
     public void A_runbook_exported_to_a_file_through_windows_dialog_imports_again_as_it_was()
@@ -114,6 +137,14 @@ public sealed class BuilderTests : DemoTest
         {
             File.Delete(file);
         }
+    }
+
+    // A button by its id, pressed with the mouse once it is in sight.
+    private void Press(string id, string step)
+    {
+        AutomationElement button = App.InSight(App.Find(DemoApp.Id(id), $"the button {id}"));
+        button.SetFocus();
+        App.Click(DemoApp.Centre(button), step);
     }
 
     // A new runbook, with no steps.

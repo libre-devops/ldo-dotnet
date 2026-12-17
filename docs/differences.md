@@ -116,6 +116,10 @@ or more.
   out as the CLI's config, but it is a file of the app's own, so the table never reaches the CLI.
   See [Runbooks](runbooks.md).
 
+- **A hunt can be given what an earlier step found.** `use` puts a column of an earlier step's table
+  before a hunt's query as a KQL list (`let name = dynamic([...]);`), each value escaped, where a
+  script around the CLI would paste values into the query itself.
+
 - **A step can run only if an earlier one found something.** `only_if` chains a runbook's steps
   (hunt deeper only if the alerts check found some), which a shell script around the CLI would do
   with its own `if`. A step not needed sends nothing and lets the rest run.

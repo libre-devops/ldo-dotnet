@@ -426,6 +426,46 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // The devices the alerts check found, given to a hunt as a list: set up with chips in the
+    // builder, and said once run, with the query as it was sent.
+    [TestMethod]
+    public void A_hunt_given_the_devices_an_alerts_check_found_is_set_up_and_says_what_it_was_given() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Alerted devices";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Status.ChooseCommand.Execute(alerts.Status.Choices.Single(choice => choice.Value == "any"));
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "What ran on the alerted devices";
+        hunt.Query = "DeviceProcessEvents\n| where DeviceName in (alerts_Device)";
+        hunt.UseColumns!.ChooseCommand.Execute(hunt.UseColumns.Choices.Single(choice => choice.Value == "Device"));
+        hunt.AddUseCommand.Execute(null);
+        hunt.UseColumns.ChooseCommand.Execute(hunt.UseColumns.Choices.Single(choice => choice.Value == "Id"));
+        Assert.AreEqual(string.Empty, builder.ProblemText);
+        Picture building = Draw(app.Shell, "builder-use");
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel alerted = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/alerted-devices");
+        app.Shell.CurrentPage = alerted;
+        alerted.RunCommand.Execute(null);
+        PassUntil(clock, alerted, "Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => alerted.History.Count == 1);
+        alerted.SelectedStep = alerted.Steps[2];
+        Picture run = Draw(app.Shell, "use-step");
+
+        Assert.StartsWith("alerts_Device: ", alerted.SelectedStep.ResultFacts[0].Value);
+        Assert.StartsWith("let alerts_Device = dynamic([\"", alerted.SelectedStep.SentQuery);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // The demo profile names three vaults, one of which refuses: the step says so beside what it found.
     [TestMethod]
     public void An_expiry_step_is_set_up_in_the_builder_and_lists_what_ends_soon_once_run() => UiThreadHost.Run(() =>

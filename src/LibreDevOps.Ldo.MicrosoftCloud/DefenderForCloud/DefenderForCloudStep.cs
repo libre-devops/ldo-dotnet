@@ -36,7 +36,8 @@ public sealed class DefenderForCloudStep(
     /// <summary>The severities a step may count from, most severe first.</summary>
     public static readonly IReadOnlyList<string> Severities = ["high", "medium", "low"];
 
-    private static readonly string[] Columns = ["Severity", "Recommendation", "Resource", "Subscription"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Severity", "Recommendation", "Resource", "Subscription"];
 
     /// <summary>How far down the severities it counts: 0 for High alone, 2 for all three.</summary>
     public int Reach { get; } = Severities.ToList().FindIndex(each => string.Equals(each, severity, StringComparison.OrdinalIgnoreCase)) is >= 0 and var at

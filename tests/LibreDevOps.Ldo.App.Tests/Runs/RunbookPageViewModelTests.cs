@@ -408,13 +408,14 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.IsFalse(page.Steps[1].IsHunt);
 
         List<string> copied = [];
-        List<HuntStep> opened = [];
-        page.Connect(text => { copied.Add(text); return true; }, opened.Add);
+        List<(HuntStep Step, string Query)> opened = [];
+        page.Connect(text => { copied.Add(text); return true; }, (step, query) => opened.Add((step, query)));
         Assert.IsTrue(page.OpenInHuntingCommand.CanExecute(null), "A hunt's query can be opened before it has run.");
         Assert.IsFalse(page.CopyTableCommand.CanExecute(null));
 
         page.OpenInHuntingCommand.Execute(null);
-        Assert.AreSame(hunt, opened.Single());
+        Assert.AreSame(hunt, opened.Single().Step);
+        Assert.AreEqual("DeviceLogonEvents | take 2", opened.Single().Query);
 
         await page.RunCommand.ExecuteAsync(null);
         page.SelectedStep = page.Steps[1];
@@ -423,6 +424,25 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
         Assert.AreEqual("Device\tSeen\nweb01\ttoday\nweb 02\ta week ago", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(AppTexts.RunsTableCopied.FormatCount(2), shell.Toasts.Items.Single().Text);
+    }
+
+    // Given the devices a step found, a hunt opens as it last ran, lists and all; before a run, with them empty.
+    [TestMethod]
+    public async Task A_hunt_given_lists_opens_in_hunting_as_it_last_ran()
+    {
+        FakeStep found = new("found", [], (_, _) => Task.FromResult(new StepOutcome(StepWords.With(), [], new StepTable(["Device"], [["web01"]]))));
+        HuntStep hunt = new("deep", StepWords.With(), StepWords.With(), "T | where D in (found_Device)", new TwoRows(), ["found"], uses: [new HuntInput("found_Device", "found", "Device", "Found")]);
+        RunbookPageViewModel page = Page(found, hunt);
+        List<string> opened = [];
+        page.Connect(_ => true, (_, query) => opened.Add(query));
+        page.SelectedStep = page.Steps[1];
+
+        page.OpenInHuntingCommand.Execute(null);
+        await page.RunCommand.ExecuteAsync(null);
+        page.OpenInHuntingCommand.Execute(null);
+
+        Assert.AreEqual("let found_Device = dynamic([]);\nT | where D in (found_Device)", opened[0]);
+        Assert.AreEqual("let found_Device = dynamic([\"web01\"]);\nT | where D in (found_Device)", opened[1]);
     }
 
     // A check's results lead to its page, such as Alerts; a step with no page has nothing to open.

@@ -161,6 +161,16 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some","when":"now"}}]}}""", "runbooks.d.steps[1].only_if.when.", DisplayName = "only if with a key it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":"a"}]}}""", "runbooks.d.steps[1].only_if", DisplayName = "only if that is not a table")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"sign-in","only_if":{"step":"a","needs_look":true}}]}}""", "runbooks.d.steps[1].only_if.", DisplayName = "a sign-in only if")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","use":[{"step":"b","column":"Device","as":"x"}]},{"id":"b","kind":"alerts"}]}}""", "runbooks.d.steps[0].use[0].step names b, which is not a step before it.", DisplayName = "use a later step")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Role","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].step should be a step that lists rows", DisplayName = "use a step that lists no rows")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Host","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].column should be one of a's columns: Id, Severity, Status, Title, Device, Category, Incident, Created.", DisplayName = "use a column a check does not have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":" ","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].column should be the name of a column the hunt gives.", DisplayName = "use a column of no name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Device","as":"where"}]}]}}""", "runbooks.d.steps[1].use[0].as should be a name for the list", DisplayName = "use a list named as a KQL word")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Device","as":"x"},{"step":"a","column":"Id","as":"x"}]}]}}""", "runbooks.d.steps[1].use[1].as should be a name for the list", DisplayName = "use two lists of one name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[]}]}}""", "runbooks.d.steps[1].use should be a list of one to 5 columns of steps before it.", DisplayName = "use nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Id","as":"a1"},{"step":"a","column":"Id","as":"a2"},{"step":"a","column":"Id","as":"a3"},{"step":"a","column":"Id","as":"a4"},{"step":"a","column":"Id","as":"a5"},{"step":"a","column":"Id","as":"a6"}]}]}}""", "runbooks.d.steps[1].use should be a list of one to 5 columns", DisplayName = "use six lists")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Id","as":"x","from":"y"}]}]}}""", "runbooks.d.steps[1].use[0].from.", DisplayName = "use with a key it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"incidents","use":[{"step":"a","column":"Id","as":"x"}]}]}}""", "runbooks.d.steps[1].use.", DisplayName = "use on a step that is not a hunt")]
     public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
 
@@ -183,6 +193,28 @@ public sealed class RunbookSettingsTests
         Assert.AreEqual("|alerts|alerts|alerts,deep|quiet", string.Join('|', runbook.Steps.Select(step => string.Join(',', step.Basics.After))));
         Assert.IsTrue(RunbookSettings.FindsRows(runbook.Steps[0]));
         Assert.IsFalse(RunbookSettings.FindsRows(runbook.Steps[2]));
+    }
+
+    // The kinds of check whose columns are known before they run.
+    private static readonly string[] TableKinds = ["incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud"];
+
+    // The devices the alerts check found, and a column of another hunt, which only it knows.
+    [TestMethod]
+    public void A_hunt_is_given_columns_of_steps_before_it_and_waits_for_them()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"seen","kind":"hunt","query":"T"},
+              {"id":"deep","kind":"hunt","after":["seen"],"query":"T","use":[{"step":"alerts","column":"Device","as":"alerts_Device"},{"step":"seen","column":"Account Name","as":"seen_Account"}]}]}}
+            """)).Single();
+
+        HuntStepSettings deep = (HuntStepSettings)runbook.Steps[2];
+        Assert.AreEqual("alerts:Device:alerts_Device seen:Account Name:seen_Account", string.Join(' ', deep.Uses!.Select(use => $"{use.Step}:{use.Column}:{use.Name}")));
+        Assert.AreEqual("seen alerts", string.Join(' ', deep.Basics.After));
+        Assert.IsNull(((HuntStepSettings)runbook.Steps[1]).Uses);
+        Assert.AreEqual(("Device", null), (RunbookSettings.ColumnsOf(runbook.Steps[0])![4], RunbookSettings.ColumnsOf(runbook.Steps[1])));
+        Assert.IsTrue(TableKinds.All(kind => RunbookSettings.ColumnsOf(kind) is { Count: > 0 }));
     }
 
     [TestMethod]

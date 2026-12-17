@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Runbooks: a hunt can be given a column of a step before it, such as the devices the alerts check
+  found, as a list its query calls by name (`where DeviceName in (alerts_Device)`). Set it under the
+  hunt in the builder (**Uses**), or with `use` in the file. The values go before the query as a
+  KQL `let`, once each, escaped, at most 1,000. The hunt's panel says what it was given and shows
+  the query as sent, and **Open in Hunting** opens that query.
 - Runbooks: a step can run only if a step before it found some, found none, needs a look or looks
   fine, such as a deeper hunt only if the alerts check found some. Set it under a step in the
   builder (**Only if**), or with `only_if` in the file. When the answer is no, the step shows Not

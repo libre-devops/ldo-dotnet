@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
@@ -24,6 +25,109 @@ public sealed class BuilderStepsTests
         hunt.Query = "DeviceInfo\n| where DeviceName == \"web01\"";
         Assert.IsFalse(hunt.HasFindings);
         Assert.IsNull(hunt.Problem());
+    }
+
+    // The devices the alerts check found, given to a hunt: chosen with chips, named, added, and the
+    // query checked with the list declared before it, as it is sent.
+    [TestMethod]
+    public void A_hunt_is_given_a_column_of_a_check_before_it_with_chips_and_a_name()
+    {
+        PlainStepViewModel signIn = new(StepBlock.Of("sign-in"), "sign-in") { Number = 1 };
+        AlertsStepViewModel alerts = new("alerts") { Number = 2 };
+        PlainStepViewModel roles = new(StepBlock.Of("pim-read"), "roles") { Number = 3 };
+        HuntStepViewModel deep = new("deep") { Name = "Deep", Number = 4, Checks = new KqlChecks(usesMicrosoft: true), Query = "DeviceProcessEvents\n| where DeviceName in (alerts_Device)" };
+        Assert.IsFalse(deep.ShowsUses, "Nothing before it lists rows yet.");
+        Assert.IsTrue(deep.HasFindings, "A list not yet given is a name the parser does not know.");
+
+        deep.Offer([signIn, alerts, roles]);
+
+        Assert.IsTrue(deep.ShowsUses);
+        Assert.AreEqual("2. Check alerts", string.Join('|', deep.UseSteps.Choices.Select(choice => choice.Text)), "Reading PIM roles lists no rows.");
+        Assert.AreEqual("Id Severity Status Title Device Category Incident Created", string.Join(' ', deep.UseColumns!.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(("alerts_Id", false), (deep.UseName, deep.TypesColumn));
+        deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == "Device"));
+        Assert.AreEqual("alerts_Device", deep.UseName);
+        int changed = 0;
+        deep.Changed += (_, _) => changed++;
+
+        deep.AddUseCommand.Execute(null);
+
+        Assert.AreEqual(("alerts_Device: the Device column of 2. Check alerts", 1), (deep.Uses.Single().Text, changed));
+        Assert.AreEqual("Remove alerts_Device: the Device column of 2. Check alerts", deep.Uses.Single().RemoveName);
+        Assert.IsFalse(deep.HasFindings, string.Join('\n', deep.Findings.Select(finding => finding.Message)));
+        Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "A name is used once.");
+        HuntStepSettings settings = (HuntStepSettings)deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");
+        Assert.AreEqual(("sign-in alerts", new HuntUse("alerts", "Device", "alerts_Device")), (string.Join(' ', settings.Basics.After), settings.Uses!.Single()));
+        deep.UseName = "where";
+        Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "KQL's own words are not names.");
+
+        // Five at most, as the file allows.
+        foreach (string column in new[] { "Id", "Title", "Status", "Category" })
+        {
+            deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == column));
+            deep.AddUseCommand.Execute(null);
+        }
+
+        deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == "Severity"));
+        Assert.AreEqual((5, false), (deep.Uses.Count, deep.AddUseCommand.CanExecute(null)));
+
+        foreach (HuntUseViewModel use in deep.Uses.ToList())
+        {
+            deep.RemoveUseCommand.Execute(use);
+        }
+
+        deep.RemoveUseCommand.Execute(null);
+        Assert.IsEmpty(deep.Uses);
+        Assert.AreEqual(("sign-in", null), (string.Join(' ', deep.ToSettings(["sign-in"], "p").Basics.After), ((HuntStepSettings)deep.ToSettings(["sign-in"], "p")).Uses));
+        Assert.IsTrue(deep.HasFindings);
+    }
+
+    // Another hunt's columns are its query's, so the column is typed.
+    [TestMethod]
+    public void A_hunt_is_given_a_column_of_a_hunt_before_it_by_typing_it()
+    {
+        HuntStepViewModel seen = new("seen") { Name = "Seen", Number = 1, Query = "DeviceInfo" };
+        HuntStepViewModel deep = new("deep") { Name = "Deep", Number = 2, Query = "T" };
+
+        deep.Offer([seen]);
+
+        Assert.AreEqual((true, null), (deep.TypesColumn, deep.UseColumns));
+        Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "No column typed yet.");
+        deep.UseColumnTyped = "Device Name";
+        Assert.AreEqual("seen_Device_Name", deep.UseName);
+        deep.AddUseCommand.Execute(null);
+        Assert.AreEqual(new HuntUse("seen", "Device Name", "seen_Device_Name"), deep.Uses.Single().Use);
+        deep.UseColumnTyped = new string('x', 129);
+        Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "A column name past 128 letters is not one.");
+
+        HuntStepViewModel numbered = new("deep-2") { Name = "Deep", Number = 2, Query = "T" };
+        numbered.Offer([new HuntStepViewModel("2-day") { Number = 1, Query = "T" }]);
+        numbered.UseColumnTyped = "Id";
+        Assert.AreEqual("_2_day_Id", numbered.UseName);
+    }
+
+    // As a team's file has it; moved above the step it uses, the hunt says so.
+    [TestMethod]
+    public void A_hunt_read_from_a_file_keeps_its_lists_and_one_from_a_step_no_longer_before_it_is_a_problem()
+    {
+        RunbookSettings read = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","steps":[{"id":"alerts","kind":"alerts"},{"id":"deep","kind":"hunt","name":"Deep","query":"T | where D in (a_D)","use":[{"step":"alerts","column":"Device","as":"a_D"}]}]}}
+            """)).Single();
+        BuilderStepViewModel alerts = BuilderStepViewModel.From(read.Steps[0]);
+        HuntStepViewModel deep = (HuntStepViewModel)BuilderStepViewModel.From(read.Steps[1]);
+        alerts.Number = 1;
+        deep.Number = 1;
+
+        deep.Offer([]);
+        Assert.AreEqual("a_D: the Device column of alerts", deep.Uses.Single().Text);
+        Assert.AreEqual("Step 1 uses a column of a step that is no longer before it: take it out, or move the step back.", deep.Problem());
+        Assert.IsTrue(deep.ShowsUses);
+
+        deep.Number = 2;
+        deep.Offer([alerts]);
+        Assert.AreEqual("a_D: the Device column of 1. Check alerts", deep.Uses.Single().Text);
+        Assert.IsNull(deep.Problem());
+        Assert.AreEqual(RunbookJson.Write([read]), RunbookJson.Write([new RunbookSettings("d", "D", null, [alerts.ToSettings([], read.Steps[0].Basics.Place), deep.ToSettings(["alerts"], read.Steps[1].Basics.Place)])]));
     }
 
     // Microsoft's parser, once it is turned on: what it says about Defender's tables is a warning, which saves.

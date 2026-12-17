@@ -37,7 +37,8 @@ public sealed class ExpiryStep(
     bool servicePrincipals = false)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
-    private static readonly string[] Columns = ["Ends", "DaysLeft", "Kind", "Name", "Owner", "Source", "Id"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Ends", "DaysLeft", "Kind", "Name", "Owner", "Source", "Id"];
 
     /// <summary>How many days ahead counts as ending soon.</summary>
     public int Days { get; } = days;

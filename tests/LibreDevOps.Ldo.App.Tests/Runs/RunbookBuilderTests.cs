@@ -167,6 +167,29 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("Succeeded Succeeded Succeeded NotNeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
     }
 
+    // The devices the alerts check found, given to a hunt as a list before its query.
+    [TestMethod]
+    public async Task A_hunt_given_the_devices_an_alerts_check_found_sends_them_as_a_list_named_for_the_step()
+    {
+        Runbook runbook = Build("""
+            {"chain":{"name":"Chain","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"],"window":"7d","severity":"medium","status":"any"},
+              {"id":"deep","kind":"hunt","after":["sign-in"],"query":["DeviceProcessEvents","| where DeviceName in (alerts_Device)"],"use":[{"step":"alerts","column":"Device","as":"alerts_Device"}]}]}}
+            """, null);
+
+        HuntStep deep = Assert.IsInstanceOfType<HuntStep>(runbook.Steps[2]);
+        Assert.AreEqual(new HuntInput("alerts_Device", "alerts", "Device", "Read the alerts"), deep.Uses.Single());
+        Assert.AreEqual("sign-in alerts", string.Join(' ', deep.DependsOn));
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        int found = run[1].Outcome!.Table!.Rows.Select(row => row[4]).Distinct(StringComparer.Ordinal).Count();
+        StepOutcome outcome = run[2].Outcome!;
+        Assert.AreEqual($"alerts_Device: {found} values from Read the alerts", outcome.Facts[0].Value);
+        Assert.StartsWith("let alerts_Device = dynamic([\"", outcome.Facts[1].Value);
+    }
+
     [TestMethod]
     public async Task Steps_that_only_read_are_built_with_their_own_words_and_change_nothing()
     {

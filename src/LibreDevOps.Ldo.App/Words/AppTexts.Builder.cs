@@ -109,6 +109,24 @@ public static partial class AppTexts
     /// <summary>What the Only if row is for.</summary>
     public static readonly TextEntry BuilderOnlyIfTip = new("builder.only.if.tip", "Run this step only when a step before it ended a certain way, such as a deeper hunt only if the alerts check found some. When it is not so, the step shows Not needed and the rest of the run carries on.");
 
+    /// <summary>The label of the row that gives a hunt columns of earlier steps.</summary>
+    public static readonly TextEntry BuilderUses = new("builder.uses", "Uses", kind: TextKind.Label);
+
+    /// <summary>What the Uses row is for.</summary>
+    public static readonly TextEntry BuilderUsesTip = new("builder.uses.tip", "Give the query a column of a step before it, such as the devices the alerts check found, as a list it calls by name: where DeviceName in (alerts_Device). The values go before the query, escaped, never into its text.");
+
+    /// <summary>The hint in the box for a column of a hunt, whose columns are its query's.</summary>
+    public static readonly TextEntry BuilderUseColumnHint = new("builder.use.column.hint", "Column, as that hunt's query names it");
+
+    /// <summary>What a screen reader says for the column box.</summary>
+    public static readonly TextEntry BuilderUseColumn = new("builder.use.column", "Column");
+
+    /// <summary>What a screen reader says for the box naming the list.</summary>
+    public static readonly TextEntry BuilderUseName = new("builder.use.name", "List name, as the query calls it");
+
+    /// <summary>The button that gives the hunt the column chosen.</summary>
+    public static readonly TextEntry BuilderUseAdd = new("builder.use.add", "Add");
+
     /// <summary>The chip for a step that always runs.</summary>
     public static readonly TextEntry BuilderOnlyIfAlways = new("builder.only.if.always", "Always");
 
@@ -402,6 +420,9 @@ public static partial class AppTexts
 
     /// <summary>A Jira record with no good issue key.</summary>
     public static readonly TextEntry BuilderProblemIssue = new("builder.problem.issue", "Step {number}: give an issue key, such as OPS-123.");
+
+    /// <summary>A problem: a hunt uses a column of a step that is no longer before it.</summary>
+    public static readonly TextEntry BuilderProblemUse = new("builder.problem.use", "Step {number} uses a column of a step that is no longer before it: take it out, or move the step back.");
 
     /// <summary>A problem: a step runs only if a step that is no longer before it.</summary>
     public static readonly TextEntry BuilderProblemOnlyIf = new("builder.problem.only.if", "Step {number} runs only if a step that is no longer before it: choose another, or Always.");

@@ -17,7 +17,7 @@ public sealed class RunbookJsonTests
               { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
               { "id": "alerts", "kind": "alerts", "after": ["pim"], "window": "1h", "severity": "medium", "status": "open", "expect": "none" },
               { "id": "one-line", "kind": "hunt", "after": ["pim"], "only_if": { "step": "alerts", "found": "some" }, "name": "One line", "query": "DeviceInfo | where OSPlatform == 'Windows11' and Count > 2" },
-              { "id": "sentinel", "kind": "hunt", "after": ["pim"], "query": "SigninLogs | take 1", "window": "24h", "workspace": "law-soc" },
+              { "id": "sentinel", "kind": "hunt", "after": ["pim"], "query": "SigninLogs | take 1", "window": "24h", "workspace": "law-soc", "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }, { "step": "one-line", "column": "DeviceId", "as": "seen" }] },
               { "id": "jira-check", "kind": "jira-check", "only_if": { "step": "queue", "found": "none" } },
               { "id": "quiet", "kind": "devices", "after": ["pim"], "older_than": "45d", "expect": "none" },
               { "id": "ending", "kind": "expiry", "after": ["pim"], "within": "7d", "service_principals": true },
@@ -60,6 +60,7 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"after\": [\n            \"queue\"\n          ],\n          \"only_if\": {\n            \"step\": \"queue\",\n            \"found\": \"none\"", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"step\": \"roles\",\n            \"needs_look\": true", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"step\": \"quiet\",\n            \"needs_look\": false", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"workspace\": \"law-soc\",\n          \"use\": [\n            {\n              \"step\": \"alerts\",\n              \"column\": \"Device\",\n              \"as\": \"alerts_Device\"\n            },", written.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }

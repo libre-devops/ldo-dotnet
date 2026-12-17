@@ -156,6 +156,21 @@ public static class RunbookJson
                 json.WriteString("window", HuntWindows.Name(hunt.Window));
                 Optional(json, "expect", ExpectName(hunt.Expect));
                 Optional(json, "workspace", hunt.Workspace?.Value);
+                if (hunt.Uses is { Count: > 0 } uses)
+                {
+                    json.WriteStartArray("use");
+                    foreach (HuntUse use in uses)
+                    {
+                        json.WriteStartObject();
+                        json.WriteString("step", use.Step);
+                        json.WriteString("column", use.Column);
+                        json.WriteString("as", use.Name);
+                        json.WriteEndObject();
+                    }
+
+                    json.WriteEndArray();
+                }
+
                 break;
             case IncidentsStepSettings incidents:
                 json.WriteString("window", HuntWindows.Name(incidents.Window));

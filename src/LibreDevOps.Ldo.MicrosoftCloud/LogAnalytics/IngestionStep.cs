@@ -32,7 +32,8 @@ public sealed class IngestionStep(
     int quietHours = 24)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
-    private static readonly string[] Columns = ["Table", "LastData", "QuietFor", "GB", "BillableGB", "Solutions"];
+    /// <summary>The columns of its table, in order: what a hunt after it may be given.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["Table", "LastData", "QuietFor", "GB", "BillableGB", "Solutions"];
 
     /// <summary>How many days back to look.</summary>
     public int Days { get; } = days;

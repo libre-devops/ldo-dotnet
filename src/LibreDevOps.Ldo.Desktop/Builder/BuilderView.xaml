@@ -169,6 +169,37 @@
           </Grid.ColumnDefinitions>
           <ItemsControl Grid.Column="1" Focusable="False" ItemTemplate="{StaticResource KqlFinding}" ItemsSource="{Binding Findings}" />
         </Grid>
+        <!-- The columns of earlier steps the query is given, each a list it calls by name -->
+        <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsUses, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.uses}" ToolTip="{m:Text builder.uses.tip}" />
+          <StackPanel Grid.Column="1">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Uses}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,0,0,6">
+                    <Button AutomationProperties.AutomationId="BuilderUseRemove" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveUseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" DockPanel.Dock="Right" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                      <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                    </Button>
+                    <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Visibility="{Binding CanChooseUse, Converter={StaticResource Show.WhenTrue}}">
+              <ContentControl Content="{Binding UseSteps}" Focusable="False" />
+              <ContentControl Content="{Binding UseColumns}" Focusable="False" />
+              <TextBox Margin="0,0,0,6" AutomationProperties.AutomationId="BuilderUseColumn" AutomationProperties.Name="{m:Text builder.use.column}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.column.hint}" Text="{Binding UseColumnTyped, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TypesColumn, Converter={StaticResource Show.WhenTrue}}" />
+              <DockPanel>
+                <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUseAdd" Command="{Binding AddUseCommand}" Content="{m:Text builder.use.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+                <TextBox AutomationProperties.AutomationId="BuilderUseName" AutomationProperties.Name="{m:Text builder.use.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.name}" Text="{Binding UseName, UpdateSourceTrigger=PropertyChanged}" />
+              </DockPanel>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{DynamicResource Column.96}" />

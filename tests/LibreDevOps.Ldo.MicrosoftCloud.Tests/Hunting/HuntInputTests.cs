@@ -1,0 +1,29 @@
+using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+
+namespace LibreDevOps.Ldo.MicrosoftCloud.Tests.Hunting;
+
+[TestClass]
+public sealed class HuntInputTests
+{
+    [TestMethod]
+    [DataRow("alerts_Device", true)]
+    [DataRow("_devices2", true)]
+    [DataRow("Devices", true)]
+    [DataRow("2devices", false, DisplayName = "a digit first")]
+    [DataRow("alert-devices", false, DisplayName = "a hyphen")]
+    [DataRow("alert devices", false, DisplayName = "a space")]
+    [DataRow("where", false, DisplayName = "one of KQL's own words")]
+    [DataRow("dynamic", false, DisplayName = "a KQL type")]
+    [DataRow("", false, DisplayName = "nothing")]
+    [DataRow("a\n", false, DisplayName = "a line break after it")]
+    public void A_list_is_named_as_a_kql_name_that_is_not_one_of_kqls_own_words(string name, bool may) =>
+        Assert.AreEqual(may, HuntInput.IsName(name));
+
+    [TestMethod]
+    public void A_name_longer_than_sixty_three_letters_is_refused() =>
+        Assert.AreEqual((true, false), (HuntInput.IsName(new string('a', 63)), HuntInput.IsName(new string('a', 64))));
+
+    [TestMethod]
+    public void A_list_is_a_let_statement_on_a_line_of_its_own() =>
+        Assert.AreEqual(("let a = dynamic([\"x\", \"y\"]);\n", "let b = dynamic([]);\n"), (HuntInput.Let("a", ["\"x\"", "\"y\""]), HuntInput.Let("b", [])));
+}

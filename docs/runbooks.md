@@ -145,6 +145,35 @@ only if is shown first under "what it sends" on its panel, and the run's summary
 say how many steps were not needed. **Run again** leaves them be: asked again, the answer is the
 same.
 
+## Giving a hunt what a step before it found
+
+A hunt can be given a column of a step before it, such as the devices the alerts check found, and
+look deeper at just those:
+
+```json
+{ "id": "deep", "kind": "hunt", "after": ["sign-in"],
+  "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }],
+  "query": ["DeviceProcessEvents", "| where DeviceName in (alerts_Device)"] }
+```
+
+Each item of `use` names the `step`, which must come before it and list rows (a hunt, or an
+`incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion` or `defender-for-cloud`
+check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
+gives), and `as`: what the query calls the list, letters, digits and underscores, starting with a
+letter or underscore, and not one of KQL's own words. A hunt takes up to five.
+
+When the hunt runs, each list goes before its query as `let alerts_Device = dynamic([...]);`: the
+column's values once each, empty ones left out, the first 1,000, each written as an escaped KQL
+string. Nothing found in a tenant is ever pasted into the query's own text. A step that did not
+run (not needed, or turned off) gives an empty list, and a column its table does not have stops the
+hunt with the columns it does have. The hunt waits for each step it uses, whether `after` names it
+or not.
+
+Its panel says what it was given ("alerts_Device: 3 values from Read the alerts", or that values a
+query cannot hold were left out) and shows the query as it was sent, lists and all. **Open in
+Hunting** opens that query; before a run, it opens with each list empty. A hunt given lists is
+offered on the Hunting page with them empty too.
+
 ## Taking a step's results further
 
 A step opened under the diagram has buttons beside its name for what it found. Its table shows
@@ -193,6 +222,10 @@ own on the **My runbooks** page, without writing anything:
 - **Start from the team's** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
 
+- Under a hunt opened, **Uses** gives it a column of a step before it that lists rows: choose the
+  step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
+  **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to
+  change if you like; the query is checked with it. The cross takes it out.
 - Under a step opened, **Only if** lists **Always** and each step before it but the sign-in:
   choose one, then what it should have ended with (**Found some**, **Found none**, **Needs a
   look** or **Looks fine**; the first two only for a step that lists rows). The step's card says

@@ -6,7 +6,9 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
@@ -42,7 +44,14 @@ public sealed record PimStepSettings(StepBasics Basics, PimStepRole Role) : Step
 /// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 30d when not given.</param>
 /// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
 /// <param name="Workspace">The Log Analytics (or Sentinel) workspace it runs in, or null for Defender XDR's advanced hunting.</param>
-public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth, HuntExpect Expect = HuntExpect.Anything, WorkspaceRef? Workspace = null) : StepSettings(Basics);
+/// <param name="Uses">The columns of earlier steps' tables it is given, each as a list before the query; none when null.</param>
+public sealed record HuntStepSettings(StepBasics Basics, string Query, HuntWindow Window = HuntWindow.LastMonth, HuntExpect Expect = HuntExpect.Anything, WorkspaceRef? Workspace = null, IReadOnlyList<HuntUse>? Uses = null) : StepSettings(Basics);
+
+/// <summary>A column of an earlier step's table that a hunt is given, as a list it calls by name.</summary>
+/// <param name="Step">The step whose table it is, before the hunt.</param>
+/// <param name="Column">The column.</param>
+/// <param name="Name">What the query calls the list.</param>
+public sealed record HuntUse(string Step, string Column, string Name);
 
 /// <summary>Reading Defender XDR's incident queue.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -126,10 +135,12 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration"];
-    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace"];
+    private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] OnlyIfKeys = ["step", "found", "needs_look"];
+    private static readonly string[] UseKeys = ["step", "column", "as"];
+    private const int MostUses = 5;
     private static readonly string[] Founds = ["some", "none"];
     private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue"];
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "only_if", "older_than", "expect"];
@@ -181,7 +192,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "sign-in" => SignIn(table, basics),
             "pim" => Pim(table, basics),
             "pim-read" => Reads(table, new PimReadStepSettings(basics)),
-            "hunt" => Hunt(table, basics),
+            "hunt" => Hunt(table, basics, before),
             "incidents" => Incidents(table, basics),
             "alerts" => Alerts(table, basics),
             "devices" => Devices(table, basics),
@@ -288,14 +299,91 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         return new PimStepSettings(basics, new PimStepRole(area, table.Required("role"), table.Text("scope"), table.Required("reason"), table.Text("duration")));
     }
 
-    private static HuntStepSettings Hunt(SettingsTable table, StepBasics basics)
+    private static HuntStepSettings Hunt(SettingsTable table, StepBasics basics, List<StepSettings> before)
     {
         table.AllowOnly(HuntKeys);
         string query = table.Lines("query") ?? table.Required("query");
         HuntWindow window = HuntWindows.FromName(table.OneOf("window", HuntWindows.Names));
         HuntExpect expect = HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names));
-        return string.IsNullOrWhiteSpace(query) ? throw table.Wrong("query", "a KQL query") : new HuntStepSettings(basics, query, window, expect, WorkspaceOf(table));
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            throw table.Wrong("query", "a KQL query");
+        }
+
+        IReadOnlyList<HuntUse>? uses = Uses(table, before);
+
+        // A hunt waits for each step it is given a column of, whether or not after names it.
+        IReadOnlyList<string> after = [.. basics.After, .. (uses ?? []).Select(use => use.Step).Where(step => !basics.After.Contains(step, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal)];
+        return new HuntStepSettings(basics with { After = after }, query, window, expect, WorkspaceOf(table), uses);
     }
+
+    // "use": [{"step": "alerts", "column": "Device", "as": "alerts_Device"}], at most five: a step
+    // before it that lists rows, one of its columns (any name for a hunt, whose columns are its
+    // query's), and a KQL name, each once.
+    private static List<HuntUse>? Uses(SettingsTable table, List<StepSettings> before)
+    {
+        if (table.TableList("use") is not { } list)
+        {
+            return null;
+        }
+
+        if (list.Count is 0 or > MostUses)
+        {
+            throw table.Wrong("use", $"a list of one to {MostUses} columns of steps before it");
+        }
+
+        List<HuntUse> uses = [];
+        foreach (SettingsTable each in list)
+        {
+            each.AllowOnly(UseKeys);
+            string step = each.Required("step");
+            if (before.FirstOrDefault(earlier => earlier.Basics.Id == step) is not { } used)
+            {
+                throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{each.Name}.step"), new TextValue("id", step)), CoreTexts.SettingsFixHint.With());
+            }
+
+            if (!FindsRows(used))
+            {
+                throw each.Wrong("step", "a step that lists rows: a hunt or a check");
+            }
+
+            string column = each.Required("column");
+            if (ColumnsOf(used) is { } columns ? !columns.Contains(column, StringComparer.Ordinal) : column.Trim().Length == 0 || column.Length > 128 || column.Any(char.IsControl))
+            {
+                throw each.Wrong("column", ColumnsOf(used) is { } known ? $"one of {step}'s columns: {string.Join(", ", known)}" : "the name of a column the hunt gives");
+            }
+
+            string name = each.Required("as");
+            if (!HuntInput.IsName(name) || uses.Any(earlier => earlier.Name == name))
+            {
+                throw each.Wrong("as", "a name for the list of letters, digits and underscores, starting with a letter, not one of KQL's own words, and used once");
+            }
+
+            uses.Add(new HuntUse(step, column, name));
+        }
+
+        return uses;
+    }
+
+    /// <summary>The columns a step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>The columns, or null.</returns>
+    public static IReadOnlyList<string>? ColumnsOf(StepSettings step) => ColumnsOf(RunbookJson.KindOf(step));
+
+    /// <summary>The columns a kind of step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
+    /// <param name="kind">The kind, as the settings file names it.</param>
+    /// <returns>The columns, or null.</returns>
+    public static IReadOnlyList<string>? ColumnsOf(string kind) => kind switch
+    {
+        "incidents" => IncidentsStep.Columns,
+        "alerts" => AlertsStep.Columns,
+        "devices" => DevicesStep.Columns,
+        "expiry" => ExpiryStep.Columns,
+        "approvals" => ApprovalsStep.Columns,
+        "ingestion" => IngestionStep.Columns,
+        "defender-for-cloud" => DefenderForCloudStep.Columns,
+        _ => null,
+    };
 
     // A workspace by any of its three names; none runs a hunt in Defender XDR, and reads the
     // profile's workspace for an ingestion step.
