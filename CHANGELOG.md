@@ -14,6 +14,18 @@
 - Runbooks: a team runbook you copy is remembered, and once the team changes it, the copy's page
   and the builder with it open say so, with Dismiss. A team runbook removed from the settings file
   is said once the same way. Copies made before say nothing.
+- Runbooks: a Check cases step (`cases`) lists Defender XDR's open cases that are overdue or due
+  within a day, by due date or SLA, or those with no owner, or all of them, the most urgent first,
+  and warns when it lists any. A case Defender made for an incident opens the incident in Defender.
+  It changes nothing.
+- Runbooks: a Pivot on indicators step (`pivot`) looks for IP addresses, file hashes or users in
+  every Defender XDR table, as the Pivot page does, from an input given at Run or the columns of
+  steps before it, and lists each sighting, with a warning when there is any. Each value is checked
+  as the Pivot page checks it before it goes into the query. It changes nothing.
+- Runbooks: a Check devices step (`device-checks`) checks devices named in the runbook, given at
+  Run or found by steps before it, as the Device checks page does (in Entra ID, onboarded, active,
+  in Intune, compliant, antivirus up to date), lists each check a device failed, and warns when any
+  failed. A service that refuses the sign-in leaves the other checks standing. It changes nothing.
 
 ## 0.5.0
 

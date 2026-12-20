@@ -6,8 +6,10 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -152,6 +154,26 @@ public sealed record ExpiryStepSettings(StepBasics Basics, int Days = 30, bool S
 /// <param name="Severity">The least severe counted: high, medium or low.</param>
 public sealed record DefenderForCloudStepSettings(StepBasics Basics, string Severity = "high") : StepSettings(Basics);
 
+/// <summary>A step that lists Defender XDR's open cases it is asked for, as the Cases page reads them.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Show">Which open cases: sla (overdue or due within a day), unassigned or open in the file, sla when not given.</param>
+public sealed record CasesStepSettings(StepBasics Basics, CaseFilter Show = CaseFilter.Overdue) : StepSettings(Basics);
+
+/// <summary>A step that looks for indicators everywhere advanced hunting holds them, as the Pivot page does.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Type">What it looks for: ip, hash or user in the file.</param>
+/// <param name="Input">The name of the runbook's input that holds an indicator, of the matching kind: indicators in the file, as its placeholder, such as {ip}; null when not given.</param>
+/// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 7d when not given.</param>
+/// <param name="Uses">The columns of earlier steps' tables whose values it looks for; none when null.</param>
+public sealed record PivotStepSettings(StepBasics Basics, PivotKind Type, string? Input = null, HuntWindow Window = HuntWindow.LastWeek, IReadOnlyList<HuntUse>? Uses = null) : StepSettings(Basics);
+
+/// <summary>A step that checks named devices as the Device checks page does.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Devices">The devices it names, each a device name or the placeholder of one of the runbook's device inputs, such as {device}: devices in the file; none when null.</param>
+/// <param name="Checks">The checks it makes, by the file's words (entra, defender, active, intune, compliant, antivirus), in that order: checks in the file; every one when null.</param>
+/// <param name="Uses">The columns of earlier steps' tables whose values are devices it checks; none when null.</param>
+public sealed record DeviceChecksStepSettings(StepBasics Basics, IReadOnlyList<string>? Devices = null, IReadOnlyList<string>? Checks = null, IReadOnlyList<HuntUse>? Uses = null) : StepSettings(Basics);
+
 /// <summary>
 /// A step that reads which tables a Log Analytics workspace is receiving, and finds those gone
 /// quiet, as <c>ldo logs ingestion</c> does.
@@ -207,7 +229,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// </summary>
     public CopiedFrom? CopiedFrom { get; init; }
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira", "jira-check", "jira-issue"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "manual", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
@@ -238,6 +260,11 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "only_if", "within", "service_principals"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "only_if", "workspace", "window", "quiet_after"];
     private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "only_if", "severity"];
+    private static readonly string[] CasesKeys = ["id", "kind", "name", "purpose", "after", "only_if", "show"];
+    private static readonly string[] CaseShows = ["sla", "unassigned", "open"];
+    private static readonly string[] PivotKeys = ["id", "kind", "name", "purpose", "after", "only_if", "type", "indicators", "window", "use"];
+    private static readonly string[] PivotTypes = ["ip", "hash", "user"];
+    private static readonly string[] DeviceChecksKeys = ["id", "kind", "name", "purpose", "after", "only_if", "devices", "checks", "use"];
     private static readonly string[] ManualKeys = ["id", "kind", "name", "purpose", "after", "only_if", "instructions", "link"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
@@ -287,6 +314,12 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         {
             Placeholders(written[place], steps[place], inputs);
             Notes(written[place], steps[place], inputs);
+        }
+
+        // So may a pivot's indicators and a device check's devices, each an input of the kind it takes.
+        for (int place = 0; place < steps.Count; place++)
+        {
+            Given(written[place], steps[place], inputs);
         }
 
         return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs) { CopiedFrom = Copied(table) };
@@ -381,6 +414,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "approvals" => Reads(table, new ApprovalsStepSettings(basics)),
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
+            "cases" => Cases(table, basics),
+            "pivot" => Pivot(table, basics, before),
+            "device-checks" => DeviceChecks(table, basics, before),
             "manual" => Manual(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             "jira-issue" => JiraIssue(table, basics),
@@ -472,7 +508,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <param name="step">The step.</param>
     /// <returns>Whether it does.</returns>
     public static bool FindsRows(StepSettings step) => step is HuntStepSettings or IncidentsStepSettings or AlertsStepSettings or DevicesStepSettings
-        or ExpiryStepSettings or ApprovalsStepSettings or IngestionStepSettings or DefenderForCloudStepSettings;
+        or ExpiryStepSettings or ApprovalsStepSettings or IngestionStepSettings or DefenderForCloudStepSettings or CasesStepSettings or PivotStepSettings
+        or DeviceChecksStepSettings;
 
     // A step that only reads takes no keys beyond those every step has.
     private static StepSettings Reads(SettingsTable table, StepSettings step)
@@ -590,6 +627,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         "approvals" => ApprovalsStep.Columns,
         "ingestion" => IngestionStep.Columns,
         "defender-for-cloud" => DefenderForCloudStep.Columns,
+        "cases" => CasesStep.Columns,
+        "pivot" => PivotStep.Columns,
+        "device-checks" => DeviceChecksStep.Columns,
         _ => null,
     };
 
@@ -708,6 +748,147 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         table.AllowOnly(DefenderForCloudKeys);
         return new DefenderForCloudStepSettings(basics, table.OneOf("severity", DefenderForCloudStep.Severities) ?? "high");
     }
+
+    // Which open cases: sla (overdue or due within a day), what a shift wants first, when not
+    // given; unassigned; or open, every one.
+    private static CasesStepSettings Cases(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(CasesKeys);
+        return new CasesStepSettings(basics, table.OneOf("show", CaseShows) switch
+        {
+            "unassigned" => CaseFilter.Unassigned,
+            "open" => CaseFilter.AllOpen,
+            _ => CaseFilter.Overdue,
+        });
+    }
+
+    // What it looks for, as the Pivot page takes it: ip, hash or user. Where from: one of the
+    // runbook's inputs, by its placeholder ({ip}), and the columns of steps before it, as a hunt
+    // takes them, one or both. How far back: a week when not given, as on the page.
+    private static PivotStepSettings Pivot(SettingsTable table, StepBasics basics, List<StepSettings> before)
+    {
+        table.AllowOnly(PivotKeys);
+        PivotKind type = (table.OneOf("type", PivotTypes) ?? table.Required("type")) switch
+        {
+            "hash" => PivotKind.Hash,
+            "user" => PivotKind.User,
+            _ => PivotKind.Ip,
+        };
+        string? input = null;
+        if (table.Text("indicators") is { } indicators && (input = InputOf(indicators)) is null)
+        {
+            throw table.Wrong("indicators", "the placeholder of one of the runbook's inputs, such as {ip}");
+        }
+
+        IReadOnlyList<HuntUse>? uses = Uses(table, before);
+        if (input is null && uses is null)
+        {
+            throw table.Wrong("indicators", "the placeholder of one of the runbook's inputs, such as {ip}, or use in its place: one of the two at least");
+        }
+
+        string? window = table.OneOf("window", HuntWindows.Names);
+        return new PivotStepSettings(basics with { After = Waits(basics, uses) }, type, input, window is null ? HuntWindow.LastWeek : HuntWindows.FromName(window), uses);
+    }
+
+    // Which devices: names, or the placeholders of the runbook's device inputs ({device}), each
+    // once, and the columns of steps before it, as a hunt takes them, one or both. Which checks: the
+    // Device checks page's, each once, kept in the order the page shows them; every one when not given.
+    private static DeviceChecksStepSettings DeviceChecks(SettingsTable table, StepBasics basics, List<StepSettings> before)
+    {
+        table.AllowOnly(DeviceChecksKeys);
+        IReadOnlyList<string>? devices = table.TextList("devices");
+        if (devices is not null && (devices.Count is 0 or > MachineNames.Most || devices.Any(device => InputOf(device) is null && Host(device) is null)
+            || devices.Select(device => Host(device) ?? device).Distinct(StringComparer.OrdinalIgnoreCase).Count() < devices.Count))
+        {
+            throw table.Wrong("devices", $"a list of up to {MachineNames.Most} device names, such as web01, or the placeholders of the runbook's device inputs, such as {{device}}, each once");
+        }
+
+        IReadOnlyList<string>? checks = table.TextList("checks");
+        if (checks is not null && (checks.Count == 0 || checks.Any(check => !DeviceChecksStep.CheckKeys.Contains(check, StringComparer.Ordinal)) || checks.Distinct(StringComparer.Ordinal).Count() < checks.Count))
+        {
+            throw table.Wrong("checks", $"a list of checks, each once: {string.Join(", ", DeviceChecksStep.CheckKeys)}");
+        }
+
+        IReadOnlyList<HuntUse>? uses = Uses(table, before);
+        if (devices is null && uses is null)
+        {
+            throw table.Wrong("devices", "a list of device names or the placeholders of the runbook's device inputs, or use in its place: one of the two at least");
+        }
+
+        return new DeviceChecksStepSettings(
+            basics with { After = Waits(basics, uses) },
+            devices,
+            checks is null ? null : [.. DeviceChecksStep.CheckKeys.Where(key => checks.Contains(key, StringComparer.Ordinal))],
+            uses);
+    }
+
+    // A step waits for each step it is given a column of, as a hunt does, whether or not after names it.
+    private static IReadOnlyList<string> Waits(StepBasics basics, IReadOnlyList<HuntUse>? uses) =>
+        [.. basics.After, .. (uses ?? []).Select(use => use.Step).Where(step => !basics.After.Contains(step, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>The input a text names when it is its placeholder alone, such as {device}; null for any other text.</summary>
+    /// <param name="text">The text as written.</param>
+    /// <returns>The input's name, or null.</returns>
+    internal static string? InputOf(string text) =>
+        RunText.Names(text) is [string name] && text == RunText.Placeholder(name) ? name : null;
+
+    // A device's name as a device check looks it up, or null when it is not one.
+    private static string? Host(string device)
+    {
+        try
+        {
+            return MachineNames.Host(device);
+        }
+        catch (InputException)
+        {
+            return null;
+        }
+    }
+
+    // A pivot's indicators and a device check's devices name inputs the runbook asks for, of the
+    // kind the step takes, which are read before its steps; and its lists, named as a hunt's are,
+    // do not take an input's name.
+    private static void Given(SettingsTable table, StepSettings step, IReadOnlyList<RunInput>? inputs)
+    {
+        if (step is PivotStepSettings pivot)
+        {
+            Named(table, "indicators", pivot.Input is { } input ? [input] : [], InputKindOf(pivot.Type), inputs);
+            Apart(table, pivot.Uses, inputs);
+        }
+        else if (step is DeviceChecksStepSettings check)
+        {
+            Named(table, "devices", [.. (check.Devices ?? []).Select(InputOf).OfType<string>()], RunInputKind.Device, inputs);
+            Apart(table, check.Uses, inputs);
+        }
+    }
+
+    // Each input named is one the runbook asks for, of the kind the step takes.
+    private static void Named(SettingsTable table, string key, IReadOnlyList<string> names, RunInputKind kind, IReadOnlyList<RunInput>? inputs)
+    {
+        foreach (string name in names.Where(name => inputs?.Any(input => input.Name == name && input.Kind == kind) != true))
+        {
+            throw table.Wrong(key, $"placeholders of the runbook's {InputKindName(kind)} inputs: {RunText.Placeholder(name)} is none of them");
+        }
+    }
+
+    // A list's name is not an input's, as a hunt's is not.
+    private static void Apart(SettingsTable table, IReadOnlyList<HuntUse>? uses, IReadOnlyList<RunInput>? inputs)
+    {
+        if (uses?.FirstOrDefault(use => inputs?.Any(input => input.Name == use.Name) == true) is { } clash)
+        {
+            throw table.TableList("use")![uses.ToList().IndexOf(clash)].Wrong("as", "a name the runbook's inputs do not have already");
+        }
+    }
+
+    /// <summary>The kind of input that holds what a pivot looks for: an IP address, a file hash or a user.</summary>
+    /// <param name="type">What the pivot looks for.</param>
+    /// <returns>The kind of input.</returns>
+    public static RunInputKind InputKindOf(PivotKind type) => type switch
+    {
+        PivotKind.Hash => RunInputKind.Hash,
+        PivotKind.User => RunInputKind.User,
+        PivotKind.Ip or _ => RunInputKind.Ip,
+    };
 
     // As the CLI's logs ingestion takes them: a window of whole days, up to the two years Usage
     // can keep, and a quiet time in hours or days that is shorter than the window, or no table

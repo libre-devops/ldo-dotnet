@@ -280,6 +280,9 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             ExpiryStepSettings expiry => new ExpiryStepViewModel(basics.Id, expiry, basics.Purpose),
             IngestionStepSettings ingestion => new IngestionStepViewModel(basics.Id, ingestion, basics.Purpose),
             DefenderForCloudStepSettings cloud => new DefenderForCloudStepViewModel(basics.Id, cloud, basics.Purpose),
+            CasesStepSettings cases => new CasesStepViewModel(basics.Id, cases, basics.Purpose),
+            PivotStepSettings pivot => new PivotStepViewModel(basics.Id, pivot, basics.Purpose),
+            DeviceChecksStepSettings check => new DeviceChecksStepViewModel(basics.Id, check, basics.Purpose),
             ManualStepSettings manual => new ManualStepViewModel(basics.Id, manual, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose, jira.Comment, jira.Results),
             JiraIssueStepSettings raise => new JiraIssueStepViewModel(basics.Id, raise, basics.Purpose),
@@ -307,6 +310,9 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "expiry" => new ExpiryStepViewModel(id),
             "ingestion" => new IngestionStepViewModel(id),
             "defender-for-cloud" => new DefenderForCloudStepViewModel(id),
+            "cases" => new CasesStepViewModel(id),
+            "pivot" => new PivotStepViewModel(id),
+            "device-checks" => new DeviceChecksStepViewModel(id),
             "manual" => new ManualStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),
             "jira-issue" => new JiraIssueStepViewModel(id),
@@ -376,7 +382,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether a step of a kind lists rows: a hunt, or a check that reads a table.</summary>
     /// <param name="kind">The kind, as the settings file names it.</param>
     /// <returns>Whether it does.</returns>
-    public static bool FindsRowsOf(string kind) => kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals" or "ingestion" or "defender-for-cloud";
+    public static bool FindsRowsOf(string kind) => kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals" or "ingestion" or "defender-for-cloud"
+        or "cases" or "pivot" or "device-checks";
 
     /// <summary>Whether a step of a kind is a check a Jira record waits for and records: one that lists rows, or a manual check.</summary>
     /// <param name="kind">The kind, as the settings file names it.</param>

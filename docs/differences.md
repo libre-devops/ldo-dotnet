@@ -157,6 +157,9 @@ or more.
 - **Cases are the app's own.** The CLI has no cases command yet. The page reads Graph's beta case
   management, and only reads. The line above its title, `$ ldo xdr cases`, is the name the command
   is to have, as every other page shows the command it stands beside.
+- **Cases are a runbook step too.** The `cases` step reads what the Cases page reads and lists the
+  open cases overdue or due within a day, those with no owner, or every open one, for a check at
+  the start of a shift.
 
 ## Devices
 
@@ -190,6 +193,12 @@ or more.
 - **Defender's long-standing address.** The app reads `api.securitycenter.microsoft.com`, as the
   CLI does, in the public cloud, and `api-gov.securitycenter.microsoft.us` in US Government; it
   does not pick a regional address.
+- **Device checks are a runbook step too.** The `device-checks` step makes the checks of `devices
+  check` that take no value (in Entra, onboarded, active, in Intune, compliant, antivirus up to
+  date) on devices the runbook names, is given at Run or an earlier step found. It reads each
+  service on its own, so one that refuses the sign-in leaves the other checks standing, where the
+  page and the CLI stop at a refusal. Its table has a row for each check a device failed, rather
+  than a column for each check.
 
 ## Alerts
 
@@ -281,6 +290,10 @@ or more.
   not here yet. It asks Graph's hunting API only, so `--endpoint` is not here. Indicators are
   pasted, not read from a file (`--from-file`, `--column`, `--sheet`, `--where`). A hunt of each
   sighting's events, to copy or open on the Hunting page, is the app's own.
+- **A pivot is a runbook step too.** The `pivot` step sends the Pivot page's query for what the
+  runbook is given at Run and the values of earlier steps' columns, over 1 hour, 24 hours, 7 days or
+  30 days. A value from an earlier step that is not of the kind is left out and counted, where the
+  page refuses the list.
 
 ## Detections
 

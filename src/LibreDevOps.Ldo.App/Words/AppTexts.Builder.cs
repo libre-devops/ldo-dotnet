@@ -319,6 +319,24 @@ public static partial class AppTexts
     /// <summary>What the block that reads Defender for Cloud does.</summary>
     public static readonly TextEntry BlockDefenderForCloudPurpose = new("block.defender.for.cloud.purpose", "Reads each subscription's secure score and Defender plans, and lists failing recommendations. Read-only.");
 
+    /// <summary>The block that checks Defender XDR's cases.</summary>
+    public static readonly TextEntry BlockCasesName = new("block.cases.name", "Check cases");
+
+    /// <summary>What the block that checks Defender XDR's cases does.</summary>
+    public static readonly TextEntry BlockCasesPurpose = new("block.cases.purpose", "Lists open Defender XDR cases that are overdue or due within a day, unassigned, or all of them, and warns when any are found. Read-only.");
+
+    /// <summary>The block that pivots on indicators.</summary>
+    public static readonly TextEntry BlockPivotName = new("block.pivot.name", "Pivot on indicators");
+
+    /// <summary>What the block that pivots on indicators does.</summary>
+    public static readonly TextEntry BlockPivotPurpose = new("block.pivot.purpose", "Searches every Defender XDR table for IP addresses, file hashes or users, and warns when any are seen. Read-only.");
+
+    /// <summary>The block that checks named devices.</summary>
+    public static readonly TextEntry BlockDeviceChecksName = new("block.device.checks.name", "Check devices");
+
+    /// <summary>What the block that checks named devices does.</summary>
+    public static readonly TextEntry BlockDeviceChecksPurpose = new("block.device.checks.purpose", "Checks devices against Entra ID, Defender, Intune and antivirus requirements, and warns when a check fails. Read-only.");
+
     /// <summary>The block for a check made by hand.</summary>
     public static readonly TextEntry BlockManualName = new("block.manual.name", "Manual check");
 
@@ -357,6 +375,66 @@ public static partial class AppTexts
 
     /// <summary>What a Defender for Cloud step counts.</summary>
     public static readonly TextEntry BuilderCloudSummary = new("builder.cloud.summary", "Failing recommendations, {severity}");
+
+    /// <summary>Label: which open cases a cases check lists.</summary>
+    public static readonly TextEntry BuilderCasesShow = new("builder.cases.show", "Show", kind: TextKind.Label);
+
+    /// <summary>The chip for open cases overdue or due within a day.</summary>
+    public static readonly TextEntry BuilderCasesSla = new("builder.cases.sla", "Overdue or due within a day");
+
+    /// <summary>The chip for open cases with no owner.</summary>
+    public static readonly TextEntry BuilderCasesUnassigned = new("builder.cases.unassigned", "Unassigned");
+
+    /// <summary>The chip for every open case.</summary>
+    public static readonly TextEntry BuilderCasesOpen = new("builder.cases.open", "All open");
+
+    /// <summary>A cases check's summary, for open cases overdue or due within a day.</summary>
+    public static readonly TextEntry BuilderCasesSummarySla = new("builder.cases.summary.sla", "Open cases overdue or due within a day");
+
+    /// <summary>A cases check's summary, for open cases with no owner.</summary>
+    public static readonly TextEntry BuilderCasesSummaryUnassigned = new("builder.cases.summary.unassigned", "Open cases with no owner");
+
+    /// <summary>A cases check's summary, for every open case.</summary>
+    public static readonly TextEntry BuilderCasesSummaryOpen = new("builder.cases.summary.open", "All open cases");
+
+    /// <summary>The chip for no input: a pivot's indicators come from earlier steps alone, or a device check's devices do.</summary>
+    public static readonly TextEntry BuilderInputNone = new("builder.input.none", "None");
+
+    /// <summary>A chip for one of the runbook's inputs, among a pivot's indicators or a device check's devices.</summary>
+    public static readonly TextEntry BuilderFromInput = new("builder.from.input", "{name}, entered at Run");
+
+    /// <summary>What a pivot's Indicators row does.</summary>
+    public static readonly TextEntry BuilderPivotIndicatorsTip = new("builder.pivot.indicators.tip", "Searches the value entered at Run for an input of this type, added under Inputs.");
+
+    /// <summary>What a pivot's row of columns from earlier steps does.</summary>
+    public static readonly TextEntry BuilderPivotUsesTip = new("builder.pivot.uses.tip", "Searches the values in a column of an earlier step's results, such as the IP addresses an alerts hunt found.");
+
+    /// <summary>Where a pivot's indicators come from, in its summary.</summary>
+    public static readonly TextEntry BuilderPivotFrom = new("builder.pivot.from", "from {sources}");
+
+    /// <summary>Label: the devices a device check names.</summary>
+    public static readonly TextEntry BuilderDeviceChecksDevices = new("builder.device.checks.devices", "Devices", kind: TextKind.Label);
+
+    /// <summary>What a device check's Devices row does.</summary>
+    public static readonly TextEntry BuilderDeviceChecksDevicesTip = new("builder.device.checks.devices.tip", "Checks the devices entered at Run for the inputs turned on, and any device named in the runbook file.");
+
+    /// <summary>What a device check's row of columns from earlier steps does.</summary>
+    public static readonly TextEntry BuilderDeviceChecksUsesTip = new("builder.device.checks.uses.tip", "Checks the devices named in a column of an earlier step's results, such as an incidents check's Devices.");
+
+    /// <summary>Label: which checks a device check makes.</summary>
+    public static readonly TextEntry BuilderDeviceChecksChecks = new("builder.device.checks.checks", "Checks", kind: TextKind.Label);
+
+    /// <summary>The chip for every check.</summary>
+    public static readonly TextEntry BuilderDeviceChecksAll = new("builder.device.checks.all", "All");
+
+    /// <summary>A device check's summary, when it makes every check.</summary>
+    public static readonly TextEntry BuilderDeviceChecksAllChecks = new("builder.device.checks.all.checks", "All checks");
+
+    /// <summary>Where a device check's devices come from, in its summary.</summary>
+    public static readonly TextEntry BuilderDeviceChecksOf = new("builder.device.checks.of", "of {sources}");
+
+    /// <summary>The most columns a pivot or a device check takes, said under Add.</summary>
+    public static readonly TextEntry BuilderUseFullStep = new("builder.use.full.step", "A step takes at most {count} columns.");
 
     /// <summary>The ingestion block.</summary>
     public static readonly TextEntry BlockIngestionName = new("block.ingestion.name", "Check stale tables");
@@ -813,6 +891,18 @@ public static partial class AppTexts
 
     /// <summary>A problem: a hunt uses a column of a step that is no longer before it.</summary>
     public static readonly TextEntry BuilderProblemUse = new("builder.problem.use", "Step {number}: a column comes from a step that's no longer before it. Remove the column, or reorder the steps.");
+
+    /// <summary>A pivot's input is not one of the runbook's inputs of the type it searches.</summary>
+    public static readonly TextEntry BuilderProblemPivotInput = new("builder.problem.pivot.input", "Step {number}: Indicators uses {placeholder}, which isn't an input of this type in this runbook. Select another, or add the input under Inputs.");
+
+    /// <summary>A pivot with nothing to search.</summary>
+    public static readonly TextEntry BuilderProblemPivotNothing = new("builder.problem.pivot.nothing", "Step {number}: Indicators is required. Select an input, or add a column from an earlier step.");
+
+    /// <summary>A device check's devices include an input the runbook doesn't have.</summary>
+    public static readonly TextEntry BuilderProblemDeviceInput = new("builder.problem.device.input", "Step {number}: Devices uses {placeholder}, which isn't a device input of this runbook. Turn it off, or add the input under Inputs.");
+
+    /// <summary>A device check with no devices to check.</summary>
+    public static readonly TextEntry BuilderProblemDevicesNothing = new("builder.problem.devices.nothing", "Step {number}: Devices is required. Select an input, or add a column from an earlier step.");
 
     /// <summary>A problem: a step runs only if a step that is no longer before it.</summary>
     public static readonly TextEntry BuilderProblemOnlyIf = new("builder.problem.only.if", "Step {number}: the run condition refers to a step that's no longer before it. Choose another step, or Always.");

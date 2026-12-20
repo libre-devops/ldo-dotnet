@@ -45,6 +45,15 @@
         <DataTrigger Binding="{Binding Kind}" Value="defender-for-cloud">
           <Setter Property="Data" Value="{StaticResource Icon.Cloud}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="cases">
+          <Setter Property="Data" Value="{StaticResource Icon.Cases}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="pivot">
+          <Setter Property="Data" Value="{StaticResource Icon.Pivot}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="device-checks">
+          <Setter Property="Data" Value="{StaticResource Icon.DeviceChecks}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="manual">
           <Setter Property="Data" Value="{StaticResource Icon.Manual}" />
         </DataTrigger>
@@ -591,6 +600,105 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
           <ContentControl Grid.Column="1" Content="{Binding Severity}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:CasesStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.cases.show}" />
+          <ContentControl Grid.Column="1" Content="{Binding Show}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <!-- The columns of earlier steps a pivot or a device check is given, chosen as a hunt's are -->
+    <DataTemplate DataType="{x:Type b:StepUsesViewModel}">
+      <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsUses, Converter={StaticResource Show.WhenTrue}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="{DynamicResource Column.128}" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.uses}" ToolTip="{Binding Tip}" />
+        <StackPanel Grid.Column="1">
+          <ItemsControl Focusable="False" ItemsSource="{Binding Uses}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="0,0,0,6">
+                  <Button AutomationProperties.AutomationId="BuilderColumnsRemove" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveUseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" DockPanel.Dock="Right" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                    <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                  </Button>
+                  <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Visibility="{Binding CanChooseUse, Converter={StaticResource Show.WhenTrue}}">
+            <ContentControl Content="{Binding UseSteps}" Focusable="False" />
+            <ContentControl Content="{Binding UseColumns}" Focusable="False" />
+            <TextBox Margin="0,0,0,6" AutomationProperties.AutomationId="BuilderColumnsColumn" AutomationProperties.Name="{m:Text builder.use.column}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.column.hint}" Text="{Binding UseColumnTyped, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TypesColumn, Converter={StaticResource Show.WhenTrue}}" />
+            <DockPanel>
+              <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderColumnsAdd" Command="{Binding AddUseCommand}" Content="{m:Text builder.use.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+              <TextBox AutomationProperties.AutomationId="BuilderColumnsName" AutomationProperties.Name="{m:Text builder.use.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.name.hint}" Text="{Binding UseName, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderColumnsProblem" Style="{StaticResource Reason}" Text="{Binding UseProblem}" Visibility="{Binding HasUseProblem, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:PivotStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text pivot.kind.label}" />
+          <ContentControl Grid.Column="1" Content="{Binding Type}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text pivot.indicators.label}" ToolTip="{m:Text builder.pivot.indicators.tip}" />
+          <ContentControl Grid.Column="1" Content="{Binding Indicators}" Focusable="False" />
+        </Grid>
+        <ContentControl Content="{Binding EarlierColumns}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
+          <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:DeviceChecksStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.device.checks.devices}" ToolTip="{m:Text builder.device.checks.devices.tip}" />
+          <ContentControl Grid.Column="1" Content="{Binding Devices}" Focusable="False" />
+        </Grid>
+        <ContentControl Content="{Binding EarlierColumns}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.device.checks.checks}" />
+          <ContentControl Grid.Column="1" Content="{Binding Checks}" Focusable="False" />
         </Grid>
       </StackPanel>
     </DataTemplate>

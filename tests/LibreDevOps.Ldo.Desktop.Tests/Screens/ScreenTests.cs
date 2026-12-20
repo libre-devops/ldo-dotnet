@@ -444,7 +444,7 @@ public sealed class ScreenTests
             string.Join('|', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderStepReach" && text.Visibility == Visibility.Visible).Select(text => text.Text)));
         Assert.AreEqual(2, Descendants(page).OfType<System.Windows.Shapes.Path>().Count(mark => AutomationProperties.GetAutomationId(mark) == "BuilderWorkflowReach" && mark.Visibility == Visibility.Visible));
         Assert.AreEqual(
-            "pim incidents approvals hunt pim-read",
+            "pim incidents approvals hunt pivot device-checks pim-read",
             string.Join(' ', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockAzureCli" && text.Visibility == Visibility.Visible).Select(text => ((StepBlock)text.DataContext).Kind)));
         Assert.AreEqual((string.Empty, true), (builder.ProblemText, builder.SaveCommand.CanExecute(null)));
         AssertDrawn(dark);
@@ -1042,6 +1042,130 @@ public sealed class ScreenTests
         Assert.AreEqual(PageMark.Attention, posture.Mark);
         AssertDrawn(building);
         AssertDrawn(run);
+    });
+
+    // A cases check, set up in the builder to show the open cases overdue or due within a day; run on
+    // the made-up tenant, it lists them most urgent first, with a link to each incident. Dark and light.
+    [TestMethod]
+    public void A_cases_step_is_set_up_in_the_builder_and_lists_the_cases_due_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Case SLAs";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("cases"));
+        CasesStepViewModel cases = (CasesStepViewModel)builder.Selected!;
+        Picture building = EditorEnd(app.Shell, "builder-cases");
+        Picture buildingLight = Light(app, () => EditorEnd(app.Shell, "light-builder-cases"));
+
+        Assert.AreEqual(("sla", "Open cases overdue or due within a day", string.Empty), (cases.Show.Value, cases.Summary, builder.ProblemText));
+        builder.SaveCommand.Execute(null);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+        RunbookPageViewModel due = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/case-slas");
+        app.Shell.CurrentPage = due;
+        due.RunCommand.Execute(null);
+        PassUntil(clock, due, "Succeeded Succeeded");
+        UiThreadHost.Until(() => due.History.Count == 1);
+        due.SelectedStep = due.Steps[1];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "cases-step");
+        Picture runLight = Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-cases-step"));
+
+        Assert.AreEqual(PageMark.Attention, due.Mark, "The made-up tenant has open cases past or near their SLA.");
+        Assert.AreEqual("4 open cases are overdue or due within a day.", due.SelectedStep.Summary);
+        Assert.AreEqual("4126 4127 4124", string.Join(' ', due.SelectedStep.Grid!.ShownRows.Select(row => row[6]).Where(incident => incident.Length > 0)));
+        AssertDrawn(building);
+        AssertLight(buildingLight);
+        AssertDrawn(run);
+        AssertLight(runLight);
+    });
+
+    // A pivot on an IP address entered at Run, set up in the builder with a check before it whose
+    // columns it could take; run on the made-up tenant, each table the address was seen in is a row.
+    [TestMethod]
+    public void A_pivot_step_is_set_up_in_the_builder_and_lists_where_the_indicator_was_seen_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Address sweep";
+        builder.InputKinds.ChooseCommand.Execute(builder.InputKinds.Choices.Single(choice => choice.Value == "ip"));
+        builder.AddInputCommand.Execute(null);
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("pivot"));
+        PivotStepViewModel pivot = (PivotStepViewModel)builder.Selected!;
+        Picture building = EditorEnd(app.Shell, "builder-pivot");
+        Picture buildingLight = Light(app, () => EditorEnd(app.Shell, "light-builder-pivot"));
+
+        Assert.AreEqual(("ip", "IP addresses · from {ip} · last 7 days", string.Empty), (pivot.Indicators.Value, pivot.Summary, builder.ProblemText));
+        builder.SaveCommand.Execute(null);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+        RunbookPageViewModel sweep = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/address-sweep");
+        app.Shell.CurrentPage = sweep;
+        sweep.Inputs[0].Text = "203.0.113.66";
+        sweep.RunCommand.Execute(null);
+        PassUntil(clock, sweep, "Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => sweep.History.Count == 1);
+        sweep.SelectedStep = sweep.Steps[2];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "pivot-step");
+        Picture runLight = Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-pivot-step"));
+
+        Assert.AreEqual(PageMark.Attention, sweep.Mark, "The address was seen in the made-up tenant.");
+        Assert.AreEqual("DeviceNetworkEvents AlertEvidence", string.Join(' ', sweep.SelectedStep.Grid!.ShownRows.Select(row => row[1])));
+        AssertDrawn(building);
+        AssertLight(buildingLight);
+        AssertDrawn(run);
+        AssertLight(runLight);
+    });
+
+    // A device check of the device entered at Run and of the devices the alerts check found, every
+    // check made; run on the made-up tenant, each check a device failed is a row.
+    [TestMethod]
+    public void A_device_checks_step_is_set_up_in_the_builder_and_lists_each_failed_check_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Alerted devices";
+        builder.AddInputCommand.Execute(null);
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+        alerts.Severity.ChooseCommand.Execute(alerts.Severity.Choices.Single(choice => choice.Value.Length == 0));
+        builder.AddCommand.Execute(StepBlock.Of("device-checks"));
+        DeviceChecksStepViewModel check = (DeviceChecksStepViewModel)builder.Selected!;
+        check.EarlierColumns.UseColumns!.ChooseCommand.Execute(check.EarlierColumns.UseColumns.Choices.Single(choice => choice.Value == "Device"));
+        check.EarlierColumns.AddUseCommand.Execute(null);
+        Picture building = EditorEnd(app.Shell, "builder-device-checks");
+        Picture buildingLight = Light(app, () => EditorEnd(app.Shell, "light-builder-device-checks"));
+
+        Assert.AreEqual(("All checks · of {device}, alerts_Device", string.Empty), (check.Summary, builder.ProblemText));
+        builder.SaveCommand.Execute(null);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+        RunbookPageViewModel alerted = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/alerted-devices");
+        app.Shell.CurrentPage = alerted;
+        alerted.Inputs[0].Text = "lt-con-0087.contoso.example";
+        alerted.RunCommand.Execute(null);
+        PassUntil(clock, alerted, "Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => alerted.History.Count == 1);
+        alerted.SelectedStep = alerted.Steps[2];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "device-checks-step");
+        Picture runLight = Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-device-checks-step"));
+
+        Assert.AreEqual(PageMark.Attention, alerted.Mark, "Devices in the made-up tenant fail checks.");
+        Assert.AreEqual("Devices that passed all checks: 1 of 3.", alerted.SelectedStep.Summary);
+        Assert.AreEqual(
+            "lt-con-0087.contoso.example|Compliant;lt-con-0087.contoso.example|Antivirus up to date;ws-con-0019.contoso.example|In Intune;ws-con-0019.contoso.example|Compliant",
+            string.Join(';', alerted.SelectedStep.Grid!.ShownRows.Select(row => $"{row[0]}|{row[1]}")));
+        AssertDrawn(building);
+        AssertLight(buildingLight);
+        AssertDrawn(run);
+        AssertLight(runLight);
     });
 
     // A manual check is set up in the builder with its instructions and a link. Run, it waits for
@@ -3510,6 +3634,18 @@ public sealed class ScreenTests
 
     private static Picture Draw(ShellViewModel shell, string name) =>
         Picture.Of(new ShellView { DataContext = shell }, Width, Height, name);
+
+    // The builder with its editor scrolled to the end, where the step just added is, open.
+    private static Picture EditorEnd(ShellViewModel shell, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(Width, TallHeight));
+        view.Arrange(new Rect(0, 0, Width, TallHeight));
+        view.UpdateLayout();
+        ((ScrollViewer)Find<BuilderView>(view).FindName("Editor")).ScrollToBottom();
+        view.UpdateLayout();
+        return Picture.Of(view, Width, TallHeight, name);
+    }
 
     // A request is drawn over the page, which is dimmed behind it; the rail is not.
     private static void AssertDrawnUnderRequest(Picture picture)

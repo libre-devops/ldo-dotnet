@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -31,6 +32,9 @@ public sealed class StepReachTests
               { "id": "requests", "kind": "approvals" },
               { "id": "tables", "kind": "ingestion" },
               { "id": "posture", "kind": "defender-for-cloud" },
+              { "id": "cases", "kind": "cases" },
+              { "id": "seen", "kind": "pivot", "type": "user", "use": [{ "step": "queue", "column": "Users", "as": "queue_Users" }] },
+              { "id": "checked", "kind": "device-checks", "devices": ["web01"] },
               { "id": "check", "kind": "jira-check" },
               { "id": "comment", "kind": "jira", "issue": "OPS-123", "after": ["queue"] },
               { "id": "raise", "kind": "jira-issue", "project": "SOC", "type": "Task", "name": "Daily checks", "after": ["alerts"] }
@@ -48,13 +52,17 @@ public sealed class StepReachTests
 
         IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
 
-        Assert.AreEqual("entra:can't groups:can't roles:can't xdr:can't queue:can't requests:reads less", Said(runbook, reach));
+        Assert.AreEqual("entra:can't groups:can't roles:can't xdr:can't queue:can't requests:reads less seen:can't checked:reads less", Said(runbook, reach));
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCantHunt.Format(), CloudTexts.HuntingHintScope.Format()), reach["xdr"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format()), reach["queue"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.PimHintScopes.Format()), reach["entra"]);
         Assert.AreEqual(reach["entra"], reach["groups"]);
         Assert.AreEqual(reach["entra"], reach["roles"]);
         Assert.AreEqual(new StepReach(false, AppTexts.ReachApprovals.Format(), CloudTexts.PimHintScopes.Format()), reach["requests"]);
+        Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.HuntingHintScope.Format()), reach["seen"]);
+        Assert.AreEqual(
+            new StepReach(false, AppTexts.ReachDeviceChecks.Format(new TextValue("checks", "In Intune, Compliant, Antivirus up to date")), $"{CloudTexts.IntuneHintScope.Format()} {CloudTexts.HuntingHintScope.Format()}"),
+            reach["checked"]);
 
         // A runbook's page says only that a step can't run: nothing on it changes the step.
         Assert.AreEqual((AppTexts.ReachBlockCant.Format(), AppTexts.ReachApprovals.Format()), (reach["xdr"].RunLine, reach["requests"].RunLine));
@@ -74,6 +82,26 @@ public sealed class StepReachTests
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.AlertsAllHintScope.Format()), reach["every"]);
         Assert.IsEmpty(StepReach.Of(runbook, DemoTenant.Profile));
         Assert.AreEqual("Graph DefenderForEndpoint", Names(StepReach.ServicesOf(runbook, DemoTenant.CliProfile)));
+    }
+
+    // Entra ID and Defender for Endpoint take the Azure CLI's token; Intune and the antivirus hunt don't.
+    [TestMethod]
+    public void A_device_check_says_which_of_its_checks_the_azure_cli_cant_make_and_cant_run_when_it_makes_only_those()
+    {
+        RunbookSettings runbook = Runbook("""
+            {"d":{"name":"D","steps":[
+              {"id":"reached","kind":"device-checks","devices":["web01"],"checks":["entra","defender","active"]},
+              {"id":"intune","kind":"device-checks","devices":["web01"],"checks":["intune","compliant"]},
+              {"id":"antivirus","kind":"device-checks","devices":["web01"],"checks":["entra","antivirus"]}]}}
+            """);
+
+        IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
+
+        Assert.AreEqual("intune:can't antivirus:reads less", Said(runbook, reach));
+        Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.IntuneHintScope.Format()), reach["intune"]);
+        Assert.AreEqual(new StepReach(false, AppTexts.ReachDeviceChecks.Format(new TextValue("checks", "Antivirus up to date")), CloudTexts.HuntingHintScope.Format()), reach["antivirus"]);
+        Assert.AreEqual("Graph DefenderForEndpoint", Names(StepReach.ServicesOf(runbook, DemoTenant.CliProfile)));
+        Assert.AreEqual("DefenderForEndpoint", Names(StepReach.ServicesOf(Runbook("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":["defender"]}]}}"""), DemoTenant.CliProfile)));
     }
 
     // A browser sign-in reaches what its app registration is given, which isn't known until asked.
@@ -109,6 +137,8 @@ public sealed class StepReachTests
                 $"incidents: {AppTexts.ReachBlockCant.Format()}",
                 $"approvals: {AppTexts.ReachBlockApprovals.Format()}",
                 $"hunt: {AppTexts.ReachBlockHunt.Format()}",
+                $"pivot: {AppTexts.ReachBlockCant.Format()}",
+                $"device-checks: {AppTexts.ReachBlockDeviceChecks.Format()}",
                 $"pim-read: {AppTexts.ReachBlockCant.Format()}"),
             said);
         Assert.IsTrue(StepBlock.All.All(block => StepReach.OfBlock(block.Kind, SignInMethod.Interactive) is null && StepReach.OfBlock(block.Kind, null) is null));

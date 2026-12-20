@@ -5,8 +5,10 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -143,12 +145,47 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 session.Profile,
                 session.DefenderForCloud,
                 cloud.Severity),
+            CasesStepSettings cases => new CasesStep(
+                basics.Id,
+                Named(basics, AppTexts.StepCasesName.With()),
+                Meant(basics, AppTexts.StepCasesPurpose.With()),
+                basics.After,
+                session.Cases,
+                clock,
+                cases.Show),
+
+            // A pivot runs on advanced hunting as a hunt in Defender XDR does.
+            PivotStepSettings pivot => new PivotStep(
+                basics.Id,
+                Named(basics, AppTexts.StepPivotName.With()),
+                Meant(basics, AppTexts.StepPivotPurpose.With()),
+                basics.After,
+                session.Pivots,
+                pivot.Type,
+                pivot.Input,
+                Given(pivot.Uses, built),
+                pivot.Window,
+                inputs),
+            DeviceChecksStepSettings check => new DeviceChecksStep(
+                basics.Id,
+                Named(basics, AppTexts.StepDeviceChecksName.With()),
+                Meant(basics, AppTexts.StepDeviceChecksPurpose.With()),
+                basics.After,
+                session.DeviceChecks,
+                check.Checks,
+                check.Devices,
+                Given(check.Uses, built),
+                inputs),
             ManualStepSettings manual => new ManualStep(basics.Id, Named(basics, AppTexts.StepManualName.With()), Meant(basics, AppTexts.StepManualPurpose.With()), basics.After, manual.Instructions, manual.Link),
             JiraStepSettings record => Jira(record, runbook, inputs, built),
             JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };
     }
+
+    // The columns of earlier steps a pivot or a device check is given, each with its step's name, as a hunt's are.
+    private static HuntInput[] Given(IReadOnlyList<HuntUse>? uses, List<RunbookStep> built) =>
+        [.. (uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))];
 
     // With no Atlassian profile on this computer the step stands in, passing needing a look, so
     // the rest of the team's runbook still runs.

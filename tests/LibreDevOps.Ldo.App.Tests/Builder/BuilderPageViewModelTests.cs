@@ -851,7 +851,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied New runbook as JSON.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("New runbook", page.PaletteActions.Single().Name);
-        Assert.HasCount(15, page.Blocks);
+        Assert.HasCount(18, page.Blocks);
     }
 
     [TestMethod]
@@ -924,6 +924,106 @@ public sealed class BuilderPageViewModelTests
 
         RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"posture","kind":"defender-for-cloud","severity":"medium"}]}}""")).Single();
         Assert.AreEqual("medium", ((DefenderForCloudStepViewModel)BuilderStepViewModel.From(saved.Steps.Single())).Severity.Value);
+    }
+
+    [TestMethod]
+    public void A_cases_check_shows_the_cases_overdue_or_due_within_a_day_until_told_to_show_others()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Cases";
+        page.AddCommand.Execute(Block("cases"));
+        CasesStepViewModel cases = (CasesStepViewModel)page.Selected!;
+        Assert.AreEqual(("Open cases overdue or due within a day", "Overdue or due within a day|Unassigned|All open"), (cases.Summary, string.Join('|', cases.Show.Choices.Select(choice => choice.Text))));
+        Assert.Contains("\"show\": \"sla\"", page.CodeText);
+
+        cases.Show.ChooseCommand.Execute(cases.Show.Choices[1]);
+        Assert.AreEqual("Open cases with no owner", cases.Summary);
+        cases.Show.ChooseCommand.Execute(cases.Show.Choices[2]);
+        Assert.AreEqual(("All open cases", string.Empty), (cases.Summary, page.ProblemText));
+        Assert.Contains("\"show\": \"open\"", page.CodeText);
+
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"mine","kind":"cases","show":"unassigned"}]}}""")).Single();
+        Assert.AreEqual("unassigned", ((CasesStepViewModel)BuilderStepViewModel.From(saved.Steps.Single())).Show.Value);
+    }
+
+    // What it searches is picked: one of the runbook's inputs of the type, and columns of earlier
+    // steps, chosen as a hunt's are. A list's name is no input's, as a hunt's is not.
+    [TestMethod]
+    public void A_pivot_searches_an_input_of_its_type_and_earlier_columns_and_says_when_it_has_neither()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Pivot";
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "ip"));
+        page.AddInputCommand.Execute(null);
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("pivot"));
+        PivotStepViewModel pivot = (PivotStepViewModel)page.Selected!;
+
+        Assert.AreEqual(("ip", "None|ip, entered at Run"), (pivot.Indicators.Value, string.Join('|', pivot.Indicators.Choices.Select(choice => choice.Text))));
+        Assert.AreEqual(("IP addresses · from {ip} · last 7 days", string.Empty), (pivot.Summary, page.ProblemText));
+        Assert.Contains("\"type\": \"ip\",\n          \"indicators\": \"{ip}\",\n          \"window\": \"7d\"\n        }", page.CodeText.ReplaceLineEndings("\n"));
+
+        pivot.Type.ChooseCommand.Execute(pivot.Type.Choices.Single(choice => choice.Value == "user"));
+        Assert.AreEqual((string.Empty, "None", "Step 2: Indicators is required. Select an input, or add a column from an earlier step."), (pivot.Indicators.Value, string.Join('|', pivot.Indicators.Choices.Select(choice => choice.Text)), page.ProblemText));
+
+        pivot.EarlierColumns.UseColumns!.ChooseCommand.Execute(pivot.EarlierColumns.UseColumns.Choices.Single(choice => choice.Value == "Users"));
+        string list = pivot.EarlierColumns.UseName;
+        pivot.EarlierColumns.AddUseCommand.Execute(null);
+        Assert.AreEqual(("Users · from incidents_Users · last 7 days", string.Empty), (pivot.Summary, page.ProblemText));
+        Assert.Contains($"\"type\": \"user\",\n          \"window\": \"7d\",\n          \"use\": [\n            {{\n              \"step\": \"{page.Steps[0].Id}\",\n              \"column\": \"Users\",\n              \"as\": \"{list}\"", page.CodeText.ReplaceLineEndings("\n"));
+        page.InputName = list;
+        Assert.IsFalse(page.AddInputCommand.CanExecute(null), "The list has the name.");
+
+        pivot.Type.ChooseCommand.Execute(pivot.Type.Choices.Single(choice => choice.Value == "ip"));
+        Assert.AreEqual("ip", pivot.Indicators.Value, "Back to IP addresses, it takes the runbook's IP address input again.");
+        page.RemoveInputCommand.Execute(page.Inputs.Single());
+        Assert.AreEqual(("ip, entered at Run", "Step 2: Indicators uses {ip}, which isn't an input of this type in this runbook. Select another, or add the input under Inputs."), (pivot.Indicators.Choices[^1].Text, page.ProblemText));
+
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","inputs":[{"as":"file_hash","kind":"hash"}],"steps":[{"id":"queue","kind":"incidents"},{"id":"files","kind":"pivot","type":"hash","indicators":"{file_hash}","window":"30d","use":[{"step":"queue","column":"Title","as":"titles"}]}]}}
+            """)).Single();
+        PivotStepViewModel read = (PivotStepViewModel)BuilderStepViewModel.From(saved.Steps[1]);
+        read.Offer(saved.Inputs!);
+        Assert.AreEqual(("hash", "file_hash", "30d", "titles"), (read.Type.Value, read.Indicators.Value, read.Window.Value, string.Join(' ', read.UseNames)));
+    }
+
+    // Devices are picked: the runbook's device inputs, and columns of earlier steps; the checks are
+    // the Device checks page's, every one until some are chosen.
+    [TestMethod]
+    public void A_device_check_checks_the_runbooks_device_input_and_earlier_columns_and_every_check_until_some_are_chosen()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Devices";
+        page.AddInputCommand.Execute(null);
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("device-checks"));
+        DeviceChecksStepViewModel check = (DeviceChecksStepViewModel)page.Selected!;
+
+        Assert.AreEqual(("{device}", "None|device, entered at Run"), (string.Join(' ', check.Devices.Values), string.Join('|', check.Devices.Choices.Select(choice => choice.Text))));
+        Assert.AreEqual("All|In Entra|Onboarded|Active|In Intune|Compliant|Antivirus up to date", string.Join('|', check.Checks.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(("All checks · of {device}", string.Empty), (check.Summary, page.ProblemText));
+
+        check.Checks.ToggleCommand.Execute(check.Checks.Choices.Single(choice => choice.Value == "compliant"));
+        check.Checks.ToggleCommand.Execute(check.Checks.Choices.Single(choice => choice.Value == "entra"));
+        Assert.AreEqual("In Entra, Compliant · of {device}", check.Summary);
+        Assert.Contains("\"devices\": [\n            \"{device}\"\n          ],\n          \"checks\": [\n            \"entra\",\n            \"compliant\"\n          ]\n        }", page.CodeText.ReplaceLineEndings("\n"));
+
+        check.Devices.ToggleCommand.Execute(check.Devices.Choices[1]);
+        Assert.AreEqual("Step 2: Devices is required. Select an input, or add a column from an earlier step.", page.ProblemText);
+        check.EarlierColumns.UseColumns!.ChooseCommand.Execute(check.EarlierColumns.UseColumns.Choices.Single(choice => choice.Value == "Device"));
+        check.EarlierColumns.AddUseCommand.Execute(null);
+        Assert.AreEqual(("In Entra, Compliant · of alerts_Device", string.Empty), (check.Summary, page.ProblemText));
+
+        check.Devices.ToggleCommand.Execute(check.Devices.Choices[1]);
+        page.RemoveInputCommand.Execute(page.Inputs.Single());
+        Assert.AreEqual("Step 2: Devices uses {device}, which isn't a device input of this runbook. Turn it off, or add the input under Inputs.", page.ProblemText);
+
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[{"id":"named","kind":"device-checks","devices":["web01","{device}"],"checks":["antivirus"]}]}}
+            """)).Single();
+        DeviceChecksStepViewModel read = (DeviceChecksStepViewModel)BuilderStepViewModel.From(saved.Steps.Single());
+        read.Offer(saved.Inputs!);
+        Assert.AreEqual(("web01 {device}", "None|web01|device, entered at Run", "antivirus"), (string.Join(' ', read.Devices.Values), string.Join('|', read.Devices.Choices.Select(choice => choice.Text)), string.Join(' ', read.Checks.Values)));
     }
 
     [TestMethod]

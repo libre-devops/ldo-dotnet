@@ -2,6 +2,7 @@ using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
@@ -44,6 +45,10 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         // The PIM read fails when any area can't be read, so it can't run either.
         PimStepSettings { Role.Area: not PimArea.Azure } or PimReadStepSettings => Cant(AppTexts.ReachCant, CloudTexts.PimHintScopes),
         ApprovalsStepSettings => new StepReach(false, AppTexts.ReachApprovals.Format(), CloudTexts.PimHintScopes.Format()),
+
+        // A pivot is a hunt in Defender XDR, which has no workspace to run in instead.
+        PivotStepSettings => Cant(AppTexts.ReachCant, CloudTexts.HuntingHintScope),
+        DeviceChecksStepSettings check => DeviceChecks(check),
         _ => null,
     };
 
@@ -57,6 +62,8 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         "incidents" or "pim-read" => AppTexts.ReachBlockCant.Format(),
         "pim" => AppTexts.ReachBlockPim.Format(),
         "approvals" => AppTexts.ReachBlockApprovals.Format(),
+        "pivot" => AppTexts.ReachBlockCant.Format(),
+        "device-checks" => AppTexts.ReachBlockDeviceChecks.Format(),
         _ => null,
     };
 
@@ -116,8 +123,46 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         ExpiryStepSettings when profile.Vaults.Count > 0 => [CloudService.Graph, CloudService.KeyVault],
         ExpiryStepSettings => [CloudService.Graph],
         IngestionStepSettings ingestion when (ingestion.Workspace ?? profile.Workspace) is not null => [CloudService.LogAnalytics],
+        CasesStepSettings or PivotStepSettings => [CloudService.Graph],
+        DeviceChecksStepSettings check => DeviceServices(check.Checks ?? DeviceChecksStep.CheckKeys),
         _ => [],
     };
+
+    // Entra ID, Intune and the antivirus hunt through Graph, and Defender for Endpoint of its own.
+    private static IEnumerable<CloudService> DeviceServices(IReadOnlyList<string> checks)
+    {
+        if (checks.Any(key => key is "entra" or "intune" or "compliant" or "antivirus"))
+        {
+            yield return CloudService.Graph;
+        }
+
+        if (checks.Any(key => key is "defender" or "active"))
+        {
+            yield return CloudService.DefenderForEndpoint;
+        }
+    }
+
+    // Intune's devices and the antivirus hunt refuse the Azure CLI's token, as their readers say;
+    // Entra ID and Defender for Endpoint do not. A step that makes only refused checks can't run,
+    // and one that makes others too checks those.
+    private static StepReach? DeviceChecks(DeviceChecksStepSettings check)
+    {
+        IReadOnlyList<string> checks = check.Checks ?? DeviceChecksStep.CheckKeys;
+        string[] refused = [.. checks.Where(key => key is "intune" or "compliant" or "antivirus")];
+        if (refused.Length == 0)
+        {
+            return null;
+        }
+
+        string why = string.Join(
+            ' ',
+            new[] { refused.Any(key => key is "intune" or "compliant") ? CloudTexts.IntuneHintScope : null, refused.Contains("antivirus") ? CloudTexts.HuntingHintScope : null }
+                .OfType<TextEntry>()
+                .Select(hint => hint.Format()));
+        return refused.Length == checks.Count
+            ? new StepReach(true, AppTexts.ReachCant.Format(), why)
+            : new StepReach(false, AppTexts.ReachDeviceChecks.Format(new TextValue("checks", string.Join(", ", DeviceChecksStep.Labels(refused)))), why);
+    }
 
     private static StepReach Cant(TextEntry line, TextEntry why) => new(true, line.Format(), why.Format());
 }

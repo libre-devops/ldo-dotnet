@@ -126,6 +126,15 @@
         <DataTrigger Binding="{Binding Block}" Value="ingestion">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Timeline}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="cases">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Cases}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="pivot">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Pivot}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="device-checks">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.DeviceChecks}" />
+        </DataTrigger>
         <!-- A step the profile's sign-in can't run, marked before a run; how it ends marks it after -->
         <DataTrigger Binding="{Binding CantRun}" Value="True">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />

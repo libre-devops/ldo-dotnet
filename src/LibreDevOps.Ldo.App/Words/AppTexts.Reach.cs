@@ -26,6 +26,12 @@ public static partial class AppTexts
     /// <summary>The approvals check in the list of steps to add, on a profile that signs in with the Azure CLI.</summary>
     public static readonly TextEntry ReachBlockApprovals = new("reach.block.approvals", "With Azure CLI sign-in, reads Azure role requests only.");
 
+    /// <summary>The checks of a device check that the Azure CLI's sign-in can't make, said on its card and the run page.</summary>
+    public static readonly TextEntry ReachDeviceChecks = new("reach.device.checks", "With Azure CLI sign-in, {checks} can't be checked. To check them, open a profile with browser sign-in.");
+
+    /// <summary>The same, said in the list of steps to add.</summary>
+    public static readonly TextEntry ReachBlockDeviceChecks = new("reach.block.device.checks", "With Azure CLI sign-in, Entra and Defender checks only.");
+
     /// <summary>The run page's line before a run, naming the steps the open profile's sign-in can't run. Nothing is stopped.</summary>
     public static readonly TextEntry ReachRun = new(
         "reach.run",

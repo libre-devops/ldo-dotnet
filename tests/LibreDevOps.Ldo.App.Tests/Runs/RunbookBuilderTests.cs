@@ -10,8 +10,10 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -113,6 +115,52 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("Unhealthy recommendations (Medium and above): 4. Subscriptions: 2.", outcome.Summary.ToString());
         Assert.AreEqual("sub-contoso-platform-prod sub-contoso-platform-prod sub-contoso-platform-dev sub-contoso-platform-prod", string.Join(' ', outcome.Table!.Rows.Select(row => row[3])));
         Assert.IsTrue(outcome.NeedsAttention);
+    }
+
+    // The made-up tenant's cases, as its Cases page shows them: two past or near their SLA with no owner, two due within a day.
+    [TestMethod]
+    public async Task A_cases_step_lists_the_open_cases_it_is_asked_for_most_urgent_first()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"due","kind":"cases"},{"id":"unowned","kind":"cases","name":"Unowned cases","show":"unassigned"},{"id":"open","kind":"cases","show":"open"}]}}""", null);
+        CasesStep due = Assert.IsInstanceOfType<CasesStep>(runbook.Steps[0]);
+
+        StepOutcome[] outcomes = [.. await Task.WhenAll(runbook.Steps.Select(step => step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None)))];
+
+        Assert.AreEqual(("Open cases", "Unowned cases", CaseFilter.Overdue), (due.Name.ToString(), runbook.Steps[1].Name.ToString(), due.Show));
+        Assert.AreEqual(
+            "Password spray against several accounts|Multi-stage incident involving Initial access & Execution on one endpoint|Suspicious inbox forwarding rule|Phishing campaign against finance",
+            string.Join('|', outcomes[0].Table!.Rows.Select(row => row[0])));
+        Assert.AreEqual(("4126 4127", 5), (string.Join(' ', outcomes[1].Table!.Rows.Select(row => row[6])), outcomes[2].Table!.Rows.Count));
+        Assert.IsTrue(outcomes.All(outcome => outcome.NeedsAttention));
+    }
+
+    // A pivot and a device check take what they look for from the runbook's inputs and from earlier steps' columns, as a hunt does.
+    [TestMethod]
+    public async Task A_pivot_and_a_device_check_are_given_inputs_and_an_earlier_steps_column()
+    {
+        Runbook runbook = Build("""
+            {"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"},{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"]},
+              {"id":"seen","kind":"pivot","after":["sign-in"],"type":"ip","indicators":"{ip}","window":"30d"},
+              {"id":"check","kind":"device-checks","devices":["{device}"],"checks":["entra","compliant"],"use":[{"step":"alerts","column":"Device","as":"alerts_Device"}]}]}}
+            """, null);
+        PivotStep seen = Assert.IsInstanceOfType<PivotStep>(runbook.Steps[2]);
+        DeviceChecksStep check = Assert.IsInstanceOfType<DeviceChecksStep>(runbook.Steps[3]);
+        runbook.Inputs.Give(new Dictionary<string, string> { ["ip"] = "203.0.113.66", ["device"] = "lt-con-0087.contoso.example" });
+
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual(("Indicator search", PivotKind.Ip, "ip", HuntWindow.LastMonth), (seen.Name.ToString(), seen.IndicatorKind, seen.Input, seen.Window));
+        Assert.AreEqual(("Device checks", "entra compliant", "alerts:Device:Alerts"), (check.Name.ToString(), string.Join(' ', check.Checks), string.Join(' ', check.Uses.Select(use => $"{use.StepId}:{use.Column}:{use.StepName}"))));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("DeviceNetworkEvents AlertEvidence", string.Join(' ', run[2].Outcome!.Table!.Rows.Select(row => row[1])));
+        Assert.AreEqual(
+            "lt-con-0087.contoso.example|Compliant|Failed|noncompliant;ws-con-0019.contoso.example|Compliant|Failed|not enrolled in Intune",
+            string.Join(';', run[3].Outcome!.Table!.Rows.Select(row => string.Join('|', row))));
+        Assert.AreEqual("input: device: lt-con-0087.contoso.example|input: alerts_Device: 2 values from Alerts", string.Join('|', run[3].Outcome!.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.AreEqual(("lt-con-0142.contoso.example lt-con-0142.contoso.example ws-con-0019.contoso.example", "Devices that passed all checks: 1 of 3."), (string.Join(' ', run[1].Outcome!.Table!.Rows.Select(row => row[4])), run[3].Outcome!.Summary.ToString()));
+        Assert.IsTrue(run[2].Outcome!.NeedsAttention && run[3].Outcome!.NeedsAttention);
     }
 
     // A manual check sends nothing anywhere, and asks no service for a token.

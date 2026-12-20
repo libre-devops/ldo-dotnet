@@ -10,7 +10,9 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -1227,6 +1229,317 @@ public sealed class DefenderForCloudStepViewModel : BuilderStepViewModel
 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) => new DefenderForCloudStepSettings(basics, Severity.Value);
+}
+
+/// <summary>A step that checks Defender XDR's cases: the open ones overdue or due within a day, those nobody owns, or every one.</summary>
+public sealed class CasesStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one lists open cases overdue or due within a day.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="cases">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public CasesStepViewModel(string id, CasesStepSettings? cases = null, string? purpose = null)
+        : base(StepBlock.Of("cases"), id, cases?.Basics.Name, purpose) =>
+        Show = Watched(new ChoiceRow(
+            [
+                new("sla", AppTexts.BuilderCasesSla.Format()),
+                new("unassigned", AppTexts.BuilderCasesUnassigned.Format()),
+                new("open", AppTexts.BuilderCasesOpen.Format()),
+            ],
+            (cases?.Show ?? CaseFilter.Overdue) switch
+            {
+                CaseFilter.Unassigned => "unassigned",
+                CaseFilter.AllOpen => "open",
+                CaseFilter.Overdue or _ => "sla",
+            },
+            AppTexts.BuilderCasesShow.Format()));
+
+    /// <summary>Which open cases it lists.</summary>
+    public ChoiceRow Show { get; }
+
+    /// <inheritdoc />
+    public override string Summary => (Show.Value switch
+    {
+        "unassigned" => AppTexts.BuilderCasesSummaryUnassigned,
+        "open" => AppTexts.BuilderCasesSummaryOpen,
+        _ => AppTexts.BuilderCasesSummarySla,
+    }).Format();
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new CasesStepSettings(basics, Show.Value switch
+    {
+        "unassigned" => CaseFilter.Unassigned,
+        "open" => CaseFilter.AllOpen,
+        _ => CaseFilter.Overdue,
+    });
+}
+
+/// <summary>
+/// A step that pivots on indicators: IP addresses, file hashes or users, from one of the runbook's
+/// inputs of the type, picked from those it has, and from columns of earlier steps, chosen as a
+/// hunt's are.
+/// </summary>
+public sealed partial class PivotStepViewModel : BuilderStepViewModel, IRunInputStep
+{
+    private IReadOnlyList<RunInput> inputs = [];
+
+    // A new step takes the runbook's first input of its type, until the person chooses.
+    private bool fresh;
+
+    /// <summary>Makes the step: a new one searches IP addresses over the last 7 days, from the runbook's first IP address input.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="pivot">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public PivotStepViewModel(string id, PivotStepSettings? pivot = null, string? purpose = null)
+        : base(StepBlock.Of("pivot"), id, pivot?.Basics.Name, purpose)
+    {
+        fresh = pivot is null;
+        Type = new ChoiceRow(
+            [
+                new("ip", AppTexts.PivotKindIp.Format()),
+                new("hash", AppTexts.PivotKindHash.Format()),
+                new("user", AppTexts.PivotKindUser.Format()),
+            ],
+            TypeName(pivot?.Type ?? PivotKind.Ip),
+            AppTexts.PivotKindLabel.Format());
+
+        // Another type offers its own inputs: the one chosen stays only while it is of the type.
+        Type.Changed += (_, _) => Indicators = IndicatorsRow(Offers(Indicators.Value) ? Indicators.Value : FirstOfType() ?? string.Empty);
+        Watched(Type);
+        Indicators = IndicatorsRow(pivot?.Input ?? string.Empty);
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(pivot?.Window ?? HuntWindow.LastWeek), AppTexts.BuilderWindow.Format()));
+        EarlierColumns = new StepUsesViewModel(pivot?.Uses, AppTexts.BuilderPivotUsesTip.Format());
+        EarlierColumns.Changed += (_, _) => Touch();
+    }
+
+    /// <summary>What it searches: IP addresses, file hashes or users.</summary>
+    public ChoiceRow Type { get; }
+
+    /// <summary>The runbook's input it searches, picked from those of its type, after None.</summary>
+    [ObservableProperty]
+    public partial ChoiceRow Indicators { get; private set; }
+
+    /// <summary>The columns of earlier steps whose values it searches.</summary>
+    public StepUsesViewModel EarlierColumns { get; }
+
+    /// <summary>How far back it searches.</summary>
+    public ChoiceRow Window { get; }
+
+    /// <inheritdoc />
+    public IEnumerable<string> UseNames => EarlierColumns.Uses.Select(use => use.Use.Name);
+
+    /// <inheritdoc />
+    public override string Summary
+    {
+        get
+        {
+            string[] sources = [.. Indicators.Value.Length > 0 ? [RunText.Placeholder(Indicators.Value)] : Array.Empty<string>(), .. UseNames];
+            return Joined(
+                Type.Choices.FirstOrDefault(choice => choice.IsChosen)?.Text,
+                sources.Length > 0 ? AppTexts.BuilderPivotFrom.Format(new TextValue("sources", string.Join(", ", sources))) : null,
+                Over(Window));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Offer(IReadOnlyList<RunInput> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        EarlierColumns.Ask([.. inputs.Select(input => input.Name)]);
+        if (inputs.SequenceEqual(this.inputs))
+        {
+            return;
+        }
+
+        this.inputs = [.. inputs];
+        string chosen = fresh && Indicators.Value.Length == 0 ? FirstOfType() ?? string.Empty : Indicators.Value;
+        fresh = fresh && chosen.Length == 0;
+        Indicators = IndicatorsRow(chosen);
+    }
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        EarlierColumns.Strays ? Numbered(AppTexts.BuilderProblemUse)
+        : Indicators.Value.Length > 0 && !Offers(Indicators.Value)
+            ? AppTexts.BuilderProblemPivotInput.Format(new TextValue("number", Number), new TextValue("placeholder", RunText.Placeholder(Indicators.Value)))
+        : Indicators.Value.Length == 0 && EarlierColumns.Uses.Count == 0 ? Numbered(AppTexts.BuilderProblemPivotNothing)
+        : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        ArgumentNullException.ThrowIfNull(basics);
+
+        // It waits for each step it is given a column of, as a hunt does.
+        IReadOnlyList<HuntUse>? uses = EarlierColumns.Value;
+        List<string> after = [.. basics.After];
+        after.AddRange((uses ?? []).Select(use => use.Step).Where(step => !after.Contains(step, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal));
+        return new PivotStepSettings(basics with { After = after }, TypeOf(Type.Value), Indicators.Value.Length > 0 ? Indicators.Value : null, HuntWindows.FromName(Window.Value), uses);
+    }
+
+    /// <inheritdoc />
+    protected override void Offered() => EarlierColumns.Offer(Earlier);
+
+    private static string TypeName(PivotKind type) => type switch
+    {
+        PivotKind.Hash => "hash",
+        PivotKind.User => "user",
+        PivotKind.Ip or _ => "ip",
+    };
+
+    private static PivotKind TypeOf(string name) => name switch
+    {
+        "hash" => PivotKind.Hash,
+        "user" => PivotKind.User,
+        _ => PivotKind.Ip,
+    };
+
+    // Whether an input is the runbook's, of the type searched.
+    private bool Offers(string name) => inputs.Any(input => input.Name == name && input.Kind == RunbookSettings.InputKindOf(TypeOf(Type.Value)));
+
+    private string? FirstOfType() => inputs.FirstOrDefault(input => input.Kind == RunbookSettings.InputKindOf(TypeOf(Type.Value)))?.Name;
+
+    // None, then the runbook's inputs of the type; one held that is not among them keeps a chip of its own, which Problem names.
+    private ChoiceRow IndicatorsRow(string chosen)
+    {
+        RunInputKind kind = RunbookSettings.InputKindOf(TypeOf(Type.Value));
+        ChoiceRow row = Watched(new ChoiceRow(
+            [
+                new(string.Empty, AppTexts.BuilderInputNone.Format()),
+                .. inputs.Where(input => input.Kind == kind).Select(input => new BuilderChoice(input.Name, AppTexts.BuilderFromInput.Format(new TextValue("name", input.Name)))),
+            ],
+            chosen,
+            AppTexts.PivotIndicatorsLabel.Format(),
+            name => AppTexts.BuilderFromInput.Format(new TextValue("name", name))));
+        row.Changed += (_, _) => fresh = false;
+        return row;
+    }
+}
+
+/// <summary>
+/// A step that checks named devices as the Device checks page does: the runbook's device inputs,
+/// picked, device names the runbook file gives, and columns of earlier steps, chosen as a hunt's
+/// are; the checks are the page's, all of them unless some are chosen.
+/// </summary>
+public sealed partial class DeviceChecksStepViewModel : BuilderStepViewModel, IRunInputStep
+{
+    // The device names the runbook file gives: kept as chips, as there is no list of the tenant's devices to pick from.
+    private readonly IReadOnlyList<string> named;
+    private IReadOnlyList<RunInput> inputs = [];
+
+    // A new step checks the runbook's first device input, until the person chooses.
+    private bool fresh;
+
+    /// <summary>Makes the step: a new one makes every check on the runbook's first device input.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="check">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public DeviceChecksStepViewModel(string id, DeviceChecksStepSettings? check = null, string? purpose = null)
+        : base(StepBlock.Of("device-checks"), id, check?.Basics.Name, purpose)
+    {
+        fresh = check is null;
+        named = [.. (check?.Devices ?? []).Where(device => RunbookSettings.InputOf(device) is null)];
+        Devices = DevicesRow(check?.Devices ?? []);
+        Checks = new ToggleRow(
+            new ToggleChoice(string.Empty, AppTexts.BuilderDeviceChecksAll.Format()),
+            [.. DeviceChecksStep.CheckKeys.Select(key => new ToggleChoice(key, DeviceChecksStep.Labels([key])[0]))],
+            check?.Checks ?? [],
+            AppTexts.BuilderDeviceChecksChecks.Format());
+        Checks.Changed += (_, _) => Touch();
+        EarlierColumns = new StepUsesViewModel(check?.Uses, AppTexts.BuilderDeviceChecksUsesTip.Format());
+        EarlierColumns.Changed += (_, _) => Touch();
+    }
+
+    /// <summary>The devices it checks, after None: the runbook's device inputs, and the names its file gives.</summary>
+    [ObservableProperty]
+    public partial ToggleRow Devices { get; private set; }
+
+    /// <summary>The checks it makes, after All.</summary>
+    public ToggleRow Checks { get; }
+
+    /// <summary>The columns of earlier steps whose values are devices it checks.</summary>
+    public StepUsesViewModel EarlierColumns { get; }
+
+    /// <inheritdoc />
+    public IEnumerable<string> UseNames => EarlierColumns.Uses.Select(use => use.Use.Name);
+
+    /// <inheritdoc />
+    public override string Summary
+    {
+        get
+        {
+            string[] sources = [.. Devices.Values, .. UseNames];
+            return Joined(
+                Checks.Texts.Count > 0 ? string.Join(", ", Checks.Texts) : AppTexts.BuilderDeviceChecksAllChecks.Format(),
+                sources.Length > 0 ? AppTexts.BuilderDeviceChecksOf.Format(new TextValue("sources", string.Join(", ", sources))) : null);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Offer(IReadOnlyList<RunInput> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        EarlierColumns.Ask([.. inputs.Select(input => input.Name)]);
+        if (inputs.SequenceEqual(this.inputs))
+        {
+            return;
+        }
+
+        this.inputs = [.. inputs];
+        IReadOnlyList<string> on = Devices.Values;
+        if (fresh && on.Count == 0 && inputs.FirstOrDefault(input => input.Kind == RunInputKind.Device) is { } first)
+        {
+            on = [RunText.Placeholder(first.Name)];
+            fresh = false;
+        }
+
+        Devices = DevicesRow(on);
+    }
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        EarlierColumns.Strays ? Numbered(AppTexts.BuilderProblemUse)
+        : Devices.Values.FirstOrDefault(value => RunbookSettings.InputOf(value) is { } name && !inputs.Any(input => input.Name == name && input.Kind == RunInputKind.Device)) is { } missing
+            ? AppTexts.BuilderProblemDeviceInput.Format(new TextValue("number", Number), new TextValue("placeholder", missing))
+        : Devices.Values.Count == 0 && EarlierColumns.Uses.Count == 0 ? Numbered(AppTexts.BuilderProblemDevicesNothing)
+        : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics)
+    {
+        ArgumentNullException.ThrowIfNull(basics);
+
+        // It waits for each step it is given a column of, as a hunt does.
+        IReadOnlyList<HuntUse>? uses = EarlierColumns.Value;
+        List<string> after = [.. basics.After];
+        after.AddRange((uses ?? []).Select(use => use.Step).Where(step => !after.Contains(step, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal));
+        return new DeviceChecksStepSettings(basics with { After = after }, Devices.Values.Count > 0 ? Devices.Values : null, Checks.Values.Count > 0 ? Checks.Values : null, uses);
+    }
+
+    /// <inheritdoc />
+    protected override void Offered() => EarlierColumns.Offer(Earlier);
+
+    // None; then what is on, in its order; then the runbook's other device inputs and the names the
+    // file gave, off. An input the runbook no longer has keeps its chip while it is on, which Problem names.
+    private ToggleRow DevicesRow(IReadOnlyList<string> on)
+    {
+        string[] placeholders = [.. inputs.Where(input => input.Kind == RunInputKind.Device).Select(input => RunText.Placeholder(input.Name))];
+        ToggleRow row = new(
+            new ToggleChoice(string.Empty, AppTexts.BuilderInputNone.Format()),
+            [.. on.Concat(placeholders).Concat(named).Distinct(StringComparer.Ordinal).Select(value => new ToggleChoice(value, Shown(value)))],
+            on,
+            AppTexts.BuilderDeviceChecksDevices.Format());
+        row.Changed += (_, _) =>
+        {
+            fresh = false;
+            Touch();
+        };
+        return row;
+    }
+
+    // A device as its chip says it: an input by its name, entered at Run; a name as it is.
+    private static string Shown(string value) =>
+        RunbookSettings.InputOf(value) is { } name ? AppTexts.BuilderFromInput.Format(new TextValue("name", name)) : value;
 }
 
 /// <summary>A step that finds Log Analytics tables that have received nothing lately.</summary>

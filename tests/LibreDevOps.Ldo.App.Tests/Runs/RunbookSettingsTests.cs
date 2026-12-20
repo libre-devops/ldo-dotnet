@@ -196,7 +196,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id: a is already used by an earlier step.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after: b isn't an earlier step.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] is missing kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] is missing area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area must be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -205,6 +205,30 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect must be none or some.", DisplayName = "an expectation it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","severity":"critical"}]}}""", "runbooks.d.steps[0].severity must be high, medium or low.", DisplayName = "a severity Defender for Cloud does not have")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","subscription":"x"}]}}""", "runbooks.d.steps[0].subscription", DisplayName = "a Defender for Cloud step with a key it does not take")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"cases","show":"closed"}]}}""", "runbooks.d.steps[0].show must be sla, unassigned or open.", DisplayName = "cases it does not show")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"cases","status":"open"}]}}""", "runbooks.d.steps[0].status.", DisplayName = "a cases step with an incidents step's key")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"}],"steps":[{"id":"a","kind":"pivot","indicators":"{ip}"}]}}""", "runbooks.d.steps[0] is missing type.", DisplayName = "a pivot with no type")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"}],"steps":[{"id":"a","kind":"pivot","type":"domain","indicators":"{ip}"}]}}""", "runbooks.d.steps[0].type must be ip, hash or user.", DisplayName = "a pivot on a type the Pivot page does not have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pivot","type":"ip","indicators":"203.0.113.66"}]}}""", "runbooks.d.steps[0].indicators must be the placeholder of one of the runbook's inputs, such as {ip}.", DisplayName = "a pivot on an address written in")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"}],"steps":[{"id":"a","kind":"pivot","type":"ip","indicators":"{ip} {ip}"}]}}""", "runbooks.d.steps[0].indicators must be the placeholder of one of the runbook's inputs", DisplayName = "a pivot on a placeholder with more")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pivot","type":"ip"}]}}""", "runbooks.d.steps[0].indicators must be the placeholder of one of the runbook's inputs, such as {ip}, or use in its place: one of the two at least.", DisplayName = "a pivot on nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pivot","type":"ip","indicators":"{ip}"}]}}""", "runbooks.d.steps[0].indicators must be placeholders of the runbook's ip inputs: {ip} is none of them.", DisplayName = "a pivot on an input the runbook does not ask for")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[{"id":"a","kind":"pivot","type":"hash","indicators":"{device}"}]}}""", "runbooks.d.steps[0].indicators must be placeholders of the runbook's hash inputs: {device} is none of them.", DisplayName = "a pivot on an input of another kind")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"}],"steps":[{"id":"a","kind":"pivot","type":"ip","indicators":"{ip}","window":"2d"}]}}""", "runbooks.d.steps[0].window must be 30d, 7d, 24h or 1h.", DisplayName = "a pivot window it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read"},{"id":"b","kind":"pivot","type":"ip","use":[{"step":"a","column":"Role","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].step must be a step that lists rows", DisplayName = "a pivot on a step that lists no rows")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"pivot","type":"ip","use":[{"step":"a","column":"Host","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].column must be one of a's columns", DisplayName = "a pivot on a column a check does not have")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"ip"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"pivot","type":"ip","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].as must be a name the runbook's inputs do not have already.", DisplayName = "a pivot's list named as an input")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks"}]}}""", "runbooks.d.steps[0].devices must be a list of device names or the placeholders of the runbook's device inputs, or use in its place: one of the two at least.", DisplayName = "device checks of nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":[]}]}}""", "runbooks.d.steps[0].devices must be a list of up to 200 device names, such as web01, or the placeholders of the runbook's device inputs, such as {device}, each once.", DisplayName = "device checks of an empty list")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web 01"]}]}}""", "runbooks.d.steps[0].devices must be a list of up to 200 device names", DisplayName = "device checks of a name that isn't one")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01","WEB01."]}]}}""", "runbooks.d.steps[0].devices must be a list of up to 200 device names", DisplayName = "device checks of one device twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["{device}"]}]}}""", "runbooks.d.steps[0].devices must be placeholders of the runbook's device inputs: {device} is none of them.", DisplayName = "device checks of an input the runbook does not ask for")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"}],"steps":[{"id":"a","kind":"device-checks","devices":["{ip}"]}]}}""", "runbooks.d.steps[0].devices must be placeholders of the runbook's device inputs: {ip} is none of them.", DisplayName = "device checks of an input of another kind")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":["tags"]}]}}""", "runbooks.d.steps[0].checks must be a list of checks, each once: entra, defender, active, intune, compliant, antivirus.", DisplayName = "a device check the step does not make")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":["entra","entra"]}]}}""", "runbooks.d.steps[0].checks must be a list of checks, each once", DisplayName = "a device check twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":[]}]}}""", "runbooks.d.steps[0].checks must be a list of checks, each once", DisplayName = "no device checks")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"device-checks","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].step must be a step that lists rows", DisplayName = "device checks of a step that lists no rows")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"device"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"device-checks","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].as must be a name the runbook's inputs do not have already.", DisplayName = "a device check's list named as an input")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual"}]}}""", "runbooks.d.steps[0] is missing instructions.", DisplayName = "a manual check with no instructions")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":["  "]}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters, with no control characters but tabs and line breaks.", DisplayName = "a manual check with blank instructions")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Bell\u0007"}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters", DisplayName = "a manual check's instructions with a control character")]
@@ -450,7 +474,7 @@ public sealed class RunbookSettingsTests
     }
 
     // The kinds of check whose columns are known before they run.
-    private static readonly string[] TableKinds = ["incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud"];
+    private static readonly string[] TableKinds = ["incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks"];
 
     // The devices the alerts check found, and a column of another hunt, which only it knows.
     [TestMethod]
@@ -497,6 +521,54 @@ public sealed class RunbookSettingsTests
         RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud"},{"id":"b","kind":"defender-for-cloud","severity":"low"}]}}""")).Single();
 
         Assert.AreEqual("high low", string.Join(' ', runbook.Steps.Cast<DefenderForCloudStepSettings>().Select(step => step.Severity)));
+    }
+
+    [TestMethod]
+    public void A_cases_step_shows_the_cases_overdue_or_due_within_a_day_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"cases"},{"id":"b","kind":"cases","show":"unassigned"},{"id":"c","kind":"cases","show":"open"},{"id":"d","kind":"cases","show":"sla"}]}}""")).Single();
+
+        Assert.AreEqual("Overdue Unassigned AllOpen Overdue", string.Join(' ', runbook.Steps.Cast<CasesStepSettings>().Select(step => step.Show)));
+        Assert.IsTrue(runbook.Steps.All(RunbookSettings.FindsRows));
+    }
+
+    // One of the runbook's inputs of the type, and the columns of steps before it, which it waits for, as a hunt does.
+    [TestMethod]
+    public void A_pivot_takes_an_input_of_its_type_or_columns_of_steps_before_it_and_a_week_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[{"as":"ip","kind":"ip"},{"as":"file_hash","kind":"hash"}],"steps":[
+              {"id":"queue","kind":"incidents"},
+              {"id":"seen","kind":"pivot","type":"ip","indicators":"{ip}","window":"24h"},
+              {"id":"users","kind":"pivot","type":"user","use":[{"step":"queue","column":"Users","as":"queue_Users"}]},
+              {"id":"files","kind":"pivot","type":"hash","indicators":"{file_hash}","after":["seen"],"use":[{"step":"queue","column":"Title","as":"titles"}]}]}}
+            """)).Single();
+        PivotStepSettings seen = (PivotStepSettings)runbook.Steps[1];
+        PivotStepSettings users = (PivotStepSettings)runbook.Steps[2];
+        PivotStepSettings files = (PivotStepSettings)runbook.Steps[3];
+
+        Assert.AreEqual((PivotKind.Ip, "ip", HuntWindow.LastDay, null), (seen.Type, seen.Input, seen.Window, seen.Uses));
+        Assert.AreEqual((PivotKind.User, null, HuntWindow.LastWeek, "queue:Users:queue_Users", "queue"), (users.Type, users.Input, users.Window, string.Join(' ', users.Uses!.Select(use => $"{use.Step}:{use.Column}:{use.Name}")), string.Join(' ', users.Basics.After)));
+        Assert.AreEqual((PivotKind.Hash, "file_hash", "seen queue"), (files.Type, files.Input, string.Join(' ', files.Basics.After)));
+        Assert.AreEqual((RunInputKind.Ip, RunInputKind.Hash, RunInputKind.User), (RunbookSettings.InputKindOf(PivotKind.Ip), RunbookSettings.InputKindOf(PivotKind.Hash), RunbookSettings.InputKindOf(PivotKind.User)));
+    }
+
+    // Names and inputs as written; the checks in the order the Device checks page makes them, whichever order they were written in.
+    [TestMethod]
+    public void A_device_check_takes_names_inputs_or_columns_and_makes_every_check_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"named","kind":"device-checks","devices":["web01","{device}","lt-con-0087.contoso.example"],"checks":["antivirus","entra","compliant"]},
+              {"id":"found","kind":"device-checks","use":[{"step":"alerts","column":"Device","as":"alerts_Device"}]}]}}
+            """)).Single();
+        DeviceChecksStepSettings named = (DeviceChecksStepSettings)runbook.Steps[1];
+        DeviceChecksStepSettings found = (DeviceChecksStepSettings)runbook.Steps[2];
+
+        Assert.AreEqual(("web01 {device} lt-con-0087.contoso.example", "entra compliant antivirus", null), (string.Join(' ', named.Devices!), string.Join(' ', named.Checks!), named.Uses));
+        Assert.AreEqual((null, null, "alerts:Device:alerts_Device", "alerts"), (found.Devices, found.Checks, string.Join(' ', found.Uses!.Select(use => $"{use.Step}:{use.Column}:{use.Name}")), string.Join(' ', found.Basics.After)));
+        Assert.AreEqual(("device", null, null), (RunbookSettings.InputOf("{device}"), RunbookSettings.InputOf("web01"), RunbookSettings.InputOf("{device}.contoso.example")));
     }
 
     // A team's own words, as lines or as one string, and a page that helps: the spaces around the link

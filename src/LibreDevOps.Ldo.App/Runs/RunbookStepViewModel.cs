@@ -6,7 +6,9 @@ using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -451,6 +453,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         ExpiryStep => "expiry",
         ApprovalsStep => "approvals",
         IngestionStep => "ingestion",
+        CasesStep => "cases",
+        PivotStep => "pivot",
+        DeviceChecksStep => "device-checks",
         _ => string.Empty,
     };
 

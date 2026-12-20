@@ -68,6 +68,24 @@ public static partial class AppTexts
     /// <summary>What a step that reads Defender for Cloud is for.</summary>
     public static readonly TextEntry StepDefenderForCloudPurpose = new("step.defender.for.cloud.purpose", "Reads each subscription's secure score and Defender plans, and lists failing recommendations. Read-only.");
 
+    /// <summary>The name of a step that checks Defender XDR's cases, unless the runbook gives one.</summary>
+    public static readonly TextEntry StepCasesName = new("step.cases.name", "Open cases");
+
+    /// <summary>What a step that checks Defender XDR's cases is for.</summary>
+    public static readonly TextEntry StepCasesPurpose = new("step.cases.purpose", "Lists open Defender XDR cases that are overdue or due within a day, unassigned, or all of them. Read-only.");
+
+    /// <summary>The name of a step that pivots on indicators, unless the runbook gives one.</summary>
+    public static readonly TextEntry StepPivotName = new("step.pivot.name", "Indicator search");
+
+    /// <summary>What a step that pivots on indicators is for.</summary>
+    public static readonly TextEntry StepPivotPurpose = new("step.pivot.purpose", "Searches every Defender XDR table for IP addresses, file hashes or users from inputs and earlier steps. Read-only.");
+
+    /// <summary>The name of a step that checks named devices, unless the runbook gives one.</summary>
+    public static readonly TextEntry StepDeviceChecksName = new("step.device.checks.name", "Device checks");
+
+    /// <summary>What a step that checks named devices is for.</summary>
+    public static readonly TextEntry StepDeviceChecksPurpose = new("step.device.checks.purpose", "Checks devices against Entra ID, Defender, Intune and antivirus requirements. Read-only.");
+
     /// <summary>The ingestion step's name, unless the runbook gives one.</summary>
     public static readonly TextEntry StepIngestionName = new("step.ingestion.name", "Stale tables");
 
@@ -132,7 +150,7 @@ public static partial class AppTexts
     public static readonly TextEntry RunsHelpExample = new("runs.help.example", "example runbook", kind: TextKind.Label);
 
     /// <summary>What a step can be.</summary>
-    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "Step types: sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, manual, jira, jira-issue and jira-check. A step runs after the steps listed in its after field, which must come earlier; steps with the same after run in parallel. A manual step shows its instructions and waits for your answer. A jira step adds the results of the steps it waits for as one comment a day, and a jira-issue step raises a new issue with them. pim, jira and jira-issue make changes; the other types are read-only.");
+    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "Step types: sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, manual, jira, jira-issue and jira-check. A step runs after the steps listed in its after field, which must come earlier; steps with the same after run in parallel. A manual step shows its instructions and waits for your answer. A jira step adds the results of the steps it waits for as one comment a day, and a jira-issue step raises a new issue with them. pim, jira and jira-issue make changes; the other types are read-only.");
 
     /// <summary>A team runbook named as the app's own is.</summary>
     public static readonly TextEntry SettingsRunbookReserved = new("settings.runbook.reserved", "Runbook ID {name} is reserved for the built-in Setup check.");

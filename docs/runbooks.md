@@ -55,6 +55,9 @@ ended a certain way (see [Only if](#only-if)).
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read, or none to read, which never counts as finding none (see [Defender for Cloud](#defender-for-cloud)) |
+| `cases` | optional `show`: `sla` (the default), the open cases overdue or due within a day; `unassigned`, the open cases with no owner; or `open`, every open case | reads Defender XDR's cases, as the Cases page does, changing nothing, and lists the open ones asked for, the most urgent first; any case listed needs a look (see [Cases](#cases)). Its table: Case, Status, SLA, Due, Severity, Owner, Incident, Updated |
+| `pivot` | `type`: `ip`, `hash` or `user`, what it looks for; `indicators`: the placeholder of one of the runbook's inputs of that kind, such as `"{ip}"`; `use`: columns of steps before it, as a hunt takes them; at least one of `indicators` and `use`; optional `window`: `7d` (the default), `30d`, `24h` or `1h` | looks for the indicators in every advanced hunting table with a column for them, as the Pivot page does, changing nothing; any sighting needs a look (see [Pivot on indicators](#pivot-on-indicators)). Its table: Indicator, Table, Column, Events, First seen, Last seen |
+| `device-checks` | `devices`: a list of up to 200 device names, or placeholders of the runbook's `device` inputs, such as `"{device}"`; `use`: columns of steps before it, as a hunt takes them; at least one of `devices` and `use`; optional `checks`: a list of `entra`, `defender`, `active`, `intune`, `compliant` and `antivirus`, each once (every one when not given) | checks each device as the Device checks page does, changing nothing; any failed check needs a look (see [Device checks](#device-checks)). Its table: Device, Check, Result, Detail, a row for each check a device failed or couldn't be checked on |
 | `manual` | `instructions`: text, one string or a list of lines, of up to 2,000 characters; optional `link`: an `https` address | shows the instructions and waits for your answer, Done, Found something or Skip, changing nothing (see [Manual checks](#manual-checks)) |
 | `jira`    | `issue`: an issue key; optional `comment`: text of your own, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found, when `comment` is then required; `after` names the steps it records | adds the comment and what those steps found to the issue as one comment (see [A Jira step's own text](#a-jira-steps-own-text)) |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `summary`: one line (the runbook's name when not given); optional `description`: text, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found; optional `once`: `day` (the default) or `open`; optional `priority`: a priority's name as the issue type has it (the project's default when not given); optional `assignee`: `me`, `unassigned` or a person's Atlassian account ID (the project's default when not given), with optional `assignee_name` beside an account ID; optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day or only while none is open (see [Raising a Jira issue](#raising-a-jira-issue)) |
@@ -243,6 +246,77 @@ it. A subscription it cannot read (it needs Security Reader, or Reader) says why
 are still counted. A subscription with more than 20,000 assessments has only the first 20,000
 read, and says so.
 
+## Cases
+
+A `cases` step reads every case the sign-in can see, as the Cases page does, and needs what that
+page needs (see [Cases](cases.md#what-it-needs)). A case is open unless its status, one of the
+tenant's own, starts with Closed or Resolved. By default, or with `"show": "sla"`, it lists the open
+cases overdue or due within a day: those whose due date has passed or is within a day, and those
+with a service level breached, at risk (as the Cases page marks it) or breaching within a day. A
+service level paused or completed is not counted. `unassigned` lists the open cases with no owner,
+and `open` every open case, so that step needs a look whenever any case is open. The default is
+the one that lists only what needs doing: on a clean day it lists nothing.
+
+The worst service level comes first, then the soonest due date or breach, then the latest changed,
+500 rows at most (the summary counts them all). A row's SLA says how its worst service level
+stands, as the Cases page says it ("Breached 1 h 10 min ago", "At risk: 22 min left"); its Severity
+is the incident's severity, or the priority of a case a person made; its Incident is the incident's
+number, empty for a case a person made. The row of a case Defender made for an incident leads to
+the incident's page in the Defender portal, as an incidents check's rows do.
+
+## Pivot on indicators
+
+A `pivot` step looks for IP addresses, file hashes or users everywhere Defender XDR's advanced
+hunting holds them, as the Pivot page does (see [Pivot](pivot.md)): one query over every table
+with a column for them, written so that a table or column the tenant lacks does not fail it. It
+looks for what the runbook's input of that kind was given at Run, the values of columns of steps
+before it, or both:
+
+```json
+{ "id": "users", "kind": "pivot", "after": ["sign-in"], "type": "user", "window": "24h",
+  "use": [{ "step": "incidents", "column": "Users", "as": "incidents_Users" }] }
+```
+
+Each value is checked as the Pivot page checks it before it goes into the query: an IP address, an
+MD5, SHA-1 or SHA-256 hash, or a user principal name such as `alice@contoso.example` (an account
+name alone, which a `user` input takes, is not enough here). A value typed at Run that is not of
+the kind stops the step, saying why, before anything is sent; one from a step before it is left
+out, and counted. Each is looked for once, whatever its case, the first 1,000. With nothing to look
+for (an optional input left empty, and steps before it that gave nothing) the step ends **Condition
+not met**, saying so, and sends nothing.
+
+A sighting needs a look, since that is what the step is for: the indicator has been in the tenant.
+The step's panel names the indicators seen nowhere, the tables and columns this tenant doesn't
+have, and how many tables it searched; with none of the tables to search, it never counts as
+finding none. It is a hunt through Graph, so it needs what a hunt needs, and counts against the
+tenant's hunting quota.
+
+## Device checks
+
+A `device-checks` step checks devices as the Device checks page does (see
+[Devices](devices.md#checking-a-list)): in Entra ID and enabled there (`entra`), onboarded to
+Defender for Endpoint (`defender`) and active there (`active`), enrolled in Intune (`intune`) and
+compliant (`compliant`), and with Defender Antivirus up to date (`antivirus`), every one unless
+`checks` names some. Its devices are those `devices` names, what the runbook's `device` inputs were
+given at Run, the values of columns of steps before it, or all three:
+
+```json
+{ "id": "check", "kind": "device-checks", "after": ["sign-in"], "devices": ["{device}"],
+  "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }], "checks": ["entra", "defender", "compliant"] }
+```
+
+Each device is checked once, whatever its case, the first 200. A name the runbook gives, or one
+typed at Run, that is not a device name stops the step, saying why, before anything is read; a
+value from a step before it that is not one is left out, and counted. With nothing to check, the
+step ends **Condition not met**, saying so, and reads nothing. Its table has a row for each check a
+device failed (Failed) or couldn't be checked on (Couldn't check), with what the Device
+checks page says of it, so a Jira record lists only what needs doing; the summary says how many
+devices passed every check. A failed check needs a look.
+
+Each service is read on its own: Entra ID, Defender for Endpoint, Intune, and advanced hunting for
+the antivirus. One that refuses the sign-in leaves the other checks standing: the panel names the
+checks it couldn't make and why, the summary says which, and the step never counts as finding none.
+
 ## Manual checks
 
 A `manual` step is a check you make by hand, such as reading the team's phishing mailbox, kept in
@@ -340,6 +414,9 @@ Sign in step names, and so do the steps to add; they never stop Save.
 | `alerts`, `source` `all` | can't run: reading every service's alerts needs `SecurityAlert.Read.All` | runs, with `SecurityAlert.Read.All` |
 | `approvals` | reads Azure role requests only; Entra roles and groups are said not to be read | runs |
 | `alerts` from Defender for Endpoint, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
+| `cases` | runs only if an admin has consented `CaseManagement.Read.All` for the Azure CLI's app, and otherwise fails saying so; nothing is said before a run | runs, with `CaseManagement.Read.All` |
+| `pivot` | can't run: it hunts in Defender XDR, which needs `ThreatHunting.Read.All` | runs, with `ThreatHunting.Read.All` |
+| `device-checks` | makes the Entra ID and Defender checks only: Intune, Compliant and Antivirus up to date can't be checked, and a step with only those can't run | runs, with what the Device checks page needs |
 | `jira`, `jira-check`, `jira-issue` | the Atlassian profile's API token, whatever the Microsoft sign-in | the same |
 
 Nothing is said for a profile with browser sign-in: what it reaches is what its app registration
@@ -382,10 +459,11 @@ And it asks one of:
 
 - `"found": "some"` or `"found": "none"`: whether the steps' tables have any rows. Only a step that
   lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
-  `approvals`, `ingestion` or `defender-for-cloud` check. A step that could not read everything
-  never found none, since what it could not read may hold rows: an area, a vault or a subscription
-  it could not read, an alerts check that stopped at 1,000, partial results from Log Analytics, or
-  no subscription to read. Its summary says so, and it ends with a warning.
+  `approvals`, `ingestion`, `defender-for-cloud`, `cases`, `pivot` or `device-checks` check. A step
+  that could not read everything never found none, since what it could not read may hold rows: an
+  area, a vault or a subscription it could not read, an alerts check that stopped at 1,000, partial
+  results from Log Analytics, no subscription to read, a pivot with no table to search, or a device
+  check that couldn't make a check. Its summary says so, and it ends with a warning.
 - `"needs_look": true` or `false`: whether the steps ended with a warning. Any step can be
   asked this, a manual check included: Found something is a warning.
 
@@ -417,8 +495,8 @@ look deeper at just those:
 ```
 
 Each item of `use` names the `step`, which must come before it and list rows (a hunt, or an
-`incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion` or `defender-for-cloud`
-check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
+`incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion`, `defender-for-cloud`, `cases`,
+`pivot` or `device-checks` check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
 gives), and `as`: what the query calls the list, letters, digits and underscores, starting with a
 letter or underscore, and not one of KQL's own words. A hunt takes up to five.
 
@@ -435,6 +513,12 @@ Its panel says what it was given ("alerts_Device: 3 values from Alerts", or that
 query cannot hold were left out) and shows the query as it was sent, lists and all. **Open in
 Hunting** opens that query; before a run, it opens with each list empty. A hunt given lists is
 offered on the Hunting page with them empty too.
+
+A `pivot` or `device-checks` step takes `use` as a hunt does, with the same keys, up to five, and
+the same checks, and waits for each step it uses. It looks for, or checks, each value of the
+columns: a value that is not of its kind (an IP address, a hash or a user principal name, or a
+device name) is left out, and counted. `as` names the list in what its panel says it was given, and
+must not be the name of one of the runbook's inputs.
 
 ## Asking for something at Run
 
@@ -513,8 +597,10 @@ the table or press Enter, or right-click any value in the row, which also offers
 paste the page into a ticket. The page is the address Graph gives for the incident, kept only when
 it is https on the Defender portal of the profile's cloud (`security.microsoft.com`, or
 `security.microsoft.us` for US Government; Azure operated by 21Vianet has none). Nothing a cell
-holds is ever opened, however much it looks like an address. The rows of an alerts, devices or
-Defender for Cloud check lead nowhere: the app has no address for their pages that it can check.
+holds is ever opened, however much it looks like an address. The rows of a cases check do the
+same for a case Defender made for an incident. The rows of an alerts, devices, Defender for Cloud,
+pivot or device check lead nowhere, nor does a case a person made: the app has no address for their
+pages that it can check.
 
 A value that leads to a page is a button. A Jira step's issue shows **Open SOC-1052**, which opens
 the issue in your browser, and right-clicking it offers **Copy link**. Its address is the profile's
@@ -698,7 +784,8 @@ own on the **My runbooks** page, without writing anything:
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
 or raised issue waits for every hunt and every check that lists rows before it (incidents, alerts,
-devices, expiry, approvals, stale tables and Defender for Cloud), and adds what each found. A
+devices, expiry, approvals, stale tables, Defender for Cloud, cases, pivots and device checks), and
+adds what each found. A
 sign-in is always first, and only once.
 
 A runbook written by hand may wait otherwise: a team runbook copied, one imported or typed as JSON,
@@ -857,8 +944,8 @@ From its time, on each of its days, while the app is open on this computer, a sc
 runbook once:
 
 - A runbook that only reads (hunts, checks of incidents, alerts, devices, expiry, approvals,
-  tables, Defender for Cloud, and reading your PIM roles) runs by itself, and a note in the corner
-  says so.
+  tables, Defender for Cloud, cases, pivots, device checks, and reading your PIM roles) runs by
+  itself, and a note in the corner says so.
 - A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
   issue), asks for something at Run, or includes a manual check is never run by itself. A note
   offers it and stays until you close it; its Open button shows the runbook's page, and it runs

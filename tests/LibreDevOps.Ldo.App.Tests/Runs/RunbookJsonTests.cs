@@ -29,6 +29,12 @@ public sealed class RunbookJsonTests
               { "id": "tables", "kind": "ingestion", "after": ["pim"], "workspace": "law-soc", "window": "90d", "quiet_after": "48h" },
               { "id": "tables-here", "kind": "ingestion", "window": "30d", "quiet_after": "24h" },
               { "id": "posture", "kind": "defender-for-cloud", "after": ["pim"], "only_if": { "step": "quiet", "needs_look": false }, "severity": "medium" },
+              { "id": "unowned", "kind": "cases", "after": ["pim"], "show": "unassigned" },
+              { "id": "due", "kind": "cases" },
+              { "id": "seen", "kind": "pivot", "after": ["pim"], "type": "ip", "indicators": "{ip}", "window": "24h", "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }] },
+              { "id": "users", "kind": "pivot", "type": "user", "use": [{ "step": "queue", "column": "Users", "as": "queue_Users" }] },
+              { "id": "checked", "kind": "device-checks", "after": ["pim"], "devices": ["web01", "{device}"], "checks": ["entra", "antivirus"] },
+              { "id": "found", "kind": "device-checks", "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }] },
               { "id": "mailbox", "kind": "manual", "instructions": ["Open the SOC mailbox.", "Review new reports."], "link": "https://contoso.sharepoint.com/sites/soc" },
               { "id": "log", "kind": "manual", "after": ["mailbox"], "only_if": { "step": "mailbox", "needs_look": true }, "instructions": "Read the shift log." },
               { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" },
@@ -76,6 +82,12 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"project\": \"SOC\"\n        }", written.ReplaceLineEndings("\n"), "A Task, the kind raised when none is given, is not written.");
         Assert.Contains("\"kind\": \"manual\",\n          \"instructions\": [\n            \"Open the SOC mailbox.\",\n            \"Review new reports.\"\n          ],\n          \"link\": \"https://contoso.sharepoint.com/sites/soc\"\n        }", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"needs_look\": true\n          },\n          \"instructions\": \"Read the shift log.\"\n        }", written.ReplaceLineEndings("\n"), "Instructions of one line are one string, and no link is written when there is none.");
+        Assert.Contains("\"kind\": \"cases\",\n          \"after\": [\n            \"pim\"\n          ],\n          \"show\": \"unassigned\"\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"id\": \"due\",\n          \"kind\": \"cases\",\n          \"show\": \"sla\"\n        }", written.ReplaceLineEndings("\n"), "Cases overdue or due within a day, the kind shown when none is given, are written as such.");
+        Assert.Contains("\"type\": \"ip\",\n          \"indicators\": \"{ip}\",\n          \"window\": \"24h\",\n          \"use\": [\n            {\n              \"step\": \"alerts\",\n              \"column\": \"Device\",\n              \"as\": \"alerts_Device\"\n            }\n          ]\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"after\": [\n            \"queue\"\n          ],\n          \"type\": \"user\",\n          \"window\": \"7d\",\n          \"use\": [", written.ReplaceLineEndings("\n"), "A pivot given no input writes no indicators.");
+        Assert.Contains("\"devices\": [\n            \"web01\",\n            \"{device}\"\n          ],\n          \"checks\": [\n            \"entra\",\n            \"antivirus\"\n          ]\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"kind\": \"device-checks\",\n          \"after\": [\n            \"alerts\"\n          ],\n          \"use\": [", written.ReplaceLineEndings("\n"), "Every check, the checks made when none are given, writes no checks.");
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }

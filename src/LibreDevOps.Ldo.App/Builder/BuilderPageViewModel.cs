@@ -698,6 +698,16 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             List<HuntUse> uses = [.. (hunt.Uses ?? []).Where(use => before.Contains(use.Step))];
             settings = hunt with { Basics = basics, Uses = uses.Count > 0 ? uses : null };
         }
+        else if (settings is PivotStepSettings pivot)
+        {
+            List<HuntUse> uses = [.. (pivot.Uses ?? []).Where(use => before.Contains(use.Step))];
+            settings = pivot with { Basics = basics, Uses = uses.Count > 0 ? uses : null };
+        }
+        else if (settings is DeviceChecksStepSettings check)
+        {
+            List<HuntUse> uses = [.. (check.Uses ?? []).Where(use => before.Contains(use.Step))];
+            settings = check with { Basics = basics, Uses = uses.Count > 0 ? uses : null };
+        }
         else
         {
             settings = settings with { Basics = basics };
@@ -1034,7 +1044,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     private bool NameTaken(string name) =>
         Inputs.Any(input => input.Input.Name == name)
-        || Steps.OfType<HuntStepViewModel>().Any(hunt => hunt.Uses.Any(use => use.Use.Name == name));
+        || Steps.OfType<HuntStepViewModel>().Any(hunt => hunt.Uses.Any(use => use.Use.Name == name))
+        || Steps.OfType<IRunInputStep>().Any(step => step.UseNames.Contains(name, StringComparer.Ordinal));
 
     // A name the person has not typed over follows the kind chosen.
     private void OnInputKindChanged(object? sender, EventArgs e)
@@ -1279,6 +1290,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         foreach (IRunTextStep step in Steps.OfType<IRunTextStep>())
         {
             step.Ask(DraftName.Trim(), inputs);
+        }
+
+        // A pivot's indicators and a device check's devices are picked from them, by type.
+        RunInput[] offered = [.. Inputs.Select(input => input.Input)];
+        foreach (IRunInputStep step in Steps.OfType<IRunInputStep>())
+        {
+            step.Offer(offered);
         }
 
         AddInputCommand.NotifyCanExecuteChanged();

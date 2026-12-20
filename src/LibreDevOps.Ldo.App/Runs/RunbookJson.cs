@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -68,6 +69,9 @@ public static class RunbookJson
         ApprovalsStepSettings => "approvals",
         IngestionStepSettings => "ingestion",
         DefenderForCloudStepSettings => "defender-for-cloud",
+        CasesStepSettings => "cases",
+        PivotStepSettings => "pivot",
+        DeviceChecksStepSettings => "device-checks",
         ManualStepSettings => "manual",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
@@ -271,6 +275,38 @@ public static class RunbookJson
             case DefenderForCloudStepSettings cloud:
                 json.WriteString("severity", cloud.Severity);
                 break;
+            case CasesStepSettings cases:
+                json.WriteString("show", cases.Show switch
+                {
+                    CaseFilter.Unassigned => "unassigned",
+                    CaseFilter.AllOpen => "open",
+                    CaseFilter.Overdue or _ => "sla",
+                });
+                break;
+            case PivotStepSettings pivot:
+                json.WriteString("type", pivot.Type switch
+                {
+                    PivotKind.Hash => "hash",
+                    PivotKind.User => "user",
+                    PivotKind.Ip or _ => "ip",
+                });
+                Optional(json, "indicators", pivot.Input is { } input ? RunText.Placeholder(input) : null);
+                json.WriteString("window", HuntWindows.Name(pivot.Window));
+                Uses(json, pivot.Uses);
+                break;
+            case DeviceChecksStepSettings check:
+                if (check.Devices is { Count: > 0 } named)
+                {
+                    Lines(json, "devices", named);
+                }
+
+                if (check.Checks is { Count: > 0 } checks)
+                {
+                    Lines(json, "checks", checks);
+                }
+
+                Uses(json, check.Uses);
+                break;
             case IngestionStepSettings ingestion:
                 Optional(json, "workspace", ingestion.Workspace?.Value);
                 json.WriteString("window", $"{ingestion.Days.ToString(CultureInfo.InvariantCulture)}d");
@@ -380,6 +416,27 @@ public static class RunbookJson
         foreach (string line in lines)
         {
             json.WriteStringValue(line);
+        }
+
+        json.WriteEndArray();
+    }
+
+    // A pivot's or a device check's columns of earlier steps, as a hunt's are written.
+    private static void Uses(Utf8JsonWriter json, IReadOnlyList<HuntUse>? uses)
+    {
+        if (uses is not { Count: > 0 })
+        {
+            return;
+        }
+
+        json.WriteStartArray("use");
+        foreach (HuntUse use in uses)
+        {
+            json.WriteStartObject();
+            json.WriteString("step", use.Step);
+            json.WriteString("column", use.Column);
+            json.WriteString("as", use.Name);
+            json.WriteEndObject();
         }
 
         json.WriteEndArray();
