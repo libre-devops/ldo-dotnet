@@ -151,7 +151,8 @@ or more.
 ## Cases
 
 - **Cases are the app's own.** The CLI has no cases command yet. The page reads Graph's beta case
-  management, and only reads.
+  management, and only reads. The line above its title, `$ ldo xdr cases`, is the name the command
+  is to have, as every other page shows the command it stands beside.
 
 ## Devices
 

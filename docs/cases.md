@@ -4,7 +4,8 @@ The Cases page lists Defender XDR's cases: those Defender made for incidents, an
 made themselves, with how each stands against its service levels. Choose one to see its tasks
 and its activity. It reads them through Microsoft Graph's case management
 (`GET /beta/security/caseManagement/cases`), which is still beta only, and never changes a case.
-The CLI has no cases command yet: this page is the app's own.
+The CLI has no cases command yet: this page is the app's own, and the line above its title,
+`$ ldo xdr cases`, is the name the command is to have.
 
 ## What it needs
 

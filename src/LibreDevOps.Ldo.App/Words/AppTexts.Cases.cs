@@ -7,8 +7,8 @@ public static partial class AppTexts
     /// <summary>The Cases page's name.</summary>
     public static readonly TextEntry CasesName = new("cases.name", "Cases");
 
-    /// <summary>What the page reads: the CLI has no cases command yet.</summary>
-    public static readonly TextEntry CasesPrompt = new("cases.prompt", "# GET /beta/security/caseManagement/cases", kind: TextKind.Decoration);
+    /// <summary>The prompt line above the page's title: the name the command is to have, as the CLI has no cases command yet.</summary>
+    public static readonly TextEntry CasesPrompt = new("cases.prompt", "$ ldo xdr cases", kind: TextKind.Decoration);
 
     /// <summary>The page's title.</summary>
     public static readonly TextEntry CasesTitle = new("cases.title", "Defender XDR cases");
