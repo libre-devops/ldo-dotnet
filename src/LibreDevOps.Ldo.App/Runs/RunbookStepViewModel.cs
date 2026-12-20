@@ -15,7 +15,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Words;
 namespace LibreDevOps.Ldo.App.Runs;
 
 /// <summary>One step of a runbook as the diagram and the detail pane show it.</summary>
-public sealed partial class RunbookStepViewModel : ObservableObject
+public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramStep
 {
     /// <summary>What a screen reader says for it as a line of a list.</summary>
     /// <returns>Its words.</returns>

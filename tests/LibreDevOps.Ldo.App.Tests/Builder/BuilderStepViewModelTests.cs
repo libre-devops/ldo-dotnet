@@ -62,7 +62,7 @@ public sealed class BuilderStepViewModelTests
         Assert.AreEqual((true, 1), (deep.HasOnlyIf, changed));
         Assert.AreEqual("Has results|No results|Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), deep.Condition());
-        Assert.AreEqual("Runs only if step 2 (Check alerts) has results", deep.OnlyIfSummary);
+        Assert.AreEqual(("Runs only if step 2 (Check alerts) has results", "If step 2 has results"), (deep.OnlyIfSummary, deep.OnlyIfShort));
         deep.OnlyIfTests.ChooseCommand.Execute(deep.OnlyIfTests.Choices[1]);
         Assert.AreEqual((new StepCondition("alerts", StepTest.FoundNone), 2), (deep.Condition(), changed));
 
@@ -70,7 +70,7 @@ public sealed class BuilderStepViewModelTests
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[2]);
         Assert.AreEqual("Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("roles", StepTest.NeedsLook), deep.Condition());
-        Assert.AreEqual("Runs only if step 3 (List PIM roles) has a warning", deep.OnlyIfSummary);
+        Assert.AreEqual(("Runs only if step 3 (List PIM roles) has a warning", "If step 3 has a warning"), (deep.OnlyIfSummary, deep.OnlyIfShort));
 
         // The file has it wait for the step it asks about, once.
         StepSettings settings = deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");
@@ -87,7 +87,7 @@ public sealed class BuilderStepViewModelTests
         Assert.AreEqual(("2. Alerts on web01", true), (deep.OnlyIfSteps.Choices[1].Text, deep.OnlyIfSteps.Choices[2].IsChosen));
 
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[0]);
-        Assert.AreEqual((null, false, string.Empty), (deep.Condition(), deep.HasOnlyIf, deep.OnlyIfSummary));
+        Assert.AreEqual((null, false, string.Empty, string.Empty), (deep.Condition(), deep.HasOnlyIf, deep.OnlyIfSummary, deep.OnlyIfShort));
         Assert.IsNull(deep.ToSettings([], "runbooks.d.steps[3]").Basics.OnlyIf);
     }
 

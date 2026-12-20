@@ -8,7 +8,8 @@ namespace LibreDevOps.Ldo.Desktop.Runs;
 
 /// <summary>
 /// Lays a runbook's steps out as a diagram: one column for each stage, the steps of a stage one
-/// above the other, and a line from each step to every step that needs it.
+/// above the other, and a line from each step to every step that needs it. A runbook's page and
+/// the builder both draw with it: each child's data is an <see cref="IDiagramStep" />.
 /// </summary>
 public sealed class RunbookCanvas : Panel
 {
@@ -91,7 +92,7 @@ public sealed class RunbookCanvas : Panel
         foreach (UIElement child in InternalChildren)
         {
             child.Measure(new Size(Wide, High));
-            if (StepOf(child) is RunbookStepViewModel step)
+            if (StepOf(child) is IDiagramStep step)
             {
                 stages = Math.Max(stages, step.Stage + 1);
                 lanes = Math.Max(lanes, step.LanesInStage);
@@ -108,7 +109,7 @@ public sealed class RunbookCanvas : Panel
     {
         foreach (UIElement child in InternalChildren)
         {
-            if (StepOf(child) is RunbookStepViewModel step)
+            if (StepOf(child) is IDiagramStep step)
             {
                 child.Arrange(Slot(step, finalSize.Height));
             }
@@ -118,36 +119,47 @@ public sealed class RunbookCanvas : Panel
     }
 
     /// <inheritdoc />
+    protected override void OnVisualChildrenChanged(DependencyObject visualAdded, DependencyObject visualRemoved)
+    {
+        base.OnVisualChildrenChanged(visualAdded, visualRemoved);
+
+        // The builder's steps change as they are edited: their lines are drawn again with them,
+        // though the diagram may keep its size.
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
+    /// <inheritdoc />
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
-        Dictionary<string, RunbookStepViewModel> steps = [];
-        foreach (RunbookStepViewModel step in InternalChildren.OfType<UIElement>().Select(StepOf).OfType<RunbookStepViewModel>())
+        Dictionary<string, IDiagramStep> steps = [];
+        foreach (IDiagramStep step in InternalChildren.OfType<UIElement>().Select(StepOf).OfType<IDiagramStep>())
         {
             steps[step.Id] = step;
         }
 
-        foreach (RunbookStepViewModel to in steps.Values)
+        foreach (IDiagramStep to in steps.Values)
         {
-            foreach (RunbookStepViewModel from in to.DependsOn.Where(steps.ContainsKey).Select(id => steps[id]))
+            foreach (IDiagramStep from in to.DependsOn.Where(steps.ContainsKey).Select(id => steps[id]))
             {
                 DrawLine(dc, from, to);
             }
         }
     }
 
-    private static RunbookStepViewModel? StepOf(UIElement child) => (child as FrameworkElement)?.DataContext as RunbookStepViewModel;
+    private static IDiagramStep? StepOf(UIElement child) => (child as FrameworkElement)?.DataContext as IDiagramStep;
 
     // A column's steps sit round the middle of the diagram, so a lone step lines up with the
     // middle one of three.
-    private Rect Slot(RunbookStepViewModel step, double height)
+    private Rect Slot(IDiagramStep step, double height)
     {
         double block = (step.LanesInStage * High) + ((step.LanesInStage - 1) * LaneGap);
         double top = ((height - block) / 2) + (step.Lane * (High + LaneGap));
         return new Rect(step.Stage * (Wide + StageGap), top, Wide, High);
     }
 
-    private void DrawLine(DrawingContext dc, RunbookStepViewModel from, RunbookStepViewModel to)
+    private void DrawLine(DrawingContext dc, IDiagramStep from, IDiagramStep to)
     {
         Rect source = Slot(from, RenderSize.Height);
         Rect target = Slot(to, RenderSize.Height);

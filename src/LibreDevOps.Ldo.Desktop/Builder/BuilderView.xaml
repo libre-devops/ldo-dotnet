@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
-             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs">
   <UserControl.Resources>
     <!-- A step's mark: the same as its page's on the rail -->
     <Style x:Key="KindMark" TargetType="Path" BasedOn="{StaticResource Icon}">
@@ -93,6 +94,31 @@
       <Setter Property="Width" Value="28" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+
+    <!-- A step's box in the workflow, drawn as a runbook's page draws its own: pressed, it opens the step's card, and it is ringed while the card is open -->
+    <Style x:Key="WorkflowBox" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="Card" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="8" />
+              <Border x:Name="Ring" BorderBrush="{DynamicResource Accent}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed" />
+              <ContentPresenter Margin="10,0,8,0" VerticalAlignment="Center" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+              </Trigger>
+              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <!-- A row of chips, one chosen: radio buttons, so pressing the one chosen leaves it chosen. Each says its row's label first, for a screen reader -->
@@ -536,6 +562,73 @@
     </Grid.RowDefinitions>
     <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text builder.prompt}" />
     <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text builder.intro}" Title="{m:Text builder.title}" />
+
+    <!-- The runbook as it will run, drawn as a runbook's page draws it, from what a save would write: a box pressed opens its step's card.
+         Across the page, as on a runbook's page, so a runbook of four stages fits, and in sight while the steps below are edited.
+         Put away with no steps, and while the code is shown, to give the runbook and its code the room -->
+    <Border x:Name="Workflow" Grid.Row="2" Margin="0,20,0,0" Padding="18,12,18,18">
+      <Border.Style>
+        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding HasSteps}" Value="False">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ShowsCode}" Value="True">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel>
+        <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text builder.workflow}" />
+        <!-- Wider than the page, it scrolls sideways (Shift with the wheel); taller than a few steps side by side, it scrolls down, so the editor keeps its room -->
+        <ScrollViewer MaxHeight="{DynamicResource Height.300}" m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <ItemsControl HorizontalAlignment="Center" AutomationProperties.AutomationId="BuilderWorkflow" AutomationProperties.Name="{m:Text builder.workflow}" Focusable="False" ItemsSource="{Binding Diagram}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <runs:RunbookCanvas />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button AutomationProperties.AutomationId="BuilderWorkflowStep" AutomationProperties.HelpText="{Binding OnlyIfSummary}" AutomationProperties.Name="{Binding HeaderName}" Click="OnWorkflowStepClick" Command="{Binding DataContext.ShowStepCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" DataContext="{Binding Step}" Style="{StaticResource WorkflowBox}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="28" Height="28" Background="{DynamicResource Bg.Base}" CornerRadius="6">
+                      <Path HorizontalAlignment="Center" Style="{StaticResource KindMark}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
+                      <TextBlock MaxHeight="{DynamicResource Height.34}" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" LineHeight="{DynamicResource Line.17}" Style="{StaticResource Text.Body}" TextWrapping="Wrap">
+                        <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
+                      </TextBlock>
+                      <!-- What it is set up to do, or what it runs only if -->
+                      <TextBlock FontSize="{DynamicResource Size.11}" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                          <Style BasedOn="{StaticResource Text.Label}" TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Summary}" />
+                            <Setter Property="ToolTip" Value="{Binding Summary}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding HasOnlyIf}" Value="True">
+                                <Setter Property="Text" Value="{Binding OnlyIfShort}" />
+                                <Setter Property="ToolTip" Value="{Binding OnlyIfSummary}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Text.Accent}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
 
     <Grid Grid.Row="3" Margin="0,20,0,0">
       <Grid.RowDefinitions>

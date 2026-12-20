@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.Testing.Runbooks;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
 
@@ -180,6 +181,122 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(deep.ShowsOnlyIf);
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[0]);
         Assert.AreEqual((string.Empty, false), (page.ProblemText, deep.ShowsOnlyIf));
+    }
+
+    // The workflow is drawn from what a save writes, so it is the order the saved runbook runs in.
+    [TestMethod]
+    public void The_workflow_is_the_order_the_runbook_runs_in_once_saved()
+    {
+        BuilderPageViewModel page = Page();
+        Assert.IsEmpty(page.Diagram);
+        page.DraftName = "Morning";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("pim"));
+        ((PimStepViewModel)page.Selected!).Role = "Security Reader";
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("jira"));
+        ((JiraRecordStepViewModel)page.Selected!).Issue = "OPS-7";
+
+        page.SaveCommand.Execute(null);
+
+        Runbook saved = FakeStep.Book([.. own.Read().Runbooks.Single().Steps.Select(step => FakeStep.Passing(step.Basics.Id, [.. step.Basics.After]))]);
+        Assert.AreEqual("sign-in | pim | incidents alerts | jira", Shape(page));
+        Assert.AreEqual(string.Join(" | ", saved.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))), Shape(page));
+        Assert.AreEqual("incidents alerts", Waits(page, "jira"));
+        Assert.AreEqual("sign-in pim incidents alerts jira", string.Join(' ', page.Diagram.Select(box => box.Id)));
+    }
+
+    // Each change to the runbook draws it again; a runbook that can't be saved is drawn as far as it
+    // can be. Typing a name changes no box's place: the boxes are kept.
+    [TestMethod]
+    public void The_workflow_follows_steps_added_moved_and_removed_and_draws_a_runbook_that_cannot_be_saved()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Morning";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("incidents"));
+        Assert.AreEqual("sign-in | incidents", Shape(page));
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("jira"));
+        Assert.AreEqual(("sign-in | incidents alerts | jira", "incidents alerts"), (Shape(page), Waits(page, "jira")));
+
+        IReadOnlyList<BuilderDiagramStep> drawn = page.Diagram;
+        page.Steps[2].Name = "Alerts at noon";
+        page.DraftName = "Morning check";
+        Assert.AreSame(drawn, page.Diagram);
+
+        page.UpCommand.Execute(page.Steps[3]);
+        Assert.AreEqual(("sign-in | incidents alerts | jira", "incidents"), (Shape(page), Waits(page, "jira")));
+
+        page.RemoveCommand.Execute(page.Steps[1]);
+        Assert.AreEqual(("sign-in jira | alerts", ""), (Shape(page), Waits(page, "jira")));
+        Assert.StartsWith("Step 2: ", page.ProblemText);
+
+        page.RemoveCommand.Execute(page.Steps[1]);
+        page.RemoveCommand.Execute(page.Steps[1]);
+        page.RemoveCommand.Execute(page.Steps[0]);
+        Assert.IsEmpty(page.Diagram);
+    }
+
+    // A step waits for the step it runs only if: set, it is drawn after it; moved above it, the
+    // runbook can't be saved, and the step is drawn as if it waited only for the sign-in.
+    [TestMethod]
+    public void A_run_condition_set_or_left_behind_by_a_move_draws_the_workflow_again()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Chain";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("approvals"));
+        BuilderStepViewModel approvals = page.Selected!;
+        Assert.AreEqual("sign-in | alerts approvals", Shape(page));
+
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        Assert.AreEqual(("sign-in | alerts | approvals", "sign-in alerts"), (Shape(page), Waits(page, "approvals")));
+        Assert.AreEqual("If step 2 has results", approvals.OnlyIfShort);
+
+        page.UpCommand.Execute(approvals);
+        Assert.StartsWith("Step 2: ", page.ProblemText);
+        Assert.AreEqual(("sign-in | approvals alerts", "sign-in"), (Shape(page), Waits(page, "approvals")));
+        Assert.AreEqual("If alerts has results", approvals.OnlyIfShort);
+
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices[0]);
+        Assert.AreEqual(("", "sign-in | approvals alerts"), (page.ProblemText, Shape(page)));
+    }
+
+    // A box pressed in the workflow opens its step's card, and pressed again leaves it open.
+    [TestMethod]
+    public void A_steps_box_in_the_workflow_opens_its_card_and_leaves_it_open_when_pressed_again()
+    {
+        BuilderPageViewModel page = Page();
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("alerts"));
+        BuilderStepViewModel signIn = page.Steps[0];
+
+        page.ShowStepCommand.Execute(signIn);
+        Assert.AreEqual((true, false), (signIn.IsSelected, page.Steps[1].IsSelected));
+        page.ShowStepCommand.Execute(signIn);
+        Assert.AreSame(signIn, page.Selected);
+
+        page.ShowStepCommand.Execute(BuilderStepViewModel.New(Block("devices"), "devices"));
+        page.ShowStepCommand.Execute(null);
+        Assert.AreSame(signIn, page.Selected);
+    }
+
+    // A runbook put in the builder is drawn as it is put in; a new one draws nothing.
+    [TestMethod]
+    public void A_team_runbook_copied_is_drawn_and_a_new_runbook_draws_nothing()
+    {
+        BuilderPageViewModel page = Page();
+
+        page.CopyTeamCommand.Execute(page.Team[0]);
+
+        Assert.AreEqual("sign-in | pim | updates | jira", Shape(page));
+        Assert.IsTrue(page.Diagram.All(box => page.Steps.Contains(box.Step)));
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+        Assert.IsEmpty(page.Diagram);
     }
 
     [TestMethod]
@@ -979,6 +1096,13 @@ public sealed class BuilderPageViewModelTests
     private static StepBlock Block(string kind) => StepBlock.Of(kind);
 
     private static string Ids(BuilderPageViewModel page) => string.Join(' ', page.Steps.Select(step => step.Id));
+
+    // The workflow's columns from the first, each its steps' ids from the top.
+    private static string Shape(BuilderPageViewModel page) =>
+        string.Join(" | ", page.Diagram.GroupBy(box => box.Stage).OrderBy(stage => stage.Key).Select(stage => string.Join(' ', stage.OrderBy(box => box.Lane).Select(box => box.Id))));
+
+    // The steps a step's box has a line from.
+    private static string Waits(BuilderPageViewModel page, string id) => string.Join(' ', page.Diagram.Single(box => box.Id == id).DependsOn);
 
     private BuilderPageViewModel Saved(string name)
     {

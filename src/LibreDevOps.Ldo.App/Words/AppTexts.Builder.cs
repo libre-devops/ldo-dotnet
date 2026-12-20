@@ -55,6 +55,9 @@ public static partial class AppTexts
     /// <summary>The purpose box's hint.</summary>
     public static readonly TextEntry BuilderPurposeHint = new("builder.purpose.hint", "Optional");
 
+    /// <summary>The label over the runbook drawn as it will run, a box for each step, as a runbook's page draws it.</summary>
+    public static readonly TextEntry BuilderWorkflow = new("builder.workflow", "Workflow", kind: TextKind.Label);
+
     /// <summary>The steps label.</summary>
     public static readonly TextEntry BuilderStepsLabel = new("builder.steps.label", "Steps", kind: TextKind.Label);
 
@@ -204,6 +207,12 @@ public static partial class AppTexts
 
     /// <summary>The step a run condition asks about, by its number and name, in the card's line.</summary>
     public static readonly TextEntry BuilderOnlyIfAsked = new("builder.only.if.asked", "step {number} ({step})");
+
+    /// <summary>A step's box in the workflow, saying what it runs only if, such as If step 2 has results.</summary>
+    public static readonly TextEntry BuilderOnlyIfShort = new("builder.only.if.short", "If {condition}");
+
+    /// <summary>The step a run condition asks about, by its number alone, in a step's box in the workflow.</summary>
+    public static readonly TextEntry BuilderOnlyIfStepNumber = new("builder.only.if.step.number", "step {number}");
 
     /// <summary>The label for how far ahead an expiry step looks.</summary>
     public static readonly TextEntry BuilderWithin = new("builder.within", "Expires within", kind: TextKind.Label);

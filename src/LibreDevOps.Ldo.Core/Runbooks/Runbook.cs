@@ -32,33 +32,28 @@ public sealed class Runbook
             }
         }
 
-        // Listing a step after what it depends on is what rules out a circle.
-        Dictionary<string, int> stageOf = [];
+        // Placed as the builder draws it; listing a step after what it depends on is what rules out a circle.
+        IReadOnlyList<StepPlace> places = StepStages.Of(steps, step => step.Id, step => step.DependsOn);
         List<List<RunbookStep>> stages = [];
-        foreach (RunbookStep step in steps)
+        for (int index = 0; index < places.Count; index++)
         {
-            int stage = 0;
-            foreach (string dependency in step.DependsOn)
+            StepPlace place = places[index];
+            if (place.Unknown.Count > 0)
             {
-                if (!stageOf.TryGetValue(dependency, out int before))
-                {
-                    throw new ArgumentException($"The step {step.Id} depends on {dependency}, which is not a step listed before it.", nameof(steps));
-                }
-
-                stage = Math.Max(stage, before + 1);
+                throw new ArgumentException($"The step {place.Id} depends on {place.Unknown[0]}, which is not a step listed before it.", nameof(steps));
             }
 
-            if (!stageOf.TryAdd(step.Id, stage))
+            if (place.IsRepeat)
             {
-                throw new ArgumentException($"Two steps have the id {step.Id}.", nameof(steps));
+                throw new ArgumentException($"Two steps have the id {place.Id}.", nameof(steps));
             }
 
-            while (stages.Count <= stage)
+            while (stages.Count <= place.Stage)
             {
                 stages.Add([]);
             }
 
-            stages[stage].Add(step);
+            stages[place.Stage].Add(steps[index]);
         }
 
         Stages = stages;

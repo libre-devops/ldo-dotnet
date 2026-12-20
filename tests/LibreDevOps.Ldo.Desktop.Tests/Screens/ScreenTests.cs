@@ -35,6 +35,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
+using LibreDevOps.Ldo.Desktop.Markup;
 using LibreDevOps.Ldo.Desktop.Parts;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
@@ -292,9 +293,11 @@ public sealed class ScreenTests
         ShellView shown = new() { DataContext = app.Shell };
         Picture code = Picture.Of(shown, Width, Height, "builder-code");
 
-        // The runbook stays beside its code, with the way back to the blocks: the code once took its row.
+        // The runbook stays beside its code, with the way back to the blocks: the code once took its
+        // row. The workflow is put away to give them the room.
         ScrollViewer editor = Descendants(shown).OfType<ScrollViewer>().Single(scroller => scroller.Name == "Editor");
         Assert.IsGreaterThan(Height / 2, editor.ActualHeight, "The runbook went from beside its code.");
+        Assert.AreEqual(Visibility.Collapsed, Find<Border>(shown, box => box.Name == "Workflow").Visibility);
 
         builder.SaveCommand.Execute(null);
         app.Shell.CurrentPage = app.Shell.Pages.Single(page => page.Id == "runs/morning-mde-check");
@@ -355,8 +358,9 @@ public sealed class ScreenTests
         ShellView bare = new() { DataContext = app.Shell };
         Picture none = Picture.Of(bare, Width, Height, "builder-no-steps");
 
-        // With no steps the page says so, and each runbook on the left is a button of its name.
+        // With no steps the page says so, draws no workflow, and each runbook on the left is a button of its name.
         Assert.AreEqual(Visibility.Visible, Find<Border>(bare, box => box.Name == "NoSteps").Visibility);
+        Assert.AreEqual(Visibility.Collapsed, Find<Border>(bare, box => box.Name == "Workflow").Visibility);
         Assert.AreEqual(
             string.Join('|', builder.Mine.Select(runbook => runbook.Name)),
             string.Join('|', Descendants(bare).OfType<Button>().Where(row => AutomationProperties.GetAutomationId(row) == "BuilderMine").Select(AutomationProperties.GetName)));
@@ -374,8 +378,9 @@ public sealed class ScreenTests
         Picture cards = Picture.Of(view, Width, Height, "builder-cards");
         BuilderView page = Find<BuilderView>(view);
 
-        // The box that says there are no steps is gone once there are.
+        // The box that says there are no steps is gone once there are, and the workflow is drawn.
         Assert.AreEqual(Visibility.Collapsed, Find<Border>(page, box => box.Name == "NoSteps").Visibility);
+        Assert.AreEqual(Visibility.Visible, Find<Border>(page, box => box.Name == "Workflow").Visibility);
 
         // Each card's heading is a button the keyboard stops on, pressed while its step is open.
         List<ToggleButton> headings = [.. Descendants(page).OfType<ToggleButton>().Where(heading => AutomationProperties.GetAutomationId(heading) == "BuilderStepHeader")];
@@ -427,6 +432,80 @@ public sealed class ScreenTests
         Assert.AreEqual((true, false, "high"), (high.IsChecked, medium.IsChecked, alerts.Severity.Value));
         AssertDrawn(none);
         AssertDrawn(cards);
+    });
+
+    // The runbook being built is drawn as a runbook's page draws one: a box for each step, in the
+    // column of the stage it will run in, with lines from the steps it waits for. Each box is a
+    // button named as its card's heading is; pressed, it opens that card, and it is ringed while
+    // the card is open. It is drawn across the page above the editor, and scrolls sideways when wider.
+    [TestMethod]
+    public void The_builders_workflow_draws_a_box_for_each_step_and_a_box_pressed_opens_its_card() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning triage";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        BuilderStepViewModel approvals = builder.Selected!;
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+        ((JiraRecordStepViewModel)builder.Selected!).Issue = "SOC-1042";
+        builder.ChooseCommand.Execute(builder.Steps[2]);
+
+        foreach (int width in new[] { Width, 960 })
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, width, Height, width == Width ? "builder-workflow" : $"builder-workflow-{width}");
+            BuilderView page = Find<BuilderView>(view);
+            Border workflow = Find<Border>(page, box => box.Name == "Workflow");
+            ScrollViewer sideways = Find<ScrollViewer>(workflow);
+            ScrollViewer editor = (ScrollViewer)page.FindName("Editor");
+            List<Button> boxes = [.. Descendants(page).OfType<Button>().Where(box => AutomationProperties.GetAutomationId(box) == "BuilderWorkflowStep")];
+            Button Box(int number) => boxes.Single(box => ReferenceEquals(box.DataContext, builder.Steps[number - 1]));
+            Point At(int number) => Box(number).TranslatePoint(new Point(0, 0), workflow);
+
+            // A box for each step, column by column, each a button the keyboard stops on.
+            Assert.AreEqual(
+                string.Join('|', builder.Diagram.Select(box => box.Step.HeaderName)),
+                string.Join('|', boxes.Select(AutomationProperties.GetName)),
+                $"At {width}");
+            Assert.HasCount(5, boxes);
+            Assert.StartsWith("1. Sign in, ", AutomationProperties.GetName(boxes[0]));
+            Assert.IsTrue(boxes.TrueForAll(box => box.Focusable && box.IsTabStop && box.IsEnabled && box.Visibility == Visibility.Visible));
+            Assert.AreEqual(approvals.OnlyIfSummary, AutomationProperties.GetHelpText(Box(4)));
+
+            // The checks side by side after the sign-in, the step run only if after the check it asks
+            // about, and the Jira step after every check.
+            Assert.IsLessThan(At(2).X, At(1).X);
+            Assert.AreEqual((At(2).X, true), (At(3).X, At(2).Y < At(3).Y));
+            Assert.IsGreaterThan(At(3).X, At(4).X);
+            Assert.IsGreaterThan(At(4).X, At(5).X);
+
+            // Across the page, above the editor: four stages fit at 1280, and at 960 it scrolls sideways.
+            Assert.IsTrue(Wheel.GetPassOn(sideways));
+            Assert.IsLessThan(editor.TranslatePoint(new Point(0, 0), page).Y, workflow.TranslatePoint(new Point(0, 0), page).Y);
+            Assert.AreEqual(page.ActualWidth - 64, workflow.ActualWidth, 1, $"At {width}");
+            Assert.AreEqual(width == 960, sideways.ScrollableWidth > 0, $"At {width}");
+
+            // The box of the open card is ringed; another pressed opens its card in its place.
+            Assert.AreEqual("Collapsed|Collapsed|Visible|Collapsed|Collapsed", Rings(boxes));
+            Press(Box(1));
+            Assert.AreSame(builder.Steps[0], builder.Selected);
+            Assert.AreEqual("Visible|Collapsed|Collapsed|Collapsed|Collapsed", Rings(boxes));
+            Assert.IsTrue(Descendants(page).OfType<ToggleButton>().First(heading => AutomationProperties.GetAutomationId(heading) == "BuilderStepHeader").IsChecked);
+            Press(Box(1));
+            Assert.AreSame(builder.Steps[0], builder.Selected, "Pressed again, its card stays open.");
+            builder.ChooseCommand.Execute(builder.Steps[2]);
+            if (width == Width)
+            {
+                AssertDrawn(picture);
+            }
+        }
+
+        static string Rings(List<Button> boxes) => string.Join('|', boxes.Select(box => ((Border)box.Template.FindName("Ring", box)).Visibility));
     });
 
     // An empty pick box says what to pick, its Refresh button names its list, and what a step
@@ -1824,6 +1903,14 @@ public sealed class ScreenTests
 
             shell.CurrentPage = shell.Pages.OfType<RunbookPageViewModel>().First();
             AssertLight(Draw(shell, "light-runs"));
+
+            BuilderPageViewModel builder = shell.Pages.OfType<BuilderPageViewModel>().Single();
+            shell.CurrentPage = builder;
+            builder.DraftName = "Morning";
+            builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+            builder.AddCommand.Execute(StepBlock.Of("incidents"));
+            builder.AddCommand.Execute(StepBlock.Of("alerts"));
+            AssertLight(Draw(shell, "light-builder"));
 
             app.Settings.Appearance.Code = CodeColours.ColourSafe;
             shell.CurrentPage = hunt;

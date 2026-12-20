@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.Desktop.Parts;
 
@@ -8,7 +9,8 @@ namespace LibreDevOps.Ldo.Desktop.Builder;
 
 /// <summary>
 /// The My runbooks page. The view model does the work; this only turns the mouse into it: a step
-/// kind dragged from the right, or a step's grip dragged, says where it would go and goes there.
+/// kind dragged from the right, or a step's grip dragged, says where it would go and goes there,
+/// and a step's box pressed in the workflow brings its card into sight.
 /// </summary>
 public sealed partial class BuilderView : UserControl
 {
@@ -57,6 +59,24 @@ public sealed partial class BuilderView : UserControl
         if (!drag.Dragged && sender is FrameworkElement { DataContext: StepBlock block })
         {
             Page?.AddCommand.Execute(block);
+        }
+    }
+
+    // A step's box pressed in the workflow opens its card (the box's command); once the cards have
+    // been laid out again, the top of that card is scrolled into sight.
+    private void OnWorkflowStepClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: BuilderStepViewModel step })
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ShowCard(step));
+        }
+    }
+
+    private void ShowCard(BuilderStepViewModel step)
+    {
+        if (StepList.ItemContainerGenerator.ContainerFromItem(step) is FrameworkElement card)
+        {
+            card.BringIntoView(new Rect(0, 0, card.ActualWidth, Math.Min(card.ActualHeight, Editor.ViewportHeight)));
         }
     }
 

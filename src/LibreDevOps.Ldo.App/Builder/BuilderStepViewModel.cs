@@ -163,10 +163,20 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         ? AppTexts.BuilderOnlyIfSummary.Format(new TextValue("condition", RunbookPageViewModel.ConditionWords(condition.Test, Asked(condition.StepId))))
         : string.Empty;
 
+    /// <summary>What it runs only if, in a few words for its box in the workflow, such as If step 2 has results; empty when it always runs.</summary>
+    public string OnlyIfShort => Condition() is { } condition
+        ? AppTexts.BuilderOnlyIfShort.Format(new TextValue("condition", RunbookPageViewModel.ConditionWords(condition.Test, AskedShort(condition.StepId))))
+        : string.Empty;
+
     // The step a condition asks about, by its number and name as its chip has them, so two steps
     // of one kind are told apart; by its id when it is no longer before this one.
     private string Asked(string id) => offered.FirstOrDefault(each => each.Id == id) is { Id: not null } step
         ? AppTexts.BuilderOnlyIfAsked.Format(new TextValue("number", step.Number), new TextValue("step", step.Title))
+        : id;
+
+    // The same by its number alone, for the box, which is narrow; by its id when it is no longer before this one.
+    private string AskedShort(string id) => offered.FirstOrDefault(each => each.Id == id) is { Id: not null } step
+        ? AppTexts.BuilderOnlyIfStepNumber.Format(new TextValue("number", step.Number))
         : id;
 
     // Whether the step it asks about lists rows; until the steps before it are known, as read.
@@ -403,6 +413,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(HeaderName));
         OnPropertyChanged(nameof(OnlyIfSummary));
+        OnPropertyChanged(nameof(OnlyIfShort));
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -560,6 +571,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowsOnlyIf));
         OnPropertyChanged(nameof(OnlyIfTests));
         OnPropertyChanged(nameof(OnlyIfSummary));
+        OnPropertyChanged(nameof(OnlyIfShort));
     }
 
     // Whether a choice is the workspace held, which may be kept by its name, resource ID or Workspace ID.

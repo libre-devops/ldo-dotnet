@@ -374,6 +374,15 @@ or raised issue waits for every hunt and every check that lists rows before it (
 devices, expiry, approvals, stale tables and Defender for Cloud), and adds what each found. A
 sign-in is always first, and only once.
 
+**Workflow**, across the top of the page, draws the runbook as its own page will once it is saved:
+a box for each step in the column it runs in, the steps that run side by side one above the
+other, and an arrow to each step from every step it waits for. It is drawn from what **Save**
+would write, so it is always the order the runbook will run in, and it is drawn again as you add,
+move or take out a step, or set a run condition. A step with a run condition says what it runs
+only if in its box. Choose a box to open that step's card; each box is a button that Tab
+reaches. A runbook that can't be saved yet is drawn as far as it can be, and the workflow is put
+away while **JSON** is shown.
+
 What keeps a runbook from being saved is said in full under its name, beside **Save**: the step,
 the setting and what to do about it.
 

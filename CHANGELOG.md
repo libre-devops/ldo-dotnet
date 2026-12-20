@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- My runbooks draws the runbook being built as a workflow across the top of the page, as a
+  runbook's own page does: a box for each step in the column it runs in, with arrows from the
+  steps it waits for. It is drawn from what Save writes, so it shows the order the runbook will
+  run in, and it changes as steps are added, moved or taken out and run conditions are set.
+  Choosing a box opens that step.
 - The status bar no longer says "The settings file has changed." about the file the welcome
   page's form has just written and opened, or after a save that changed nothing. It says so only
   while the file holds something other than what the app was opened on, and stops when a change

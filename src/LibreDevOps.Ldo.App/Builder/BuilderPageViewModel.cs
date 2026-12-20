@@ -109,6 +109,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Whether it has any.</summary>
     public bool HasSteps => Steps.Count > 0;
 
+    /// <summary>
+    /// The steps as the runbook's diagram draws them, column by column: placed from what each
+    /// waits for as the runbook would be saved, the order it would run in. Drawn again as the
+    /// runbook changes; a runbook that can't be saved yet is drawn as far as it can be.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<BuilderDiagramStep> Diagram { get; private set; } = [];
+
     /// <summary>What it asks for at Run, in order, which its hunts call by name.</summary>
     public ObservableCollection<BuilderInputViewModel> Inputs { get; } = [];
 
@@ -454,6 +462,16 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     [RelayCommand]
     private void Choose(BuilderStepViewModel? step) => Selected = step == Selected ? null : step;
+
+    // A step's box in the diagram opens its card, and leaves it open when pressed again.
+    [RelayCommand]
+    private void ShowStep(BuilderStepViewModel? step)
+    {
+        if (step is not null && Steps.Contains(step))
+        {
+            Selected = step;
+        }
+    }
 
     [RelayCommand]
     private void CopyCode() => Toast(copy(CodeText)
@@ -940,6 +958,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         ProblemText = ProblemOf(draft) ?? string.Empty;
+
+        // Kept as it is while the shape is the same, as when a name is typed, so its boxes stay.
+        IReadOnlyList<BuilderDiagramStep> diagram = BuilderDiagramStep.Of(Steps, draft.Steps);
+        if (!BuilderDiagramStep.Same(Diagram, diagram))
+        {
+            Diagram = diagram;
+        }
     }
 
     private RunbookSettings Draft(string id)
