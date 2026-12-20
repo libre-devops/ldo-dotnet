@@ -48,7 +48,7 @@ public sealed class IncidentReadStep(
 
     /// <summary>The runbook's Incident input that gives the incident's id.</summary>
     /// <exception cref="ArgumentException">The runbook asks for no Incident input of that name.</exception>
-    public RunInput Input { get; } = inputs?.Asked.FirstOrDefault(asked => string.Equals(asked.Name, input, StringComparison.Ordinal) && asked.Kind == RunInputKind.Incident)
+    public RunInput Input { get; } = inputs.Asked.FirstOrDefault(asked => string.Equals(asked.Name, input, StringComparison.Ordinal) && asked.Kind == RunInputKind.Incident)
         ?? throw new ArgumentException($"The runbook asks for no Incident input named {input}.", nameof(input));
 
     /// <inheritdoc />

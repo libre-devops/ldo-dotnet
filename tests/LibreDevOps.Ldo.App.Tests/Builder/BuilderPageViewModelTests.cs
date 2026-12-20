@@ -1905,7 +1905,8 @@ public sealed class BuilderPageViewModelTests
     {
         using TryTenant tenant = new();
         BuilderPageViewModel page = Page(trials: tenant.Trials);
-        foreach (string kind in (string[])["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira-check", "jira", "jira-issue"])
+        string[] kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira-check", "jira", "jira-issue"];
+        foreach (string kind in kinds)
         {
             page.AddCommand.Execute(Block(kind));
         }

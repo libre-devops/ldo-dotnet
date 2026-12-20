@@ -55,9 +55,9 @@ public sealed class SecurityAlertReader(ApiClient graph, TimeProvider clock, Sig
         // check never shows more than it asked for.
         List<SecurityAlert> alerts = [.. read.Items
             .Select(SecurityAlert.Read)
-            .Where(alert => (alert.Alert.Created is null || alert.Alert.Created >= since)
-                && (!openOnly || alert.IsOpen)
-                && (severities.Count == 0 || severities.Contains(alert.Alert.Severity, StringComparer.OrdinalIgnoreCase)))
+            .Where(alert => alert.Alert.Created is null || alert.Alert.Created >= since)
+            .Where(alert => !openOnly || alert.IsOpen)
+            .Where(alert => severities.Count == 0 || severities.Contains(alert.Alert.Severity, StringComparer.OrdinalIgnoreCase))
             .OrderByDescending(alert => alert.Alert.Created ?? DateTimeOffset.MinValue)];
         return new SecurityAlertList([.. alerts.Take(AlertReader.Most)], alerts.Count > AlertReader.Most);
     }

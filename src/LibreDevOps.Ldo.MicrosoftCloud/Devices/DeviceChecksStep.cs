@@ -133,12 +133,13 @@ public sealed class DeviceChecksStep(
         {
             CheckOutcome[] outcomes = [.. reads.Where(read => read.Reports is not null).SelectMany(read => read.Reports![place].Outcomes)];
             passed += outcomes.All(outcome => outcome.Status == CheckStatus.Met) ? 1 : 0;
-            foreach (string key in Checks)
+            // Each check, in the order the step names them, that this device did not meet.
+            foreach (CheckOutcome missed in Checks
+                .Select(key => outcomes.FirstOrDefault(outcome => outcome.Check == key))
+                .OfType<CheckOutcome>()
+                .Where(outcome => outcome.Status != CheckStatus.Met))
             {
-                if (outcomes.FirstOrDefault(outcome => outcome.Check == key) is { Status: not CheckStatus.Met } missed)
-                {
-                    rows.Add([names[place], labels[key], (missed.Status == CheckStatus.Error ? CloudTexts.DeviceChecksStepError : CloudTexts.DeviceChecksStepFailed).Format(), missed.Detail]);
-                }
+                rows.Add([names[place], labels[missed.Check], (missed.Status == CheckStatus.Error ? CloudTexts.DeviceChecksStepError : CloudTexts.DeviceChecksStepFailed).Format(), missed.Detail]);
             }
         }
 

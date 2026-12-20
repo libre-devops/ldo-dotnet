@@ -347,6 +347,8 @@ internal sealed class DemoApp : IDisposable
     }
 
     // Scrolls one scroller until all of the element is inside its bounds; false when it never is.
+    // An element more than the scroller's height away is neared a page at a time, as a long list
+    // of steps to add on the runner's small screen is further than a hundred lines.
     private static bool ScrolledTo(AutomationElement element, AutomationElement scroller)
     {
         ScrollPattern scroll = (ScrollPattern)scroller.GetCurrentPattern(ScrollPattern.Pattern);
@@ -359,7 +361,15 @@ internal sealed class DemoApp : IDisposable
                 return true;
             }
 
-            scroll.ScrollVertical(bounds.Top < view.Top ? ScrollAmount.SmallDecrement : ScrollAmount.SmallIncrement);
+            bool up = bounds.Top < view.Top;
+            bool far = (up ? view.Top - bounds.Top : bounds.Bottom - view.Bottom) > view.Height;
+            scroll.ScrollVertical((up, far) switch
+            {
+                (true, true) => ScrollAmount.LargeDecrement,
+                (true, false) => ScrollAmount.SmallDecrement,
+                (false, true) => ScrollAmount.LargeIncrement,
+                (false, false) => ScrollAmount.SmallIncrement,
+            });
             Thread.Sleep(50);
         }
 
