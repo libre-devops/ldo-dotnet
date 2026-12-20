@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
-             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs">
   <UserControl.Resources>
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
@@ -167,206 +168,207 @@
       </DataTemplate.Triggers>
     </DataTemplate>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text devices.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text devices.intro}" Title="{m:Text devices.title}" />
-
-    <!-- Two ways in: names to look up, or how long since they were seen -->
-    <Grid Grid.Row="3" Margin="0,20,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="24" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.look.up.label}" />
-        <DockPanel>
-          <Button Margin="10,0,0,0" VerticalAlignment="Top" Command="{Binding LookUpCommand}" Content="{m:Text devices.look.up}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
-          <TextBox AutomationProperties.Name="{m:Text devices.look.up.label}" MinHeight="32" MaxHeight="96" Style="{StaticResource Input.Lines}" Tag="{m:Text devices.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
-        </DockPanel>
-        <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding NamesProblem}" TextWrapping="Wrap" Visibility="{Binding HasNamesProblem, Converter={StaticResource Show.WhenTrue}}" />
-      </StackPanel>
-      <StackPanel Grid.Column="2">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.stale.label}" />
-        <StackPanel Orientation="Horizontal">
-          <ItemsControl VerticalAlignment="Center" Focusable="False" ItemsSource="{Binding StaleChoices}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseStaleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Margin="6,0,0,0" Command="{Binding ReadStaleCommand}" Content="{m:Text devices.read.stale}" Style="{StaticResource Button.Quiet}" />
-        </StackPanel>
-      </StackPanel>
-    </Grid>
-
-    <!-- What was read, and why not -->
-    <StackPanel Grid.Row="4" Margin="0,16,0,0">
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
       <Grid>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
-        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-      </Grid>
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text devices.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text devices.intro}" Title="{m:Text devices.title}" />
 
-    <Grid Grid.Row="5">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <!-- The devices -->
-      <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" MinHeight="38" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{DynamicResource Column.176}" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.140}" />
-              <ColumnDefinition Width="{DynamicResource Column.110}" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text devices.health}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text devices.device}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text devices.os}" />
-            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text devices.last.seen}" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border x:Name="Row" MinHeight="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                    <Border.InputBindings>
-                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                    </Border.InputBindings>
-                    <Grid Margin="18,0,14,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="{DynamicResource Column.176}" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{DynamicResource Column.140}" />
-                        <ColumnDefinition Width="{DynamicResource Column.110}" />
-                      </Grid.ColumnDefinitions>
-                      <Border Style="{StaticResource HealthBadge}">
-                        <TextBlock Style="{StaticResource HealthWord}" Text="{Binding HealthText}" />
-                      </Border>
-                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
-                          <Run Text="{Binding GroupText, Mode=OneWay}" />
-                          <Run Text="  " />
-                          <Run Foreground="{DynamicResource Warning.Text}" Text="{Binding RecordsText, Mode=OneWay}" />
-                          <Run Text="  " />
-                          <Run Text="{Binding AskedText, Mode=OneWay}" />
-                        </TextBlock>
-                      </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding OsText}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastSeenText}" />
-                    </Grid>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Value="True">
-                      <DataTrigger.Binding>
-                        <MultiBinding Converter="{StaticResource Same}">
-                          <Binding />
-                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                      </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                    </DataTrigger>
-                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                    </Trigger>
-                  </DataTemplate.Triggers>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </Border>
-
-      <!-- The device chosen: its record seen last, and any older ones under the same name -->
-      <Border Grid.Column="1" Width="{DynamicResource Width.370}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-          <StackPanel Margin="18,14,18,16">
-            <Border Style="{StaticResource HealthBadge}">
-              <TextBlock Style="{StaticResource HealthWord}" Text="{Binding HealthText}" />
-            </Border>
-            <TextBlock Margin="0,8,0,0" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
-            <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
-            <!-- What looks wrong across Entra, Defender and Intune -->
-            <StackPanel DataContext="{Binding Records}">
-              <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-              <TextBlock Margin="0,16,0,4" Style="{StaticResource Text.Label}" Text="{m:Text devices.notes}" />
-              <ItemsControl Focusable="False" ItemTemplate="{StaticResource NoteLine}" ItemsSource="{Binding Notes}" />
-            </StackPanel>
-            <!-- What Defender has found on it, read when it is chosen -->
-            <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
-              <StackPanel DataContext="{Binding Findings}">
-                <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.alerts}" />
-                <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding AlertsText}" />
-                <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
-                <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource AlertLine}" ItemsSource="{Binding Alerts}" />
-                <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.vulnerabilities}" />
-                <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding VulnerabilitiesText}" />
-                <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding VulnerabilitiesProblem}" TextWrapping="Wrap" Visibility="{Binding HasVulnerabilitiesProblem, Converter={StaticResource Show.WhenTrue}}" />
-                <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource VulnerabilityLine}" ItemsSource="{Binding Vulnerabilities}" />
-                <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
-              </StackPanel>
-            </StackPanel>
-            <!-- The device in Entra and Intune -->
-            <StackPanel DataContext="{Binding Records}">
-              <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.entra}" />
-              <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding EntraText}" />
-              <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding EntraProblem}" TextWrapping="Wrap" Visibility="{Binding HasEntraProblem, Converter={StaticResource Show.WhenTrue}}" />
-              <ItemsControl Focusable="False" ItemTemplate="{StaticResource EntraLine}" ItemsSource="{Binding EntraLines}" />
-              <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.intune}" />
-              <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding IntuneText}" />
-              <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding IntuneProblem}" TextWrapping="Wrap" Visibility="{Binding HasIntuneProblem, Converter={StaticResource Show.WhenTrue}}" />
-              <ItemsControl Focusable="False" ItemTemplate="{StaticResource IntuneLine}" ItemsSource="{Binding IntuneLines}" />
-            </StackPanel>
-            <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
-              <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.record}" />
-              <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
-            </StackPanel>
-            <StackPanel Visibility="{Binding HasOthers, Converter={StaticResource Show.WhenTrue}}">
-              <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.others}" />
-              <ItemsControl Focusable="False" ItemsSource="{Binding Others}">
+        <!-- Two ways in: names to look up, or how long since they were seen. The names have the room the choices
+             at the right leave, and go on a line of their own under them where that is less than the box's least -->
+        <runs:FoldingBar Grid.Row="3" Margin="0,20,0,0" Gap="24" LineGap="12" MiddleWidth="{DynamicResource Width.300}">
+          <!-- Nothing at the left -->
+          <Border Visibility="Collapsed" />
+          <StackPanel MinWidth="{DynamicResource Width.300}">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.look.up.label}" />
+            <DockPanel>
+              <Button Margin="10,0,0,0" VerticalAlignment="Top" Command="{Binding LookUpCommand}" Content="{m:Text devices.look.up}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+              <TextBox AutomationProperties.Name="{m:Text devices.look.up.label}" MinHeight="32" MaxHeight="96" Style="{StaticResource Input.Lines}" Tag="{m:Text devices.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding NamesProblem}" TextWrapping="Wrap" Visibility="{Binding HasNamesProblem, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.stale.label}" />
+            <StackPanel Orientation="Horizontal">
+              <ItemsControl VerticalAlignment="Center" Focusable="False" ItemsSource="{Binding StaleChoices}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Margin="0,3" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding}" TextWrapping="Wrap" />
+                    <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseStaleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </StackPanel>
-            <StackPanel Margin="0,18,0,0" Orientation="Horizontal" Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
-              <Button Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.copy.id}" Style="{StaticResource Button.Quiet}" />
-              <Button Margin="8,0,0,0" Command="{Binding DataContext.OpenTimelineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.open.timeline}" Style="{StaticResource Button.Quiet}" Visibility="{Binding DataContext.CanOpenTimeline, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="6,0,0,0" Command="{Binding ReadStaleCommand}" Content="{m:Text devices.read.stale}" Style="{StaticResource Button.Quiet}" />
             </StackPanel>
           </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
-  </Grid>
+        </runs:FoldingBar>
+
+        <!-- What was read, and why not -->
+        <StackPanel Grid.Row="4" Margin="0,16,0,0">
+          <Grid>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+          <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <parts:ListDetails Grid.Row="5" DetailsWidth="{DynamicResource Width.370}" ListWidth="{DynamicResource Width.600}">
+          <!-- The devices -->
+          <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+            <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+            <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.600}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" MinHeight="38" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource Column.176}" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="{DynamicResource Column.140}" />
+                    <ColumnDefinition Width="{DynamicResource Column.110}" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text devices.health}" />
+                  <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text devices.device}" />
+                  <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text devices.os}" />
+                  <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text devices.last.seen}" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border x:Name="Row" MinHeight="54" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                          <Border.InputBindings>
+                            <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                          </Border.InputBindings>
+                          <Grid Margin="18,0,14,0">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{DynamicResource Column.176}" />
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="{DynamicResource Column.140}" />
+                              <ColumnDefinition Width="{DynamicResource Column.110}" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource HealthBadge}">
+                              <TextBlock Style="{StaticResource HealthWord}" Text="{Binding HealthText}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                              <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                              <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding GroupText, Mode=OneWay}" />
+                                <Run Text="  " />
+                                <Run Foreground="{DynamicResource Warning.Text}" Text="{Binding RecordsText, Mode=OneWay}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding AskedText, Mode=OneWay}" />
+                              </TextBlock>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding OsText}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastSeenText}" />
+                          </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                          <DataTrigger Value="True">
+                            <DataTrigger.Binding>
+                              <MultiBinding Converter="{StaticResource Same}">
+                                <Binding />
+                                <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                              </MultiBinding>
+                            </DataTrigger.Binding>
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                          </DataTrigger>
+                          <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                          </Trigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </ScrollViewer>
+          </Border>
+
+          <!-- The device chosen: its record seen last, and any older ones under the same name -->
+          <Border Margin="0,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+              <StackPanel Margin="18,14,18,16">
+                <Border Style="{StaticResource HealthBadge}">
+                  <TextBlock Style="{StaticResource HealthWord}" Text="{Binding HealthText}" />
+                </Border>
+                <TextBlock Margin="0,8,0,0" FontSize="{DynamicResource Size.17}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AskedText}" />
+                <!-- What looks wrong across Entra, Defender and Intune -->
+                <StackPanel DataContext="{Binding Records}">
+                  <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text devices.findings.reading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+                  <TextBlock Margin="0,16,0,4" Style="{StaticResource Text.Label}" Text="{m:Text devices.notes}" />
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource NoteLine}" ItemsSource="{Binding Notes}" />
+                </StackPanel>
+                <!-- What Defender has found on it, read when it is chosen -->
+                <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
+                  <StackPanel DataContext="{Binding Findings}">
+                    <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.alerts}" />
+                    <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding AlertsText}" />
+                    <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding AlertsProblem}" TextWrapping="Wrap" Visibility="{Binding HasAlertsProblem, Converter={StaticResource Show.WhenTrue}}" />
+                    <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource AlertLine}" ItemsSource="{Binding Alerts}" />
+                    <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.vulnerabilities}" />
+                    <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding VulnerabilitiesText}" />
+                    <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding VulnerabilitiesProblem}" TextWrapping="Wrap" Visibility="{Binding HasVulnerabilitiesProblem, Converter={StaticResource Show.WhenTrue}}" />
+                    <ItemsControl Margin="0,4,0,0" Focusable="False" ItemTemplate="{StaticResource VulnerabilityLine}" ItemsSource="{Binding Vulnerabilities}" />
+                    <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding MoreVulnerabilitiesText}" Visibility="{Binding HasMoreVulnerabilities, Converter={StaticResource Show.WhenTrue}}" />
+                  </StackPanel>
+                </StackPanel>
+                <!-- The device in Entra and Intune -->
+                <StackPanel DataContext="{Binding Records}">
+                  <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.entra}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding EntraText}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding EntraProblem}" TextWrapping="Wrap" Visibility="{Binding HasEntraProblem, Converter={StaticResource Show.WhenTrue}}" />
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource EntraLine}" ItemsSource="{Binding EntraLines}" />
+                  <TextBlock Margin="0,16,0,2" Style="{StaticResource Text.Label}" Text="{m:Text devices.intune}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding IntuneText}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Text="{Binding IntuneProblem}" TextWrapping="Wrap" Visibility="{Binding HasIntuneProblem, Converter={StaticResource Show.WhenTrue}}" />
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource IntuneLine}" ItemsSource="{Binding IntuneLines}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
+                  <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.record}" />
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding HasOthers, Converter={StaticResource Show.WhenTrue}}">
+                  <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text devices.details.others}" />
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Others}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Margin="0,3" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <StackPanel Margin="0,18,0,0" Orientation="Horizontal" Visibility="{Binding IsFound, Converter={StaticResource Show.WhenTrue}}">
+                  <Button Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.copy.id}" Style="{StaticResource Button.Quiet}" />
+                  <Button Margin="8,0,0,0" Command="{Binding DataContext.OpenTimelineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text devices.open.timeline}" Style="{StaticResource Button.Quiet}" Visibility="{Binding DataContext.CanOpenTimeline, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </parts:ListDetails>
+      </Grid>
+    </Border>
+  </ScrollViewer>
 </UserControl>

@@ -66,13 +66,13 @@ public sealed partial class TextViewModel : ObservableObject
     public static IReadOnlyList<double> Sizes { get; } = [11, 12, 12.5, 13, 14, 15, 16, 17, 18, 20, 24, 32];
 
     /// <summary>The heights, at 100%, that hold a set number of lines or the least room for words: each grows with the text size.</summary>
-    public static IReadOnlyList<int> Heights { get; } = [34, 300];
+    public static IReadOnlyList<int> Heights { get; } = [34, 156, 220, 236, 260, 300];
 
     /// <summary>
     /// The widths, at 100%, of the views' columns and panes that hold words: each grows with the
     /// text size, so larger words reflow rather than being cut off.
     /// </summary>
-    public static IReadOnlyList<int> Widths { get; } = [52, 64, 66, 76, 84, 86, 90, 92, 96, 100, 104, 108, 110, 112, 118, 120, 122, 128, 140, 150, 160, 164, 176, 190, 200, 208, 216, 220, 230, 240, 260, 280, 300, 310, 320, 330, 340, 350, 360, 370, 380, 460, 560, 640];
+    public static IReadOnlyList<int> Widths { get; } = [52, 64, 66, 76, 84, 86, 90, 92, 96, 100, 104, 108, 110, 112, 118, 120, 122, 128, 140, 150, 160, 164, 166, 176, 190, 200, 208, 216, 220, 230, 240, 260, 280, 300, 310, 320, 330, 340, 350, 360, 370, 380, 450, 460, 500, 520, 560, 600, 640, 680, 720, 990];
 
     /// <summary>The words' fonts to choose from: the app's, then those made for reading on this computer.</summary>
     public IReadOnlyList<FontOption> TextFonts => field ??= Listed(appText, Readable, ref textFont, nameof(TextFont));

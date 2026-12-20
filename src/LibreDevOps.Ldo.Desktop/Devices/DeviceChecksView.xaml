@@ -2,14 +2,15 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
-             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             m:Narrow.Below="1000">
   <UserControl.Resources>
     <!-- One check on one device: green met, amber not, red not read -->
     <DataTemplate x:Key="Cell">
       <StackPanel Width="{DynamicResource Width.122}" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Detail}">
         <StackPanel Orientation="Horizontal">
           <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Success.Text}" />
-          <TextBlock x:Name="Word" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="108" />
+          <TextBlock x:Name="Word" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource Width.108}" />
         </StackPanel>
       </StackPanel>
       <DataTemplate.Triggers>
@@ -25,7 +26,7 @@
     </DataTemplate>
     <DataTemplate x:Key="Column">
       <StackPanel Width="{DynamicResource Width.122}" Margin="0,0,8,0" VerticalAlignment="Center">
-        <TextBlock Style="{StaticResource Text.Label}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+        <TextBlock Style="{StaticResource Text.Label}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" ToolTip="{Binding Label}" />
         <TextBlock x:Name="Count" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CountText}" />
       </StackPanel>
       <DataTemplate.Triggers>
@@ -38,132 +39,223 @@
       <StackPanel Orientation="Horizontal" />
     </ItemsPanelTemplate>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text device.checks.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text device.checks.intro}" Title="{m:Text device.checks.title}" />
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text device.checks.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text device.checks.intro}" Title="{m:Text device.checks.title}" />
 
-    <!-- The devices, and what is expected of every one -->
-    <Grid Grid.Row="3" Margin="0,20,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="{DynamicResource Column.300}" />
-        <ColumnDefinition Width="24" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.names}" />
-        <TextBox AutomationProperties.Name="{m:Text device.checks.names}" MinHeight="120" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text device.checks.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
-      </StackPanel>
-      <StackPanel Grid.Column="2">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.expect}" />
-        <WrapPanel>
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.entra}" IsChecked="{Binding InEntra}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.onboarded}" IsChecked="{Binding Onboarded}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.active}" IsChecked="{Binding Active}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.intune}" IsChecked="{Binding InIntune}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.compliant}" IsChecked="{Binding Compliant}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.antivirus}" IsChecked="{Binding AntivirusUpToDate}" Style="{StaticResource Chip}" />
-        </WrapPanel>
-        <Grid Margin="0,6,0,0">
+        <!-- The devices, and what is expected of every one: side by side, or the requirements under the devices
+             where the page is narrow for its text -->
+        <Grid Grid.Row="3" Margin="0,20,0,0">
           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.300}" />
+            <ColumnDefinition Width="24" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="10" />
-            <ColumnDefinition Width="0.7*" />
           </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
           <StackPanel>
-            <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.tags}" />
-            <TextBox AutomationProperties.Name="{m:Text device.checks.tags}" Style="{StaticResource Input.Line}" Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}" />
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.names}" />
+            <TextBox AutomationProperties.Name="{m:Text device.checks.names}" MinHeight="120" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text device.checks.names.hint}" Text="{Binding NamesText, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>
-          <StackPanel Grid.Column="2">
-            <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.device.groups}" />
-            <TextBox AutomationProperties.Name="{m:Text device.checks.device.groups}" Style="{StaticResource Input.Line}" Text="{Binding DeviceGroupsText, UpdateSourceTrigger=PropertyChanged}" />
-          </StackPanel>
-          <StackPanel Grid.Column="4">
-            <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.groups}" />
-            <TextBox AutomationProperties.Name="{m:Text device.checks.groups}" Style="{StaticResource Input.Line}" Text="{Binding GroupsText, UpdateSourceTrigger=PropertyChanged}" />
-          </StackPanel>
-          <StackPanel Grid.Column="6">
-            <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.signature}" />
-            <TextBox AutomationProperties.HelpText="{m:Text device.checks.signature.hint}" AutomationProperties.Name="{m:Text device.checks.signature}" Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
+          <StackPanel>
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="Grid.Column" Value="2" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                    <Setter Property="Margin" Value="0,16,0,0" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.expect}" />
+            <WrapPanel>
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.entra}" IsChecked="{Binding InEntra}" Style="{StaticResource Chip}" />
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.onboarded}" IsChecked="{Binding Onboarded}" Style="{StaticResource Chip}" />
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.active}" IsChecked="{Binding Active}" Style="{StaticResource Chip}" />
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.intune}" IsChecked="{Binding InIntune}" Style="{StaticResource Chip}" />
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.compliant}" IsChecked="{Binding Compliant}" Style="{StaticResource Chip}" />
+              <ToggleButton Margin="0,0,6,6" Content="{m:Text device.check.antivirus}" IsChecked="{Binding AntivirusUpToDate}" Style="{StaticResource Chip}" />
+            </WrapPanel>
+            <!-- In a row, or two to a line where the page is narrow for its text -->
+            <Grid Margin="0,6,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="0.7*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Grid.ColumnSpan" Value="3" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.tags}" />
+                <TextBox AutomationProperties.Name="{m:Text device.checks.tags}" Style="{StaticResource Input.Line}" Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="2" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Grid.Column" Value="4" />
+                        <Setter Property="Grid.ColumnSpan" Value="3" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.device.groups}" />
+                <TextBox AutomationProperties.Name="{m:Text device.checks.device.groups}" Style="{StaticResource Input.Line}" Text="{Binding DeviceGroupsText, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="4" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Grid.Row" Value="1" />
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.ColumnSpan" Value="3" />
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.groups}" />
+                <TextBox AutomationProperties.Name="{m:Text device.checks.groups}" Style="{StaticResource Input.Line}" Text="{Binding GroupsText, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="6" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Grid.Row" Value="1" />
+                        <Setter Property="Grid.Column" Value="4" />
+                        <Setter Property="Grid.ColumnSpan" Value="3" />
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.signature}" />
+                <TextBox AutomationProperties.HelpText="{m:Text device.checks.signature.hint}" AutomationProperties.Name="{m:Text device.checks.signature}" Style="{StaticResource Input.Line}" Tag="{m:Text device.checks.signature.hint}" Text="{Binding SignatureAtLeast, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />
+            <!-- The intervals wrap under the buttons where they don't fit beside them. The panel's margin and those of
+                 what is in it cancel out, so a line wrapped under another starts at the left with a gap above it -->
+            <WrapPanel Margin="-16,4,0,0">
+              <StackPanel Margin="16,8,0,0" Orientation="Horizontal">
+                <Button Command="{Binding CheckCommand}" Content="{m:Text device.checks.check}" Style="{StaticResource Button.Primary}" />
+                <Button Margin="10,0,0,0" Command="{Binding WatchCommand}" Content="{m:Text device.checks.watch}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsIdle, Converter={StaticResource Show.WhenTrue}}" />
+                <Button Margin="10,0,0,0" Command="{Binding StopCommand}" Content="{m:Text device.checks.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsWatching, Converter={StaticResource Show.WhenTrue}}" />
+              </StackPanel>
+              <StackPanel Margin="16,8,0,0" Orientation="Horizontal">
+                <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.every}" />
+                <ItemsControl VerticalAlignment="Center" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Intervals}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseIntervalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </WrapPanel>
+            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
         </Grid>
-        <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.list.hint}" />
-        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
-          <Button Command="{Binding CheckCommand}" Content="{m:Text device.checks.check}" Style="{StaticResource Button.Primary}" />
-          <Button Margin="10,0,0,0" Command="{Binding WatchCommand}" Content="{m:Text device.checks.watch}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsIdle, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Margin="10,0,0,0" Command="{Binding StopCommand}" Content="{m:Text device.checks.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsWatching, Converter={StaticResource Show.WhenTrue}}" />
-          <TextBlock Margin="16,0,8,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{m:Text device.checks.every}" />
-          <ItemsControl VerticalAlignment="Center" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Intervals}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseIntervalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
-      </StackPanel>
-    </Grid>
 
-    <!-- How it went, and a watch's progress -->
-    <StackPanel Grid.Row="4" Margin="0,18,0,0">
-      <Grid>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
-        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-          <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsChecking, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Margin="12,0,0,0" Command="{Binding CopyResultsCommand}" Content="{m:Text device.checks.copy}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
+        <!-- How it went, and a watch's progress -->
+        <StackPanel Grid.Row="4" Margin="0,18,0,0">
+          <DockPanel>
+            <StackPanel Margin="16,0,0,0" HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsChecking, Converter={StaticResource Show.WhenTrue}}" />
+              <Button Margin="12,0,0,0" Command="{Binding CopyResultsCommand}" Content="{m:Text device.checks.copy}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
+            </StackPanel>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" TextWrapping="Wrap" />
+          </DockPanel>
+          <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding WatchText}" />
+          <Border Margin="0,10,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
         </StackPanel>
+
+        <!-- Each device, a column a check -->
+        <parts:ListDetails Grid.Row="5">
+          <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+            <ScrollViewer m:Wheel.PassOn="True" HorizontalScrollBarVisibility="Auto" Style="{StaticResource Scroll.Overlay}">
+              <StackPanel>
+                <StackPanel MinHeight="48" Margin="18,0,14,0" Orientation="Horizontal">
+                  <TextBlock Width="{DynamicResource Width.190}" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.device}" />
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource Column}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Columns}" />
+                </StackPanel>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border MinHeight="40" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                        <StackPanel Margin="18,0,14,0" Orientation="Horizontal">
+                          <StackPanel Width="{DynamicResource Width.190}" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Ellipse x:Name="Done" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" />
+                            <TextBlock FontWeight="SemiBold" MaxWidth="{DynamicResource Width.166}" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                          </StackPanel>
+                          <ItemsControl Focusable="False" ItemTemplate="{StaticResource Cell}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Cells}" />
+                        </StackPanel>
+                      </Border>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Complete}" Value="True">
+                          <Setter TargetName="Done" Property="Fill" Value="{DynamicResource Success.Text}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </parts:ListDetails>
       </Grid>
-      <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding WatchText}" />
-      <Border Margin="0,10,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
-
-    <!-- Each device, a column a check -->
-    <Border Grid.Row="5" Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-      <ScrollViewer HorizontalScrollBarVisibility="Auto" Style="{StaticResource Scroll.Overlay}">
-        <StackPanel>
-          <StackPanel MinHeight="48" Margin="18,0,14,0" Orientation="Horizontal">
-            <TextBlock Width="{DynamicResource Width.190}" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text device.checks.device}" />
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Column}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Columns}" />
-          </StackPanel>
-          <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border MinHeight="40" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                  <StackPanel Margin="18,0,14,0" Orientation="Horizontal">
-                    <StackPanel Width="{DynamicResource Width.190}" VerticalAlignment="Center" Orientation="Horizontal">
-                      <Ellipse x:Name="Done" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" />
-                      <TextBlock FontWeight="SemiBold" MaxWidth="166" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                    </StackPanel>
-                    <ItemsControl Focusable="False" ItemTemplate="{StaticResource Cell}" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Cells}" />
-                  </StackPanel>
-                </Border>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding Complete}" Value="True">
-                    <Setter TargetName="Done" Property="Fill" Value="{DynamicResource Success.Text}" />
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </ScrollViewer>
     </Border>
-  </Grid>
+  </ScrollViewer>
 </UserControl>

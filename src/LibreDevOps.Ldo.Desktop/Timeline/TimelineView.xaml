@@ -43,166 +43,169 @@
       <WrapPanel />
     </ItemsPanelTemplate>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text timeline.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text timeline.intro}" Title="{m:Text timeline.title}" />
-
-    <!-- The device and how far back -->
-    <WrapPanel Grid.Row="3" Margin="0,20,0,0">
-      <StackPanel Margin="0,0,24,10">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.device.label}" />
-        <TextBox AutomationProperties.Name="{m:Text timeline.device.label}" Width="{DynamicResource Width.280}" Style="{StaticResource Input.Line}" Tag="{m:Text timeline.device.hint}" Text="{Binding DeviceText, UpdateSourceTrigger=PropertyChanged}">
-          <TextBox.InputBindings>
-            <KeyBinding Key="Return" Command="{Binding ReadCommand}" />
-          </TextBox.InputBindings>
-        </TextBox>
-      </StackPanel>
-      <StackPanel Margin="0,0,24,10">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.window.label}" />
-        <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-      <Button Margin="0,0,0,10" VerticalAlignment="Bottom" Command="{Binding ReadCommand}" Content="{m:Text timeline.read}" Style="{StaticResource Button.Primary}" />
-    </WrapPanel>
-
-    <!-- The kinds asked for, with how many each read found, and words to narrow them -->
-    <Grid Grid.Row="4" Margin="0,4,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.kinds.label}" />
-        <ItemsControl Focusable="False" ItemsPanel="{StaticResource Wrapped}" ItemsSource="{Binding Kinds}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <parts:Chip Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ToggleKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}">
-                <TextBlock>
-                  <Run Text="{Binding Text, Mode=OneWay}" />
-                  <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding CountText, Mode=OneWay}" />
-                </TextBlock>
-              </parts:Chip>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-      <TextBox Grid.Column="1" Width="{DynamicResource Width.260}" Margin="16,0,0,6" VerticalAlignment="Bottom" Style="{StaticResource Input.Line}" Tag="{m:Text timeline.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
-    </Grid>
-
-    <!-- What was read, what to know about it, and why not -->
-    <StackPanel Grid.Row="5" Margin="0,8,0,0">
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
       <Grid>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
-        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-      </Grid>
-      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding NoteText}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text timeline.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text timeline.intro}" Title="{m:Text timeline.title}" />
 
-    <Grid Grid.Row="6">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <!-- The events, the newest first -->
-      <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" MinHeight="38" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{DynamicResource Column.150}" />
-              <ColumnDefinition Width="{DynamicResource Column.104}" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text timeline.time}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text timeline.kind}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text timeline.detail}" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+        <!-- The device and how far back -->
+        <WrapPanel Grid.Row="3" Margin="0,20,0,0">
+          <StackPanel Margin="0,0,24,10">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.device.label}" />
+            <TextBox AutomationProperties.Name="{m:Text timeline.device.label}" Width="{DynamicResource Width.280}" Style="{StaticResource Input.Line}" Tag="{m:Text timeline.device.hint}" Text="{Binding DeviceText, UpdateSourceTrigger=PropertyChanged}">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Return" Command="{Binding ReadCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+          </StackPanel>
+          <StackPanel Margin="0,0,24,10">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.window.label}" />
+            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                    <Border.InputBindings>
-                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                    </Border.InputBindings>
-                    <Grid Margin="18,0,14,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="{DynamicResource Column.150}" />
-                        <ColumnDefinition Width="{DynamicResource Column.104}" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Muted}" Text="{Binding TimeText}" />
-                      <Border Grid.Column="1" Style="{StaticResource KindBadge}">
-                        <TextBlock Style="{StaticResource KindWord}" Text="{Binding KindText}" />
-                      </Border>
-                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
-                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
-                          <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Action, Mode=OneWay}" />
-                          <Run Text="  " />
-                          <Run Text="{Binding Caption, Mode=OneWay}" />
-                        </TextBlock>
-                      </StackPanel>
-                    </Grid>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Value="True">
-                      <DataTrigger.Binding>
-                        <MultiBinding Converter="{StaticResource Same}">
-                          <Binding />
-                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                      </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                    </DataTrigger>
-                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                    </Trigger>
-                  </DataTemplate.Triggers>
+                  <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </Border>
-
-      <!-- The event chosen -->
-      <Border Grid.Column="1" Width="{DynamicResource Width.360}" Margin="16,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-          <StackPanel Margin="18,14,18,16">
-            <Border Style="{StaticResource KindBadge}">
-              <TextBlock Style="{StaticResource KindWord}" Text="{Binding KindText}" />
-            </Border>
-            <TextBlock Margin="0,8,0,10" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextWrapping="Wrap" />
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
-            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text timeline.copy.detail}" Style="{StaticResource Button.Quiet}" />
           </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
-  </Grid>
+          <Button Margin="0,0,0,10" VerticalAlignment="Bottom" Command="{Binding ReadCommand}" Content="{m:Text timeline.read}" Style="{StaticResource Button.Primary}" />
+        </WrapPanel>
+
+        <!-- The kinds asked for, with how many each read found, and words to narrow them -->
+        <Grid Grid.Row="4" Margin="0,4,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text timeline.kinds.label}" />
+            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Wrapped}" ItemsSource="{Binding Kinds}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <parts:Chip Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ToggleKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}">
+                    <TextBlock>
+                      <Run Text="{Binding Text, Mode=OneWay}" />
+                      <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding CountText, Mode=OneWay}" />
+                    </TextBlock>
+                  </parts:Chip>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBox Grid.Column="1" Width="{DynamicResource Width.260}" Margin="16,0,0,6" VerticalAlignment="Bottom" Style="{StaticResource Input.Line}" Tag="{m:Text timeline.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+
+        <!-- What was read, what to know about it, and why not -->
+        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+          <Grid>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding NoteText}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
+          <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <parts:ListDetails Grid.Row="6" DetailsWidth="{DynamicResource Width.360}">
+          <!-- The events, the newest first -->
+          <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+            <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+            <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.560}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" MinHeight="38" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource Column.150}" />
+                    <ColumnDefinition Width="{DynamicResource Column.104}" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text timeline.time}" />
+                  <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text timeline.kind}" />
+                  <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text timeline.detail}" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                          <Border.InputBindings>
+                            <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                          </Border.InputBindings>
+                          <Grid Margin="18,0,14,0">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{DynamicResource Column.150}" />
+                              <ColumnDefinition Width="{DynamicResource Column.104}" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Muted}" Text="{Binding TimeText}" />
+                            <Border Grid.Column="1" Style="{StaticResource KindBadge}">
+                              <TextBlock Style="{StaticResource KindWord}" Text="{Binding KindText}" />
+                            </Border>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                              <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                              <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                                <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Action, Mode=OneWay}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding Caption, Mode=OneWay}" />
+                              </TextBlock>
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                          <DataTrigger Value="True">
+                            <DataTrigger.Binding>
+                              <MultiBinding Converter="{StaticResource Same}">
+                                <Binding />
+                                <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                              </MultiBinding>
+                            </DataTrigger.Binding>
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                          </DataTrigger>
+                          <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                          </Trigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </ScrollViewer>
+          </Border>
+
+          <!-- The event chosen -->
+          <Border Margin="0,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+              <StackPanel Margin="18,14,18,16">
+                <Border Style="{StaticResource KindBadge}">
+                  <TextBlock Style="{StaticResource KindWord}" Text="{Binding KindText}" />
+                </Border>
+                <TextBlock Margin="0,8,0,10" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+                <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text timeline.copy.detail}" Style="{StaticResource Button.Quiet}" />
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </parts:ListDetails>
+      </Grid>
+    </Border>
+  </ScrollViewer>
 </UserControl>

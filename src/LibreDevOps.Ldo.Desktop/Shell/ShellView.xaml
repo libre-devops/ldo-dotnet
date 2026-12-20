@@ -447,9 +447,9 @@
       <ContentControl Grid.Column="1" m:Motion.EnterOn="{Binding CurrentPage}" m:Motion.Rise="6" Content="{Binding CurrentPage}" Focusable="False" />
     </Grid>
 
-    <!-- The status bar -->
+    <!-- The status bar: the requests and the version go under the status where they don't fit beside it -->
     <Border Grid.Row="2" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-      <Grid Margin="16,0">
+      <runsView:FoldingBar Margin="16,0" Gap="16" LineGap="4">
         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
           <Ellipse Width="6" Height="6" Margin="0,0,8,0" Fill="{DynamicResource Warning.Text}" Visibility="{Binding IsDemo, Converter={StaticResource Show.WhenTrue}}" />
           <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding StatusText}" />
@@ -491,7 +491,7 @@
           </Button>
           <TextBlock FontSize="{DynamicResource Size.11}" Style="{StaticResource Text.Label}" Text="{Binding VersionText}" />
         </StackPanel>
-      </Grid>
+      </runsView:FoldingBar>
     </Border>
 
     <!-- Notes in the corner, newest lowest: a failure stays until closed, the rest go after six seconds unless the pointer or the focus is on them -->

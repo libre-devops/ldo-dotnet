@@ -66,8 +66,8 @@ public sealed partial class ResultGrid : UserControl
     }
 
     /// <summary>
-    /// Whether the mouse wheel scrolls the page the table is on rather than the table's rows: true
-    /// where the table is drawn whole inside a page that scrolls, false where its rows scroll.
+    /// Whether a turn of the mouse wheel that the table's rows can't use scrolls the page the table
+    /// is on: true inside a page that scrolls. Rows that scroll down keep a turn they can use.
     /// </summary>
     public bool WheelPassesOn
     {

@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
-             AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+             xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
+             m:Narrow.Below="800" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
   <UserControl.Resources>
     <DataTemplate x:Key="Fact">
       <Grid Margin="0,3">
@@ -46,261 +47,304 @@
       </Style.Triggers>
     </Style>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24" Background="Transparent">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text analyzer.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text analyzer.intro}" Title="{m:Text analyzer.title}" />
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+      <Grid Background="Transparent">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text analyzer.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text analyzer.intro}" Title="{m:Text analyzer.title}" />
 
-    <!-- Opening, and what is shown -->
-    <Grid Grid.Row="3" Margin="0,20,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Bottom" Orientation="Horizontal">
-        <Button Command="{Binding OpenCommand}" Content="{m:Text analyzer.open}" Style="{StaticResource Button.Primary}" />
-        <Button Margin="8,0,0,0" Command="{Binding ClearCommand}" Content="{m:Text analyzer.clear}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}" />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Margin="24,0,0,0" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.view.label}" />
-        <StackPanel Orientation="Horizontal">
-          <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Views}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseViewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <ItemsControl Margin="18,0,0,0" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Severities}" Visibility="{Binding ShowsFindings, Converter={StaticResource Show.WhenTrue}}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseSeverityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+        <!-- Opening, and what is shown. The filter goes under the buttons where they don't fit side by side, and the
+             view on a line of its own where the room between them is too little -->
+        <runs:FoldingBar Grid.Row="3" Margin="0,20,0,0" Gap="24" LineGap="12" MiddleWidth="{DynamicResource Width.300}">
+          <StackPanel VerticalAlignment="Bottom" Orientation="Horizontal">
+            <Button Command="{Binding OpenCommand}" Content="{m:Text analyzer.open}" Style="{StaticResource Button.Primary}" />
+            <Button Margin="8,0,0,0" Command="{Binding ClearCommand}" Content="{m:Text analyzer.clear}" Style="{StaticResource Button.Quiet}" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+          <StackPanel Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.view.label}" />
+            <!-- The panel's margin and those of what is in it cancel out, so a line wrapped under another starts
+                 at the left with a gap above it -->
+            <WrapPanel Margin="-18,-6,0,0">
+              <ItemsControl Margin="18,6,0,0" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Views}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseViewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ItemsControl Margin="18,6,0,0" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Severities}" Visibility="{Binding ShowsFindings, Converter={StaticResource Show.WhenTrue}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseSeverityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </WrapPanel>
+          </StackPanel>
+          <TextBox Width="{DynamicResource Width.280}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Style="{StaticResource Input.Line}" Tag="{m:Text analyzer.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}" />
+        </runs:FoldingBar>
+
+        <StackPanel Grid.Row="4" Margin="0,16,0,0">
+          <Grid>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" TextWrapping="Wrap" />
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+          <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
         </StackPanel>
-      </StackPanel>
-      <TextBox Grid.Column="3" Width="{DynamicResource Width.280}" VerticalAlignment="Bottom" Style="{StaticResource Input.Line}" Tag="{m:Text analyzer.filter.hint}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}" />
-    </Grid>
 
-    <StackPanel Grid.Row="4" Margin="0,16,0,0">
-      <Grid>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" TextWrapping="Wrap" />
-        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-      </Grid>
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <!-- Where to drop results, before any is open -->
+        <Grid Grid.Row="5" MinHeight="180" Margin="0,16,0,0" VerticalAlignment="Top" Visibility="{Binding HasNoDevices, Converter={StaticResource Show.WhenTrue}}">
+          <Rectangle RadiusX="10" RadiusY="10" Stroke="{DynamicResource Border.Strong}" StrokeDashArray="6 4" StrokeThickness="1.5" />
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Path HorizontalAlignment="Center" Data="{StaticResource Icon.Analyzer}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
+            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text analyzer.nothing}" />
+          </StackPanel>
+        </Grid>
 
-    <!-- Where to drop results, before any is open -->
-    <Grid Grid.Row="5" MinHeight="180" Margin="0,16,0,0" VerticalAlignment="Top" Visibility="{Binding HasNoDevices, Converter={StaticResource Show.WhenTrue}}">
-      <Rectangle RadiusX="10" RadiusY="10" Stroke="{DynamicResource Border.Strong}" StrokeDashArray="6 4" StrokeThickness="1.5" />
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Path HorizontalAlignment="Center" Data="{StaticResource Icon.Analyzer}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
-        <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text analyzer.nothing}" />
-      </StackPanel>
-    </Grid>
-
-    <Grid Grid.Row="5" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="{DynamicResource Column.230}" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <!-- Each device whose result is open: choose one to see its rows alone -->
-      <Border Margin="0,14,16,0" VerticalAlignment="Top" Style="{StaticResource Card}">
-        <StackPanel>
-          <TextBlock Margin="16,12,16,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.devices}" />
-          <ItemsControl Focusable="False" ItemsSource="{Binding Devices}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border x:Name="Row" Padding="16,10" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                  <Border.InputBindings>
-                    <MouseBinding Command="{Binding DataContext.ChooseDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                  </Border.InputBindings>
-                  <StackPanel>
-                    <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Host}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                    <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding FromText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FromText}" />
-                    <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RunText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RunText}" />
-                    <WrapPanel Margin="0,6,0,0">
-                      <Border Margin="0,0,6,0" Padding="7,1" Background="{DynamicResource Danger.Tint}" CornerRadius="8" Visibility="{Binding HasErrors, Converter={StaticResource Show.WhenTrue}}">
-                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ErrorsText}" />
-                      </Border>
-                      <Border Margin="0,0,6,0" Padding="7,1" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
-                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding WarningsText}" />
-                      </Border>
-                      <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding InformationalText}" />
-                    </WrapPanel>
-                  </StackPanel>
-                </Border>
-                <DataTemplate.Triggers>
-                  <DataTrigger Value="True">
-                    <DataTrigger.Binding>
-                      <MultiBinding Converter="{StaticResource Same}">
-                        <Binding />
-                        <Binding Path="DataContext.Device" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                      </MultiBinding>
-                    </DataTrigger.Binding>
-                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                  </DataTrigger>
-                  <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                  </Trigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
-      <!-- The findings, errors first -->
-      <Border Grid.Column="1" Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasFindings, Converter={StaticResource Show.WhenTrue}}">
-        <Grid>
+        <!-- The devices at the left, or above the rest where the page is narrow for its text -->
+        <Grid Grid.Row="5" Visibility="{Binding HasDevices, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.230}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" MinHeight="38" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{DynamicResource Column.86}" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text analyzer.severity}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.check}" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding FindingRows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border x:Name="Row" MinHeight="56" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                    <Border.InputBindings>
-                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                    </Border.InputBindings>
-                    <Grid Margin="18,0,14,0">
+
+          <!-- Each device whose result is open: choose one to see its rows alone -->
+          <Border VerticalAlignment="Top">
+            <Border.Style>
+              <Style BasedOn="{StaticResource Card}" TargetType="Border">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Margin" Value="0,14,16,0" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.Row" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="Margin" Value="0,14,0,0" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <StackPanel>
+              <TextBlock Margin="16,12,16,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.devices}" />
+              <ItemsControl Focusable="False" ItemsSource="{Binding Devices}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border x:Name="Row" Padding="16,10" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                      <Border.InputBindings>
+                        <MouseBinding Command="{Binding DataContext.ChooseDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                      </Border.InputBindings>
+                      <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Host}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding FromText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FromText}" />
+                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding RunText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RunText}" />
+                        <WrapPanel Margin="0,6,0,0">
+                          <Border Margin="0,0,6,0" Padding="7,1" Background="{DynamicResource Danger.Tint}" CornerRadius="8" Visibility="{Binding HasErrors, Converter={StaticResource Show.WhenTrue}}">
+                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ErrorsText}" />
+                          </Border>
+                          <Border Margin="0,0,6,0" Padding="7,1" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
+                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding WarningsText}" />
+                          </Border>
+                          <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding InformationalText}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </Border>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Value="True">
+                        <DataTrigger.Binding>
+                          <MultiBinding Converter="{StaticResource Same}">
+                            <Binding />
+                            <Binding Path="DataContext.Device" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                          </MultiBinding>
+                        </DataTrigger.Binding>
+                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                      </DataTrigger>
+                      <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                      </Trigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- The findings or the facts, with the finding chosen beside them, or under them where they would have
+               too little room -->
+          <parts:ListDetails DetailsWidth="{DynamicResource Width.300}" ListWidth="{DynamicResource Width.450}">
+            <parts:ListDetails.Style>
+              <Style TargetType="parts:ListDetails">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding (m:Narrow.Is), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </parts:ListDetails.Style>
+            <Grid>
+              <!-- The findings, errors first -->
+              <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasFindings, Converter={StaticResource Show.WhenTrue}}">
+                <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+                <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.450}">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" MinHeight="38" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="18,0,14,0" VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="{DynamicResource Column.86}" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
-                      <Border Style="{StaticResource SeverityBadge}">
-                        <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
-                      </Border>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-                          <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Check}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Check}" />
-                          <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}">
-                            <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Host, Mode=OneWay}" />
-                            <Run Text="  " />
-                            <Run Text="{Binding Category, Mode=OneWay}" />
-                          </TextBlock>
-                        </Grid>
-                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ResultLine}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}" />
-                      </StackPanel>
+                      <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text analyzer.severity}" />
+                      <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.check}" />
                     </Grid>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Value="True">
-                      <DataTrigger.Binding>
-                        <MultiBinding Converter="{StaticResource Same}">
-                          <Binding />
-                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                      </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                    </DataTrigger>
-                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                    </Trigger>
-                  </DataTemplate.Triggers>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </Border>
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                      <ItemsControl Focusable="False" ItemsSource="{Binding FindingRows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border x:Name="Row" MinHeight="56" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                              <Border.InputBindings>
+                                <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                              </Border.InputBindings>
+                              <Grid Margin="18,0,14,0">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="{DynamicResource Column.86}" />
+                                  <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource SeverityBadge}">
+                                  <TextBlock Style="{StaticResource SeverityWord}" Text="{Binding SeverityText}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <Grid>
+                                    <Grid.ColumnDefinitions>
+                                      <ColumnDefinition Width="*" />
+                                      <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Check}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Check}" />
+                                    <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}">
+                                      <Run Foreground="{DynamicResource Text.Secondary}" Text="{Binding Host, Mode=OneWay}" />
+                                      <Run Text="  " />
+                                      <Run Text="{Binding Category, Mode=OneWay}" />
+                                    </TextBlock>
+                                  </Grid>
+                                  <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ResultLine}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                              <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                  <MultiBinding Converter="{StaticResource Same}">
+                                    <Binding />
+                                    <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                  </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                              </DataTrigger>
+                              <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                              </Trigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </ScrollViewer>
+              </Border>
 
-      <!-- The facts, as each analyzer recorded them -->
-      <Border Grid.Column="1" Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasFacts, Converter={StaticResource Show.WhenTrue}}">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" MinHeight="38" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{DynamicResource Column.120}" />
-              <ColumnDefinition Width="{DynamicResource Column.100}" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text analyzer.host}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.section}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.fact}" />
-            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.value}" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding FactRows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border MinHeight="36" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                    <Grid Margin="18,0,14,0">
+              <!-- The facts, as each analyzer recorded them -->
+              <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasFacts, Converter={StaticResource Show.WhenTrue}}">
+                <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+                <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.450}">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" MinHeight="38" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="18,0,14,0" VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="{DynamicResource Column.120}" />
                         <ColumnDefinition Width="{DynamicResource Column.100}" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Host}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Section}" />
-                      <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                      <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock x:Name="Value" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
-                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Alert}" />
-                      </StackPanel>
+                      <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text analyzer.host}" />
+                      <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.section}" />
+                      <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.fact}" />
+                      <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.value}" />
                     </Grid>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsHigh}" Value="True">
-                      <Setter TargetName="Value" Property="Foreground" Value="{DynamicResource Danger.Text}" />
-                    </DataTrigger>
-                  </DataTemplate.Triggers>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </Border>
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                      <ItemsControl Focusable="False" ItemsSource="{Binding FactRows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border MinHeight="36" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                              <Grid Margin="18,0,14,0">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="{DynamicResource Column.120}" />
+                                  <ColumnDefinition Width="{DynamicResource Column.100}" />
+                                  <ColumnDefinition Width="*" />
+                                  <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding Host}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Section}" />
+                                <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
+                                  <TextBlock x:Name="Value" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Alert}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding IsHigh}" Value="True">
+                                <Setter TargetName="Value" Property="Foreground" Value="{DynamicResource Danger.Text}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </ScrollViewer>
+              </Border>
+            </Grid>
 
-      <!-- The finding chosen, and what to do about it -->
-      <Border Grid.Column="2" Width="{DynamicResource Width.300}" Margin="16,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-          <StackPanel Margin="18,14,18,16">
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.found}" />
-            <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Result}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.guidance}" />
-            <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding GuidanceText}" TextWrapping="Wrap" />
-            <Button Margin="0,14,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyFindingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text analyzer.copy}" Style="{StaticResource Button.Quiet}" />
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
-  </Grid>
+            <!-- The finding chosen, and what to do about it -->
+            <Border Margin="0,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+              <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+                <StackPanel Margin="18,14,18,16">
+                  <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+                  <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.found}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Result}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text analyzer.guidance}" />
+                  <TextBlock FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding GuidanceText}" TextWrapping="Wrap" />
+                  <Button Margin="0,14,0,0" HorizontalAlignment="Left" Command="{Binding DataContext.CopyFindingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text analyzer.copy}" Style="{StaticResource Button.Quiet}" />
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+          </parts:ListDetails>
+        </Grid>
+      </Grid>
+    </Border>
+  </ScrollViewer>
 </UserControl>

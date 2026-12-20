@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs"
              xmlns:pim="clr-namespace:LibreDevOps.Ldo.App.Pim;assembly=LibreDevOps.Ldo.App"
              PreviewKeyDown="OnPageKey">
   <UserControl.InputBindings>
@@ -82,270 +83,276 @@
 
   </UserControl.Resources>
   <Grid>
-    <Grid Margin="32,24,32,24">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-      </Grid.RowDefinitions>
-      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text pim.prompt}" />
-      <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text pim.intro}" Title="{m:Text pim.title}" />
-
-      <StackPanel Grid.Row="3" Margin="0,20,0,0">
-        <!-- The three tabs, each with its count; Ctrl+1, Ctrl+2 and Ctrl+3 choose them -->
+    <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+    <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+      <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
         <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <StackPanel Orientation="Horizontal" ToolTip="{Binding UncountedText}" ToolTipService.IsEnabled="{Binding IsPartlyCounted}">
-            <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Eligible}" Content="{Binding EligibleTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Eligible}" />
-            <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Active}" Content="{Binding ActiveTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Active}" />
-            <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Pending}" Content="{Binding PendingTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Pending}" />
-          </StackPanel>
-          <TextBlock Grid.Column="1" Margin="16,0" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text pim.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-          <Button AutomationProperties.Name="{m:Text pim.refresh}" Grid.Column="2" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
-            <StackPanel Orientation="Horizontal">
-              <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
-              <TextBlock Margin="8,0,0,0" Text="{m:Text pim.refresh}" />
-            </StackPanel>
-          </Button>
-        </Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text pim.prompt}" />
+          <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text pim.intro}" Title="{m:Text pim.title}" />
 
-        <!-- The filter, Ctrl+F from anywhere on the page, and the chips that show and hide an area -->
-        <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
-          <TextBox x:Name="FilterBox" Width="{DynamicResource Width.300}" PreviewKeyDown="OnFilterKey" Style="{StaticResource Input.Line}" Tag="{m:Text pim.filter}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
-          <ToggleButton Margin="16,0,0,0" Content="{m:Text pim.area.azure}" IsChecked="{Binding ShowAzure}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="8,0,0,0" Content="{m:Text pim.area.entra}" IsChecked="{Binding ShowEntra}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="8,0,0,0" Content="{m:Text pim.area.groups}" IsChecked="{Binding ShowGroups}" Style="{StaticResource Chip}" />
-          <ToggleButton Margin="16,0,0,0" Content="{m:Text pim.permanent}" IsChecked="{Binding PermanentOnly}" Style="{StaticResource Chip}" ToolTip="{m:Text pim.permanent.hint}" Visibility="{Binding IsActiveTab, Converter={StaticResource Show.WhenTrue}}" />
-          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding ShownText}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
-          <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text pim.clear.filters}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}" />
-        </StackPanel>
-      </StackPanel>
-
-      <!-- The areas that could not be read -->
-      <ItemsControl Grid.Row="4" Margin="0,16,0,0" Focusable="False" ItemsSource="{Binding Warnings}" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
-              <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-                <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="3" Margin="0,20,0,0">
+            <!-- The three tabs, each with its count; Ctrl+1, Ctrl+2 and Ctrl+3 choose them. The refresh goes under
+                 the tabs where they don't fit beside it -->
+            <runs:FoldingBar Gap="16" LineGap="8">
+              <StackPanel Orientation="Horizontal" ToolTip="{Binding UncountedText}" ToolTipService.IsEnabled="{Binding IsPartlyCounted}">
+                <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Eligible}" Content="{Binding EligibleTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Eligible}" />
+                <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Active}" Content="{Binding ActiveTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Active}" />
+                <Button Command="{Binding ChooseTabCommand}" CommandParameter="{x:Static pim:PimTab.Pending}" Content="{Binding PendingTabText}" Style="{StaticResource Tab}" Tag="{x:Static pim:PimTab.Pending}" />
               </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <Grid Grid.Row="6">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <DockPanel>
-          <!-- The selection bar: what is ticked, and the tab's one action on all of it -->
-          <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
-            <DockPanel>
-              <Button Command="{Binding ActOnTickedCommand}" Content="{Binding TickedActionText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
-              <Button Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
-              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SelectionText}" />
-            </DockPanel>
-          </Border>
-
-          <!-- The roles -->
-          <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}">
-            <Grid>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" MinHeight="38" />
-                <RowDefinition Height="*" />
-              </Grid.RowDefinitions>
-              <DockPanel Margin="18,0,14,0">
-                <Border Width="30" DockPanel.Dock="Left" Visibility="{Binding CanTick, Converter={StaticResource Show.WhenTrue}}" />
-                <Grid VerticalAlignment="Center">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2.2*" />
-                    <ColumnDefinition Width="2.4*" />
-                    <ColumnDefinition Width="{DynamicResource Column.150}" />
-                    <ColumnDefinition Width="{DynamicResource Column.112}" />
-                    <ColumnDefinition Width="{DynamicResource Column.100}" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.column.role}" />
-                  <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.scope}" />
-                  <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.state}" />
-                  <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.ends}" />
-                </Grid>
-              </DockPanel>
-              <!-- The card grows with its rows to the bottom of the page, then the rows scroll inside it -->
-              <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-                <ItemsControl Focusable="False" ItemsSource="{Binding Source={StaticResource Grouped}}">
-                  <ItemsControl.GroupStyle>
-                    <GroupStyle>
-                      <GroupStyle.HeaderTemplate>
-                        <!-- An area's heading folds its rows away, or opens them again: every row of a group shares its fold -->
-                        <DataTemplate>
-                          <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.FoldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Items[0]}" Style="{StaticResource Fold}" ToolTip="{m:Text pim.fold.tip}">
-                            <Border MinHeight="32" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                              <StackPanel Margin="14,0" VerticalAlignment="Center" Orientation="Horizontal">
-                                <Path Width="10" Height="10" Margin="0,1,8,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Secondary}">
-                                  <Path.Style>
-                                    <Style BasedOn="{StaticResource Icon}" TargetType="Path">
-                                      <Setter Property="RenderTransform">
-                                        <Setter.Value>
-                                          <RotateTransform Angle="0" />
-                                        </Setter.Value>
-                                      </Setter>
-                                      <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items[0].IsFolded}" Value="True">
-                                          <Setter Property="RenderTransform">
-                                            <Setter.Value>
-                                              <RotateTransform Angle="-90" />
-                                            </Setter.Value>
-                                          </Setter>
-                                        </DataTrigger>
-                                      </Style.Triggers>
-                                    </Style>
-                                  </Path.Style>
-                                </Path>
-                                <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Name}" />
-                                <TextBlock Margin="8,0,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
-                              </StackPanel>
-                            </Border>
-                          </Button>
-                        </DataTemplate>
-                      </GroupStyle.HeaderTemplate>
-                    </GroupStyle>
-                  </ItemsControl.GroupStyle>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border x:Name="Row" MinHeight="46" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                        <Border.InputBindings>
-                          <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                        </Border.InputBindings>
-                        <DockPanel Margin="18,0,14,0">
-                          <CheckBox Width="30" VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text pim.tick}" AutomationProperties.Name="{Binding TickName}" DockPanel.Dock="Left" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" Visibility="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
-                          <Grid>
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="2.2*" />
-                              <ColumnDefinition Width="2.4*" />
-                              <ColumnDefinition Width="{DynamicResource Column.150}" />
-                              <ColumnDefinition Width="{DynamicResource Column.112}" />
-                              <ColumnDefinition Width="{DynamicResource Column.100}" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Margin="0,0,12,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" />
-                            <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
-                              <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
-                            </Border>
-                            <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding EndsText}" />
-                            <TextBlock Grid.Column="1" Margin="0,0,12,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Place}" />
-                            <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" AutomationProperties.Name="{Binding ActName}" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
-                          </Grid>
-                        </DockPanel>
-                      </Border>
-                      <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding IsFolded}" Value="True">
-                          <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsTicked}" Value="True">
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                        </DataTrigger>
-                        <DataTrigger Value="True">
-                          <DataTrigger.Binding>
-                            <MultiBinding Converter="{StaticResource Same}">
-                              <Binding />
-                              <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                            </MultiBinding>
-                          </DataTrigger.Binding>
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Waiting">
-                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Warning.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Warning.Text}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Assigned">
-                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Info.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Info.Text}" />
-                          <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Active">
-                          <Setter TargetName="State" Property="Background" Value="{DynamicResource Success.Tint}" />
-                          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Success.Text}" />
-                          <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
-                          <Setter TargetName="Act" Property="Foreground" Value="{DynamicResource Text.Primary}" />
-                        </DataTrigger>
-                      </DataTemplate.Triggers>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-            </Grid>
-          </Border>
-        </DockPanel>
-
-        <!-- The chosen row's details: its facts, its settings read when it is chosen, and the record as sent -->
-        <Border Grid.Column="1" Width="{DynamicResource Width.310}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Details}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasDetails, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-          <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-            <StackPanel Margin="18,14,18,16">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock FontSize="{DynamicResource Size.18}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
-                <Button Grid.Column="1" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text pim.details.close}" Command="{Binding DataContext.CloseDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Button.Quiet}">
-                  <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
-                </Button>
-              </Grid>
-              <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding KindText}" />
-              <TextBlock Margin="0,10,0,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Row.StateText}" />
-
-              <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{Binding Heading}" />
-              <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
-
-              <StackPanel Visibility="{Binding ShowsSettings, Converter={StaticResource Show.WhenTrue}}">
-                <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pim.details.settings}" />
-                <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.directory}" TextWrapping="Wrap" Visibility="{Binding IsDirectoryWide, Converter={StaticResource Show.WhenTrue}}" />
-                <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.reading}" Visibility="{Binding IsReading, Converter={StaticResource Show.WhenTrue}}" />
-                <StackPanel Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
-                  <TextBlock Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
-                  <Button Margin="0,8,0,0" HorizontalAlignment="Left" Command="{Binding LoadSettingsCommand}" Content="{m:Text pim.details.try.again}" Style="{StaticResource Button.Quiet}" />
+              <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text pim.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+              <Button HorizontalAlignment="Left" AutomationProperties.Name="{m:Text pim.refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
+                  <TextBlock Margin="8,0,0,0" Text="{m:Text pim.refresh}" />
                 </StackPanel>
-                <ItemsControl Focusable="False" ItemsSource="{Binding Settings}" ItemTemplate="{StaticResource Fact}" />
-                <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Notes}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Path Width="14" Height="14" Margin="0,2,8,0" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Info.Text}" Style="{StaticResource Icon}" />
-                        <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding}" TextWrapping="Wrap" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
+              </Button>
+            </runs:FoldingBar>
 
-              <WrapPanel Margin="0,16,0,0">
-                <Button Margin="0,0,8,8" Command="{Binding CopyNameCommand}" Content="{m:Text pim.details.copy.name}" Style="{StaticResource Button.Quiet}" />
-                <Button Margin="0,0,8,8" Command="{Binding CopyJsonCommand}" Content="{m:Text pim.details.copy.json}" Style="{StaticResource Button.Quiet}" />
-                <ToggleButton Margin="0,0,8,8" Content="{m:Text pim.details.show.raw}" IsChecked="{Binding ShowRaw}" Style="{StaticResource Chip}" />
-              </WrapPanel>
-              <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
-              <Border Margin="0,8,0,0" Padding="10,8" Background="{DynamicResource Bg.Base}" CornerRadius="6" Visibility="{Binding ShowRaw, Converter={StaticResource Show.WhenTrue}}">
-                <TextBox AutomationProperties.Name="{m:Text pim.details.raw}" MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+            <!-- The filter, Ctrl+F from anywhere on the page, and the chips that show and hide an area -->
+            <!-- The panel's margin and those of what is in it cancel out, so a line wrapped under another starts
+                 at the left with a gap above it -->
+            <WrapPanel Margin="-16,6,0,0">
+              <TextBox x:Name="FilterBox" Width="{DynamicResource Width.300}" Margin="16,8,0,0" PreviewKeyDown="OnFilterKey" Style="{StaticResource Input.Line}" Tag="{m:Text pim.filter}" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+              <StackPanel Margin="16,8,0,0" Orientation="Horizontal">
+                <ToggleButton Content="{m:Text pim.area.azure}" IsChecked="{Binding ShowAzure}" Style="{StaticResource Chip}" />
+                <ToggleButton Margin="8,0,0,0" Content="{m:Text pim.area.entra}" IsChecked="{Binding ShowEntra}" Style="{StaticResource Chip}" />
+                <ToggleButton Margin="8,0,0,0" Content="{m:Text pim.area.groups}" IsChecked="{Binding ShowGroups}" Style="{StaticResource Chip}" />
+              </StackPanel>
+              <ToggleButton Margin="16,8,0,0" Content="{m:Text pim.permanent}" IsChecked="{Binding PermanentOnly}" Style="{StaticResource Chip}" ToolTip="{m:Text pim.permanent.hint}" Visibility="{Binding IsActiveTab, Converter={StaticResource Show.WhenTrue}}" />
+              <StackPanel Margin="16,8,0,0" Orientation="Horizontal" Visibility="{Binding IsFiltered, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding ShownText}" />
+                <Button Margin="12,0,0,0" Command="{Binding ClearFiltersCommand}" Content="{m:Text pim.clear.filters}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" />
+              </StackPanel>
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- The areas that could not be read -->
+          <ItemsControl Grid.Row="4" Margin="0,16,0,0" Focusable="False" ItemsSource="{Binding Warnings}" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+                    <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <parts:ListDetails Grid.Row="6" DetailsWidth="{DynamicResource Width.310}" ListWidth="{DynamicResource Width.640}">
+            <DockPanel>
+              <!-- The selection bar: what is ticked, and the tab's one action on all of it -->
+              <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
+                <DockPanel>
+                  <Button Command="{Binding ActOnTickedCommand}" Content="{Binding TickedActionText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+                  <Button Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+                  <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SelectionText}" />
+                </DockPanel>
               </Border>
-            </StackPanel>
-          </ScrollViewer>
-        </Border>
-      </Grid>
-    </Grid>
+
+              <!-- The roles -->
+              <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}">
+                <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+                <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.640}">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" MinHeight="38" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="18,0,14,0">
+                      <Border Width="30" DockPanel.Dock="Left" Visibility="{Binding CanTick, Converter={StaticResource Show.WhenTrue}}" />
+                      <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="2.2*" />
+                          <ColumnDefinition Width="2.4*" />
+                          <ColumnDefinition Width="{DynamicResource Column.150}" />
+                          <ColumnDefinition Width="{DynamicResource Column.112}" />
+                          <ColumnDefinition Width="{DynamicResource Column.100}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.column.role}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.scope}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.state}" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text pim.column.ends}" />
+                      </Grid>
+                    </DockPanel>
+                    <!-- The card grows with its rows to the bottom of the page, then the rows scroll inside it -->
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                      <ItemsControl Focusable="False" ItemsSource="{Binding Source={StaticResource Grouped}}">
+                        <ItemsControl.GroupStyle>
+                          <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                              <!-- An area's heading folds its rows away, or opens them again: every row of a group shares its fold -->
+                              <DataTemplate>
+                                <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.FoldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Items[0]}" Style="{StaticResource Fold}" ToolTip="{m:Text pim.fold.tip}">
+                                  <Border MinHeight="32" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                                    <StackPanel Margin="14,0" VerticalAlignment="Center" Orientation="Horizontal">
+                                      <Path Width="10" Height="10" Margin="0,1,8,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Secondary}">
+                                        <Path.Style>
+                                          <Style BasedOn="{StaticResource Icon}" TargetType="Path">
+                                            <Setter Property="RenderTransform">
+                                              <Setter.Value>
+                                                <RotateTransform Angle="0" />
+                                              </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                              <DataTrigger Binding="{Binding Items[0].IsFolded}" Value="True">
+                                                <Setter Property="RenderTransform">
+                                                  <Setter.Value>
+                                                    <RotateTransform Angle="-90" />
+                                                  </Setter.Value>
+                                                </Setter>
+                                              </DataTrigger>
+                                            </Style.Triggers>
+                                          </Style>
+                                        </Path.Style>
+                                      </Path>
+                                      <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Name}" />
+                                      <TextBlock Margin="8,0,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding ItemCount}" />
+                                    </StackPanel>
+                                  </Border>
+                                </Button>
+                              </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                          </GroupStyle>
+                        </ItemsControl.GroupStyle>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border x:Name="Row" MinHeight="46" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                              <Border.InputBindings>
+                                <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                              </Border.InputBindings>
+                              <DockPanel Margin="18,0,14,0">
+                                <CheckBox Width="30" VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text pim.tick}" AutomationProperties.Name="{Binding TickName}" DockPanel.Dock="Left" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" Visibility="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+                                <Grid>
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2.2*" />
+                                    <ColumnDefinition Width="2.4*" />
+                                    <ColumnDefinition Width="{DynamicResource Column.150}" />
+                                    <ColumnDefinition Width="{DynamicResource Column.112}" />
+                                    <ColumnDefinition Width="{DynamicResource Column.100}" />
+                                  </Grid.ColumnDefinitions>
+                                  <TextBlock Margin="0,0,12,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" />
+                                  <Border x:Name="State" Grid.Column="2" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
+                                    <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" />
+                                  </Border>
+                                  <TextBlock x:Name="Ends" Grid.Column="3" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding EndsText}" />
+                                  <TextBlock Grid.Column="1" Margin="0,0,12,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Place}" />
+                                  <Button x:Name="Act" Grid.Column="4" HorizontalAlignment="Right" AutomationProperties.Name="{Binding ActName}" Command="{Binding DataContext.ActCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding ActionText}" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Button.Row}" Visibility="{Binding CanAct, Converter={StaticResource Show.WhenTrue}}" />
+                                </Grid>
+                              </DockPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding IsFolded}" Value="True">
+                                <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsTicked}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                              </DataTrigger>
+                              <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                  <MultiBinding Converter="{StaticResource Same}">
+                                    <Binding />
+                                    <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                  </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding State}" Value="Waiting">
+                                <Setter TargetName="State" Property="Background" Value="{DynamicResource Warning.Tint}" />
+                                <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Warning.Text}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding State}" Value="Assigned">
+                                <Setter TargetName="State" Property="Background" Value="{DynamicResource Info.Tint}" />
+                                <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Info.Text}" />
+                                <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding State}" Value="Active">
+                                <Setter TargetName="State" Property="Background" Value="{DynamicResource Success.Tint}" />
+                                <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Success.Text}" />
+                                <Setter TargetName="Ends" Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                                <Setter TargetName="Act" Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </ScrollViewer>
+              </Border>
+            </DockPanel>
+
+            <!-- The chosen row's details: its facts, its settings read when it is chosen, and the record as sent -->
+            <Border Margin="0,16,0,0" VerticalAlignment="Top" DataContext="{Binding Details}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasDetails, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+              <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+                <StackPanel Margin="18,14,18,16">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontSize="{DynamicResource Size.18}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Title}" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{m:Text pim.details.close}" Command="{Binding DataContext.CloseDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Button.Quiet}">
+                      <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />
+                    </Button>
+                  </Grid>
+                  <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding KindText}" />
+                  <TextBlock Margin="0,10,0,0" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Row.StateText}" />
+
+                  <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{Binding Heading}" />
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
+
+                  <StackPanel Visibility="{Binding ShowsSettings, Converter={StaticResource Show.WhenTrue}}">
+                    <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pim.details.settings}" />
+                    <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.directory}" TextWrapping="Wrap" Visibility="{Binding IsDirectoryWide, Converter={StaticResource Show.WhenTrue}}" />
+                    <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text pim.details.reading}" Visibility="{Binding IsReading, Converter={StaticResource Show.WhenTrue}}" />
+                    <StackPanel Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+                      <TextBlock Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+                      <Button Margin="0,8,0,0" HorizontalAlignment="Left" Command="{Binding LoadSettingsCommand}" Content="{m:Text pim.details.try.again}" Style="{StaticResource Button.Quiet}" />
+                    </StackPanel>
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Settings}" ItemTemplate="{StaticResource Fact}" />
+                    <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding Notes}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Path Width="14" Height="14" Margin="0,2,8,0" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Info.Text}" Style="{StaticResource Icon}" />
+                            <TextBlock Grid.Column="1" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding}" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <WrapPanel Margin="0,16,0,0">
+                    <Button Margin="0,0,8,8" Command="{Binding CopyNameCommand}" Content="{m:Text pim.details.copy.name}" Style="{StaticResource Button.Quiet}" />
+                    <Button Margin="0,0,8,8" Command="{Binding CopyJsonCommand}" Content="{m:Text pim.details.copy.json}" Style="{StaticResource Button.Quiet}" />
+                    <ToggleButton Margin="0,0,8,8" Content="{m:Text pim.details.show.raw}" IsChecked="{Binding ShowRaw}" Style="{StaticResource Chip}" />
+                  </WrapPanel>
+                  <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" />
+                  <Border Margin="0,8,0,0" Padding="10,8" Background="{DynamicResource Bg.Base}" CornerRadius="6" Visibility="{Binding ShowRaw, Converter={StaticResource Show.WhenTrue}}">
+                    <TextBox AutomationProperties.Name="{m:Text pim.details.raw}" MaxHeight="320" Background="Transparent" BorderThickness="0" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Text="{Binding RawText, Mode=OneWay}" VerticalScrollBarVisibility="Auto" />
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+          </parts:ListDetails>
+        </Grid>
+      </Border>
+    </ScrollViewer>
 
     <!-- The activation or deactivation being asked for: over the page, dimmed behind it, with
          the focus kept inside until it closes -->
@@ -354,7 +361,7 @@
         <KeyBinding Key="Escape" Command="{Binding CloseRequestCommand}" />
       </Grid.InputBindings>
       <Border Background="{DynamicResource Scrim}" />
-      <Border MaxWidth="720" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Request}" Style="{StaticResource Card}">
+      <Border x:Name="RequestCard" MaxWidth="{DynamicResource Width.720}" Margin="32,24" VerticalAlignment="Center" m:Narrow.Below="600" DataContext="{Binding Request}" Style="{StaticResource Card}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14">
             <Grid>
@@ -369,6 +376,7 @@
               <Button Grid.Column="1" Command="{Binding DataContext.CloseRequestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pim.close}" IsEnabled="{Binding CanClose}" Style="{StaticResource Button.Row}" />
             </Grid>
 
+            <!-- The four fields in a row, or one under another where the request is narrow for its text -->
             <Grid Margin="0,14,0,0" IsEnabled="{Binding CanEdit}" Visibility="{Binding IsActivation, Converter={StaticResource Show.WhenTrue}}">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.5*" />
@@ -383,19 +391,76 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
-              <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.reason}" />
-              <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.duration}" />
-              <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.ticket}" />
-              <TextBlock Grid.Column="6" Style="{StaticResource Text.Label}" Text="{m:Text pim.field.system}" />
-              <TextBox AutomationProperties.HelpText="{m:Text pim.field.reason.hint}" AutomationProperties.Name="{m:Text pim.field.reason}" Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.reason.hint}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox AutomationProperties.HelpText="{m:Text pim.field.duration.hint}" AutomationProperties.Name="{m:Text pim.field.duration}" Grid.Row="1" Grid.Column="2" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox AutomationProperties.HelpText="{m:Text pim.field.ticket.hint}" AutomationProperties.Name="{m:Text pim.field.ticket}" Grid.Row="1" Grid.Column="4" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBox AutomationProperties.HelpText="{m:Text pim.field.system.hint}" AutomationProperties.Name="{m:Text pim.field.system}" Grid.Row="1" Grid.Column="6" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBlock Grid.Row="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="2" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="4" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="2" Grid.Column="6" Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding SystemError}" TextWrapping="Wrap" />
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=RequestCard}" Value="True">
+                        <Setter Property="Grid.ColumnSpan" Value="7" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.reason}" />
+                <TextBox AutomationProperties.HelpText="{m:Text pim.field.reason.hint}" AutomationProperties.Name="{m:Text pim.field.reason}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.reason.hint}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ReasonError}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="2" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=RequestCard}" Value="True">
+                        <Setter Property="Grid.Row" Value="1" />
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.ColumnSpan" Value="7" />
+                        <Setter Property="Margin" Value="0,10,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.duration}" />
+                <TextBox AutomationProperties.HelpText="{m:Text pim.field.duration.hint}" AutomationProperties.Name="{m:Text pim.field.duration}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="4" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=RequestCard}" Value="True">
+                        <Setter Property="Grid.Row" Value="2" />
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.ColumnSpan" Value="7" />
+                        <Setter Property="Margin" Value="0,10,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.ticket}" />
+                <TextBox AutomationProperties.HelpText="{m:Text pim.field.ticket.hint}" AutomationProperties.Name="{m:Text pim.field.ticket}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Setter Property="Grid.Column" Value="6" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=RequestCard}" Value="True">
+                        <Setter Property="Grid.Row" Value="3" />
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.ColumnSpan" Value="7" />
+                        <Setter Property="Margin" Value="0,10,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.system}" />
+                <TextBox AutomationProperties.HelpText="{m:Text pim.field.system.hint}" AutomationProperties.Name="{m:Text pim.field.system}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding SystemError}" TextWrapping="Wrap" />
+              </StackPanel>
             </Grid>
 
             <StackPanel Margin="0,12,0,0" Orientation="Horizontal">

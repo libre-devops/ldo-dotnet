@@ -6,9 +6,12 @@ using System.Windows.Media;
 namespace LibreDevOps.Ldo.Desktop.Markup;
 
 /// <summary>
-/// For a scroller that only goes sideways, inside a page that scrolls down: the mouse wheel
-/// scrolls the page as if the scroller were not there, and Shift with the wheel scrolls it
-/// sideways. Without this, a ScrollViewer keeps every turn of the wheel, even one it cannot use.
+/// For a scroller inside a page that scrolls down: a turn of the wheel it cannot use scrolls the
+/// page as if the scroller were not there. For one that only goes sideways that is every turn, and
+/// Shift with the wheel scrolls it sideways; for one that goes down, as a pane of details does, it is
+/// every turn while all it holds is in sight. Without this, a ScrollViewer keeps every turn of the
+/// wheel, even one it cannot use. A list inside it that scrolls down, as a table's rows do, keeps a
+/// turn over it.
 /// </summary>
 public static class Wheel
 {
@@ -71,9 +74,25 @@ public static class Wheel
 
     private static void OnWheel(object sender, MouseWheelEventArgs e)
     {
-        if (!e.Handled && sender is ScrollViewer viewer)
+        bool sideways = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        if (!e.Handled && sender is ScrollViewer viewer && ((sideways && viewer.ScrollableWidth > 0) || !InList(e.OriginalSource as DependencyObject, viewer)))
         {
-            e.Handled = Turn(viewer, e.Delta, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            e.Handled = Turn(viewer, e.Delta, sideways);
         }
+    }
+
+    // Whether the wheel was turned over a list inside the scroller that scrolls down, as the rows of a
+    // table that scrolls sideways are: the list keeps it, as it would with no scroller round it.
+    private static bool InList(DependencyObject? source, ScrollViewer viewer)
+    {
+        for (DependencyObject? at = source; at is not null && at != viewer; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+        {
+            if (at is ScrollViewer { ScrollableHeight: > 0 })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

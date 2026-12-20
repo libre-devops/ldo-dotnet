@@ -11,7 +11,7 @@ public sealed partial class HuntView : UserControl
     /// <summary>Makes the view.</summary>
     public HuntView() => InitializeComponent();
 
-    private HuntPageViewModel? Page => DataContext as HuntPageViewModel;
+    private HuntPageViewModel? Hunt => DataContext as HuntPageViewModel;
 
     // Typing goes straight into the picker's filter as it opens.
     private void OnPickerShown(object sender, DependencyPropertyChangedEventArgs e)
@@ -32,13 +32,13 @@ public sealed partial class HuntView : UserControl
     }
 
     // A click outside the picker closes it.
-    private void OnPickerBackdrop(object sender, MouseButtonEventArgs e) => Page?.ClosePickerCommand.Execute(null);
+    private void OnPickerBackdrop(object sender, MouseButtonEventArgs e) => Hunt?.ClosePickerCommand.Execute(null);
 
     private void OnPickerClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is FrameworkElement { DataContext: HuntChoice choice })
         {
-            Page?.Picker?.OpenCommand.Execute(choice);
+            Hunt?.Picker?.OpenCommand.Execute(choice);
         }
     }
 }

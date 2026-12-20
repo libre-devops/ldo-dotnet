@@ -26,166 +26,163 @@
       <StackPanel Orientation="Horizontal" />
     </ItemsPanelTemplate>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text users.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text users.intro}" Title="{m:Text users.title}" />
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text users.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text users.intro}" Title="{m:Text users.title}" />
 
-    <!-- Who to look up -->
-    <StackPanel Grid.Row="3" Margin="0,20,0,10" Orientation="Horizontal">
-      <TextBox Width="{DynamicResource Width.380}" AutomationProperties.AutomationId="UsersQuery" AutomationProperties.Name="{m:Text users.query.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text users.query.hint}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}">
-        <TextBox.InputBindings>
-          <KeyBinding Key="Return" Command="{Binding LookUpCommand}" />
-        </TextBox.InputBindings>
-      </TextBox>
-      <Button Margin="10,0,0,0" AutomationProperties.AutomationId="UsersLookUp" Command="{Binding LookUpCommand}" Content="{m:Text users.look.up}" Style="{StaticResource Button.Primary}" />
-      <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-    </StackPanel>
+        <!-- Who to look up. The panel's margin and those of what is in it cancel out, so a line wrapped under
+             another starts at the left with a gap above it -->
+        <WrapPanel Grid.Row="3" Margin="-10,12,0,10">
+          <TextBox Width="{DynamicResource Width.380}" Margin="10,8,0,0" AutomationProperties.AutomationId="UsersQuery" AutomationProperties.Name="{m:Text users.query.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text users.query.hint}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Return" Command="{Binding LookUpCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <Button Margin="10,8,0,0" AutomationProperties.AutomationId="UsersLookUp" Command="{Binding LookUpCommand}" Content="{m:Text users.look.up}" Style="{StaticResource Button.Primary}" />
+          <TextBlock Margin="16,8,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+        </WrapPanel>
 
-    <!-- Who was found, and why not -->
-    <StackPanel Grid.Row="4">
-      <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding StatusText}" TextWrapping="Wrap" />
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
-
-    <ScrollViewer Grid.Row="5" Margin="0,4,0,0" Style="{StaticResource Scroll.Overlay}" Visibility="{Binding HasUser, Converter={StaticResource Show.WhenTrue}}">
-      <StackPanel>
-      <!-- The account -->
-      <Border Margin="0,12,0,0" Padding="18,14" Style="{StaticResource Card}">
-        <StackPanel>
-          <Border Margin="0,0,0,8" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource Danger.Tint}" CornerRadius="{StaticResource Corner.Tag}" Visibility="{Binding IsDisabled, Converter={StaticResource Show.WhenTrue}}">
-            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{m:Text users.disabled}" />
+        <!-- Who was found, and why not -->
+        <StackPanel Grid.Row="4">
+          <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding StatusText}" TextWrapping="Wrap" />
+          <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
           </Border>
-          <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
         </StackPanel>
-      </Border>
-      <Border Margin="0,16,0,0" Style="{StaticResource Card}">
-        <StackPanel>
-          <Grid Margin="18,14,18,8">
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.groups}" />
-            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding GroupsText}" TextWrapping="Wrap" />
-          </Grid>
-          <Grid Margin="18,4,14,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.140}" />
-              <ColumnDefinition Width="{DynamicResource Column.200}" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.group}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.membership}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.group.kind}" />
-          </Grid>
-          <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Groups}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                  <Grid>
+
+        <!-- The cards one under another: the page scrolls when they are longer than the window -->
+        <StackPanel Grid.Row="5" Margin="0,4,0,0" Visibility="{Binding HasUser, Converter={StaticResource Show.WhenTrue}}">
+          <!-- The account -->
+          <Border Margin="0,12,0,0" Padding="18,14" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Margin="0,0,0,8" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource Danger.Tint}" CornerRadius="{StaticResource Corner.Tag}" Visibility="{Binding IsDisabled, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{m:Text users.disabled}" />
+              </Border>
+              <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+            </StackPanel>
+          </Border>
+          <Border Margin="0,16,0,0" Style="{StaticResource Card}">
+            <StackPanel>
+              <DockPanel Margin="18,14,18,8">
+                <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.groups}" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding GroupsText}" TextAlignment="Right" TextWrapping="Wrap" />
+              </DockPanel>
+              <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+              <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.600}">
+                  <Grid Margin="18,4,14,6">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="{DynamicResource Column.140}" />
                       <ColumnDefinition Width="{DynamicResource Column.200}" />
                     </Grid.ColumnDefinitions>
-                      <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                      <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Membership}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Membership}" />
-                      <TextBlock  Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Kind}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Kind}" />
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.group}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.membership}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.group.kind}" />
                   </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-      <Border Margin="0,16,0,0" Style="{StaticResource Card}">
-        <StackPanel>
-          <Grid Margin="18,14,18,8">
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.roles}" />
-            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding RolesText}" TextWrapping="Wrap" />
-          </Grid>
-          <TextBlock Margin="18,0,18,8" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding RolesNote}" TextWrapping="Wrap" Visibility="{Binding RolesNote, Converter={StaticResource Show.WhenSaid}}" />
-          <Grid Margin="18,4,14,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.100}" />
-              <ColumnDefinition Width="{DynamicResource Column.200}" />
-              <ColumnDefinition Width="{DynamicResource Column.150}" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.role}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.state}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.scope}" />
-            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text users.ends}" />
-          </Grid>
-          <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Roles}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                  <Grid>
+                  <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="{DynamicResource Column.140}" />
+                              <ColumnDefinition Width="{DynamicResource Column.200}" />
+                            </Grid.ColumnDefinitions>
+                              <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                              <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Membership}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Membership}" />
+                              <TextBlock  Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Kind}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Kind}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+          <Border Margin="0,16,0,0" Style="{StaticResource Card}">
+            <StackPanel>
+              <DockPanel Margin="18,14,18,8">
+                <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.roles}" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding RolesText}" TextAlignment="Right" TextWrapping="Wrap" />
+              </DockPanel>
+              <TextBlock Margin="18,0,18,8" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding RolesNote}" TextWrapping="Wrap" Visibility="{Binding RolesNote, Converter={StaticResource Show.WhenSaid}}" />
+              <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+              <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.640}">
+                  <Grid Margin="18,4,14,6">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="{DynamicResource Column.100}" />
                       <ColumnDefinition Width="{DynamicResource Column.200}" />
                       <ColumnDefinition Width="{DynamicResource Column.150}" />
                     </Grid.ColumnDefinitions>
-                      <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                      <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding State}" TextTrimming="CharacterEllipsis" ToolTip="{Binding State}" />
-                      <TextBlock  Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
-                      <TextBlock  Grid.Column="3" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Ends}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Ends}" />
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.role}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.state}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.scope}" />
+                    <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text users.ends}" />
                   </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-      <Border Margin="0,16,0,0" Style="{StaticResource Card}">
-        <StackPanel>
-          <Grid Margin="18,14,18,8">
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.sign.ins}" />
-            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SignInsText}" TextWrapping="Wrap" />
-          </Grid>
-          <WrapPanel Margin="18,0,18,8">
-            <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text users.window}" />
-            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <parts:Chip Margin="12,0,0,0" AutomationProperties.AutomationId="UsersFailuresOnly" Command="{Binding ToggleFailuresCommand}" Content="{m:Text users.failures.only}" IsChecked="{Binding FailuresOnly, Mode=OneWay}" Style="{StaticResource Chip}" />
-          </WrapPanel>
-          <Grid Margin="18,4,14,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{DynamicResource Column.140}" />
-              <ColumnDefinition Width="{DynamicResource Column.200}" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.220}" />
-              <ColumnDefinition Width="{DynamicResource Column.200}" />
-              <ColumnDefinition Width="{DynamicResource Column.140}" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.when}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.app}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.result}" />
-            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text users.address}" />
-            <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text users.device}" />
-            <TextBlock Grid.Column="5" Style="{StaticResource Text.Label}" Text="{m:Text users.conditional.access}" />
-          </Grid>
-          <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding SignIns}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
-                  <Grid>
+                  <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding Roles}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="{DynamicResource Column.100}" />
+                              <ColumnDefinition Width="{DynamicResource Column.200}" />
+                              <ColumnDefinition Width="{DynamicResource Column.150}" />
+                            </Grid.ColumnDefinitions>
+                              <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                              <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding State}" TextTrimming="CharacterEllipsis" ToolTip="{Binding State}" />
+                              <TextBlock  Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
+                              <TextBlock  Grid.Column="3" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Ends}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Ends}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+          <Border Margin="0,16,0,0" Style="{StaticResource Card}">
+            <StackPanel>
+              <DockPanel Margin="18,14,18,8">
+                <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{m:Text users.sign.ins}" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SignInsText}" TextAlignment="Right" TextWrapping="Wrap" />
+              </DockPanel>
+              <WrapPanel Margin="18,0,18,8">
+                <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text users.window}" />
+                <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <parts:Chip Margin="12,0,0,0" AutomationProperties.AutomationId="UsersFailuresOnly" Command="{Binding ToggleFailuresCommand}" Content="{m:Text users.failures.only}" IsChecked="{Binding FailuresOnly, Mode=OneWay}" Style="{StaticResource Chip}" />
+              </WrapPanel>
+              <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+              <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.990}">
+                  <Grid Margin="18,4,14,6">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="{DynamicResource Column.140}" />
                       <ColumnDefinition Width="{DynamicResource Column.200}" />
@@ -194,20 +191,43 @@
                       <ColumnDefinition Width="{DynamicResource Column.200}" />
                       <ColumnDefinition Width="{DynamicResource Column.140}" />
                     </Grid.ColumnDefinitions>
-                      <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding When}" TextTrimming="CharacterEllipsis" ToolTip="{Binding When}" />
-                      <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding App}" TextTrimming="CharacterEllipsis" ToolTip="{Binding App}" />
-                      <TextBlock Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Result}" Text="{Binding Result}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}" />
-                      <TextBlock  Grid.Column="3" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Address}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
-                      <TextBlock  Grid.Column="4" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Device}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Device}" />
-                      <TextBlock  Grid.Column="5" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding ConditionalAccess}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ConditionalAccess}" />
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text users.when}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text users.app}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text users.result}" />
+                    <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text users.address}" />
+                    <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text users.device}" />
+                    <TextBlock Grid.Column="5" Style="{StaticResource Text.Label}" Text="{m:Text users.conditional.access}" />
                   </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                  <ItemsControl Margin="0,0,0,8" Focusable="False" ItemsSource="{Binding SignIns}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Padding="18,7,14,7" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{DynamicResource Column.140}" />
+                              <ColumnDefinition Width="{DynamicResource Column.200}" />
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="{DynamicResource Column.220}" />
+                              <ColumnDefinition Width="{DynamicResource Column.200}" />
+                              <ColumnDefinition Width="{DynamicResource Column.140}" />
+                            </Grid.ColumnDefinitions>
+                              <TextBlock  Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding When}" TextTrimming="CharacterEllipsis" ToolTip="{Binding When}" />
+                              <TextBlock  Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding App}" TextTrimming="CharacterEllipsis" ToolTip="{Binding App}" />
+                              <TextBlock Grid.Column="2" Margin="0,0,12,0" Style="{StaticResource Result}" Text="{Binding Result}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Result}" />
+                              <TextBlock  Grid.Column="3" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Address}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
+                              <TextBlock  Grid.Column="4" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding Device}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Device}" />
+                              <TextBlock  Grid.Column="5" Margin="0,0,12,0" Style="{StaticResource Text.Body}" Text="{Binding ConditionalAccess}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ConditionalAccess}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
         </StackPanel>
-      </Border>
-      </StackPanel>
-    </ScrollViewer>
-  </Grid>
+      </Grid>
+    </Border>
+  </ScrollViewer>
 </UserControl>

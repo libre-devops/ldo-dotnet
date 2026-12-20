@@ -18,152 +18,152 @@
       <StackPanel Orientation="Horizontal" />
     </ItemsPanelTemplate>
   </UserControl.Resources>
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text pivot.prompt}" />
-    <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text pivot.intro}" Title="{m:Text pivot.title}" />
-
-    <!-- What to look for, the indicators, and how far back -->
-    <Grid Grid.Row="3" Margin="0,20,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MaxWidth="560" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.indicators.label}" />
-        <TextBox AutomationProperties.Name="{m:Text pivot.indicators.label}" MinHeight="84" MaxHeight="220" AcceptsReturn="True" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text pivot.indicators.hint}" Text="{Binding IndicatorsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Margin="24,0,0,0">
-        <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.kind.label}" />
-        <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Kinds}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.window.label}" />
-        <StackPanel Orientation="Horizontal">
-          <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Margin="12,0,0,0" Command="{Binding FindCommand}" Content="{m:Text pivot.find}" Style="{StaticResource Button.Primary}" />
-        </StackPanel>
-      </StackPanel>
-    </Grid>
-
-    <!-- What was seen and searched, and what was not -->
-    <StackPanel Grid.Row="4" Margin="0,16,0,0">
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
       <Grid>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" TextWrapping="Wrap" />
-        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
-      </Grid>
-      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding NoteText}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
-      <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-        <StackPanel Orientation="Horizontal">
-          <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-          <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text pivot.prompt}" />
+        <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text pivot.intro}" Title="{m:Text pivot.title}" />
 
-    <Grid Grid.Row="5">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <!-- Each place each indicator was seen -->
-      <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" MinHeight="38" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-          <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.90}" />
-              <ColumnDefinition Width="{DynamicResource Column.90}" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pivot.indicator}" />
-            <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text pivot.table}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pivot.events.label}" />
-            <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text pivot.last.label}" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+        <!-- What to look for, the indicators, and how far back -->
+        <Grid Grid.Row="3" Margin="0,20,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="560" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.indicators.label}" />
+            <TextBox AutomationProperties.Name="{m:Text pivot.indicators.label}" MinHeight="84" MaxHeight="220" AcceptsReturn="True" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text pivot.indicators.hint}" Text="{Binding IndicatorsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Margin="24,0,0,0">
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.kind.label}" />
+            <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Kinds}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                    <Border.InputBindings>
-                      <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                    </Border.InputBindings>
-                    <Grid Margin="18,0,14,0">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{DynamicResource Column.90}" />
-                        <ColumnDefinition Width="{DynamicResource Column.90}" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Indicator}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Indicator}" />
-                      <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Table}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Column}" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                      <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding EventsText}" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastText}" />
-                    </Grid>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Value="True">
-                      <DataTrigger.Binding>
-                        <MultiBinding Converter="{StaticResource Same}">
-                          <Binding />
-                          <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                      </DataTrigger.Binding>
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                    </DataTrigger>
-                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                    </Trigger>
-                  </DataTemplate.Triggers>
+                  <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </Border>
-
-      <!-- The sighting chosen, and a hunt of its events -->
-      <Border Grid.Column="1" Width="{DynamicResource Width.380}" Margin="16,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-        <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-          <StackPanel Margin="18,14,18,16">
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.hunt.label}" />
-            <Border Padding="10,8" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
-              <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
-            </Border>
-            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
-              <Button Command="{Binding DataContext.CopyQueryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pivot.copy.query}" Style="{StaticResource Button.Quiet}" />
-              <Button Margin="8,0,0,0" Command="{Binding DataContext.OpenHuntCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pivot.open.hunt}" Style="{StaticResource Button.Quiet}" Visibility="{Binding DataContext.CanOpenHunt, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.window.label}" />
+            <StackPanel Orientation="Horizontal">
+              <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Margin="12,0,0,0" Command="{Binding FindCommand}" Content="{m:Text pivot.find}" Style="{StaticResource Button.Primary}" />
             </StackPanel>
           </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
-  </Grid>
+        </Grid>
+
+        <!-- What was seen and searched, and what was not -->
+        <StackPanel Grid.Row="4" Margin="0,16,0,0">
+          <Grid>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" TextWrapping="Wrap" />
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding NoteText}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
+          <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <parts:ListDetails Grid.Row="5" DetailsWidth="{DynamicResource Width.380}">
+          <!-- Each place each indicator was seen -->
+          <Border Margin="0,14,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" MinHeight="38" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="{DynamicResource Column.90}" />
+                  <ColumnDefinition Width="{DynamicResource Column.90}" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pivot.indicator}" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text pivot.table}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text pivot.events.label}" />
+                <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text pivot.last.label}" />
+              </Grid>
+              <ScrollViewer Grid.Row="1" m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                        <Border.InputBindings>
+                          <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                        </Border.InputBindings>
+                        <Grid Margin="18,0,14,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{DynamicResource Column.90}" />
+                            <ColumnDefinition Width="{DynamicResource Column.90}" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Text="{Binding Indicator}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Indicator}" />
+                          <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Table}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Column}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Body}" Text="{Binding EventsText}" />
+                          <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" Text="{Binding LastText}" />
+                        </Grid>
+                      </Border>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Value="True">
+                          <DataTrigger.Binding>
+                            <MultiBinding Converter="{StaticResource Same}">
+                              <Binding />
+                              <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                            </MultiBinding>
+                          </DataTrigger.Binding>
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                        </DataTrigger>
+                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                        </Trigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
+          <!-- The sighting chosen, and a hunt of its events -->
+          <Border Margin="0,14,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+              <StackPanel Margin="18,14,18,16">
+                <ItemsControl Focusable="False" ItemTemplate="{StaticResource Fact}" ItemsSource="{Binding Facts}" />
+                <TextBlock Margin="0,14,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pivot.hunt.label}" />
+                <Border Padding="10,8" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
+                  <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Secondary}" Text="{Binding Query}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                  <Button Command="{Binding DataContext.CopyQueryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pivot.copy.query}" Style="{StaticResource Button.Quiet}" />
+                  <Button Margin="8,0,0,0" Command="{Binding DataContext.OpenHuntCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{m:Text pivot.open.hunt}" Style="{StaticResource Button.Quiet}" Visibility="{Binding DataContext.CanOpenHunt, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </parts:ListDetails>
+      </Grid>
+    </Border>
+  </ScrollViewer>
 </UserControl>

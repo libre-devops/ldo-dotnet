@@ -43,6 +43,17 @@
   and details, the first 20 rows with how many there were, or why it failed. A step that changes
   something has Preview step instead, which sends nothing. What the step uses of the runbook's
   inputs is asked for first; the steps before it don't run, and nothing is kept.
+- Workspace pages read at a larger text size (125%, 150%, 200%): a page scrolls when the window
+  is too short for it, keeping a few rows of its table in sight, and a row of buttons, chips or
+  boxes goes onto another line rather than run off the page or over other words. A table keeps
+  the room for the column that says what a row is: the details of the row chosen go under the
+  table where beside it the table would be too narrow, and a table scrolls sideways where the page
+  is narrower than it needs. The forms over a page (activating a role, managing incidents, editing
+  Jira issues, approving or denying a request, adding hunt results to a Jira issue) grow with the
+  text, and their boxes go one under another rather than shrink. The status bar's request count
+  goes under the status where both don't fit. At 100%, Cases' Last modified and Approvals'
+  Duration and Requested columns are no longer cut short, and Hunting's toolbar no longer runs
+  into itself in a narrow window.
 
 ## 0.5.0
 

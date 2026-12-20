@@ -43,6 +43,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
+using LibreDevOps.Ldo.Desktop.Hunt;
 using LibreDevOps.Ldo.Desktop.Markup;
 using LibreDevOps.Ldo.Desktop.Parts;
 using LibreDevOps.Ldo.Desktop.Runs;
@@ -3752,6 +3753,362 @@ public sealed class ScreenTests
             Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
         }
     });
+
+    // Each workspace page at a larger text size on the usual window, and at 100% on the window CI's
+    // runners give the UI tests, with its data read and a row chosen: it reflows, and scrolls where
+    // the window is too short for it, rather than cut words off, draw them over each other or
+    // squeeze a table out. A page that scrolls is drawn again at its foot. Then each form over a
+    // page, as it is filled in: its boxes go under one another rather than shrink.
+    [TestMethod]
+    [DataRow(125, Width, Height)]
+    [DataRow(200, Width, Height)]
+    [DataRow(100, 1040, 736)]
+    public void At_larger_text_or_in_a_smaller_window_each_workspace_page_keeps_its_words_whole_and_its_tables_room(int size, int width, int height) => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        List<(PageViewModel Page, string Name, string Key, double Least)> pages = Workspace(app, clock);
+        List<string> problems = [];
+        string drawn = width == Width ? $"text-{size}" : $"window-{width}";
+        try
+        {
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: size);
+            foreach ((PageViewModel page, string name, string key, double least) in pages)
+            {
+                app.Shell.CurrentPage = page;
+                ShellView view = new() { DataContext = app.Shell };
+                Picture picture = Picture.Of(view, width, height, $"{drawn}-{name}");
+                Assert.IsTrue(File.Exists(picture.Path));
+                Assert.AreEqual(RailColour, picture.ColourAt(4, 400), name);
+                Assert.IsGreaterThan(200, picture.Colours, name);
+                problems.AddRange(WorkspacePageProblems(view, key, least, size / 100.0).Select(problem => $"{name}: {problem}"));
+                if (Descendants(view).OfType<ScrollViewer>().FirstOrDefault(scroller => scroller.Name == "Page" && scroller.ScrollableHeight > 0) is { } scrolls)
+                {
+                    scrolls.ScrollToEnd();
+                    Assert.IsTrue(File.Exists(Picture.Of(view, width, height, $"{drawn}-{name}-end").Path));
+                }
+            }
+
+            foreach ((PageViewModel page, string name, string layer) in Forms(app))
+            {
+                app.Shell.CurrentPage = page;
+                ShellView view = new() { DataContext = app.Shell };
+                Assert.IsTrue(File.Exists(Picture.Of(view, width, height, $"{drawn}-{name}").Path));
+                problems.AddRange(WorkspacePageProblems(view, string.Empty, 0, size / 100.0, layer).Select(problem => $"{name}: {problem}"));
+            }
+        }
+        finally
+        {
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+
+        Assert.IsEmpty(problems, $"At {size}% on {width} by {height}:{Environment.NewLine}{string.Join(Environment.NewLine, problems.Distinct())}");
+    });
+
+    // Every workspace page with its data read and a row chosen, as its own picture has it, the
+    // binding behind the column that says what a row is, where it has one, and the least room that
+    // column has at a text size of 100%: 200, or where the table already has less on a 1280 window,
+    // as the devices' names, the names on the device checks, the analyzer's checks and the roles in
+    // PIM do, a little under that.
+    private static List<(PageViewModel Page, string Name, string Key, double Least)> Workspace(ComposedApp app, FakeTimeProvider clock)
+    {
+        ShellViewModel shell = app.Shell;
+        IncidentsPageViewModel incidents = shell.Pages.OfType<IncidentsPageViewModel>().Single();
+        UiThreadHost.Until(() => incidents.HasRows && !incidents.IsLoading);
+        incidents.ChooseCommand.Execute(incidents.Rows[0]);
+
+        CasesPageViewModel cases = shell.Pages.OfType<CasesPageViewModel>().Single();
+        cases.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => cases.HasRows && !cases.IsLoading);
+        cases.ChooseCommand.Execute(cases.Rows[0]);
+        UiThreadHost.Until(() => cases.Tasks.Count > 0 && !cases.IsReadingCase);
+
+        AlertsPageViewModel alerts = shell.Pages.OfType<AlertsPageViewModel>().Single();
+        alerts.IncludeResolved = true;
+        alerts.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => alerts.HasRows && !alerts.IsLoading);
+        alerts.ChooseCommand.Execute(alerts.Rows[1]);
+
+        IndicatorsPageViewModel indicators = shell.Pages.OfType<IndicatorsPageViewModel>().Single();
+        indicators.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => indicators.HasRows && !indicators.IsLoading);
+        indicators.ChooseCommand.Execute(indicators.Rows[2]);
+
+        // The timeline first: it is opened from the devices page, which then looks up the rest.
+        DevicesPageViewModel devices = shell.Pages.OfType<DevicesPageViewModel>().Single();
+        TimelinePageViewModel timeline = shell.Pages.OfType<TimelinePageViewModel>().Single();
+        devices.NamesText = "lt-con-0142";
+        devices.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => devices.HasRows && devices.Rows[0].IsFound);
+        devices.Selected = devices.Rows[0];
+        devices.OpenTimelineCommand.Execute(null);
+        UiThreadHost.Until(() => timeline.HasRows && !timeline.IsLoading);
+        timeline.ChooseCommand.Execute(timeline.Rows.First(row => row.Event.Id == "da4127-1"));
+        devices.NamesText = "lt-con-0142.contoso.example\nweb01\nmac-con-0005.contoso.example\nkiosk-07\nlt-con-0200";
+        devices.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => devices.HasRows && devices.Rows.Count == 5 && !devices.IsLoading);
+        devices.ChooseCommand.Execute(devices.Rows[0]);
+        UiThreadHost.Until(() => devices.FindingsRead.IsCompleted);
+
+        DeviceChecksPageViewModel checks = shell.Pages.OfType<DeviceChecksPageViewModel>().Single();
+        checks.NamesText = "lt-con-0142.contoso.example\nlt-con-0087.contoso.example\nkiosk-07.contoso.example\nlt-con-0200\nmac-con-0005.contoso.example";
+        checks.Active = true;
+        checks.GroupsText = "Finance laptops";
+        checks.Compliant = true;
+        checks.AntivirusUpToDate = true;
+        checks.CheckCommand.Execute(null);
+        UiThreadHost.Until(() => checks.HasRows && !checks.IsChecking);
+
+        AnalyzerPageViewModel analyzer = shell.Pages.OfType<AnalyzerPageViewModel>().Single();
+        analyzer.ChooseCommand.Execute(analyzer.FindingRows[0]);
+
+        PivotPageViewModel pivot = shell.Pages.OfType<PivotPageViewModel>().Single();
+        pivot.IndicatorsText = "203.0.113.66\n198.51.100.23\n192.0.2.44\n192.0.2.250";
+        pivot.FindCommand.Execute(null);
+        UiThreadHost.Until(() => pivot.HasRows && !pivot.IsLoading);
+        pivot.ChooseCommand.Execute(pivot.Rows[0]);
+
+        UsersPageViewModel users = shell.Pages.OfType<UsersPageViewModel>().Single();
+        users.Query = "avery.quinn@contoso.example";
+        users.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => users.SignInsText.Length > 0 && !users.IsLoading);
+
+        ConditionalAccessPageViewModel policies = shell.Pages.OfType<ConditionalAccessPageViewModel>().Single();
+        policies.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => policies.HasRows && !policies.IsLoading);
+        UiThreadHost.Advance(clock, TimeSpan.FromSeconds(2));
+        policies.ChooseCommand.Execute(policies.Rows[2]);
+        UiThreadHost.Until(() => policies.NamesText.Length == 0 && policies.Rows[2].Facts.Any(fact => fact.Value == "Emergency access"));
+
+        ExpiryPageViewModel expiry = shell.Pages.OfType<ExpiryPageViewModel>().Single();
+        expiry.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => expiry.HasRows && !expiry.IsLoading);
+        expiry.ChooseCommand.Execute(expiry.Rows[1]);
+
+        HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+        hunt.RunCommand.Execute(null);
+        UiThreadHost.Until(() => hunt.Result is not null && !hunt.IsRunning);
+
+        DetectionsPageViewModel detections = shell.Pages.OfType<DetectionsPageViewModel>().Single();
+        detections.ReadCommand.Execute(null);
+        UiThreadHost.Until(() => detections.HasRows && !detections.IsLoading);
+        detections.ChooseCommand.Execute(detections.Rows[4]);
+
+        PimPageViewModel pim = Loaded(app);
+        pim.ChooseCommand.Execute(pim.Rows.First(row => row.Role == "Security Administrator"));
+        UiThreadHost.Until(() => pim.Details!.Settings.Count > 0);
+
+        ApprovalsPageViewModel approvals = shell.Pages.OfType<ApprovalsPageViewModel>().Single();
+        UiThreadHost.Until(() => approvals.HasRows && !approvals.IsLoading);
+        approvals.ChooseCommand.Execute(approvals.Rows[1]);
+
+        JiraPageViewModel jira = app.Jira ?? throw new AssertFailedException("The demo has a Jira page.");
+        UiThreadHost.Until(() => jira.State == AtlassianState.SignedIn);
+        jira.IssueKey = "SOC-1042";
+        jira.LookUpCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasIssue);
+        jira.SearchCommand.Execute(null);
+        UiThreadHost.Until(() => jira.HasResults && !jira.IsSearching);
+
+        DiagnosticsPageViewModel diagnostics = app.Diagnostics ?? throw new AssertFailedException("The demo has a diagnostics page.");
+        diagnostics.Selected = diagnostics.Requests.OrderByDescending(row => row.Address.Length).First();
+
+        return
+        [
+            (incidents, "incidents", "Title", 200), (cases, "cases", "Name", 200), (alerts, "alerts", "Title", 200), (indicators, "indicators", "Value", 200),
+            (devices, "devices", "Name", 120), (checks, "device-checks", "Name", 160), (analyzer, "analyzer", "Check", 160), (timeline, "timeline", "Detail", 200),
+            (pivot, "pivot", "Indicator", 200), (users, "users", "Name", 200), (policies, "conditional-access", "Name", 200), (expiry, "expiry", "NameText", 200),
+            (hunt, "hunt", string.Empty, 200), (detections, "detections", "Name", 200), (pim, "pim", "Role", 100), (approvals, "approvals", "Who", 200),
+            (jira, "jira", "Summary", 200), (diagnostics, "diagnostics", "ShortAddress", 200),
+        ];
+    }
+
+    // The forms over the workspace pages, each opened on the row the page has chosen and filled in
+    // as before a review, with the name of the layer it is drawn on.
+    private static List<(PageViewModel Page, string Name, string Layer)> Forms(ComposedApp app)
+    {
+        ShellViewModel shell = app.Shell;
+        PimPageViewModel pim = Loaded(app);
+        pim.ActCommand.Execute(pim.Rows.First(row => row.Role == "Security Administrator"));
+        pim.Request!.Reason = "Incident 4471: suspicious sign-ins";
+
+        IncidentsPageViewModel incidents = shell.Pages.OfType<IncidentsPageViewModel>().Single();
+        incidents.Rows[0].IsTicked = true;
+        incidents.Rows[1].IsTicked = true;
+        incidents.ChangeTickedCommand.Execute(null);
+        TriageViewModel triage = incidents.Triage!;
+        Choose(triage, triage.Statuses, "In progress");
+        triage.Comment = "Taken: resetting the accounts the spray reached.";
+
+        ApprovalsPageViewModel approvals = shell.Pages.OfType<ApprovalsPageViewModel>().Single();
+        approvals.ApproveCommand.Execute(null);
+        approvals.Decision!.Reason = "On the rota for the agent update";
+
+        HuntPageViewModel hunt = shell.Pages.OfType<HuntPageViewModel>().Single();
+        hunt.OpenRecordCommand.Execute(null);
+        hunt.Record!.Issue = "SOC-1042";
+
+        JiraPageViewModel jira = app.Jira ?? throw new AssertFailedException("The demo has a Jira page.");
+        foreach (JiraIssueRowViewModel row in jira.Results.Where(row => row.Key is "SOC-1050" or "SOC-1047"))
+        {
+            row.IsTicked = true;
+        }
+
+        jira.ChangeTickedCommand.Execute(null);
+        jira.Change!.StatusText = "Done";
+
+        return
+        [
+            (pim, "pim-request", "RequestLayer"), (incidents, "incidents-triage", "TriageLayer"), (approvals, "approvals-decision", "DecisionLayer"),
+            (hunt, "hunt-record", "RecordLayer"), (jira, "jira-change", "ChangeLayer"),
+        ];
+    }
+
+    // What is wrong with a workspace page as laid out, or with the layer of it named. Each button,
+    // box and word is inside the page and drawn whole, but where a table scrolls sideways: no part
+    // of it cut off by the room it was given, a button's words not ended in an ellipsis, nor a
+    // label's; nothing is drawn over anything else; each box to type in has a usable width, 140 at
+    // 100% grown with the text; each list shows a few rows, or all it has; and the cells of the
+    // column that says what a row is are whole, or have the room they have at 100% (the least
+    // given), grown with the text.
+    private static IEnumerable<string> WorkspacePageProblems(ShellView view, string key, double least, double scale, string layer = "")
+    {
+        ContentControl page = Find<ContentControl>(view, control => control.Content is PageViewModel);
+        FrameworkElement looked = layer.Length > 0 ? Find<Grid>(page, grid => grid.Name == layer) : page;
+        object label = Application.Current.Resources["Text.Label"];
+        List<(FrameworkElement Element, Rect Seen)> drawn = [];
+        foreach (FrameworkElement element in Descendants(looked).OfType<FrameworkElement>().Where(element => IsShown(element) && !Within<TextBox>(element, page) && !Within<PasswordBox>(element, page) && !Within<ScrollBar>(element, page)))
+        {
+            if (element is ScrollViewer { VerticalScrollBarVisibility: not ScrollBarVisibility.Disabled } list && list.Name != "Page" && list.ViewportHeight + 1 < Math.Min(list.ExtentHeight, 150 * scale))
+            {
+                yield return $"a list shows {list.ViewportHeight:0} of its {list.ExtentHeight:0}.";
+            }
+
+            (Rect seen, Rect room) = Seen(element, page);
+            if (element is not (ButtonBase or TextBox or PasswordBox or TextBlock) || element is TextBlock { Text.Length: 0, Inlines.Count: 0 } || (seen.IsEmpty && !room.IsEmpty))
+            {
+                continue;
+            }
+
+            // In a table that scrolls sideways, a column out of sight is not past the page's side.
+            Rect bounds = Bounds(element, page);
+            if ((bounds.Right > page.ActualWidth + 1 || bounds.Left < -1) && !Within<ScrollViewer>(element, page, Sideways))
+            {
+                yield return $"{Said(element)} runs past the page's side.";
+            }
+            else if (room.IsEmpty || room.Width + 1 < bounds.Width || room.Height + 1 < bounds.Height)
+            {
+                yield return $"{Said(element)} is cut off.";
+            }
+
+            if (element is ButtonBase button && Descendants(button).OfType<TextBlock>().FirstOrDefault(words => IsShown(words) && !Whole(words)) is { } shortened)
+            {
+                yield return $"{Said(shortened)} on a button ends in an ellipsis.";
+            }
+
+            if (element is TextBox or PasswordBox && element.ActualWidth < 140 * scale)
+            {
+                yield return $"{Said(element)} is {element.ActualWidth:0} wide.";
+            }
+
+            if (element is TextBlock words && words.Style == label && !WholeOrWrapped(words))
+            {
+                yield return $"the label {Said(words)} ends in an ellipsis.";
+            }
+
+            if (element is TextBlock cell && key.Length > 0 && cell.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path.Path == key && !WholeOrWrapped(cell) && cell.ActualWidth < least * scale)
+            {
+                yield return $"the column of {key} has {cell.ActualWidth:0} of a row.";
+            }
+
+            // A query's coloured copy lies under its box, which draws only the caret and the selection.
+            if (!seen.IsEmpty && element is not KqlTextBlock)
+            {
+                drawn.Add((element, seen));
+            }
+        }
+
+        for (int one = 0; one < drawn.Count; one++)
+        {
+            for (int other = one + 1; other < drawn.Count; other++)
+            {
+                Rect both = Rect.Intersect(drawn[one].Seen, drawn[other].Seen);
+                if (!both.IsEmpty && both.Width > 1 && both.Height > 1 && !drawn[one].Element.IsAncestorOf(drawn[other].Element) && !drawn[other].Element.IsAncestorOf(drawn[one].Element))
+                {
+                    yield return $"{Said(drawn[one].Element)} is drawn over {Said(drawn[other].Element)}.";
+                }
+            }
+        }
+    }
+
+    // Whether words are drawn whole, or wrapped onto lines that are all in sight.
+    private static bool WholeOrWrapped(TextBlock words)
+    {
+        if (words.TextWrapping == TextWrapping.NoWrap)
+        {
+            return Whole(words);
+        }
+
+        TextBlock free = new() { Text = words.Text, FontFamily = words.FontFamily, FontSize = words.FontSize, FontWeight = words.FontWeight, FontStyle = words.FontStyle, FontStretch = words.FontStretch, TextWrapping = words.TextWrapping };
+        TextOptions.SetTextFormattingMode(free, TextOptions.GetTextFormattingMode(words));
+        free.Measure(new Size(words.ActualWidth, double.PositiveInfinity));
+        return words.ActualHeight + 1 >= free.DesiredSize.Height;
+    }
+
+    // How a problem names an element: its words, or its kind and its name or words.
+    private static string Said(FrameworkElement element) => element switch
+    {
+        TextBlock words => $"'{(words.Text.Length > 0 ? words.Text : new TextRange(words.ContentStart, words.ContentEnd).Text)}'",
+        _ when AutomationProperties.GetName(element) is { Length: > 0 } name => $"the {element.GetType().Name} '{name}'",
+        _ => $"the {element.GetType().Name} {string.Join(' ', Descendants(element).OfType<TextBlock>().Select(Said))}",
+    };
+
+    // The part of an element drawn, on the page: what the room it was given, the room given to what
+    // holds it and the lists it is in leave of it; and the part the room it was given leaves, as if
+    // every list it is in were scrolled to it, so a row out of a list's sight, or a column out of a
+    // sideways table's, is not taken for one cut off. The page's own scroller is left out: the page
+    // is looked at as a whole, scrolled or not.
+    private static (Rect Seen, Rect Room) Seen(FrameworkElement element, FrameworkElement page)
+    {
+        Rect seen = Bounds(element, page);
+        Rect room = seen;
+        for (DependencyObject? at = element; at is not null && at != page; at = VisualTreeHelper.GetParent(at))
+        {
+            if (at is FrameworkElement { TemplatedParent: not ScrollViewer { Name: "Page" } } part && LayoutInformation.GetLayoutClip(part) is { } clip)
+            {
+                Rect kept = part.TransformToAncestor(page).TransformBounds(clip.Bounds);
+                seen.Intersect(kept);
+                if (part is not ScrollContentPresenter { TemplatedParent: ScrollViewer list })
+                {
+                    room.Intersect(kept);
+                }
+                else if (!Sideways(list))
+                {
+                    room.Intersect(new Rect(kept.X, -1e6, kept.Width, 2e6));
+                }
+            }
+        }
+
+        return (seen, room);
+    }
+
+    // Whether a scroller goes sideways.
+    private static bool Sideways(ScrollViewer scroller) => scroller.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
+
+    // Whether an element is inside another of a type, and one that matches, below a container.
+    private static bool Within<T>(DependencyObject element, DependencyObject container, Func<T, bool>? matches = null)
+        where T : DependencyObject
+    {
+        for (DependencyObject? up = VisualTreeHelper.GetParent(element); up is not null && up != container; up = VisualTreeHelper.GetParent(up))
+        {
+            if (up is T found && (matches?.Invoke(found) ?? true))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // A pick box drawn with its list open below it, as a click opens it, on a layer over the window,
     // the box scrolled into sight with room for it: its pop-out is never opened here, which would

@@ -19,153 +19,156 @@
     <KeyBinding Command="{Binding TickAllCommand}" Gesture="Ctrl+A" />
   </UserControl.InputBindings>
   <Grid>
-    <Grid Margin="32,24,32,24">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-      </Grid.RowDefinitions>
-      <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text approvals.prompt}" />
-      <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text approvals.intro}" Title="{m:Text approvals.title}" />
+    <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+    <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+      <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text approvals.prompt}" />
+          <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{m:Text approvals.intro}" Title="{m:Text approvals.title}" />
 
-      <!-- How many wait, and the refresh -->
-      <Grid Grid.Row="3" Margin="0,20,0,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
-        <Button AutomationProperties.Name="{m:Text approvals.refresh}" Grid.Column="1" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
-          <StackPanel Orientation="Horizontal">
-            <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
-            <TextBlock Margin="8,0,0,0" Text="{m:Text approvals.refresh}" />
-          </StackPanel>
-        </Button>
-      </Grid>
-
-      <!-- The areas that could not be read -->
-      <ItemsControl Grid.Row="4" Margin="0,16,0,0" Focusable="False" ItemsSource="{Binding Warnings}" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
+          <!-- How many wait, and the refresh -->
+          <Grid Grid.Row="3" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding CountText}" />
+            <Button AutomationProperties.Name="{m:Text approvals.refresh}" Grid.Column="1" Command="{Binding RefreshCommand}" Style="{StaticResource Button.Quiet}">
               <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
-                <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
+                <Path Width="14" Height="14" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Text.Primary}" Style="{StaticResource Icon}" />
+                <TextBlock Margin="8,0,0,0" Text="{m:Text approvals.refresh}" />
               </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+            </Button>
+          </Grid>
 
-      <Grid Grid.Row="5">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+          <!-- The areas that could not be read -->
+          <ItemsControl Grid.Row="4" Margin="0,16,0,0" Focusable="False" ItemsSource="{Binding Warnings}" Visibility="{Binding HasWarnings, Converter={StaticResource Show.WhenTrue}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+                    <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-        <DockPanel>
-          <!-- The selection bar: how many are ticked, and both decisions on all of them under one reason -->
-          <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
+          <parts:ListDetails Grid.Row="5" DetailsWidth="{DynamicResource Width.330}" ListWidth="{DynamicResource Width.640}">
             <DockPanel>
-              <Button Command="{Binding ApproveTickedCommand}" Content="{Binding ApproveTickedText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
-              <Button Margin="0,0,8,0" Command="{Binding DenyTickedCommand}" Content="{Binding DenyTickedText}" DockPanel.Dock="Right" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Button.Quiet}" />
-              <Button Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
-              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SelectionText}" />
+              <!-- The selection bar: how many are ticked, and both decisions on all of them under one reason -->
+              <Border Margin="0,12,0,0" Padding="18,8,10,8" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Visibility="{Binding HasTicked, Converter={StaticResource Show.WhenTrue}}">
+                <DockPanel>
+                  <Button Command="{Binding ApproveTickedCommand}" Content="{Binding ApproveTickedText}" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" />
+                  <Button Margin="0,0,8,0" Command="{Binding DenyTickedCommand}" Content="{Binding DenyTickedText}" DockPanel.Dock="Right" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Button.Quiet}" />
+                  <Button Margin="0,0,8,0" Command="{Binding ClearSelectionCommand}" Content="{m:Text pim.clear.selection}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+                  <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding SelectionText}" />
+                </DockPanel>
+              </Border>
+
+              <!-- The requests, the one waiting longest first -->
+              <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+                <!-- Sideways, heading and rows together, where the card is narrower than the table needs -->
+                <ScrollViewer m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.640}">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" MinHeight="38" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="18,0,14,0" VerticalAlignment="Center">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="30" />
+                        <ColumnDefinition Width="1.3*" MinWidth="{DynamicResource Width.140}" />
+                        <ColumnDefinition Width="1.8*" />
+                        <ColumnDefinition Width="2.2*" />
+                        <ColumnDefinition Width="{DynamicResource Column.64}" />
+                        <ColumnDefinition Width="{DynamicResource Column.112}" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text approvals.who}" />
+                      <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text approvals.role}" />
+                      <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text approvals.scope}" />
+                      <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text approvals.for}" />
+                      <TextBlock Grid.Column="5" Style="{StaticResource Text.Label}" Text="{m:Text approvals.asked}" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
+                      <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
+                              <Border.InputBindings>
+                                <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                              </Border.InputBindings>
+                              <Grid Margin="18,0,14,0">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="30" />
+                                  <ColumnDefinition Width="1.3*" MinWidth="{DynamicResource Width.140}" />
+                                  <ColumnDefinition Width="1.8*" />
+                                  <ColumnDefinition Width="2.2*" />
+                                  <ColumnDefinition Width="{DynamicResource Column.64}" />
+                                  <ColumnDefinition Width="{DynamicResource Column.112}" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text approvals.tick}" AutomationProperties.Name="{Binding TickName}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
+                                <TextBlock Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                  <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
+                                  <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AreaText}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
+                                <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding ForText}" />
+                                <TextBlock Grid.Column="5" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding AskedText}" />
+                              </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding IsTicked}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                              </DataTrigger>
+                              <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                  <MultiBinding Converter="{StaticResource Same}">
+                                    <Binding />
+                                    <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                  </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </ScrollViewer>
+              </Border>
             </DockPanel>
-          </Border>
 
-          <!-- The requests, the one waiting longest first -->
-          <Border Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
-            <Grid>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" MinHeight="38" />
-                <RowDefinition Height="*" />
-              </Grid.RowDefinitions>
-              <Grid Margin="18,0,14,0" VerticalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="30" />
-                  <ColumnDefinition Width="1.3*" />
-                  <ColumnDefinition Width="1.8*" />
-                  <ColumnDefinition Width="2.2*" />
-                  <ColumnDefinition Width="{DynamicResource Column.52}" />
-                  <ColumnDefinition Width="{DynamicResource Column.112}" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{m:Text approvals.who}" />
-                <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{m:Text approvals.role}" />
-                <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{m:Text approvals.scope}" />
-                <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{m:Text approvals.for}" />
-                <TextBlock Grid.Column="5" Style="{StaticResource Text.Label}" Text="{m:Text approvals.asked}" />
-              </Grid>
-              <ScrollViewer Grid.Row="1" Style="{StaticResource Scroll.Overlay}">
-                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border x:Name="Row" MinHeight="52" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0" Cursor="Hand">
-                        <Border.InputBindings>
-                          <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                        </Border.InputBindings>
-                        <Grid Margin="18,0,14,0">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="30" />
-                            <ColumnDefinition Width="1.3*" />
-                            <ColumnDefinition Width="1.8*" />
-                            <ColumnDefinition Width="2.2*" />
-                            <ColumnDefinition Width="{DynamicResource Column.52}" />
-                            <ColumnDefinition Width="{DynamicResource Column.112}" />
-                          </Grid.ColumnDefinitions>
-                          <CheckBox VerticalAlignment="Center" AutomationProperties.HelpText="{m:Text approvals.tick}" AutomationProperties.Name="{Binding TickName}" IsChecked="{Binding IsTicked}" Style="{StaticResource Tick}" />
-                          <TextBlock Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
-                          <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}" />
-                            <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding AreaText}" />
-                          </StackPanel>
-                          <TextBlock Grid.Column="3" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Scope}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Scope}" />
-                          <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding ForText}" />
-                          <TextBlock Grid.Column="5" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Body}" FontSize="{DynamicResource Size.13}" Text="{Binding AskedText}" />
-                        </Grid>
-                      </Border>
-                      <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding IsTicked}" Value="True">
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-                        </DataTrigger>
-                        <DataTrigger Value="True">
-                          <DataTrigger.Binding>
-                            <MultiBinding Converter="{StaticResource Same}">
-                              <Binding />
-                              <Binding Path="DataContext.Selected" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                            </MultiBinding>
-                          </DataTrigger.Binding>
-                          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
-                        </DataTrigger>
-                      </DataTemplate.Triggers>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <!-- What the chosen request asked for -->
+            <Border Margin="0,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+              <ScrollViewer m:Wheel.PassOn="True" Style="{StaticResource Scroll.Overlay}">
+                <StackPanel Margin="18,14,18,16">
+                  <TextBlock FontSize="{DynamicResource Size.18}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Who}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Role}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pim.details.request}" />
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
+                  <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
+                    <Button Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text approvals.approve}" Style="{StaticResource Button.Primary}" />
+                    <Button Margin="10,0,0,0" Command="{Binding DataContext.DenyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text approvals.deny}" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Button.Quiet}" />
+                  </StackPanel>
+                </StackPanel>
               </ScrollViewer>
-            </Grid>
-          </Border>
-        </DockPanel>
-
-        <!-- What the chosen request asked for -->
-        <Border Grid.Column="1" Width="{DynamicResource Width.330}" Margin="16,16,0,0" VerticalAlignment="Top" DataContext="{Binding Selected}" Style="{StaticResource Card}" Visibility="{Binding DataContext.HasSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
-          <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-            <StackPanel Margin="18,14,18,16">
-              <TextBlock FontSize="{DynamicResource Size.18}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Text="{Binding Who}" TextWrapping="Wrap" />
-              <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Role}" TextWrapping="Wrap" />
-              <TextBlock Margin="0,16,0,6" Style="{StaticResource Text.Label}" Text="{m:Text pim.details.request}" />
-              <ItemsControl Focusable="False" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource Fact}" />
-              <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
-                <Button Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text approvals.approve}" Style="{StaticResource Button.Primary}" />
-                <Button Margin="10,0,0,0" Command="{Binding DataContext.DenyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{m:Text approvals.deny}" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Button.Quiet}" />
-              </StackPanel>
-            </StackPanel>
-          </ScrollViewer>
-        </Border>
-      </Grid>
-    </Grid>
+            </Border>
+          </parts:ListDetails>
+        </Grid>
+      </Border>
+    </ScrollViewer>
 
     <!-- A decision, over the page: the reason, then the plan read from the approval, then the decision sent once. Esc closes it. -->
     <Grid x:Name="DecisionLayer" IsVisibleChanged="OnDecisionShown" KeyboardNavigation.TabNavigation="Cycle" Visibility="{Binding HasDecision, Converter={StaticResource Show.WhenTrue}}">
@@ -173,7 +176,7 @@
         <KeyBinding Key="Escape" Command="{Binding CloseDecisionCommand}" />
       </Grid.InputBindings>
       <Border Background="{DynamicResource Scrim}" />
-      <Border MaxWidth="600" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Decision}" Style="{StaticResource Card}">
+      <Border MaxWidth="{DynamicResource Width.600}" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Decision}" Style="{StaticResource Card}">
         <StackPanel Margin="18,14,18,16">
           <TextBlock FontSize="{DynamicResource Size.16}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" />
           <StackPanel Visibility="{Binding IsOne, Converter={StaticResource Show.WhenTrue}}">

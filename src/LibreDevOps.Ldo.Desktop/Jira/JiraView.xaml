@@ -92,8 +92,9 @@
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text jira.site}" />
           <TextBlock Grid.Column="1" Style="{StaticResource Text.Mono}" Text="{Binding Site}" />
           <TextBlock Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource Text.Label}" Text="{m:Text jira.account}" />
-          <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Orientation="Horizontal">
-            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+          <!-- The panel's margin and those of what is in it cancel out, so a line wrapped under another has a gap -->
+          <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,4,0,0">
+            <Ellipse Width="8" Height="8" Margin="0,4,8,0" VerticalAlignment="Center">
               <Ellipse.Style>
                 <Style TargetType="Ellipse">
                   <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
@@ -114,19 +115,20 @@
                 </Style>
               </Ellipse.Style>
             </Ellipse>
-            <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding Email}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding Text}" />
-          </StackPanel>
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Mono}" Text="{Binding Email}" />
+            <TextBlock Margin="12,4,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding Text}" />
+          </WrapPanel>
           <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Detail}" TextWrapping="Wrap" />
 
           <TextBlock Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.token}" />
           <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
-              <PasswordBox x:Name="Token" Width="{DynamicResource Width.280}" AutomationProperties.Name="{m:Text jira.token}" Style="{StaticResource Input.Secret}" />
-              <Button Margin="10,0,0,0" Click="OnUseToken" Content="{m:Text jira.token.use}" Style="{StaticResource Button.Primary}" />
-              <Button Margin="8,0,0,0" Command="{Binding ForgetCommand}" Content="{m:Text jira.token.forget}" Style="{StaticResource Button.Quiet}" />
-              <Button Margin="8,0,0,0" Command="{Binding CheckCommand}" Content="{m:Text jira.check}" Style="{StaticResource Button.Quiet}" />
-            </StackPanel>
+            <!-- The buttons wrap under the box where they don't fit beside it -->
+            <WrapPanel Margin="-8,-8,0,0">
+              <PasswordBox x:Name="Token" Width="{DynamicResource Width.280}" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}}" Margin="8,8,0,0" AutomationProperties.Name="{m:Text jira.token}" Style="{StaticResource Input.Secret}" />
+              <Button Margin="10,8,0,0" Click="OnUseToken" Content="{m:Text jira.token.use}" Style="{StaticResource Button.Primary}" />
+              <Button Margin="8,8,0,0" Command="{Binding ForgetCommand}" Content="{m:Text jira.token.forget}" Style="{StaticResource Button.Quiet}" />
+              <Button Margin="8,8,0,0" Command="{Binding CheckCommand}" Content="{m:Text jira.check}" Style="{StaticResource Button.Quiet}" />
+            </WrapPanel>
             <TextBlock Margin="0,8,0,0" Style="{StaticResource Text.Caption}" Text="{Binding TokenWhereText}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
@@ -283,7 +285,8 @@
         <KeyBinding Key="Escape" Command="{Binding CloseChangeCommand}" />
       </Grid.InputBindings>
       <Border Background="{DynamicResource Scrim}" />
-      <Border MaxWidth="680" Margin="32,24" VerticalAlignment="Center" DataContext="{Binding Change}" Style="{StaticResource Card}">
+      <!-- Each pair of boxes goes one under the other where the change is narrow for its text -->
+      <Border x:Name="ChangeCard" MaxWidth="{DynamicResource Width.680}" Margin="32,24" VerticalAlignment="Center" m:Narrow.Below="600" DataContext="{Binding Change}" Style="{StaticResource Card}">
         <ScrollViewer Style="{StaticResource Scroll.Overlay}">
           <StackPanel Margin="18,14,18,16">
             <TextBlock FontSize="{DynamicResource Size.16}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Title}" TextWrapping="Wrap" />
@@ -357,8 +360,36 @@
                   <ColumnDefinition Width="10" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBox AutomationProperties.Name="{m:Text jira.change.status.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.status.hint}" Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Grid.Column="2" AutomationProperties.Name="{m:Text jira.change.via.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.via.hint}" Text="{Binding ViaText, UpdateSourceTrigger=PropertyChanged}" />
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.status.hint}" Tag="{m:Text jira.change.status.hint}" Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}">
+                  <TextBox.Style>
+                    <Style BasedOn="{StaticResource Input.Line}" TargetType="TextBox">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=ChangeCard}" Value="True">
+                          <Setter Property="Grid.ColumnSpan" Value="3" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBox.Style>
+                </TextBox>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.via.hint}" Tag="{m:Text jira.change.via.hint}" Text="{Binding ViaText, UpdateSourceTrigger=PropertyChanged}">
+                  <TextBox.Style>
+                    <Style BasedOn="{StaticResource Input.Line}" TargetType="TextBox">
+                      <Setter Property="Grid.Column" Value="2" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=ChangeCard}" Value="True">
+                          <Setter Property="Grid.Row" Value="1" />
+                          <Setter Property="Grid.Column" Value="0" />
+                          <Setter Property="Grid.ColumnSpan" Value="3" />
+                          <Setter Property="Margin" Value="0,8,0,0" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBox.Style>
+                </TextBox>
               </Grid>
 
               <TextBlock Grid.Row="2" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.labels}" />
@@ -368,8 +399,36 @@
                   <ColumnDefinition Width="10" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBox AutomationProperties.Name="{m:Text jira.change.add.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.add.hint}" Text="{Binding AddLabels, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Grid.Column="2" AutomationProperties.Name="{m:Text jira.change.remove.hint}" Style="{StaticResource Input.Line}" Tag="{m:Text jira.change.remove.hint}" Text="{Binding RemoveLabels, UpdateSourceTrigger=PropertyChanged}" />
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.add.hint}" Tag="{m:Text jira.change.add.hint}" Text="{Binding AddLabels, UpdateSourceTrigger=PropertyChanged}">
+                  <TextBox.Style>
+                    <Style BasedOn="{StaticResource Input.Line}" TargetType="TextBox">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=ChangeCard}" Value="True">
+                          <Setter Property="Grid.ColumnSpan" Value="3" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBox.Style>
+                </TextBox>
+                <TextBox AutomationProperties.Name="{m:Text jira.change.remove.hint}" Tag="{m:Text jira.change.remove.hint}" Text="{Binding RemoveLabels, UpdateSourceTrigger=PropertyChanged}">
+                  <TextBox.Style>
+                    <Style BasedOn="{StaticResource Input.Line}" TargetType="TextBox">
+                      <Setter Property="Grid.Column" Value="2" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding (m:Narrow.Is), ElementName=ChangeCard}" Value="True">
+                          <Setter Property="Grid.Row" Value="1" />
+                          <Setter Property="Grid.Column" Value="0" />
+                          <Setter Property="Grid.ColumnSpan" Value="3" />
+                          <Setter Property="Margin" Value="0,8,0,0" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBox.Style>
+                </TextBox>
               </Grid>
 
               <TextBlock Grid.Row="3" Margin="0,16,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{m:Text jira.change.comment}" />

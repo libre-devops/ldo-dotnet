@@ -3,91 +3,94 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
-  <Grid Margin="32,24,32,24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <StackPanel MaxWidth="880" HorizontalAlignment="Left">
-      <parts:PageTitle About="{m:Text diagnostics.intro}" Title="{m:Text diagnostics.title}" />
-    </StackPanel>
+  <!-- The page scrolls when the window is too short for it; in a tall one the list fills the rest -->
+  <ScrollViewer x:Name="Page" Style="{StaticResource Scroll.Overlay}">
+    <Border MinHeight="{Binding ViewportHeight, ElementName=Page}" Padding="32,24,32,24">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel MaxWidth="880" HorizontalAlignment="Left">
+          <parts:PageTitle About="{m:Text diagnostics.intro}" Title="{m:Text diagnostics.title}" />
+        </StackPanel>
 
-    <!-- Before any request -->
-    <Border Grid.Row="1" Margin="0,20,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasNoRequests, Converter={StaticResource Show.WhenTrue}}">
-      <TextBlock Margin="18,14" Style="{StaticResource Text.Soft}" Text="{m:Text diagnostics.empty}" TextWrapping="Wrap" />
+        <!-- Before any request -->
+        <Border Grid.Row="1" Margin="0,20,0,0" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding HasNoRequests, Converter={StaticResource Show.WhenTrue}}">
+          <TextBlock Margin="18,14" Style="{StaticResource Text.Soft}" Text="{m:Text diagnostics.empty}" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- The requests with the one chosen beside them, or under them where they would have too little room -->
+        <parts:ListDetails Grid.Row="1" Margin="0,4,0,0" DetailsShare="0.45" ListWidth="{DynamicResource Width.520}" Visibility="{Binding HasRequests, Converter={StaticResource Show.WhenTrue}}">
+          <!-- The requests, newest first: sideways where the card is narrower than a request needs. Each card
+               keeps its own room above it, so the one chosen has it under the requests as well -->
+          <Border Margin="0,16,0,0" Style="{StaticResource Card}">
+            <ScrollViewer Margin="6" m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <ScrollViewer Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" MinWidth="{DynamicResource Width.500}" Focusable="False" VerticalScrollBarVisibility="Auto">
+                <ListBox AutomationProperties.Name="{m:Text diagnostics.requests}" ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Requests}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Bare}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="{DynamicResource Column.66}" />
+                          <ColumnDefinition Width="{DynamicResource Column.52}" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="{DynamicResource Column.64}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding TimeText}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding Method}" />
+                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding ShortAddress}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
+                        <TextBlock x:Name="Status" Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding StatusText}" />
+                        <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding TookText}" TextAlignment="Right" />
+                      </Grid>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Failed}" Value="True">
+                          <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Danger.Text}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </ScrollViewer>
+            </ScrollViewer>
+          </Border>
+
+          <!-- The request chosen, in full -->
+          <Border Margin="0,16,0,0" Style="{StaticResource Card}">
+            <ScrollViewer m:Wheel.PassOn="True" Focusable="False" VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="18,14" DataContext="{Binding Selected}">
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.address}" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Mono}" Text="{Binding Address}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.status}" />
+                <WrapPanel Margin="0,4,0,0">
+                  <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding Method}" />
+                  <TextBlock Margin="8,0,0,0" Style="{StaticResource Text.Mono}" Text="{Binding StatusText}" />
+                  <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding TookText}" />
+                  <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding AttemptText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+                </WrapPanel>
+                <StackPanel Visibility="{Binding HasRequestId, Converter={StaticResource Show.WhenTrue}}">
+                  <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.request.id}" />
+                  <TextBox AutomationProperties.Name="{m:Text diagnostics.label.request.id}" Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.reached.by}" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ReachedByText}" TextWrapping="Wrap" />
+                <StackPanel Visibility="{Binding HasBody, Converter={StaticResource Show.WhenTrue}}">
+                  <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.body}" />
+                  <Border Margin="0,4,0,0" Padding="12,8" Background="{DynamicResource Bg.Base}" CornerRadius="6">
+                    <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding BodyText}" TextWrapping="Wrap" />
+                  </Border>
+                  <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text diagnostics.cut}" Visibility="{Binding BodyCut, Converter={StaticResource Show.WhenTrue}}" />
+                </StackPanel>
+                <StackPanel Margin="0,18,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Orientation="Horizontal">
+                  <Button Command="{Binding CopyCurlCommand}" Content="{m:Text diagnostics.copy}" Style="{StaticResource Button.Quiet}" />
+                  <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </parts:ListDetails>
+      </Grid>
     </Border>
-
-    <Grid Grid.Row="1" Margin="0,20,0,0" Visibility="{Binding HasRequests, Converter={StaticResource Show.WhenTrue}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="11*" />
-        <ColumnDefinition Width="16" />
-        <ColumnDefinition Width="9*" />
-      </Grid.ColumnDefinitions>
-
-      <!-- The requests, newest first -->
-      <Border Style="{StaticResource Card}">
-        <ScrollViewer Margin="6" Focusable="False" VerticalScrollBarVisibility="Auto">
-          <ListBox AutomationProperties.Name="{m:Text diagnostics.requests}" ItemContainerStyle="{StaticResource Rail.Item}" ItemsSource="{Binding Requests}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Bare}">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="{DynamicResource Column.66}" />
-                    <ColumnDefinition Width="{DynamicResource Column.52}" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="{DynamicResource Column.64}" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding TimeText}" />
-                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding Method}" />
-                  <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding ShortAddress}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
-                  <TextBlock x:Name="Status" Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Mono}" Text="{Binding StatusText}" />
-                  <TextBlock Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{Binding TookText}" TextAlignment="Right" />
-                </Grid>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding Failed}" Value="True">
-                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Danger.Text}" />
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </ScrollViewer>
-      </Border>
-
-      <!-- The request chosen, in full -->
-      <Border Grid.Column="2" Style="{StaticResource Card}">
-        <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="18,14" DataContext="{Binding Selected}">
-            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.address}" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Mono}" Text="{Binding Address}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.status}" />
-            <WrapPanel Margin="0,4,0,0">
-              <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding Method}" />
-              <TextBlock Margin="8,0,0,0" Style="{StaticResource Text.Mono}" Text="{Binding StatusText}" />
-              <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding TookText}" />
-              <TextBlock Margin="12,0,0,0" Style="{StaticResource Text.Label}" Text="{Binding AttemptText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
-            </WrapPanel>
-            <StackPanel Visibility="{Binding HasRequestId, Converter={StaticResource Show.WhenTrue}}">
-              <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.request.id}" />
-              <TextBox AutomationProperties.Name="{m:Text diagnostics.label.request.id}" Margin="0,4,0,0" Background="Transparent" BorderThickness="0" IsReadOnly="True" Style="{x:Null}" FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Primary}" Text="{Binding RequestId, Mode=OneWay}" />
-            </StackPanel>
-            <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.reached.by}" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ReachedByText}" TextWrapping="Wrap" />
-            <StackPanel Visibility="{Binding HasBody, Converter={StaticResource Show.WhenTrue}}">
-              <TextBlock Margin="0,14,0,0" Style="{StaticResource Text.Label}" Text="{m:Text diagnostics.label.body}" />
-              <Border Margin="0,4,0,0" Padding="12,8" Background="{DynamicResource Bg.Base}" CornerRadius="6">
-                <TextBlock Style="{StaticResource Text.Mono}" Text="{Binding BodyText}" TextWrapping="Wrap" />
-              </Border>
-              <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text diagnostics.cut}" Visibility="{Binding BodyCut, Converter={StaticResource Show.WhenTrue}}" />
-            </StackPanel>
-            <StackPanel Margin="0,18,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Orientation="Horizontal">
-              <Button Command="{Binding CopyCurlCommand}" Content="{m:Text diagnostics.copy}" Style="{StaticResource Button.Quiet}" />
-              <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding CopiedText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
-  </Grid>
+  </ScrollViewer>
 </UserControl>

@@ -66,6 +66,30 @@ public sealed class HuntViewTests
         Assert.IsNull(page.Table!.Chosen);
     });
 
+    // Where the window is short for the page, as at a larger text size, the page scrolls: a turn of
+    // the wheel over results that are all in sight scrolls it, rather than being kept by the table,
+    // which has nothing to scroll.
+    [TestMethod]
+    public void A_turn_of_the_wheel_over_results_all_in_sight_scrolls_the_page() => UiThreadHost.Run(() =>
+    {
+        HuntPageViewModel page = new(new OneTable(), "Devices");
+        page.RunCommand.Execute(null);
+        HuntView view = new() { DataContext = page };
+        view.Measure(new Size(1100, 500));
+        view.Arrange(new Rect(0, 0, 1100, 500));
+        view.UpdateLayout();
+        ScrollViewer scroller = (ScrollViewer)view.FindName("Page");
+        TextBlock cell = Descendants<TextBlock>(view).First(block => block.DataContext is ResultCell { Text: "web01" });
+        MouseWheelEventArgs turn = new(Mouse.PrimaryDevice, Environment.TickCount, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+
+        cell.RaiseEvent(turn);
+        view.UpdateLayout();
+
+        Assert.IsGreaterThan(0.0, scroller.ScrollableHeight);
+        Assert.IsTrue(turn.Handled);
+        Assert.IsGreaterThan(0.0, scroller.VerticalOffset);
+    });
+
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)
         where T : DependencyObject
     {
