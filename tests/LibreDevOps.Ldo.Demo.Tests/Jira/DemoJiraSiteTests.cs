@@ -313,18 +313,103 @@ public sealed class DemoJiraSiteTests : IDisposable
     public async Task An_issue_is_raised_in_soc_with_the_next_key_and_found_again_by_its_label()
     {
         AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
-        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("SOC", "task", "Look into a device (pc-01), 2026-12-16", "Found\nOne row", ["device-review"], CancellationToken.None);
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(new JiraNewIssue("SOC", "task", "Look into a device (pc-01), 2026-12-16", "Found\nOne row", ["device-review"]), CancellationToken.None);
 
         ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
-        Plan<JiraIssueChange> again = await session.NewIssues.PlanAsync("SOC", "Task", "Look into a device (pc-01), 2026-12-16", "Found", [], CancellationToken.None);
+        Plan<JiraIssueChange> again = await session.NewIssues.PlanAsync(new JiraNewIssue("SOC", "Task", "Look into a device (pc-01), 2026-12-16", "Found", []), CancellationToken.None);
 
         Assert.AreEqual((ChangeResult.Changed, "SOC-1052"), (report.Rows[0].Outcome.Result, report.Rows[0].Outcome.ServiceStatus));
         Assert.AreEqual((PlannedState.AsAskedAlready, "SOC-1052"), (again.Rows[0].State, again.Rows[0].Name));
         (string key, string summary, IReadOnlyList<string> labels) = network.Jira.Raised().Single();
         Assert.AreEqual(("SOC-1052", "Look into a device (pc-01), 2026-12-16", "ldo-runbook device-review"), (key, summary, string.Join(' ', labels)));
         JiraIssue raised = await session.Jira.IssueAsync("SOC-1052", CancellationToken.None);
-        Assert.AreEqual(("Task", "To Do"), (raised.Type, raised.Status));
+        Assert.AreEqual(("Task", "To Do", "Medium"), (raised.Type, raised.Status, raised.Priority));
         Assert.IsNull(raised.Assignee);
+    }
+
+    // The fields a step can set: a priority, someone to give it to, and no description at all.
+    [TestMethod]
+    public async Task An_issue_is_raised_with_its_priority_and_assignee_and_without_a_description()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        JiraNewIssue asked = new("SOC", "Bug", "Investigate pc-01", string.Empty, []) { Priority = "High", Assignee = DemoJiraPeople.SamId, AssigneeName = "Sam Patel" };
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, CancellationToken.None);
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual((ChangeResult.Changed, "SOC-1052"), (report.Rows[0].Outcome.Result, report.Rows[0].Outcome.ServiceStatus));
+        JiraIssue raised = await session.Jira.IssueAsync("SOC-1052", CancellationToken.None);
+        Assert.AreEqual(("Bug", "High", "Sam Patel"), (raised.Type, raised.Priority, raised.Assignee));
+        Assert.IsNull(network.Jira.DescriptionOf("SOC-1052"));
+    }
+
+    [TestMethod]
+    public async Task An_issue_raised_for_me_goes_to_the_signed_in_account_and_its_description_is_kept()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(new JiraNewIssue("SOC", "Task", "Daily", "Found", []) { Assignee = JiraNewIssue.Myself }, CancellationToken.None);
+
+        _ = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual("Avery Quinn", (await session.Jira.IssueAsync("SOC-1052", CancellationToken.None)).Assignee);
+        StringAssert.Contains(network.Jira.DescriptionOf("SOC-1052"), "\"text\":\"Found\"", StringComparison.Ordinal);
+        Assert.IsNull(network.Jira.DescriptionOf("SOC-9"));
+    }
+
+    // Every type's screen takes what a runbook sets, priorities with Medium the default; SOC's Incident also requires a team.
+    [TestMethod]
+    public async Task Each_issue_type_has_a_create_screen_and_socs_incident_requires_a_field_a_runbook_cannot_set()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        JiraCreateScreen task = new(await session.Jira.CreateFieldsAsync("SOC", "10001", CancellationToken.None));
+        JiraCreateScreen incident = new(await session.Jira.CreateFieldsAsync("SOC", "10004", CancellationToken.None));
+        JiraCreateScreen opsIncident = new(await session.Jira.CreateFieldsAsync("OPS", "10004", CancellationToken.None));
+
+        Assert.AreEqual("Highest High Medium Low Lowest", string.Join(' ', task.Priorities.Select(priority => priority.Name)));
+        Assert.AreEqual(new JiraFieldValue("3", "Medium"), task.DefaultPriority);
+        Assert.IsNull(task.Refuses("SOC", "Task", "High", assigns: true, describes: true));
+        Assert.AreEqual("jira.raise.unsettable", incident.Refuses("SOC", "Incident", null, assigns: false, describes: true)?.Code);
+        Assert.AreEqual("Team", string.Join(' ', incident.Unsettable));
+        Assert.IsEmpty(opsIncident.Unsettable);
+    }
+
+    [TestMethod]
+    public async Task A_create_screen_comes_in_pages_and_one_for_a_project_or_type_it_does_not_have_is_not_found()
+    {
+        using HttpRequestMessage page = Request(HttpMethod.Get, "/rest/api/3/issue/createmeta/SOC/issuetypes/10001?startAt=10&maxResults=5", null);
+        using HttpRequestMessage project = Request(HttpMethod.Get, "/rest/api/3/issue/createmeta/HR/issuetypes/10001", null);
+        using HttpRequestMessage type = Request(HttpMethod.Get, "/rest/api/3/issue/createmeta/SOC/issuetypes/99", null);
+
+        using HttpResponseMessage paged = await Send(page);
+        System.Text.Json.Nodes.JsonNode answer = System.Text.Json.Nodes.JsonNode.Parse(await paged.Content.ReadAsStringAsync())!;
+
+        Assert.AreEqual((10, 5, 11, 1), ((int)answer["startAt"]!, (int)answer["maxResults"]!, (int)answer["total"]!, answer["fields"]!.AsArray().Count));
+        Assert.AreEqual(404, (int)(await Send(project)).StatusCode);
+        Assert.AreEqual(404, (int)(await Send(type)).StatusCode);
+    }
+
+    // With no search, everyone who can be given SOC's issues: the app and the closed account are Jira's to give and the app's to leave out.
+    [TestMethod]
+    public async Task Everyone_who_can_be_given_socs_issues_is_listed_without_the_app_or_the_closed_account()
+    {
+        AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+
+        JiraPeople people = await session.Jira.AssignableAsync("SOC", CancellationToken.None);
+        IReadOnlyList<JiraPerson> found = await session.Jira.AssignableAsync("SOC", "a", CancellationToken.None);
+
+        Assert.AreEqual(("Avery Quinn Sam Patel Samira Khan Robin Shaw", false), (string.Join(' ', people.People.Select(person => person.DisplayName)), people.More));
+        Assert.IsFalse(found.Any(person => person.DisplayName == "Automation for Jira"));
+    }
+
+    [TestMethod]
+    public async Task The_list_of_people_comes_in_pages()
+    {
+        using HttpRequestMessage request = Request(HttpMethod.Get, "/rest/api/3/user/assignable/search?project=SOC&startAt=2&maxResults=2", null);
+
+        using HttpResponseMessage answer = await Send(request);
+
+        Assert.AreEqual("Samira Khan Robin Shaw", string.Join(' ', System.Text.Json.Nodes.JsonNode.Parse(await answer.Content.ReadAsStringAsync())!.AsArray().Select(person => person!["displayName"]!.GetValue<string>())));
     }
 
     [TestMethod]
@@ -343,7 +428,7 @@ public sealed class DemoJiraSiteTests : IDisposable
     public async Task The_ops_project_will_not_let_the_account_raise_an_issue()
     {
         AtlassianSession session = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
-        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync("OPS", "Task", "Daily", "Found", [], CancellationToken.None);
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(new JiraNewIssue("OPS", "Task", "Daily", "Found", []), CancellationToken.None);
 
         ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
 
@@ -355,7 +440,12 @@ public sealed class DemoJiraSiteTests : IDisposable
     [DataRow("""{"fields":{"project":{"key":"HR"},"issuetype":{"id":"10001"},"summary":"S","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "a project it does not have")]
     [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10005"},"summary":"S","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "a sub-task with no issue above it")]
     [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":" ","description":{"type":"doc","version":1,"content":[]}}}""", DisplayName = "an empty summary")]
-    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S"}}""", DisplayName = "no description")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S","description":"text"}}""", DisplayName = "a description that is not a document")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10004"},"summary":"S"}}""", DisplayName = "an incident with no team")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S","priority":{"id":"9"}}}""", DisplayName = "a priority it does not have")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S","assignee":{"accountId":"712020:aaaaaaaa-0000-0000-0000-0000000000a5"}}}""", DisplayName = "an assignee outside the project")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S","assignee":{"accountId":"712020:aaaaaaaa-0000-0000-0000-0000000000a7"}}}""", DisplayName = "an assignee who can't sign in")]
+    [DataRow("""{"fields":{"project":{"key":"SOC"},"issuetype":{"id":"10001"},"summary":"S","assignee":{"accountId":"557058:bbbbbbbb-0000-0000-0000-0000000000b1"}}}""", DisplayName = "an app as the assignee")]
     [DataRow("{not json", DisplayName = "not json")]
     public async Task An_issue_it_cannot_raise_is_refused_as_jira_refuses_it(string body)
     {

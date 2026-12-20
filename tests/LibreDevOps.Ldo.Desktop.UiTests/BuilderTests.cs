@@ -130,7 +130,7 @@ public sealed class BuilderTests : DemoTest
 
         Pick("BuilderJiraProject", "SOC");
 
-        _ = App.Find(DemoApp.Named("Creates a Task in SOC"), "the step's summary");
+        _ = App.Find(DemoApp.Named("Creates an issue in SOC (Task)"), "the step's summary");
         Picture("raise");
     }
 

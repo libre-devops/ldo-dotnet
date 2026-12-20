@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Jira;
@@ -153,10 +154,20 @@ public static class DemoRunbooks
             RaiseWhenMissingFixes()),
     };
 
-    // Raises an issue in the SOC project with what the hunts found, but only when the device is missing fixes.
+    // Raises an issue in the SOC project with what the hunts found, but only when the device is
+    // missing fixes: a summary and a description of its own that name the device, a priority, and
+    // someone to give it to.
     private static JsonObject RaiseWhenMissingFixes()
     {
-        JsonObject step = With(Step("raise", "jira-issue", DemoTexts.DeviceRaiseName, DemoTexts.DeviceRaisePurpose, ["fixes", "processes", "events"]), ("project", "SOC"));
+        TextValue device = new("device", RunText.Placeholder("device"));
+        JsonObject step = With(
+            Step("raise", "jira-issue", DemoTexts.DeviceRaiseName, DemoTexts.DeviceRaisePurpose, ["fixes", "processes", "events"]),
+            ("project", "SOC"),
+            ("summary", DemoTexts.DeviceRaiseSummary.Format(device)));
+        step["description"] = new JsonArray(DemoTexts.DeviceRaiseDescription.Format(device), DemoTexts.DeviceRaiseNext.Format());
+        step["priority"] = "High";
+        step["assignee"] = DemoJiraPeople.SamId;
+        step["assignee_name"] = DemoJiraPeople.WithId(DemoJiraPeople.SamId)!.Name;
         step["only_if"] = new JsonObject { ["step"] = "fixes", ["found"] = "some" };
         step["labels"] = new JsonArray("device-review");
         return step;

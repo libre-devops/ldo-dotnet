@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Runbooks: a Create Jira issue step takes a summary, a description, a priority and an assignee
+  of its own, and Add Jira comment a comment of its own. The text goes above the check results,
+  which can be left out, and may name what the runbook asks for at Run, `{date}` and
+  `{runbook}`, filled in when it runs. The builder picks the priority from the issue type's own
+  and the assignee from the people who can be assigned the project's issues (or Automatic,
+  Unassigned or Me), and previews the summary as it will be created. Until now every issue was
+  titled with the runbook's name, and every comment and description was the check results alone.
+- Runbooks: a Create Jira issue step can raise an issue only if none with its summary is open,
+  in place of once a day. Its issue type's create screen is read first: a type that requires a
+  field a runbook can't set, or a priority it doesn't have, stops the step before anything is
+  created, and the builder says the same before the runbook is saved.
 - The PIM step in My runbooks reads the picked role's PIM settings. **Maximum** says how long the
   role allows ("Maximum (4 hours)"), a longer duration can't be chosen, and one kept from the
   file that is too long, a missing ticket number the role requires, or a reason PIM would refuse
@@ -16,7 +27,6 @@
   in progress, and the PIM page skips the role. It used to send the activation again.
 - The time a PIM step says a role ends is in the time zone chosen in Settings, with its offset
   ("ends 09:30 UTC+01:00"), on team runbooks too.
-
 - My runbooks: closing the window, or Windows signing out or shutting down, with a runbook not
   saved now asks Save, Don't save or Cancel on the page, as starting or opening another runbook
   does. It used to close and lose the changes. The question has a Save button of its own, and

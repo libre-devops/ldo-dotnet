@@ -32,6 +32,50 @@ public sealed class JiraRecordStepTests : IDisposable
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
     }
 
+    // The plan shows the comment's first line as written, placeholders and all.
+    [TestMethod]
+    public void The_plan_shows_the_first_line_of_the_comment_and_whether_the_results_go_with_it()
+    {
+        JiraRecordStep step = Step(Record("OPS-7") with { Comment = "\n  Morning checks for {device}.  \nSecond line.", Results = false });
+        JiraRecordStep blank = Step(Record("OPS-7") with { Comment = " \n " });
+
+        Assert.AreEqual(
+            "site=contoso.atlassian.net|issue=OPS-7|action=add comment (skipped if already added)|comment=Morning checks for {device}.",
+            string.Join('|', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
+        Assert.HasCount(3, blank.Plan);
+    }
+
+    [TestMethod]
+    public void A_long_first_line_is_shortened_in_the_plan() =>
+        Assert.AreEqual(new string('c', 77) + "...", Step(Record("OPS-7") with { Comment = new string('c', 200) }).Plan[^1].Value);
+
+    // The comment's placeholders are filled from what the run was given, and it goes above the results.
+    [TestMethod]
+    public void The_comment_is_filled_in_and_goes_above_the_results()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device)]);
+        inputs.Give(new Dictionary<string, string> { ["device"] = "pc-01" });
+        JiraRecordStep step = new("jira", Words("Add Jira comment"), Words("Records."), Record("OPS-7") with { Comment = "Checked {device} for {runbook} on {date}." }, Sites.Session(network, Sites.WithToken()), clock, inputs);
+
+        (string text, int findings, int ran) = step.Record(Earlier());
+
+        Assert.AreEqual(
+            ("Checked pc-01 for Windows 11 daily checks on 2026-12-16.\nWindows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\n- DeviceName: pc-01\nNew local administrators: No rows\nChecks: 2. Findings: 1.", 1, 2),
+            (text, findings, ran));
+    }
+
+    [TestMethod]
+    public async Task Without_the_results_the_comment_is_what_was_written_and_the_counts_are_still_given()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        StepOutcome outcome = await Step(Record("OPS-7") with { Comment = "Handover done.", Results = false }).RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual("Added comment to OPS-7. Checks: 2. Findings: 1.", outcome.Summary.ToString());
+        using JsonDocument sent = JsonDocument.Parse(Written());
+        Assert.AreEqual("Handover done.", AdfText.Text(sent.RootElement));
+    }
+
     [TestMethod]
     public void An_issue_key_that_is_not_one_is_refused_when_the_step_is_made() =>
         Assert.AreEqual("jira.issue.key.bad", Assert.ThrowsExactly<InputException>(() => Step("not a key")).Code);
@@ -171,7 +215,9 @@ public sealed class JiraRecordStepTests : IDisposable
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => new JiraRecordStep("jira", Words("n"), Words("p"), Record("OPS-7"), Sites.Session(network, Sites.WithToken()), null!));
     }
 
-    private JiraRecordStep Step(string issue) => new("jira", Words("Add Jira comment"), Words("Records."), Record(issue), Sites.Session(network, Sites.WithToken()), clock);
+    private JiraRecordStep Step(string issue) => Step(Record(issue));
+
+    private JiraRecordStep Step(JiraRecord record) => new("jira", Words("Add Jira comment"), Words("Records."), record, Sites.Session(network, Sites.WithToken()), clock);
 
     // Runs the step as a run does, with the checks it records finished already.
     private async Task<StepReport> RunAsync(JiraRecordStep step, CancellationToken cancellationToken)

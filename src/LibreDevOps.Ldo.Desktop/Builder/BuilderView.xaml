@@ -535,6 +535,26 @@
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
           <ContentControl Grid.Column="1" Content="{Binding IssueField}" Focusable="False" />
         </Grid>
+        <!-- The person's own text, above the results; the placeholders it can use are said under it while the runbook has inputs -->
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.comment}" />
+          <StackPanel Grid.Column="1">
+            <TextBox AutomationProperties.AutomationId="BuilderJiraComment" AutomationProperties.HelpText="{m:Text builder.jira.text.tip}" AutomationProperties.Name="{m:Text builder.comment}" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text builder.jira.text.hint}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.jira.text.tip}" VerticalScrollBarVisibility="Auto" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding PlaceholdersText}" TextWrapping="Wrap" Visibility="{Binding HasPlaceholders, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" />
+          <ContentControl Grid.Column="1" Content="{Binding Results}" Focusable="False" />
+        </Grid>
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:JiraIssueStepViewModel}">
@@ -555,6 +575,61 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue.type}" />
           <ContentControl Grid.Column="1" Content="{Binding TypeField}" Focusable="False" />
+        </Grid>
+        <!-- The summary, the runbook's name in the box while it is empty, and the summary as it will be created under it -->
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue.summary}" />
+          <StackPanel Grid.Column="1">
+            <TextBox AutomationProperties.AutomationId="BuilderJiraSummary" AutomationProperties.HelpText="{m:Text builder.issue.summary.tip}" AutomationProperties.Name="{m:Text builder.issue.summary}" Style="{StaticResource Input.Line}" Tag="{Binding SummaryHint}" Text="{Binding IssueSummary, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.issue.summary.tip}" />
+            <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderJiraPreview" Style="{StaticResource Text.Soft}" Text="{Binding SummaryPreview}" TextWrapping="Wrap" Visibility="{Binding HasSummaryPreview, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue.description}" />
+          <StackPanel Grid.Column="1">
+            <TextBox AutomationProperties.AutomationId="BuilderJiraDescription" AutomationProperties.HelpText="{m:Text builder.jira.text.tip}" AutomationProperties.Name="{m:Text builder.issue.description}" MaxHeight="160" Style="{StaticResource Input.Lines}" Tag="{m:Text builder.jira.text.hint}" Text="{Binding IssueDescription, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.jira.text.tip}" VerticalScrollBarVisibility="Auto" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding PlaceholdersText}" TextWrapping="Wrap" Visibility="{Binding HasPlaceholders, Converter={StaticResource Show.WhenTrue}}" />
+          </StackPanel>
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" />
+          <ContentControl Grid.Column="1" Content="{Binding Results}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.create}" />
+          <ContentControl Grid.Column="1" Content="{Binding Once}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.priority}" />
+          <ContentControl Grid.Column="1" Content="{Binding PriorityField}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.assignee}" />
+          <ContentControl Grid.Column="1" Content="{Binding AssigneeField}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>

@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -19,6 +20,15 @@ public sealed class BuilderLists
     private readonly Func<Standing, CancellationToken, Task<PickRead>>? policies;
     private readonly Dictionary<RoleKey, PickList> rolePolicies = [];
 
+    private readonly Func<string, string, CancellationToken, Task<JiraCreateScreen?>>? createScreens;
+    private readonly Func<string, CancellationToken, Task<PickRead>>? assignable;
+
+    // Each project and issue type's priorities, and the create screen they were read from; each
+    // project's people who can be assigned. Keyed as the project and type are, whatever their case.
+    private readonly Dictionary<string, PickList> priorities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, JiraCreateScreen> screens = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, PickList> assignees = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Makes the lists from what reads each.</summary>
     /// <param name="roles">Reads the eligible PIM roles; null for none.</param>
     /// <param name="workspaces">Reads the Log Analytics workspaces; null for none.</param>
@@ -29,6 +39,9 @@ public sealed class BuilderLists
     /// <param name="openProfile">The name of the profile the builder is open on; null when there is none to name.</param>
     /// <param name="defaultWorkspace">The open profile's own Log Analytics workspace, as its settings name it; null when it has none.</param>
     /// <param name="policies">Reads a PIM role's policy; null for none.</param>
+    /// <param name="createScreens">Reads what a runbook can put on a project's issue type, by the type's name; null without a Jira site.</param>
+    /// <param name="assignable">Reads the people who can be given a project's issues; null without a Jira site.</param>
+    /// <param name="clock">The clock a step's preview is dated by; the system's when not given.</param>
     public BuilderLists(
         Func<CancellationToken, Task<PickRead>>? roles = null,
         Func<CancellationToken, Task<PickRead>>? workspaces = null,
@@ -38,8 +51,14 @@ public sealed class BuilderLists
         IReadOnlyList<PickOption>? profiles = null,
         string? openProfile = null,
         string? defaultWorkspace = null,
-        Func<Standing, CancellationToken, Task<PickRead>>? policies = null)
+        Func<Standing, CancellationToken, Task<PickRead>>? policies = null,
+        Func<string, string, CancellationToken, Task<JiraCreateScreen?>>? createScreens = null,
+        Func<string, CancellationToken, Task<PickRead>>? assignable = null,
+        TimeProvider? clock = null)
     {
+        this.createScreens = createScreens;
+        this.assignable = assignable;
+        Clock = clock ?? TimeProvider.System;
         Roles = roles is null ? null : new PickList(roles);
         Workspaces = workspaces is null ? null : new PickList(workspaces);
         Projects = projects is null ? null : new PickList(projects);
@@ -75,12 +94,16 @@ public sealed class BuilderLists
     /// <summary>Whether Jira can be read.</summary>
     public bool HasJira => issueTypes is not null;
 
+    /// <summary>The clock a step's preview is dated by, as a run is.</summary>
+    public TimeProvider Clock { get; }
+
     /// <summary>Makes the lists for a profile's session, and its Jira site when it has one.</summary>
     /// <param name="session">The profile's session.</param>
     /// <param name="atlassian">The Jira site's session, or null.</param>
     /// <param name="profiles">Every profile the app has, the session's among them; the session's alone when not given.</param>
+    /// <param name="clock">The clock a step's preview is dated by; the system's when not given.</param>
     /// <returns>The lists.</returns>
-    public static BuilderLists For(ProfileSession session, AtlassianSession? atlassian, IReadOnlyList<TenantProfile>? profiles = null)
+    public static BuilderLists For(ProfileSession session, AtlassianSession? atlassian, IReadOnlyList<TenantProfile>? profiles = null, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -89,7 +112,7 @@ public sealed class BuilderLists
         IReadOnlyList<TenantProfile> all = profiles is null ? [open] : profiles.Any(each => each.Name == open.Name) ? profiles : [open, .. profiles];
         IReadOnlyList<PickOption> listed = BuilderReads.Profiles(all);
         BuilderLists lists = atlassian is null
-            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value, policies: PolicyAsync)
+            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value, policies: PolicyAsync, clock: clock)
             : new BuilderLists(
                 token => BuilderReads.RolesAsync(session.Pim, token),
                 token => BuilderReads.WorkspacesAsync(session.Workspaces, token),
@@ -99,7 +122,10 @@ public sealed class BuilderLists
                 listed,
                 open.Name,
                 open.Workspace?.Value,
-                PolicyAsync);
+                PolicyAsync,
+                (project, type, token) => BuilderReads.CreateScreenAsync(atlassian.Jira, project, type, token),
+                (project, token) => BuilderReads.AssigneesAsync(atlassian.Jira, project, token),
+                clock);
 
         // A list that could not be read before the person signed in is read again once they have,
         // on the thread the lists were made on: the sign-in says it changed on whichever thread did.
@@ -157,12 +183,12 @@ public sealed class BuilderLists
         }
     }
 
-    /// <summary>Reads again Jira's lists that a step wanted and that could not be read: its projects, each one's issue types, and its open issues.</summary>
+    /// <summary>Reads again Jira's lists that a step wanted and that could not be read: its projects, each one's issue types, priorities and people who can be assigned, and its open issues.</summary>
     public void ReadJiraAgain()
     {
         _ = Projects?.AgainAsync();
         _ = Issues?.AgainAsync();
-        foreach (PickList list in types.Values)
+        foreach (PickList list in types.Values.Concat(priorities.Values).Concat(assignees.Values))
         {
             _ = list.AgainAsync();
         }
@@ -203,6 +229,68 @@ public sealed class BuilderLists
         {
             list = new PickList(token => issueTypes(key, token));
             types[key] = list;
+        }
+
+        return list;
+    }
+
+    /// <summary>The priorities a project's issue type takes, read once for each project and type with its create screen.</summary>
+    /// <param name="project">The project's key; empty for none chosen.</param>
+    /// <param name="type">The issue type's name; empty for none chosen.</param>
+    /// <returns>The list, or null without a Jira site, a project or a type.</returns>
+    public PickList? Priorities(string project, string type)
+    {
+        (string key, string kind) = (project.Trim(), type.Trim());
+        if (createScreens is null || key.Length == 0 || kind.Length == 0)
+        {
+            return null;
+        }
+
+        string pair = $"{key}|{kind}";
+        if (!priorities.TryGetValue(pair, out PickList? list))
+        {
+            list = new PickList(async token =>
+            {
+                JiraCreateScreen? screen = await createScreens(key, kind, token);
+                if (screen is null)
+                {
+                    screens.Remove(pair);
+                }
+                else
+                {
+                    screens[pair] = screen;
+                }
+
+                return BuilderReads.Priorities(screen);
+            });
+            priorities[pair] = list;
+        }
+
+        return list;
+    }
+
+    /// <summary>What a runbook can put on a project's issue type, as its priorities were last read with; null before they are, or when the project has no such type.</summary>
+    /// <param name="project">The project's key.</param>
+    /// <param name="type">The issue type's name.</param>
+    /// <returns>The create screen, or null.</returns>
+    public JiraCreateScreen? CreateScreen(string project, string type) =>
+        screens.GetValueOrDefault($"{project.Trim()}|{type.Trim()}");
+
+    /// <summary>The people who can be given a project's issues, read once for each project.</summary>
+    /// <param name="project">The project's key; empty for none chosen.</param>
+    /// <returns>The list, or null without a Jira site or a project.</returns>
+    public PickList? Assignees(string project)
+    {
+        string key = project.Trim();
+        if (assignable is null || key.Length == 0)
+        {
+            return null;
+        }
+
+        if (!assignees.TryGetValue(key, out PickList? list))
+        {
+            list = new PickList(token => assignable(key, token));
+            assignees[key] = list;
         }
 
         return list;

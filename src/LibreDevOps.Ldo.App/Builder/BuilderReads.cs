@@ -110,6 +110,42 @@ public static class BuilderReads
         return new PickRead([.. types.Select(type => new PickOption(type.Name, type.Name, string.Empty, type))]);
     }
 
+    /// <summary>Reads what a runbook can put on an issue type's create screen in a project.</summary>
+    /// <param name="jira">The site's Jira client.</param>
+    /// <param name="project">The project's key.</param>
+    /// <param name="type">The issue type, by its name, whatever its case.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The screen, or null when the project has no issue type of that name.</returns>
+    public static async Task<JiraCreateScreen?> CreateScreenAsync(JiraClient jira, string project, string type, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(jira);
+        ArgumentNullException.ThrowIfNull(type);
+        IReadOnlyList<JiraIssueType> types = await jira.IssueTypesAsync(project, cancellationToken);
+        JiraIssueType? kind = types.FirstOrDefault(each => string.Equals(each.Name, type.Trim(), StringComparison.OrdinalIgnoreCase));
+        return kind is null ? null : new JiraCreateScreen(await jira.CreateFieldsAsync(project, kind.Id, cancellationToken));
+    }
+
+    /// <summary>The priorities an issue type's create screen takes, in Jira's order.</summary>
+    /// <param name="screen">The screen, or null when the project has no such issue type.</param>
+    /// <returns>The priorities, each kept by its name; with no screen, none, and why.</returns>
+    public static PickRead Priorities(JiraCreateScreen? screen) => screen is null
+        ? new PickRead([], AppTexts.BuilderPickPrioritiesNoType.Format())
+        : new PickRead([.. screen.Priorities.Select(priority => new PickOption(priority.Name, priority.Name, string.Empty, priority))]);
+
+    /// <summary>Reads the people who can be given a project's issues.</summary>
+    /// <param name="jira">The site's Jira client.</param>
+    /// <param name="project">The project's key.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The people, each kept by their account ID, with their email address when Jira gives it; when there are more than were read, a warning.</returns>
+    public static async Task<PickRead> AssigneesAsync(JiraClient jira, string project, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(jira);
+        JiraPeople found = await jira.AssignableAsync(project, cancellationToken);
+        return new PickRead(
+            [.. found.People.Select(person => new PickOption(person.AccountId, person.DisplayName, person.Email ?? string.Empty, person))],
+            found.More ? AppTexts.BuilderPickAssigneesMore.Format(new TextValue("count", JiraClient.MostAssignable)) : null);
+    }
+
     /// <summary>Reads the open issues, most recently updated first.</summary>
     /// <param name="jira">The site's Jira client.</param>
     /// <param name="cancellationToken">Stops the reading.</param>

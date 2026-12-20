@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -229,6 +230,12 @@ public static class RunbookJson
                 break;
             case JiraStepSettings jira:
                 json.WriteString("issue", jira.Issue);
+                Written(json, "comment", jira.Comment);
+                if (!jira.Results)
+                {
+                    json.WriteBoolean("results", false);
+                }
+
                 break;
             case JiraIssueStepSettings raise:
                 json.WriteString("project", raise.Project);
@@ -237,6 +244,21 @@ public static class RunbookJson
                     json.WriteString("type", raise.Type);
                 }
 
+                Optional(json, "summary", raise.Summary);
+                Written(json, "description", raise.Description);
+                if (!raise.Results)
+                {
+                    json.WriteBoolean("results", false);
+                }
+
+                if (raise.Once == JiraOnce.WhileOpen)
+                {
+                    json.WriteString("once", "open");
+                }
+
+                Optional(json, "priority", raise.Priority);
+                Optional(json, "assignee", raise.Assignee);
+                Optional(json, "assignee_name", raise.AssigneeName);
                 if (raise.Labels is { Count: > 0 } labels)
                 {
                     json.WriteStartArray("labels");
@@ -278,6 +300,25 @@ public static class RunbookJson
         else
         {
             Lines(json, "query", lines);
+        }
+    }
+
+    // A Jira step's own text, as a query is: one string for a line, else a line to an item.
+    private static void Written(Utf8JsonWriter json, string key, string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        string[] lines = text.ReplaceLineEndings("\n").Split('\n');
+        if (lines.Length == 1)
+        {
+            json.WriteString(key, text);
+        }
+        else
+        {
+            Lines(json, key, lines);
         }
     }
 

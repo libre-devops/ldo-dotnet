@@ -68,7 +68,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderStepSpoken = new("builder.step.spoken", "{number}. {title}, {summary}");
 
     /// <summary>How the steps wait for each other.</summary>
-    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or PIM step wait for it to finish, then checks run in parallel. Jira steps wait for every hunt and check before them and add their results.");
+    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or PIM step wait for it to finish, then checks run in parallel. Jira steps wait for every hunt and check before them, and can add their results.");
 
     /// <summary>Beside Save, when steps of a runbook that came in (copied, imported, opened or typed as JSON) waited for other steps than their order gives.</summary>
     public static readonly TextEntry BuilderWaitsChanged = new("builder.waits.changed", "Saving changes what step {steps} waits for, to follow the order of the steps.", "Saving changes what steps {steps} wait for, to follow the order of the steps.");
@@ -347,7 +347,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderStepNameHint = new("builder.step.name.hint", "Optional");
 
     /// <summary>A step's description label: its purpose in the file, which the run page shows.</summary>
-    public static readonly TextEntry BuilderStepPurpose = new("builder.step.purpose", "Description", kind: TextKind.Label);
+    public static readonly TextEntry BuilderStepPurpose = new("builder.step.purpose", "Step description", kind: TextKind.Label);
 
     /// <summary>A step's description hint: left empty, the step's type describes it.</summary>
     public static readonly TextEntry BuilderStepPurposeHint = new("builder.step.purpose.hint", "Optional");
@@ -533,10 +533,58 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderLabelsHint = new("builder.labels.hint", "Optional, space-separated");
 
     /// <summary>A step that raises an issue, in a line.</summary>
-    public static readonly TextEntry BuilderJiraIssueSummary = new("builder.jira.issue.summary", "Creates a {type} in {project}");
+    public static readonly TextEntry BuilderJiraIssueSummary = new("builder.jira.issue.summary", "Creates an issue in {project} ({type})");
 
     /// <summary>A step that raises an issue, with no project yet.</summary>
     public static readonly TextEntry BuilderJiraNoProject = new("builder.jira.no.project", "No project set");
+
+    /// <summary>The label of a new issue's summary.</summary>
+    public static readonly TextEntry BuilderIssueSummary = new("builder.issue.summary", "Summary", kind: TextKind.Label);
+
+    /// <summary>The label of a new issue's description.</summary>
+    public static readonly TextEntry BuilderIssueDescription = new("builder.issue.description", "Description", kind: TextKind.Label);
+
+    /// <summary>The label of a Jira comment's own text.</summary>
+    public static readonly TextEntry BuilderComment = new("builder.comment", "Comment", kind: TextKind.Label);
+
+    /// <summary>In a Jira step's text box while it is empty.</summary>
+    public static readonly TextEntry BuilderJiraTextHint = new("builder.jira.text.hint", "Optional");
+
+    /// <summary>Under the summary: the summary as it will be created.</summary>
+    public static readonly TextEntry BuilderJiraPreview = new("builder.jira.preview", "Preview: {summary}");
+
+    /// <summary>Under a Jira step's text: the placeholders it can use.</summary>
+    public static readonly TextEntry BuilderJiraPlaceholders = new("builder.jira.placeholders", "Placeholders: {names}");
+
+    /// <summary>What the summary box does, for a screen reader and a tooltip.</summary>
+    public static readonly TextEntry BuilderIssueSummaryTip = new("builder.issue.summary.tip", "The new issue's summary. Leave empty to use the runbook's name.");
+
+    /// <summary>What a Jira step's text box does, for a screen reader and a tooltip.</summary>
+    public static readonly TextEntry BuilderJiraTextTip = new("builder.jira.text.tip", "Goes above the check results. Placeholders are filled in when the runbook runs.");
+
+    /// <summary>The label of the choice of whether the check results go in.</summary>
+    public static readonly TextEntry BuilderResults = new("builder.results", "Check results", kind: TextKind.Label);
+
+    /// <summary>The check results go in.</summary>
+    public static readonly TextEntry BuilderResultsInclude = new("builder.results.include", "Include");
+
+    /// <summary>The check results are left out.</summary>
+    public static readonly TextEntry BuilderResultsOmit = new("builder.results.omit", "Don't include");
+
+    /// <summary>The label of the choice of when a new issue is created.</summary>
+    public static readonly TextEntry BuilderCreate = new("builder.create", "Create", kind: TextKind.Label);
+
+    /// <summary>A new issue each day.</summary>
+    public static readonly TextEntry BuilderOncePerDay = new("builder.once.per.day", "Once a day");
+
+    /// <summary>A new issue only while none is open.</summary>
+    public static readonly TextEntry BuilderOnceWhileOpen = new("builder.once.while.open", "Only if none is open");
+
+    /// <summary>The label of a new issue's priority.</summary>
+    public static readonly TextEntry BuilderPriority = new("builder.priority", "Priority", kind: TextKind.Label);
+
+    /// <summary>The label of who a new issue is given to.</summary>
+    public static readonly TextEntry BuilderAssignee = new("builder.assignee", "Assignee", kind: TextKind.Label);
 
     /// <summary>No name.</summary>
     public static readonly TextEntry BuilderProblemName = new("builder.problem.name", "Name is required.");
@@ -579,6 +627,24 @@ public static partial class AppTexts
 
     /// <summary>What stops a save when the project picked has no issue type of the name held.</summary>
     public static readonly TextEntry BuilderProblemTypeMissing = new("builder.problem.type.missing", "Step {number}: {project} has no issue type {type}. Select another issue type.");
+
+    /// <summary>What Jira's create screen for the step's issue type can't take, with what to do: the run would say the same.</summary>
+    public static readonly TextEntry BuilderProblemJira = new("builder.problem.jira", "Step {number}: {problem}");
+
+    /// <summary>A step that raises an issue has a summary Jira would not take.</summary>
+    public static readonly TextEntry BuilderProblemSummary = new("builder.problem.summary", "Step {number}: Summary must be one line of up to 255 characters.");
+
+    /// <summary>A Jira step's text is too long, or holds a control character.</summary>
+    public static readonly TextEntry BuilderProblemText = new("builder.problem.text", "Step {number}: {field} must be up to 10,000 characters, with no control characters.");
+
+    /// <summary>A Jira step's text names a placeholder the runbook doesn't have.</summary>
+    public static readonly TextEntry BuilderProblemPlaceholder = new("builder.problem.placeholder", "Step {number}: {field} uses {placeholder}, which isn't an input of this runbook. Available placeholders: {names}.");
+
+    /// <summary>A step that raises an issue is set to someone who can't be assigned its issues.</summary>
+    public static readonly TextEntry BuilderProblemAssigneeMissing = new("builder.problem.assignee.missing", "Step {number}: The assignee can't be assigned issues in {project}. Select another assignee.");
+
+    /// <summary>A comment step with nothing to say.</summary>
+    public static readonly TextEntry BuilderProblemComment = new("builder.problem.comment", "Step {number}: Comment is required when check results aren't included.");
 
     /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
     public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: Labels: use at most 10, each up to 255 characters.");
@@ -816,6 +882,48 @@ public static partial class AppTexts
 
     /// <summary>Beside an issue kept in the runbook that isn't among the open issues.</summary>
     public static readonly TextEntry BuilderPickIssueMissing = new("builder.pick.issue.missing", "Not in the most recently updated open issues");
+
+    /// <summary>The priority choice that leaves it to the project.</summary>
+    public static readonly TextEntry BuilderPickProjectDefault = new("builder.pick.project.default", "Project default");
+
+    /// <summary>In the priority box while no priority is picked.</summary>
+    public static readonly TextEntry BuilderPickPriorityPrompt = new("builder.pick.priority.prompt", "Select a priority");
+
+    /// <summary>Under the priority list before a project and an issue type are chosen, or when the type isn't the project's.</summary>
+    public static readonly TextEntry BuilderPickPrioritiesNoType = new("builder.pick.priorities.no.type", "Select a project and an issue type first.");
+
+    /// <summary>Under the priority list when the issue type takes none.</summary>
+    public static readonly TextEntry BuilderPickPrioritiesNone = new("builder.pick.priorities.none", "This issue type doesn't take a priority.");
+
+    /// <summary>Beside a priority kept in the runbook that the issue type doesn't have.</summary>
+    public static readonly TextEntry BuilderPickPriorityMissing = new("builder.pick.priority.missing", "Not a priority of this issue type");
+
+    /// <summary>The assignee choice that leaves it to the project.</summary>
+    public static readonly TextEntry BuilderPickAutomatic = new("builder.pick.automatic", "Automatic");
+
+    /// <summary>What that choice means.</summary>
+    public static readonly TextEntry BuilderPickAutomaticDetail = new("builder.pick.automatic.detail", "Project default");
+
+    /// <summary>The assignee choice that leaves the issue unassigned.</summary>
+    public static readonly TextEntry BuilderPickUnassigned = new("builder.pick.unassigned", "Unassigned");
+
+    /// <summary>The assignee choice that gives the issue to the account the runbook runs as.</summary>
+    public static readonly TextEntry BuilderPickMe = new("builder.pick.me", "Me");
+
+    /// <summary>What that choice means.</summary>
+    public static readonly TextEntry BuilderPickMeDetail = new("builder.pick.me.detail", "The signed-in Jira account");
+
+    /// <summary>In the assignee box while no assignee is picked.</summary>
+    public static readonly TextEntry BuilderPickAssigneePrompt = new("builder.pick.assignee.prompt", "Select an assignee");
+
+    /// <summary>Under the assignee list when nobody can be assigned.</summary>
+    public static readonly TextEntry BuilderPickAssigneesNone = new("builder.pick.assignees.none", "No one can be assigned issues in this project.");
+
+    /// <summary>Under the assignee list when the project has more people than are read.</summary>
+    public static readonly TextEntry BuilderPickAssigneesMore = new("builder.pick.assignees.more", "Showing the first {count} people who can be assigned.");
+
+    /// <summary>Beside an assignee kept in the runbook who can't be assigned the project's issues.</summary>
+    public static readonly TextEntry BuilderPickAssigneeMissing = new("builder.pick.assignee.missing", "Can't be assigned issues in this project");
 
     /// <summary>The profile label on a sign-in step.</summary>
     public static readonly TextEntry BuilderProfile = new("builder.profile", "Profile", kind: TextKind.Label);

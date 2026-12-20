@@ -31,8 +31,9 @@ public static class JiraFindings
     /// <param name="day">The day, as yyyy-MM-dd.</param>
     /// <param name="checks">The checks it tells of, in order.</param>
     /// <param name="earlier">What each check gave, by its id; a check that did not run is left out.</param>
+    /// <param name="longest">The most characters the text may have: <see cref="Longest" />, less what goes above it.</param>
     /// <returns>The text, the count of rows, and the count of checks that ran.</returns>
-    public static (string Text, int Findings, int Ran) Of(string heading, string day, IReadOnlyList<RunbookStep> checks, IReadOnlyDictionary<string, StepOutcome> earlier)
+    public static (string Text, int Findings, int Ran) Of(string heading, string day, IReadOnlyList<RunbookStep> checks, IReadOnlyDictionary<string, StepOutcome> earlier, int longest = Longest)
     {
         ArgumentNullException.ThrowIfNull(heading);
         ArgumentNullException.ThrowIfNull(checks);
@@ -50,7 +51,7 @@ public static class JiraFindings
         // to an even share when there are too many checks for their lines to fit whole. The rows are
         // then listed in order while they fit in what is left. Each line after the first takes a line
         // break too.
-        int room = Longest - first.Length - (last.Length + 1) - outcomes.Sum(outcome => outcome?.Table is { Rows.Count: > 0 } table ? More(table.Rows.Count).Length + 1 : 0);
+        int room = longest - first.Length - (last.Length + 1) - outcomes.Sum(outcome => outcome?.Table is { Rows.Count: > 0 } table ? More(table.Rows.Count).Length + 1 : 0);
         int most = Math.Clamp((room / Math.Max(checks.Count, 1)) - 1, ShortestLine, LongestLine);
         string[] said = [.. checks.Select((check, index) => Shorten.To(Said(check, outcomes[index]), most))];
         int left = room - said.Sum(line => line.Length + 1);

@@ -74,9 +74,16 @@ public sealed record AlertsStepSettings(StepBasics Basics, HuntWindow Window = H
 /// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Issue">The issue's key.</param>
-public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics);
+public sealed record JiraStepSettings(StepBasics Basics, string Issue) : StepSettings(Basics)
+{
+    /// <summary>The person's comment, above the results: comment in the file, with line breaks and placeholders; null when not given.</summary>
+    public string? Comment { get; init; }
 
-/// <summary>Raising a Jira issue in a project with what the steps it waits for found, once a day.</summary>
+    /// <summary>Whether what the checks found goes in the comment: results in the file, true when not given.</summary>
+    public bool Results { get; init; } = true;
+}
+
+/// <summary>Raising a Jira issue in a project with what the steps it waits for found, once a day or only while none is open.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Project">The project's key.</param>
 /// <param name="Type">The kind of issue, as the project names it: Task when not given.</param>
@@ -85,6 +92,27 @@ public sealed record JiraIssueStepSettings(StepBasics Basics, string Project, st
 {
     /// <summary>The kind of issue raised when none is given.</summary>
     public const string DefaultType = "Task";
+
+    /// <summary>The summary, one line with placeholders: summary in the file; null for the runbook's name.</summary>
+    public string? Summary { get; init; }
+
+    /// <summary>The person's description, above the results: description in the file, with line breaks and placeholders; null when not given.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Whether what the checks found goes in the description: results in the file, true when not given.</summary>
+    public bool Results { get; init; } = true;
+
+    /// <summary>When the issue is created: once in the file, day (once a day) when not given, or open (only if none is open).</summary>
+    public JiraOnce Once { get; init; }
+
+    /// <summary>The priority's name: priority in the file; null for the project's default.</summary>
+    public string? Priority { get; init; }
+
+    /// <summary>me, unassigned, or a person's account ID: assignee in the file; null for the project's default.</summary>
+    public string? Assignee { get; init; }
+
+    /// <summary>The name of the person the account ID is, for the builder to show: assignee_name in the file; null when not given.</summary>
+    public string? AssigneeName { get; init; }
 }
 
 /// <summary>A step that lists the devices Defender for Endpoint has not seen for a number of days.</summary>
@@ -161,10 +189,13 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private const int MostInputs = 5;
     private const int MostUses = 5;
     private static readonly string[] Founds = ["some", "none"];
-    private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue"];
-    private static readonly string[] JiraIssueKeys = ["id", "kind", "name", "purpose", "after", "only_if", "project", "type", "labels"];
+    private static readonly string[] JiraKeys = ["id", "kind", "name", "purpose", "after", "only_if", "issue", "comment", "results"];
+    private static readonly string[] JiraIssueKeys = ["id", "kind", "name", "purpose", "after", "only_if", "project", "type", "summary", "description", "results", "once", "priority", "assignee", "assignee_name", "labels"];
+    private static readonly string[] Onces = ["day", "open"];
     private const int MostLabels = 10;
     private const int LongestType = 60;
+    private const int LongestPriority = 60;
+    private const int LongestAssigneeName = 255;
     private static readonly string[] DevicesKeys = ["id", "kind", "name", "purpose", "after", "only_if", "older_than", "expect"];
     private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "only_if", "within", "service_principals"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "only_if", "workspace", "window", "quiet_after"];
@@ -209,6 +240,12 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             {
                 throw written[place].TableList("use")![uses.ToList().IndexOf(clash)].Wrong("as", "a name the runbook's inputs do not have already");
             }
+        }
+
+        // A Jira step's text may name the runbook's inputs, which are read before its steps.
+        for (int place = 0; place < steps.Count; place++)
+        {
+            Placeholders(written[place], steps[place], inputs);
         }
 
         return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs);
@@ -581,14 +618,24 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
 
         string issue = table.Required("issue");
+        string key;
         try
         {
-            return new JiraStepSettings(basics, IssueKeys.Require(issue));
+            key = IssueKeys.Require(issue);
         }
         catch (InputException)
         {
             throw table.Wrong("issue", "an issue key, such as OPS-123");
         }
+
+        string? comment = Written(table, "comment");
+        bool results = table.Flag("results") ?? true;
+        if (!results && comment is null)
+        {
+            throw table.Wrong("comment", "text when results is false: there is nothing else to add");
+        }
+
+        return new JiraStepSettings(basics, key) { Comment = comment, Results = results };
     }
 
     private static JiraIssueStepSettings JiraIssue(SettingsTable table, StepBasics basics)
@@ -621,7 +668,82 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw table.Wrong("labels", "a list of up to 10 labels, each one word with no spaces");
         }
 
-        return new JiraIssueStepSettings(basics, project, type, labels.Count == 0 ? null : labels);
+        string? summary = table.Text("summary");
+        if (summary is not null && !JiraWriting.IsSummary(summary))
+        {
+            throw table.Wrong("summary", "one line of up to 255 characters");
+        }
+
+        string? priority = table.Text("priority")?.Trim();
+        if (priority is not null && (priority.Length is 0 or > LongestPriority || priority.Any(char.IsControl)))
+        {
+            throw table.Wrong("priority", "a priority's name as the project has it, such as High");
+        }
+
+        string? assignee = table.Text("assignee");
+        if (assignee is not null && !JiraNewIssue.IsAssignee(assignee))
+        {
+            throw table.Wrong("assignee", "me, unassigned, or an Atlassian account ID");
+        }
+
+        string? assigneeName = table.Text("assignee_name");
+        if (assigneeName is not null && (!JiraNewIssue.IsAccountId(assignee) || assignee is JiraNewIssue.Myself or JiraNewIssue.Nobody))
+        {
+            throw table.Wrong("assignee_name", "given only with an assignee's account ID");
+        }
+
+        if (assigneeName is not null && (assigneeName.Trim().Length is 0 or > LongestAssigneeName || assigneeName.Any(char.IsControl)))
+        {
+            throw table.Wrong("assignee_name", "the person's name, on one line");
+        }
+
+        return new JiraIssueStepSettings(basics, project, type, labels.Count == 0 ? null : labels)
+        {
+            Summary = summary,
+            Description = Written(table, "description"),
+            Results = table.Flag("results") ?? true,
+            Once = table.OneOf("once", Onces) == "open" ? JiraOnce.WhileOpen : JiraOnce.PerDay,
+            Priority = priority,
+            Assignee = assignee,
+            AssigneeName = assigneeName?.Trim(),
+        };
+    }
+
+    // A Jira step's own text: one string or a list of lines, its line breaks made \n; null when it
+    // is not there or holds nothing but spaces.
+    private static string? Written(SettingsTable table, string key)
+    {
+        if (table.Lines(key) is not { } text)
+        {
+            return null;
+        }
+
+        if (!JiraWriting.IsText(text))
+        {
+            throw table.Wrong(key, $"text of up to {JiraWriting.LongestText} characters, with no control characters but tabs and line breaks");
+        }
+
+        return string.IsNullOrWhiteSpace(text) ? null : text.ReplaceLineEndings("\n");
+    }
+
+    // A Jira step's text names only what the runbook knows by name: its inputs, declared before its
+    // steps, date and runbook. Any other name is far more often a typo than text.
+    private static void Placeholders(SettingsTable table, StepSettings step, IReadOnlyList<RunInput>? inputs)
+    {
+        (string Key, string? Text)[] written = step switch
+        {
+            JiraIssueStepSettings raise => [("summary", raise.Summary), ("description", raise.Description)],
+            JiraStepSettings record => [("comment", record.Comment)],
+            _ => [],
+        };
+        string[] names = [.. (inputs ?? []).Select(input => input.Name)];
+        foreach ((string key, string? text) in written)
+        {
+            if (text is not null && RunText.Unknown(text, names) is [string unknown, ..])
+            {
+                throw table.Wrong(key, $"text whose placeholders name the runbook's inputs, {{date}} or {{runbook}}: {RunText.Placeholder(unknown)} is none of them");
+            }
+        }
     }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]

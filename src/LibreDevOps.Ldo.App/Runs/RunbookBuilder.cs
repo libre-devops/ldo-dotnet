@@ -136,7 +136,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 session.Profile,
                 session.DefenderForCloud,
                 cloud.Severity),
-            JiraStepSettings record => Jira(record, runbook, built),
+            JiraStepSettings record => Jira(record, runbook, inputs, built),
             JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),
         };
@@ -144,18 +144,19 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
 
     // With no Atlassian profile on this computer the step stands in, passing needing a look, so
     // the rest of the team's runbook still runs.
-    private RunbookStep Jira(JiraStepSettings record, RunbookSettings runbook, List<RunbookStep> built)
+    private RunbookStep Jira(JiraStepSettings record, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built)
     {
         StepBasics basics = record.Basics;
         Phrase name = Named(basics, AppTexts.StepJiraName.With());
-        Phrase purpose = Meant(basics, AppTexts.StepJiraPurpose.With(new TextValue("issue", record.Issue)));
+        Phrase purpose = Meant(basics, (record.Results ? AppTexts.StepJiraPurpose : AppTexts.StepJiraPurposeOnly).With(new TextValue("issue", record.Issue)));
         if (jira is null)
         {
             return new NoSiteStep(basics.Id, name, purpose, basics.After);
         }
 
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
-        return new JiraRecordStep(basics.Id, name, purpose, new JiraRecord(record.Issue, runbook.Name, checks), jira, clock);
+        JiraRecord said = new(record.Issue, runbook.Name, checks) { Comment = record.Comment, Results = record.Results };
+        return new JiraRecordStep(basics.Id, name, purpose, said, jira, clock, inputs);
     }
 
     // As a record, a step that raises an issue stands in when there is no Atlassian profile.
@@ -163,14 +164,31 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
     {
         StepBasics basics = raise.Basics;
         Phrase name = Named(basics, AppTexts.StepJiraIssueName.With());
-        Phrase purpose = Meant(basics, AppTexts.StepJiraIssuePurpose.With(new TextValue("project", raise.Project), new TextValue("type", raise.Type)));
+        TextEntry meant = (raise.Results, raise.Once) switch
+        {
+            (true, JiraOnce.PerDay) => AppTexts.StepJiraIssuePurpose,
+            (true, _) => AppTexts.StepJiraIssuePurposeOpen,
+            (false, JiraOnce.PerDay) => AppTexts.StepJiraIssuePurposeOnly,
+            (false, _) => AppTexts.StepJiraIssuePurposeOnlyOpen,
+        };
+        Phrase purpose = Meant(basics, meant.With(new TextValue("project", raise.Project), new TextValue("type", raise.Type)));
         if (jira is null)
         {
             return new NoSiteStep(basics.Id, name, purpose, basics.After);
         }
 
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
-        return new JiraIssueStep(basics.Id, name, purpose, new JiraRaise(raise.Project, raise.Type, runbook.Name, raise.Labels ?? [], checks), jira, clock, inputs);
+        JiraRaise asked = new(raise.Project, raise.Type, runbook.Name, raise.Labels ?? [], checks)
+        {
+            Summary = raise.Summary,
+            Description = raise.Description,
+            Results = raise.Results,
+            Once = raise.Once,
+            Priority = raise.Priority,
+            Assignee = raise.Assignee,
+            AssigneeName = raise.AssigneeName,
+        };
+        return new JiraIssueStep(basics.Id, name, purpose, asked, jira, clock, inputs);
     }
 
     private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;

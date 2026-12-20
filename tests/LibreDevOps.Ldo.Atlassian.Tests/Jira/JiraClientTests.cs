@@ -334,6 +334,89 @@ public sealed class JiraClientTests : IDisposable
         Assert.IsEmpty(network.Sent);
     }
 
+    // Without a search, the whole list a page of 100 at a time: apps and accounts that can't sign in are left out.
+    [TestMethod]
+    public async Task Everyone_who_can_be_given_a_project_s_issues_is_read_page_by_page_without_apps_or_closed_accounts()
+    {
+        string full = "[" + string.Join(',', Enumerable.Range(0, 100).Select(n => Person($"p{n}", n == 0 ? "app" : "atlassian", active: n != 1))) + "]";
+        network.Answer(HttpStatusCode.OK, full).Answer(HttpStatusCode.OK, $"[{Person("last", null, active: true)}]");
+
+        JiraPeople people = await Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync(" soc ", CancellationToken.None);
+
+        Assert.AreEqual((99, "p2", "last", false), (people.People.Count, people.People[0].AccountId, people.People[^1].AccountId, people.More));
+        Assert.AreEqual(
+            "https://contoso.atlassian.net/rest/api/3/user/assignable/search?project=SOC&startAt=0&maxResults=100 https://contoso.atlassian.net/rest/api/3/user/assignable/search?project=SOC&startAt=100&maxResults=100",
+            string.Join(' ', network.Sent.Select(sent => sent.Url.AbsoluteUri)));
+    }
+
+    [TestMethod]
+    public async Task A_project_with_more_people_than_are_read_says_so()
+    {
+        string full = "[" + string.Join(',', Enumerable.Range(0, 100).Select(n => Person($"p{n}", "atlassian", active: true))) + "]";
+        for (int page = 0; page < JiraClient.MostAssignable / 100; page++)
+        {
+            _ = network.Answer(HttpStatusCode.OK, full);
+        }
+
+        JiraPeople people = await Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync("SOC", CancellationToken.None);
+
+        Assert.AreEqual((JiraClient.MostAssignable, true), (people.People.Count, people.More));
+        Assert.AreEqual(0, network.Left);
+    }
+
+    [TestMethod]
+    public async Task An_answer_of_people_that_is_not_a_list_ends_the_read_with_nobody()
+    {
+        network.Answer(HttpStatusCode.OK, """{"values":[]}""");
+
+        JiraPeople people = await Sites.Session(network, Sites.WithToken()).Jira.AssignableAsync("SOC", CancellationToken.None);
+
+        Assert.AreEqual((0, false), (people.People.Count, people.More));
+    }
+
+    // The create screen comes in pages: each field with whether it is required, whether Jira fills it in, and its choices.
+    [TestMethod]
+    public async Task An_issue_type_s_create_screen_is_read_page_by_page_with_each_field_s_choices_and_default()
+    {
+        network.Answer(HttpStatusCode.OK, """{"startAt":0,"maxResults":2,"total":3,"fields":[{"fieldId":"summary","name":"Summary","required":true,"hasDefaultValue":false,"schema":{"type":"string"}},{"key":"customfield_10001","name":"Team","required":true,"schema":{"type":"team"},"allowedValues":[{"id":"7","value":"Blue"},"not a choice"]}]}""");
+        network.Answer(HttpStatusCode.OK, $$"""{"startAt":2,"maxResults":2,"total":3,"fields":[{{CreateScreens.Priority}}]}""");
+
+        IReadOnlyList<JiraField> fields = await Sites.Session(network, Sites.WithToken()).Jira.CreateFieldsAsync("soc", "10001", CancellationToken.None);
+
+        Assert.AreEqual(
+            "summary Summary True False string|customfield_10001 Team True False team Blue|priority Priority False True priority High Medium Low",
+            string.Join('|', fields.Select(field => string.Join(' ', new[] { field.Id, field.Name, $"{field.Required}", $"{field.HasDefault}", field.Type }.Concat(field.Allowed.Select(choice => choice.Name))))));
+        Assert.AreEqual((null, new JiraFieldValue("3", "Medium")), (fields[0].Default, fields[2].Default));
+        Assert.AreEqual(
+            "https://contoso.atlassian.net/rest/api/3/issue/createmeta/SOC/issuetypes/10001?startAt=0&maxResults=50 https://contoso.atlassian.net/rest/api/3/issue/createmeta/SOC/issuetypes/10001?startAt=2&maxResults=50",
+            string.Join(' ', network.Sent.Select(sent => sent.Url.AbsoluteUri)));
+    }
+
+    [TestMethod]
+    public async Task A_create_screen_page_with_no_fields_or_no_total_ends_the_read()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":9,"fields":[]}""").Answer(HttpStatusCode.OK, """{"fields":[{"fieldId":"summary","name":"Summary"}]}""");
+
+        IReadOnlyList<JiraField> none = await Sites.Session(network, Sites.WithToken()).Jira.CreateFieldsAsync("SOC", "1", CancellationToken.None);
+        IReadOnlyList<JiraField> one = await Sites.Session(network, Sites.WithToken()).Jira.CreateFieldsAsync("SOC", "1", CancellationToken.None);
+
+        Assert.AreEqual((0, 1, false, false), (none.Count, one.Count, one[0].Required, one[0].HasDefault));
+        Assert.HasCount(2, network.Sent);
+    }
+
+    [TestMethod]
+    [DataRow("SOC/../x", "1", "jira.project.key.bad")]
+    [DataRow("SOC", "", "jira.issue.type.id.bad")]
+    [DataRow("SOC", "1/../2", "jira.issue.type.id.bad")]
+    [DataRow("SOC", "1234567890123456789", "jira.issue.type.id.bad")]
+    public async Task A_create_screen_for_a_bad_project_or_issue_type_never_reaches_the_site(string project, string type, string code)
+    {
+        InputException bad = await Assert.ThrowsExactlyAsync<InputException>(() => Sites.Session(network, Sites.WithToken()).Jira.CreateFieldsAsync(project, type, CancellationToken.None));
+
+        Assert.AreEqual(code, bad.Code);
+        Assert.IsEmpty(network.Sent);
+    }
+
     [TestMethod]
     public async Task An_issue_s_moves_come_with_the_fields_their_screens_will_not_go_without()
     {
@@ -358,4 +441,9 @@ public sealed class JiraClientTests : IDisposable
 
         Assert.AreEqual("a2", (await Sites.Session(network, Sites.WithToken()).Jira.IssueAsync("OPS-9", CancellationToken.None)).AssigneeId);
     }
+
+    private static string Person(string id, string? type, bool active) =>
+        type is null
+            ? $$"""{"accountId":"{{id}}","displayName":"Person {{id}}","active":{{(active ? "true" : "false")}}}"""
+            : $$"""{"accountId":"{{id}}","accountType":"{{type}}","displayName":"Person {{id}}","active":{{(active ? "true" : "false")}}}""";
 }

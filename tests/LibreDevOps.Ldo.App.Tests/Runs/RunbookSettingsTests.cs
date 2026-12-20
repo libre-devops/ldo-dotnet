@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
@@ -190,6 +191,19 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","labels":["two words"]}]}}""", "runbooks.d.steps[1].labels must be a list of up to 10 labels, each one word with no spaces.", DisplayName = "a label with a space")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","labels":["a","b","c","d","e","f","g","h","i","j","k"]}]}}""", "runbooks.d.steps[1].labels must be a list of up to 10 labels, each one word with no spaces.", DisplayName = "too many labels")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","issue":"SOC-1"}]}}""", "runbooks.d.steps[1].issue.", DisplayName = "an issue key given to a step that raises one")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1","results":false}]}}""", "runbooks.d.steps[1].comment must be text when results is false: there is nothing else to add.", DisplayName = "a comment of nothing")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1","comment":"Bell\u0007"}]}}""", "runbooks.d.steps[1].comment must be text of up to 10000 characters, with no control characters but tabs and line breaks.", DisplayName = "a comment with a control character")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1","comment":"For {device}"}]}}""", "runbooks.d.steps[1].comment must be text whose placeholders name the runbook's inputs, {date} or {runbook}: {device} is none of them.", DisplayName = "a comment naming an input the runbook doesn't have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira","after":["a"],"issue":"OPS-1","results":"no"}]}}""", "runbooks.d.steps[1].results", DisplayName = "results not true or false")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","summary":"Two\nlines"}]}}""", "runbooks.d.steps[1].summary must be one line of up to 255 characters.", DisplayName = "a summary of two lines")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","summary":"Look at {devise}"}]}}""", "runbooks.d.steps[1].summary must be text whose placeholders name the runbook's inputs, {date} or {runbook}: {devise} is none of them.", DisplayName = "a summary naming an input the runbook doesn't have")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","description":["{device}","{ip}"]}]}}""", "runbooks.d.steps[1].description must be text whose placeholders name the runbook's inputs, {date} or {runbook}: {ip} is none of them.", DisplayName = "a description naming an input the runbook doesn't have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","once":"week"}]}}""", "runbooks.d.steps[1].once must be day or open.", DisplayName = "once a week")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","priority":" "}]}}""", "runbooks.d.steps[1].priority must be a priority's name as the project has it, such as High.", DisplayName = "a priority of no name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","assignee":"avery.quinn@contoso.example"}]}}""", "runbooks.d.steps[1].assignee must be me, unassigned, or an Atlassian account ID.", DisplayName = "an assignee by email")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","assignee":"me","assignee_name":"Avery Quinn"}]}}""", "runbooks.d.steps[1].assignee_name must be given only with an assignee's account ID.", DisplayName = "a name for me")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","assignee_name":"Avery Quinn"}]}}""", "runbooks.d.steps[1].assignee_name must be given only with an assignee's account ID.", DisplayName = "a name for no assignee")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","assignee":"712020:a1","assignee_name":"Two\nlines"}]}}""", "runbooks.d.steps[1].assignee_name must be the person's name, on one line.", DisplayName = "a name of two lines")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"c","found":"some"}},{"id":"c","kind":"alerts"}]}}""", "runbooks.d.steps[1].only_if.step: c isn't an earlier step.", DisplayName = "only if a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a"}}]}}""", "runbooks.d.steps[1].only_if.found must be some or none, or needs_look in its place", DisplayName = "only if with no test")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some","needs_look":true}}]}}""", "runbooks.d.steps[1].only_if.found must be some or none, or needs_look in its place", DisplayName = "only if with two tests")]
@@ -220,6 +234,32 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"device"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].as must be a name the runbook's inputs do not have already.", DisplayName = "a list named as an input")]
     public void A_runbook_that_cannot_be_used_is_refused_naming_the_key_in_full(string runbooks, string said) =>
         Assert.Contains(said, Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks))).Message);
+
+    // A Jira step's own text: one line or a list of lines, its placeholders the runbook's inputs, date and runbook.
+    [TestMethod]
+    public void A_jira_step_s_own_text_and_fields_are_read_with_their_defaults()
+    {
+        const string Runbooks = """
+            {"device":{"name":"Device","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"note","kind":"jira","after":["sign-in"],"issue":"ops-1","comment":["Checked {device}.","", "  Raised by {runbook} on {date}."],"results":false},
+              {"id":"plain","kind":"jira","after":["sign-in"],"issue":"OPS-1","comment":"  "},
+              {"id":"raise","kind":"jira-issue","after":["sign-in"],"project":"SOC","summary":"Investigate {device}","description":"Line one\r\nLine two","results":false,"once":"open","priority":" High ","assignee":"712020:aaaaaaaa-0000-0000-0000-0000000000a2","assignee_name":" Sam Patel "},
+              {"id":"plain-raise","kind":"jira-issue","after":["sign-in"],"project":"SOC","assignee":"me"}]}}
+            """;
+
+        RunbookSettings runbook = RunbookSettings.AllFrom(File(Runbooks)).Single();
+
+        JiraStepSettings note = Assert.IsInstanceOfType<JiraStepSettings>(runbook.Steps[1]);
+        JiraStepSettings plain = Assert.IsInstanceOfType<JiraStepSettings>(runbook.Steps[2]);
+        JiraIssueStepSettings raise = Assert.IsInstanceOfType<JiraIssueStepSettings>(runbook.Steps[3]);
+        JiraIssueStepSettings plainRaise = Assert.IsInstanceOfType<JiraIssueStepSettings>(runbook.Steps[4]);
+        Assert.AreEqual(("Checked {device}.\n\n  Raised by {runbook} on {date}.", false), (note.Comment, note.Results));
+        Assert.AreEqual((null, true), (plain.Comment, plain.Results));
+        Assert.AreEqual(("Investigate {device}", "Line one\nLine two", false, JiraOnce.WhileOpen), (raise.Summary, raise.Description, raise.Results, raise.Once));
+        Assert.AreEqual(("High", "712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel"), (raise.Priority, raise.Assignee, raise.AssigneeName));
+        Assert.AreEqual((null, null, true, JiraOnce.PerDay, null, "me", null), (plainRaise.Summary, plainRaise.Description, plainRaise.Results, plainRaise.Once, plainRaise.Priority, plainRaise.Assignee, plainRaise.AssigneeName));
+    }
 
     // Only if the alerts found some, hunt deeper; record in Jira only if the hunt needs a look.
     // The step asked about is waited for, named in after or not.

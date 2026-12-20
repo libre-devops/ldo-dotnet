@@ -2,6 +2,7 @@ using System.Net;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Tests.Pim;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
@@ -138,6 +139,59 @@ public sealed class BuilderReadsTests : IDisposable
         Assert.AreEqual("Task Bug Story Incident", string.Join(' ', types.Options.Select(option => option.Value)));
         Assert.HasCount(7, issues.Options);
         Assert.AreEqual(("SOC-1051", "SOC-1051", "Phishing campaign against finance: contain and report"), (issues.Options[0].Value, issues.Options[0].Text, issues.Options[0].Detail));
+    }
+
+    // A type's create screen is read by its name, whatever its case; a type the project lacks has none.
+    [TestMethod]
+    public async Task An_issue_type_s_create_screen_is_read_by_its_name_and_gives_its_priorities()
+    {
+        JiraCreateScreen? task = await BuilderReads.CreateScreenAsync(jira.Jira, "SOC", " task ", CancellationToken.None);
+        JiraCreateScreen? epic = await BuilderReads.CreateScreenAsync(jira.Jira, "SOC", "Epic", CancellationToken.None);
+
+        PickRead priorities = BuilderReads.Priorities(task);
+        PickRead none = BuilderReads.Priorities(epic);
+
+        Assert.IsNull(epic);
+        Assert.AreEqual(("Highest High Medium Low Lowest", null), (string.Join(' ', priorities.Options.Select(option => option.Value)), priorities.Warning));
+        Assert.AreEqual(new JiraFieldValue("3", "Medium"), priorities.Options[2].Item);
+        Assert.AreEqual((0, "Select a project and an issue type first."), (none.Options.Count, none.Warning));
+    }
+
+    // People are kept by their account ID and shown by name, with their email address where Jira gives it.
+    [TestMethod]
+    public async Task The_people_who_can_be_assigned_are_kept_by_account_id_and_shown_by_name()
+    {
+        PickRead people = await BuilderReads.AssigneesAsync(jira.Jira, "SOC", CancellationToken.None);
+
+        Assert.AreEqual("Avery Quinn|Sam Patel|Samira Khan|Robin Shaw", string.Join('|', people.Options.Select(option => option.Text)));
+        Assert.AreEqual(("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "sam.patel@contoso.example", string.Empty), (people.Options[1].Value, people.Options[1].Detail, people.Options[2].Detail));
+        Assert.IsInstanceOfType<JiraPerson>(people.Options[0].Item);
+        Assert.IsNull(people.Warning);
+    }
+
+    [TestMethod]
+    public async Task A_list_of_people_cut_short_says_so()
+    {
+        using FakeTransport fake = new();
+        string page = "[" + string.Join(',', Enumerable.Range(0, 100).Select(n => $$"""{"accountId":"p{{n}}","displayName":"Person {{n}}","active":true}""")) + "]";
+        for (int read = 0; read < JiraClient.MostAssignable / 100; read++)
+        {
+            _ = fake.Answer(HttpStatusCode.OK, page);
+        }
+
+        AtlassianSession site = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network) with { Transport = fake });
+
+        PickRead people = await BuilderReads.AssigneesAsync(site.Jira, "SOC", CancellationToken.None);
+
+        Assert.AreEqual((JiraClient.MostAssignable, "Showing the first 500 people who can be assigned."), (people.Options.Count, people.Warning));
+    }
+
+    [TestMethod]
+    public async Task It_takes_no_nulls()
+    {
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => BuilderReads.CreateScreenAsync(null!, "SOC", "Task", CancellationToken.None));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => BuilderReads.CreateScreenAsync(jira.Jira, "SOC", null!, CancellationToken.None));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => BuilderReads.AssigneesAsync(null!, "SOC", CancellationToken.None));
     }
 
     private static Standing Role(PimArea area, string role, string scope, string place) =>

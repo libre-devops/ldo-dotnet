@@ -55,8 +55,8 @@ ended a certain way (see [Only if](#only-if)).
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read, or none to read, which never counts as finding none (see [Defender for Cloud](#defender-for-cloud)) |
-| `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
-| `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day (see [Raising a Jira issue](#raising-a-jira-issue)) |
+| `jira`    | `issue`: an issue key; optional `comment`: text of your own, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found, when `comment` is then required; `after` names the steps it records | adds the comment and what those steps found to the issue as one comment (see [A Jira step's own text](#a-jira-steps-own-text)) |
+| `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `summary`: one line (the runbook's name when not given); optional `description`: text, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found; optional `once`: `day` (the default) or `open`; optional `priority`: a priority's name as the issue type has it (the project's default when not given); optional `assignee`: `me`, `unassigned` or a person's Atlassian account ID (the project's default when not given), with optional `assignee_name` beside an account ID; optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day or only while none is open (see [Raising a Jira issue](#raising-a-jira-issue)) |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
 
@@ -75,7 +75,7 @@ found against what it expected, and that summary is what the `jira` step records
 summary counts the steps to look at.
 
 The `jira` step follows the rules every change in the app follows: it reads the issue's comments
-first, and a comment that says the same already (the same day, the same findings) is left alone,
+first, and a comment that says the same already (the same text, the same day, the same findings) is left alone,
 so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
 A check that did not run (it was turned off, or its `only_if` said no) has a line saying so, and
 the totals say how many ran. The comment is kept to a length Jira takes: a value over 300
@@ -95,26 +95,68 @@ something to be followed up:
 ```json
 { "id": "raise", "kind": "jira-issue", "after": ["fixes", "processes", "events"],
   "only_if": { "step": "fixes", "found": "some" },
-  "project": "SOC", "type": "Task", "labels": ["device-review"] }
+  "project": "SOC", "type": "Task",
+  "summary": "Missing security updates on {device}",
+  "description": ["{device} is missing security updates.", "Review the results below, then update or isolate the device."],
+  "priority": "High",
+  "assignee": "712020:aaaaaaaa-0000-0000-0000-0000000000a2", "assignee_name": "Sam Patel",
+  "labels": ["device-review"] }
 ```
 
-Its summary is the runbook's name, what the runbook was given at Run in brackets, and the day:
-"Device investigation (lt-con-0142), 2026-12-17". A summary too long for Jira's 255 characters
-has what was given shortened, then the name, each ending "...": the day is always there, since it
-is what tells one day's issue from the next. Its description is what the steps it waits for
-found, as the `jira` step's comment has it: a line for each, the first 20 rows of each table, and
-the totals. It gets the label `ldo-runbook` as well as its own.
+Its summary is the `summary` written, its placeholders filled in (see
+[A Jira step's own text](#a-jira-steps-own-text)), or the runbook's name when there is none. When
+the runbook asks for something at Run and the summary names none of it, what was given goes after
+it in brackets, so that one device's issue is told from another's: "Device investigation
+(lt-con-0142)". Once a day, the day goes at the end: "Device investigation (lt-con-0142),
+2026-12-17", unless the summary has `{date}` itself. A summary too long for Jira's 255 characters
+is cut: what was given keeps at least 64 characters of each value, each cut ending "...", and the
+day is never cut, since it is what tells one day's issue from the next.
+
+Its description is the `description` written, its placeholders filled in, and under it what the
+steps it waits for found, as the `jira` step's comment has it: a line for each, the first 20 rows of
+each table, and the totals. `"results": false` leaves the results out, and with no `description`
+either the issue has none. It gets the label `ldo-runbook` as well as its own.
+
+`once` says when a new issue is raised. `day`, the default, raises one a day: an issue with the
+same summary raised by the app today is left alone, open or done. `open` raises one only while
+none is open: an issue with the same summary that is not done is left alone, whenever it was raised,
+and once it is done the next run raises another. With `open` the day is not added to the summary,
+so a written summary with no placeholders raises one issue at a time for the runbook.
+
+`priority` is a priority's name as the issue type has it, such as `High`; left out, Jira gives the
+issue the project's default. `assignee` is `me` (the account the API token is for), `unassigned`,
+or a person's Atlassian account ID, as the builder picks it from the people who can be assigned the
+project's issues; left out, Jira assigns it as the project does. `assignee_name` is the person's
+name, kept beside an account ID only so the builder can show it before its list is read.
 
 It follows the change rules. It reads the project first: a `type` the project does not have stops
-the step, naming the kinds it has. Then it reads the issues with `ldo-runbook` in the project, and
-one with the same summary is left alone, so running the runbook again the same day for the same
-device raises nothing, and the step names the issue raised already. The issue is sent once, never
-again on a timeout: when Jira did not answer, run the step again, and it finds the issue if Jira made
-it. To raise one only when something was found, give the step `only_if` (see [Only if](#only-if));
-without it, an issue is raised every day the runbook runs.
+the step, naming the kinds it has. It reads the issue type's create screen next, and stops, saying
+what to do, when the type requires a field a runbook can't set (anything but the summary, the
+description, the priority, the assignee and the labels) and Jira has no default for it, has no
+labels, has no priority of the name given or none at all, takes no assignee or description and
+one is given, or requires a description, a priority or an assignee the step leaves out. Then it
+reads the issues with `ldo-runbook` in the project, and one with the same summary is left alone, as
+`once` says, and the step names it. The issue is sent once, never again on a timeout: when Jira did
+not answer, run the step again, and it finds the issue if Jira made it. To raise one only when
+something was found, give the step `only_if` (see [Only if](#only-if)); without it, an issue is
+raised every day the runbook runs.
 
 The made-up tenant's "Device investigation" ends with one: it raises a Task in SOC when the device is
-missing fixes.
+missing fixes, with a summary and a description of its own, a priority of High and Sam Patel as the
+assignee. Its SOC project's Incident type requires a team, which a runbook can't set, so a step that
+picks it shows the message.
+
+## A Jira step's own text
+
+A `jira` step's `comment` and a `jira-issue` step's `summary` and `description` are text of your
+own. A comment or a description is one string, or a list of lines as a query is; a summary is one
+line. Each goes above what the steps found, and each may name, in braces, what the runbook asks for
+at Run and two more: `{date}`, the day the step runs (`2026-12-17`), and `{runbook}`, the runbook's
+name. `"Checked {device} on {date}."` is sent as "Checked lt-con-0142 on 2026-12-17.". An optional
+input left empty is filled with nothing. An input named `date` or `runbook` is the input. Any other
+name in braces stops the runbook from being read, naming it: it is far more often a typo than text.
+A comment or a description is up to 10,000 characters, with no control characters but tabs and
+line breaks; a value filled in that takes it past that is cut, ending "...".
 
 After changing a runbook, **Reload settings** in the command palette (Ctrl+K) picks the change
 up without closing the app.
@@ -330,8 +372,10 @@ own on the **My runbooks** page, without writing anything:
 - Choose a step to set it up: a sign-in's profile; a PIM step's role, reason and how long; a hunt's name, query,
   workspace, window and what it expects; an incidents or alerts check's window, least severity,
   open (not resolved, for alerts) or all, and what it expects; an expiry check's days ahead and
-  whether it reads the enterprise apps too; a Jira record's issue; a raised issue's project, its
-  issue type (Task until changed) and its labels, apart by spaces. Each starts as a daily check
+  whether it reads the enterprise apps too; a Jira record's issue, its comment and whether the
+  check results go in it; a raised issue's project, its issue type (Task until changed), its
+  summary, its description, whether the check results go in it, when it is created, its priority,
+  its assignee and its labels, apart by spaces. Each starts as a daily check
   would want it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
   30 days and expects none, a hunt (new, or from the Hunting page) expects no results, so what it
@@ -353,7 +397,10 @@ own on the **My runbooks** page, without writing anything:
   activates that one); a hunt's or a stale tables check's **Workspace** lists the Log Analytics
   workspaces you can read, after Defender XDR or the profile's own; a Jira record's **Issue**
   lists the 50 most recently updated open issues; a raised issue's **Project** lists Jira's
-  projects and **Issue type** that project's types. An empty box says what to pick. Each list is
+  projects, **Issue type** that project's types, **Priority** the issue type's priorities after
+  **Project default** (which shows the project's own), and **Assignee** the people who can be
+  assigned the project's issues (the first 500, apps and closed accounts left out) after
+  **Automatic**, **Unassigned** and **Me**. An empty box says what to pick. Each list is
   read when a step first needs it, and **Refresh** reads it again; one that could not be read
   (you were signed out, or Jira had no API token yet) is read again by itself once you sign in.
   A list that is closed never changes at a key: Up, Down, Home, End or a letter opens it, the
@@ -363,7 +410,14 @@ own on the **My runbooks** page, without writing anything:
 - Where there is only one thing to pick, a new step takes it: the one role you're eligible for,
   the one workspace, the one Jira project. A raised issue starts on **Task** where its project
   has that type and on the project's first type where it does not, and a type the project does
-  not have keeps the runbook from being saved until you pick one it has. A stale tables check's
+  not have keeps the runbook from being saved until you pick one it has. So does a type whose create
+  screen the step can't fill in (a field it requires that a runbook can't set, or a priority it
+  doesn't have), with the same words the run would fail with, and an assignee who can't be assigned
+  the project's issues. A raised issue's **Summary** shows the runbook's name while it is empty,
+  and under it the summary as it will be created today, each input as its placeholder: "Preview:
+  Investigate {device}, 2026-12-17". While the runbook asks for something at Run, the placeholders
+  a step can use are listed under its comment or description, and one it doesn't have keeps the
+  runbook from being saved. A stale tables check's
   **Profile default** shows the workspace it stands for; a profile with no workspace of its own
   does not offer it, and a step left on it there keeps the runbook from being saved until a
   workspace is picked. Its **Stale after** has to be shorter than its **Time range**: a longer

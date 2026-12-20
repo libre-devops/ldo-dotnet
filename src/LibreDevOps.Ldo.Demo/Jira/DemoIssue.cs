@@ -28,6 +28,9 @@ internal sealed record DemoIssue(
     /// <summary>When it was changed here, which is its last change from then on; null until it is.</summary>
     public DateTimeOffset? ChangedAt { get; init; }
 
+    /// <summary>The description it was raised with here, as Jira's adf document; null for none.</summary>
+    public string? Description { get; init; }
+
     /// <summary>When it last changed.</summary>
     /// <param name="now">The time now.</param>
     /// <returns>The time.</returns>

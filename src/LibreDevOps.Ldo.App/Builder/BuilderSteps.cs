@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -1159,18 +1160,24 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
     }
 }
 
-/// <summary>A step that comments what the checks before it found on a Jira issue.</summary>
-public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
+/// <summary>A step that comments on a Jira issue: the person's own text, then what the checks before it found.</summary>
+public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel, IRunTextStep
 {
+    // What the runbook asks for at Run, which the comment may name: the builder page says.
+    private IReadOnlyList<string> asked = [];
+
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="issue">The issue key as written, or null for a new step.</param>
     /// <param name="name">Its own name, or null.</param>
     /// <param name="purpose">What it is for, as written, or null.</param>
-    public JiraRecordStepViewModel(string id, string? issue = null, string? name = null, string? purpose = null)
+    /// <param name="comment">The person's comment as written, or null for none.</param>
+    /// <param name="results">Whether the check results go in the comment.</param>
+    public JiraRecordStepViewModel(string id, string? issue = null, string? name = null, string? purpose = null, string? comment = null, bool results = true)
         : base(StepBlock.Of("jira"), id, name, purpose)
     {
         Issue = issue ?? string.Empty;
+        Comment = comment ?? string.Empty;
         // The list holds only the open issues updated most lately, so an issue it lacks is no warning.
         IssueField = Picked(
             new PickField(
@@ -1182,6 +1189,7 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
                 option => Issue = option.Value,
                 new PickWords(AppTexts.BuilderPickIssueMissing, AppTexts.BuilderPickIssuesNone, AppTexts.BuilderPickNoJira, AppTexts.BuilderPickIssuePrompt)),
             warns: false);
+        Results = Watched(Included(results));
     }
 
     /// <summary>The issue, picked from the open issues.</summary>
@@ -1191,10 +1199,43 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
     [ObservableProperty]
     public partial string Issue { get; set; }
 
+    /// <summary>The person's own text, above the results; may name the runbook's inputs, {date} and {runbook}.</summary>
+    [ObservableProperty]
+    public partial string Comment { get; set; }
+
+    /// <summary>Whether the check results go in the comment: include, or omit.</summary>
+    public ChoiceRow Results { get; }
+
+    /// <summary>The placeholders the comment can use, said under it while the runbook has inputs.</summary>
+    public string PlaceholdersText => JiraStepText.Placeholders(asked);
+
+    /// <summary>Whether the runbook has inputs, so the placeholders are said.</summary>
+    public bool HasPlaceholders => asked.Count > 0;
+
     /// <inheritdoc />
     public override string Summary => Issue.Trim() is { Length: > 0 } issue
         ? AppTexts.BuilderJiraSummary.Format(new TextValue("issue", issue))
         : AppTexts.BuilderJiraNoIssue.Format();
+
+    /// <summary>The chips for whether the check results go in, the one chosen as given.</summary>
+    /// <param name="results">Whether they do.</param>
+    /// <returns>The row.</returns>
+    internal static ChoiceRow Included(bool results) => new(
+        [new("include", AppTexts.BuilderResultsInclude.Format()), new("omit", AppTexts.BuilderResultsOmit.Format())],
+        results ? "include" : "omit",
+        AppTexts.BuilderResults.Format());
+
+    /// <inheritdoc />
+    public void Ask(string runbook, IReadOnlyList<string> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        if (!inputs.SequenceEqual(asked, StringComparer.Ordinal))
+        {
+            asked = [.. inputs];
+            OnPropertyChanged(nameof(PlaceholdersText));
+            OnPropertyChanged(nameof(HasPlaceholders));
+        }
+    }
 
     /// <inheritdoc />
     public override string? Problem()
@@ -1202,16 +1243,26 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
         try
         {
             _ = IssueKeys.Require(Issue);
-            return null;
         }
         catch (InputException)
         {
             return Numbered(AppTexts.BuilderProblemIssue);
         }
+
+        if (string.IsNullOrWhiteSpace(Comment) && Results.Value == "omit")
+        {
+            return Numbered(AppTexts.BuilderProblemComment);
+        }
+
+        return JiraStepText.Shape(Number, AppTexts.BuilderComment, Comment) ?? JiraStepText.Unknown(Number, AppTexts.BuilderComment, Comment, asked);
     }
 
     /// <inheritdoc />
-    protected override StepSettings Settings(StepBasics basics) => new JiraStepSettings(basics, Issue.Trim().ToUpperInvariant());
+    protected override StepSettings Settings(StepBasics basics) => new JiraStepSettings(basics, Issue.Trim().ToUpperInvariant())
+    {
+        Comment = JiraStepText.Kept(Comment),
+        Results = Results.Value == "include",
+    };
 
     /// <inheritdoc />
     protected override void Take(BuilderLists lists)
@@ -1225,21 +1276,28 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
         Touch();
         IssueField?.Refresh();
     }
+
+    partial void OnCommentChanged(string value) => Touch();
 }
 
-/// <summary>A step that raises a Jira issue with what the checks before it found, once a day.</summary>
-public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
+/// <summary>A step that raises a Jira issue: the person's own summary and description, then what the checks before it found.</summary>
+public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel, IRunTextStep
 {
     private const int MostLabels = 10;
     private const int LongestType = 60;
 
-    // The profile's lists, once the builder gives them: a project picked asks them for its issue types.
+    // The profile's lists, once the builder gives them: a project picked asks them for its issue
+    // types, its people who can be assigned, and each type's priorities.
     private BuilderLists? lists;
 
     // Whether the issue type follows the project: for a step just added, whose Task nobody chose,
     // and once the person picks a project here. A step read from a runbook keeps the type it was
     // written with, and says so when its project has no such type.
     private bool follows;
+
+    // The runbook's name and what it asks for at Run: the builder page says.
+    private string runbook = string.Empty;
+    private IReadOnlyList<string> asked = [];
 
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
@@ -1252,6 +1310,11 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
         Project = raise?.Project ?? string.Empty;
         Type = raise?.Type ?? JiraIssueStepSettings.DefaultType;
         Labels = string.Join(' ', raise?.Labels ?? []);
+        IssueSummary = raise?.Summary ?? string.Empty;
+        IssueDescription = raise?.Description ?? string.Empty;
+        Priority = raise?.Priority ?? string.Empty;
+        Assignee = raise?.Assignee ?? string.Empty;
+        AssigneeName = raise?.AssigneeName;
         ProjectField = Picked(new PickField(
             "BuilderJiraProject",
             AppTexts.BuilderProject.Format(),
@@ -1277,6 +1340,43 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
             option => Type = option.Value,
             new PickWords(AppTexts.BuilderPickTypeMissing, AppTexts.BuilderPickTypesNone, AppTexts.BuilderPickTypesNoProject, AppTexts.BuilderPickTypePrompt)));
         TypeField.ListRead += (_, _) => TypeRead();
+        Results = Watched(JiraRecordStepViewModel.Included(raise?.Results ?? true));
+        Once = Watched(new ChoiceRow(
+            [new("day", AppTexts.BuilderOncePerDay.Format()), new("open", AppTexts.BuilderOnceWhileOpen.Format())],
+            raise?.Once == JiraOnce.WhileOpen ? "open" : "day",
+            AppTexts.BuilderCreate.Format()));
+        Once.Changed += (_, _) => OnPropertyChanged(nameof(SummaryPreview));
+
+        // Project default first, which sends no priority; its detail is the project's, once read.
+        PriorityField = Picked(new PickField(
+            "BuilderJiraPriority",
+            AppTexts.BuilderPriority.Format(),
+            [ProjectDefault(null)],
+            option => string.Equals(option.Value, Priority.Trim(), StringComparison.OrdinalIgnoreCase),
+            () => Priority.Trim(),
+            option => Priority = option.Value,
+            new PickWords(AppTexts.BuilderPickPriorityMissing, AppTexts.BuilderPickPrioritiesNone, AppTexts.BuilderPickPrioritiesNoType, AppTexts.BuilderPickPriorityPrompt)));
+        PriorityField.ListRead += (_, _) => PrioritiesRead();
+
+        // Automatic first, which sends no assignee; a person is kept by their account ID, and
+        // shown by the name kept with it until the list is read.
+        AssigneeField = Picked(new PickField(
+            "BuilderJiraAssignee",
+            AppTexts.BuilderAssignee.Format(),
+            [
+                new PickOption(string.Empty, AppTexts.BuilderPickAutomatic.Format(), AppTexts.BuilderPickAutomaticDetail.Format()),
+                new PickOption(JiraNewIssue.Nobody, AppTexts.BuilderPickUnassigned.Format(), string.Empty),
+                new PickOption(JiraNewIssue.Myself, AppTexts.BuilderPickMe.Format(), AppTexts.BuilderPickMeDetail.Format()),
+            ],
+            option => string.Equals(option.Value, Assignee, StringComparison.Ordinal),
+            () => AssigneeName is { Length: > 0 } known ? known : Assignee,
+            option =>
+            {
+                AssigneeName = option.Item is JiraPerson ? option.Text : null;
+                Assignee = option.Value;
+            },
+            new PickWords(AppTexts.BuilderPickAssigneeMissing, AppTexts.BuilderPickAssigneesNone, AppTexts.BuilderPickTypesNoProject, AppTexts.BuilderPickAssigneePrompt)));
+        AssigneeField.ListRead += (_, _) => Recheck();
     }
 
     /// <summary>The project, picked from those the account can see.</summary>
@@ -1284,6 +1384,12 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
 
     /// <summary>The issue type, picked from those the project offers.</summary>
     public PickField TypeField { get; }
+
+    /// <summary>The priority, picked from those the issue type takes, after Project default.</summary>
+    public PickField PriorityField { get; }
+
+    /// <summary>The assignee, picked from those who can be assigned the project's issues, after Automatic, Unassigned and Me.</summary>
+    public PickField AssigneeField { get; }
 
     /// <summary>The project's key.</summary>
     [ObservableProperty]
@@ -1297,17 +1403,91 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
     [ObservableProperty]
     public partial string Labels { get; set; }
 
+    /// <summary>The summary as written, which may name the runbook's inputs, {date} and {runbook}; empty for the runbook's name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryPreview), nameof(HasSummaryPreview))]
+    public partial string IssueSummary { get; set; }
+
+    /// <summary>The person's own description, above the results; it may name the same as the summary.</summary>
+    [ObservableProperty]
+    public partial string IssueDescription { get; set; }
+
+    /// <summary>The priority's name; empty for the project's default.</summary>
+    [ObservableProperty]
+    public partial string Priority { get; set; }
+
+    /// <summary>me, unassigned, or a person's account ID; empty for the project's default.</summary>
+    [ObservableProperty]
+    public partial string Assignee { get; set; }
+
+    /// <summary>The name of the person the account ID is, when known; kept in the file for the builder to show.</summary>
+    public string? AssigneeName { get; private set; }
+
+    /// <summary>Whether the check results go in the description: include, or omit.</summary>
+    public ChoiceRow Results { get; }
+
+    /// <summary>When the issue is created: once a day, or only if none is open.</summary>
+    public ChoiceRow Once { get; }
+
+    /// <summary>What the summary box says while it is empty: the runbook's name, which an empty summary sends, while it has one.</summary>
+    public string SummaryHint => runbook.Length > 0 ? runbook : AppTexts.BuilderJiraTextHint.Format();
+
+    /// <summary>The summary as it will be created, dated today, each input as its placeholder.</summary>
+    public string SummaryPreview
+    {
+        get
+        {
+            // Without the lists there is no clock to date it by: the day is shown as its placeholder.
+            string day = lists is null ? RunText.Placeholder(RunText.DateName) : lists.Clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            Dictionary<string, string> values = new(StringComparer.Ordinal) { [RunText.DateName] = day, [RunText.RunbookName] = runbook };
+            foreach (string input in asked)
+            {
+                values[input] = RunText.Placeholder(input);
+            }
+
+            JiraOnce once = Once.Value == "open" ? JiraOnce.WhileOpen : JiraOnce.PerDay;
+            return AppTexts.BuilderJiraPreview.Format(new TextValue("summary", JiraIssueStep.SummaryOf(runbook, IssueSummary, asked, values, day, once)));
+        }
+    }
+
+    /// <summary>Whether there is a summary to preview: one written, or the runbook's name.</summary>
+    public bool HasSummaryPreview => runbook.Length > 0 || !string.IsNullOrWhiteSpace(IssueSummary);
+
+    /// <summary>The placeholders the summary and description can use, said under the description while the runbook has inputs.</summary>
+    public string PlaceholdersText => JiraStepText.Placeholders(asked);
+
+    /// <summary>Whether the runbook has inputs, so the placeholders are said.</summary>
+    public bool HasPlaceholders => asked.Count > 0;
+
     /// <inheritdoc />
     public override string Summary => Project.Trim() is { Length: > 0 } project
         ? AppTexts.BuilderJiraIssueSummary.Format(new TextValue("type", TypeOrDefault()), new TextValue("project", project.ToUpperInvariant()))
         : AppTexts.BuilderJiraNoProject.Format();
 
     /// <inheritdoc />
+    public void Ask(string runbook, IReadOnlyList<string> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(runbook);
+        ArgumentNullException.ThrowIfNull(inputs);
+        if (!string.Equals(runbook, this.runbook, StringComparison.Ordinal) || !inputs.SequenceEqual(asked, StringComparer.Ordinal))
+        {
+            this.runbook = runbook;
+            asked = [.. inputs];
+            OnPropertyChanged(nameof(SummaryHint));
+            OnPropertyChanged(nameof(SummaryPreview));
+            OnPropertyChanged(nameof(HasSummaryPreview));
+            OnPropertyChanged(nameof(PlaceholdersText));
+            OnPropertyChanged(nameof(HasPlaceholders));
+        }
+    }
+
+    /// <inheritdoc />
     public override string? Problem()
     {
+        string project;
         try
         {
-            _ = JiraQueries.RequireProject(Project);
+            project = JiraQueries.RequireProject(Project);
         }
         catch (InputException)
         {
@@ -1322,7 +1502,35 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
         // The project's issue types are read as the run reads them: a type it lacks fails every run.
         if (TypeField.IsMissing)
         {
-            return AppTexts.BuilderProblemTypeMissing.Format(new TextValue("number", Number), new TextValue("project", Project.Trim().ToUpperInvariant()), new TextValue("type", Type.Trim()));
+            return AppTexts.BuilderProblemTypeMissing.Format(new TextValue("number", Number), new TextValue("project", project), new TextValue("type", Type.Trim()));
+        }
+
+        if (IssueSummary.Trim().Length > 0 && !JiraWriting.IsSummary(IssueSummary.Trim()))
+        {
+            return Numbered(AppTexts.BuilderProblemSummary);
+        }
+
+        if (JiraStepText.Unknown(Number, AppTexts.BuilderIssueSummary, IssueSummary, asked) is { } summary)
+        {
+            return summary;
+        }
+
+        if ((JiraStepText.Shape(Number, AppTexts.BuilderIssueDescription, IssueDescription) ?? JiraStepText.Unknown(Number, AppTexts.BuilderIssueDescription, IssueDescription, asked)) is { } description)
+        {
+            return description;
+        }
+
+        // What the type's create screen can't take stops every run, as the run would say it.
+        bool describes = !string.IsNullOrWhiteSpace(IssueDescription) || Results.Value == "include";
+        if (lists?.CreateScreen(project, Type) is { } screen && screen.Refuses(project, Type.Trim(), Priority.Trim() is { Length: > 0 } priority ? priority : null, Assignee.Length > 0, describes) is { } refused)
+        {
+            Problem said = Core.Errors.Problem.From(refused);
+            return AppTexts.BuilderProblemJira.Format(new TextValue("number", Number), new TextValue("problem", string.Join(' ', new[] { said.Text, said.Hint }.OfType<string>())));
+        }
+
+        if (AssigneeField.IsMissing)
+        {
+            return AppTexts.BuilderProblemAssigneeMissing.Format(new TextValue("number", Number), new TextValue("project", project));
         }
 
         string[] labels = LabelList();
@@ -1333,7 +1541,17 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics)
     {
         string[] labels = LabelList();
-        return new JiraIssueStepSettings(basics, Project.Trim().ToUpperInvariant(), TypeOrDefault(), labels.Length == 0 ? null : labels);
+        bool person = Assignee.Length > 0 && Assignee is not (JiraNewIssue.Myself or JiraNewIssue.Nobody);
+        return new JiraIssueStepSettings(basics, Project.Trim().ToUpperInvariant(), TypeOrDefault(), labels.Length == 0 ? null : labels)
+        {
+            Summary = IssueSummary.Trim() is { Length: > 0 } summary ? summary : null,
+            Description = JiraStepText.Kept(IssueDescription),
+            Results = Results.Value == "include",
+            Once = Once.Value == "open" ? JiraOnce.WhileOpen : JiraOnce.PerDay,
+            Priority = Priority.Trim() is { Length: > 0 } priority ? priority : null,
+            Assignee = Assignee.Length > 0 ? Assignee : null,
+            AssigneeName = person && AssigneeName is { Length: > 0 } name ? name : null,
+        };
     }
 
     private string TypeOrDefault() => Type.Trim() is { Length: > 0 } type ? type : JiraIssueStepSettings.DefaultType;
@@ -1347,9 +1565,18 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
 
         // Without a Jira site there is no project to pick first: the type says what the project does.
         TypeField.Words = TypeField.Words with { NoList = lists.HasJira ? AppTexts.BuilderPickTypesNoProject : AppTexts.BuilderPickNoJira };
+        PriorityField.Words = PriorityField.Words with { NoList = lists.HasJira ? AppTexts.BuilderPickPrioritiesNoType : AppTexts.BuilderPickNoJira };
+        AssigneeField.Words = AssigneeField.Words with { NoList = lists.HasJira ? AppTexts.BuilderPickTypesNoProject : AppTexts.BuilderPickNoJira };
         ProjectField.List = lists.Projects;
         TypeField.List = lists.IssueTypes(Project);
+        PriorityField.List = lists.Priorities(Project, TypeOrDefault());
+        AssigneeField.List = lists.Assignees(Project);
+        OnPropertyChanged(nameof(SummaryPreview));
     }
+
+    // Project default, with the project's own priority as its detail once it is known.
+    private static PickOption ProjectDefault(JiraFieldValue? priority) =>
+        new(string.Empty, AppTexts.BuilderPickProjectDefault.Format(), priority?.Name ?? string.Empty);
 
     // The project's issue types are read. A type that follows the project and that the project
     // lacks becomes Task where it has one, else its first; one that was written stays, and what
@@ -1364,6 +1591,14 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
         Recheck();
     }
 
+    // The type's priorities are read, with its create screen: Project default says the project's
+    // own, and what stops the save is looked at again.
+    private void PrioritiesRead()
+    {
+        PriorityField.Offer([ProjectDefault(lists?.CreateScreen(Project, TypeOrDefault())?.DefaultPriority)]);
+        Recheck();
+    }
+
     partial void OnProjectChanged(string value)
     {
         Touch();
@@ -1372,13 +1607,39 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
         {
             TypeField.List = lists?.IssueTypes(value);
         }
+
+        if (PriorityField is not null)
+        {
+            PriorityField.List = lists?.Priorities(value, TypeOrDefault());
+            AssigneeField.List = lists?.Assignees(value);
+        }
     }
 
     partial void OnTypeChanged(string value)
     {
         Touch();
         TypeField?.Refresh();
+        if (PriorityField is not null)
+        {
+            PriorityField.List = lists?.Priorities(Project, TypeOrDefault());
+        }
     }
 
     partial void OnLabelsChanged(string value) => Touch();
+
+    partial void OnIssueSummaryChanged(string value) => Touch();
+
+    partial void OnIssueDescriptionChanged(string value) => Touch();
+
+    partial void OnPriorityChanged(string value)
+    {
+        Touch();
+        PriorityField?.Refresh();
+    }
+
+    partial void OnAssigneeChanged(string value)
+    {
+        Touch();
+        AssigneeField?.Refresh();
+    }
 }

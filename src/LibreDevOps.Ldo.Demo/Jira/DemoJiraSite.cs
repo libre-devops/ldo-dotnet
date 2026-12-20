@@ -62,6 +62,9 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     // The issues raised while it ran, oldest first.
     private readonly List<string> raised = [];
 
+    // The priorities every issue type takes, in Jira's order.
+    private static readonly (string Id, string Name)[] Priorities = [("1", "Highest"), ("2", "High"), ("3", "Medium"), ("4", "Low"), ("5", "Lowest")];
+
     private static readonly (string Key, string Id, string Name, string Type)[] Projects =
     [
         ("OPS", "10001", "IT Operations", "service_desk"),
@@ -98,7 +101,17 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             Dictionary<string, string> asked = FixtureReplies.QueryOf(url);
             string project = asked.GetValueOrDefault("project", string.Empty);
             string query = asked.GetValueOrDefault("query", string.Empty);
-            return new DemoAnswer(200, new JsonArray([.. DemoJiraPeople.Assignable(project, query).Select(person => (JsonNode)DemoJiraPeople.Json(person))]).ToJsonString());
+
+            // With no search, everyone who can be given the project's issues, a page at a time.
+            IEnumerable<DemoPerson> people = query.Length > 0
+                ? DemoJiraPeople.Assignable(project, query)
+                : DemoJiraPeople.Assignable(project).Skip(Number(asked, "startAt", 0, 0, int.MaxValue)).Take(Number(asked, "maxResults", 50, 1, 1000));
+            return new DemoAnswer(200, new JsonArray([.. people.Select(person => (JsonNode)DemoJiraPeople.Json(person))]).ToJsonString());
+        }
+
+        if (method == HttpMethod.Get && CreateMetaPath().Match(url.AbsolutePath) is { Success: true } meta)
+        {
+            return CreateFields(meta.Groups[1].Value, meta.Groups[2].Value, FixtureReplies.QueryOf(url));
         }
 
         if (TransitionsPath().Match(url.AbsolutePath) is { Success: true } transitions)
@@ -230,6 +243,90 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             }.ToJsonString())
             : Refusal(404, $"No project could be found with key '{key}'.");
 
+    /// <summary>The description an issue raised while it ran was sent with, as Jira's adf document; null for none.</summary>
+    /// <param name="key">The issue's key.</param>
+    /// <returns>The document, or null.</returns>
+    public string? DescriptionOf(string key)
+    {
+        lock (issues)
+        {
+            return issues.GetValueOrDefault(key)?.Description;
+        }
+    }
+
+    // An issue type's create screen: what each field is, whether it must be given, and a priority's
+    // choices. SOC's Incident requires a team, which a runbook can't set, so a step that picks it can
+    // be seen refused; a sub-task requires the issue above it.
+    private static DemoAnswer CreateFields(string project, string typeId, Dictionary<string, string> query)
+    {
+        if (Projects.All(known => known.Key != project))
+        {
+            return Refusal(404, $"No project could be found with key '{project}'.");
+        }
+
+        if (IssueTypes.All(type => type.Id != typeId))
+        {
+            return Refusal(404, "The issue type selected is invalid.");
+        }
+
+        string name = IssueTypes.Single(type => type.Id == typeId).Name;
+        List<JsonObject> fields =
+        [
+            Field("summary", "Summary", required: true, hasDefault: false, "string"),
+            Field("issuetype", "Issue Type", required: true, hasDefault: false, "issuetype"),
+            Field("project", "Project", required: true, hasDefault: false, "project"),
+            Field("description", "Description", required: false, hasDefault: false, "string"),
+            Field("assignee", "Assignee", required: false, hasDefault: false, "user"),
+            Field("labels", "Labels", required: false, hasDefault: false, "array"),
+            Priority(),
+            Field("duedate", "Due date", required: false, hasDefault: false, "date"),
+            Field("parent", "Parent", required: name == "Sub-task", hasDefault: false, "issuelink"),
+            Field("reporter", "Reporter", required: true, hasDefault: true, "user"),
+            Field("customfield_10021", "Flagged", required: false, hasDefault: false, "array"),
+        ];
+        if (project == "SOC" && name == "Incident")
+        {
+            fields.Add(Field("customfield_10001", "Team", required: true, hasDefault: false, "team"));
+        }
+
+        int start = Number(query, "startAt", 0, 0, int.MaxValue);
+        int size = Number(query, "maxResults", 50, 1, 200);
+        return new DemoAnswer(200, new JsonObject
+        {
+            ["maxResults"] = size,
+            ["startAt"] = start,
+            ["total"] = fields.Count,
+            ["fields"] = new JsonArray([.. fields.Skip(start).Take(size)]),
+        }.ToJsonString());
+    }
+
+    private static JsonObject Field(string id, string name, bool required, bool hasDefault, string type) => new()
+    {
+        ["required"] = required,
+        ["schema"] = new JsonObject { ["type"] = type, ["system"] = id },
+        ["name"] = name,
+        ["key"] = id,
+        ["hasDefaultValue"] = hasDefault,
+        ["operations"] = new JsonArray("set"),
+        ["fieldId"] = id,
+    };
+
+    // Jira's own five priorities, Medium the default.
+    private static JsonObject Priority()
+    {
+        JsonObject field = Field("priority", "Priority", required: false, hasDefault: true, "priority");
+        field["allowedValues"] = new JsonArray([.. Priorities.Select(priority => (JsonNode)PriorityJson(priority.Id, priority.Name))]);
+        field["defaultValue"] = PriorityJson("3", "Medium");
+        return field;
+    }
+
+    private static JsonObject PriorityJson(string id, string name) =>
+        new() { ["self"] = $"https://{Host}/rest/api/3/priority/{id}", ["name"] = name, ["id"] = id };
+
+    // A number in a request's query, within bounds; the default when it isn't there or isn't one.
+    private static int Number(Dictionary<string, string> query, string name, int otherwise, int least, int most) =>
+        int.TryParse(query.GetValueOrDefault(name, string.Empty), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? Math.Clamp(number, least, most) : otherwise;
+
     /// <summary>The issues raised on the site while it ran, by key, oldest first.</summary>
     /// <returns>Each issue's key and summary.</returns>
     public IReadOnlyList<(string Key, string Summary, IReadOnlyList<string> Labels)> Raised()
@@ -241,10 +338,11 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     }
 
     // A new issue in the SOC project. The account may not raise issues in OPS, as it may not edit
-    // them, so a refusal can be seen there too.
+    // them, so a refusal can be seen there too. A description, a priority and an assignee may be
+    // left out, for the project's own: Medium, and nobody.
     private DemoAnswer Raise(string? body)
     {
-        JsonNode? fields = Body(body)?["fields"];
+        JsonObject? fields = Body(body)?["fields"] as JsonObject;
         string project = fields?["project"]?["key"]?.GetValue<string>() ?? string.Empty;
         string typeId = fields?["issuetype"]?["id"]?.GetValue<string>() ?? string.Empty;
         string summary = fields?["summary"]?.GetValue<string>() ?? string.Empty;
@@ -253,9 +351,41 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
             return Refusal(403, "You do not have permission to create issues in this project.");
         }
 
-        if (project != "SOC" || IssueTypes.All(type => type.Id != typeId || type.Subtask) || summary.Trim().Length == 0 || fields?["description"]?["type"]?.GetValue<string>() != "doc")
+        if (fields is null || project != "SOC" || IssueTypes.All(type => type.Id != typeId || type.Subtask) || summary.Trim().Length == 0
+            || (fields.ContainsKey("description") && (fields["description"] as JsonObject)?["type"]?.ToString() != "doc"))
         {
-            return new DemoAnswer(400, new JsonObject { ["errorMessages"] = new JsonArray(), ["errors"] = new JsonObject { ["summary"] = "The issue could not be created as given." } }.ToJsonString());
+            return Invalid("summary", "The issue could not be created as given.");
+        }
+
+        string type = IssueTypes.Single(each => each.Id == typeId).Name;
+        if (type == "Incident" && fields["customfield_10001"] is null)
+        {
+            return Invalid("customfield_10001", "Team is required.");
+        }
+
+        string priority = "Medium";
+        if (fields["priority"] is JsonNode asked)
+        {
+            string id = (asked as JsonObject)?["id"]?.ToString() ?? string.Empty;
+            if (Priorities.All(each => each.Id != id))
+            {
+                return Invalid("priority", "The priority selected is invalid.");
+            }
+
+            priority = Priorities.Single(each => each.Id == id).Name;
+        }
+
+        // An assignee of null is nobody; one given must be someone who can be given SOC's issues.
+        string? assignee = null;
+        if (fields["assignee"] is JsonNode given)
+        {
+            string accountId = (given as JsonObject)?["accountId"]?.ToString() ?? string.Empty;
+            if (DemoJiraPeople.WithId(accountId) is not { Active: true, AccountType: "atlassian" } person || !person.Projects.Contains(project, StringComparer.Ordinal))
+            {
+                return Invalid("assignee", $"User '{accountId}' cannot be assigned issues.");
+            }
+
+            assignee = person.Name;
         }
 
         string[] labels = [.. fields["labels"]?.AsArray().Select(label => label?.GetValue<string>() ?? string.Empty) ?? []];
@@ -263,7 +393,11 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         {
             int number = issues.Keys.Where(key => key.StartsWith("SOC-", StringComparison.Ordinal)).Max(key => int.Parse(key[4..], CultureInfo.InvariantCulture)) + 1;
             string key = string.Create(CultureInfo.InvariantCulture, $"SOC-{number}");
-            issues[key] = new DemoIssue(key, summary, "To Do", "new", IssueTypes.Single(type => type.Id == typeId).Name, "Medium", null, Person, labels, 0, 0) { ChangedAt = clock.GetUtcNow() };
+            issues[key] = new DemoIssue(key, summary, "To Do", "new", type, priority, assignee, Person, labels, 0, 0)
+            {
+                ChangedAt = clock.GetUtcNow(),
+                Description = fields["description"]?.ToJsonString(),
+            };
             raised.Add(key);
             return new DemoAnswer(201, new JsonObject { ["id"] = (20000 + number).ToString(CultureInfo.InvariantCulture), ["key"] = key, ["self"] = $"https://{Host}/rest/api/3/issue/{20000 + number}" }.ToJsonString());
         }
@@ -368,6 +502,9 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
     });
 
     private static DemoAnswer Missing() => Refusal(404, "Issue does not exist or you do not have permission to see it.");
+
+    private static DemoAnswer Invalid(string field, string message) =>
+        new(400, new JsonObject { ["errorMessages"] = new JsonArray(), ["errors"] = new JsonObject { [field] = message } }.ToJsonString());
 
     private static JsonObject? Body(string? body)
     {
@@ -523,4 +660,7 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
 
     [GeneratedRegex("[?&]startAt=([0-9]{1,6})(?:&|\\z)")]
     private static partial Regex StartAt();
+
+    [GeneratedRegex("^/rest/api/3/issue/createmeta/([A-Z][A-Z0-9_]*)/issuetypes/([0-9]+)\\z")]
+    private static partial Regex CreateMetaPath();
 }

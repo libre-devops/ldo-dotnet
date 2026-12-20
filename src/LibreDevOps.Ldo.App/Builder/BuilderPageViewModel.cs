@@ -1035,6 +1035,12 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             hunt.Ask(asked);
         }
 
+        // A Jira step's text may name them too, and its summary is the runbook's name when none is written.
+        foreach (IRunTextStep step in Steps.OfType<IRunTextStep>())
+        {
+            step.Ask(DraftName.Trim(), asked);
+        }
+
         AddInputCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(InputProblem));
         OnPropertyChanged(nameof(HasInputProblem));

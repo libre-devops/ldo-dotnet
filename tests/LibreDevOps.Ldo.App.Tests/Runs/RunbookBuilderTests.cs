@@ -226,7 +226,7 @@ public sealed class RunbookBuilderTests : IDisposable
         Runbook runbook = Build(Runbooks, jira);
         JiraIssueStep raise = Assert.IsInstanceOfType<JiraIssueStep>(runbook.Steps[2]);
         Assert.AreEqual(("Create Jira issue", "SOC"), (raise.Name.ToString(), raise.Project));
-        Assert.AreEqual("Creates a Task in SOC with the results of earlier steps, at most once a day.", raise.Purpose.ToString());
+        Assert.AreEqual("Creates an issue in SOC (Task) with the results of earlier steps, at most once a day.", raise.Purpose.ToString());
 
         runbook.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
         IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
@@ -238,6 +238,67 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual(("step.jira.raised", "step.jira.raised.already"), (first[2].Outcome!.Summary.Code, second[2].Outcome!.Summary.Code));
         (string key, string summary, IReadOnlyList<string> labels) = network.Jira.Raised().Single();
         Assert.AreEqual(("SOC-1052", "Device (lt-con-0142), 2026-12-16", "ldo-runbook device-review"), (key, summary, string.Join(' ', labels)));
+    }
+
+    // The issue's own summary, description, priority and assignee reach Jira; the purpose says when it is created and what goes in it.
+    [TestMethod]
+    public async Task A_runbook_raises_an_issue_with_its_own_summary_description_priority_and_assignee()
+    {
+        const string Runbooks = """
+            {"device":{"name":"Device","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"ran","kind":"hunt","after":["sign-in"],"query":["DeviceProcessEvents","| where DeviceName =~ device"]},
+              {"id":"raise","kind":"jira-issue","after":["ran"],"project":"SOC","summary":"Investigate {device}","description":"{device} is missing updates.","results":false,"once":"open","priority":"High","assignee":"712020:aaaaaaaa-0000-0000-0000-0000000000a2","assignee_name":"Sam Patel"}]}}
+            """;
+        Runbook runbook = Build(Runbooks, jira);
+        JiraIssueStep raise = Assert.IsInstanceOfType<JiraIssueStep>(runbook.Steps[2]);
+        Assert.AreEqual("Creates an issue in SOC (Task), unless one is still open.", raise.Purpose.ToString());
+        Assert.AreEqual("summary=Investigate {device} priority=High assignee=Sam Patel", string.Join(' ', raise.Plan.Where(fact => fact.Label.Code is "step.jira.summary" or "step.jira.priority" or "step.jira.assignee").Select(fact => $"{fact.Label}={fact.Value}")));
+
+        runbook.Inputs.Give(new Dictionary<string, string> { ["device"] = "lt-con-0142" });
+        IReadOnlyList<StepReport> reports = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        (string key, string summary, _) = network.Jira.Raised().Single();
+        Assert.AreEqual(("SOC-1052", "Investigate lt-con-0142"), (key, summary));
+        JiraIssue issue = await jira.Jira.IssueAsync(key, CancellationToken.None);
+        Assert.AreEqual(("High", "Sam Patel"), (issue.Priority, issue.Assignee));
+        StringAssert.Contains(network.Jira.DescriptionOf(key), "lt-con-0142 is missing updates.", StringComparison.Ordinal);
+        Assert.DoesNotContain("Checks:", network.Jira.DescriptionOf(key)!, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow(true, "day", "Creates an issue in SOC (Bug) with the results of earlier steps, at most once a day.")]
+    [DataRow(true, "open", "Creates an issue in SOC (Bug) with the results of earlier steps, unless one is still open.")]
+    [DataRow(false, "day", "Creates an issue in SOC (Bug), at most once a day.")]
+    [DataRow(false, "open", "Creates an issue in SOC (Bug), unless one is still open.")]
+    public void A_raised_issue_s_own_purpose_says_what_goes_in_it_and_when(bool results, string once, string purpose)
+    {
+        string runbooks = $$$"""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","type":"Bug","description":"Text","results":{{{(results ? "true" : "false")}}},"once":"{{{once}}}"}]}}""";
+
+        Assert.AreEqual(purpose, Build(runbooks, jira).Steps[1].Purpose.ToString());
+    }
+
+    // A comment's own text goes above the results, or alone, and the purpose says which.
+    [TestMethod]
+    public async Task A_runbook_adds_its_own_comment_with_or_without_the_results()
+    {
+        const string Runbooks = """
+            {"d":{"name":"D","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"note","kind":"jira","after":["sign-in"],"issue":"SOC-1050","comment":"Handover from {runbook}.","results":false},
+              {"id":"full","kind":"jira","after":["sign-in"],"issue":"SOC-1050"}]}}
+            """;
+        Runbook runbook = Build(Runbooks, jira);
+
+        Assert.AreEqual("Adds a comment to SOC-1050, unless an identical comment exists.", runbook.Steps[1].Purpose.ToString());
+        Assert.AreEqual("Adds the results of earlier steps to SOC-1050 as a comment, unless an identical comment exists.", runbook.Steps[2].Purpose.ToString());
+        IReadOnlyList<StepReport> reports = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)), string.Join(" | ", reports.Select(report => report.Error?.ToString())));
+        IReadOnlyList<string> comments = await jira.Jira.CommentsAsync("SOC-1050", CancellationToken.None);
+        Assert.Contains("Handover from D.", comments);
+        Assert.IsTrue(comments.Any(comment => comment.StartsWith("D, 2026-12-16\nSign in to Azure:", StringComparison.Ordinal)), string.Join(" | ", comments));
     }
 
     [TestMethod]

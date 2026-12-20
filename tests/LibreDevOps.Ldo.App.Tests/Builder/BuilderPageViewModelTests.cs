@@ -169,6 +169,30 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(hunt.AddUseCommand.CanExecute(null));
     }
 
+    // A Jira step's text may name what the runbook asks for, and its summary is the runbook's name when none is written.
+    [TestMethod]
+    public void A_jira_step_knows_the_runbook_s_name_and_what_it_asks_for()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Look into a device";
+        page.AddCommand.Execute(Block("hunt"));
+        page.AddCommand.Execute(Block("jira-issue"));
+        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)page.Selected!;
+        page.AddCommand.Execute(Block("jira"));
+        JiraRecordStepViewModel record = (JiraRecordStepViewModel)page.Selected!;
+
+        page.InputName = "device";
+        page.AddInputCommand.Execute(null);
+
+        Assert.AreEqual(("Look into a device", "Placeholders: {device}, {date}, {runbook}"), (raise.SummaryHint, raise.PlaceholdersText));
+        Assert.AreEqual(("Placeholders: {device}, {date}, {runbook}", true), (record.PlaceholdersText, record.HasPlaceholders));
+
+        page.DraftName = "Device check";
+        page.RemoveInputCommand.Execute(page.Inputs[0]);
+
+        Assert.AreEqual(("Device check", false, false), (raise.SummaryHint, raise.HasPlaceholders, record.HasPlaceholders));
+    }
+
     // Only if the alerts found some, hunt deeper: saved as only_if, and moved above the alerts it
     // asks about, the runbook says so until another is chosen.
     [TestMethod]

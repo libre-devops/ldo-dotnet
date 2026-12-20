@@ -8,10 +8,11 @@ using LibreDevOps.Ldo.Core.Words;
 namespace LibreDevOps.Ldo.Atlassian.Jira;
 
 /// <summary>
-/// A runbook's issue: what its checks found, raised as a new issue in a project, once a day. Its
-/// summary is the title, what the runbook was given at Run, and the day, so running it again the
-/// same day finds the issue it raised and raises nothing; a run for another device raises another.
-/// To raise one only when something was found, give it only_if.
+/// A runbook's issue: the person's own summary and description, and what its checks found, raised
+/// as a new issue in a project, once a day or only while none is open. Its summary tells one run's
+/// issue from another's (what the runbook was given at Run, and the day), so running it again finds
+/// the issue it raised and raises nothing; a run for another device raises another. To raise one
+/// only when something was found, give it only_if.
 /// </summary>
 public sealed class JiraIssueStep : RunbookStep
 {
@@ -51,12 +52,40 @@ public sealed class JiraIssueStep : RunbookStep
     public override bool Changes => true;
 
     /// <inheritdoc />
-    public override IReadOnlyList<StepFact> Plan =>
-    [
-        new(AtlassianTexts.StepSite.With(), session.Profile.Site.Host),
-        new(AtlassianTexts.StepProject.With(), raise.Project),
-        new(AtlassianTexts.StepAdds.With(), AtlassianTexts.StepAddsIssue.Format(new TextValue("type", raise.Type))),
-    ];
+    public override IReadOnlyList<StepFact> Plan
+    {
+        get
+        {
+            // What will be on the ticket, as written: placeholders stay as they are until the run.
+            TextValue type = new("type", raise.Type);
+            List<StepFact> facts =
+            [
+                new(AtlassianTexts.StepSite.With(), session.Profile.Site.Host),
+                new(AtlassianTexts.StepProject.With(), raise.Project),
+                new(AtlassianTexts.StepAdds.With(), (raise.Results ? AtlassianTexts.StepAddsIssue : AtlassianTexts.StepAddsIssueOnly).Format(type)),
+                new(AtlassianTexts.StepSummary.With(), raise.Summary is { } written && !string.IsNullOrWhiteSpace(written) ? JiraNewIssues.OneLine(written) : raise.Title),
+            ];
+            if (raise.Priority is { } priority)
+            {
+                facts.Add(new(AtlassianTexts.StepPriority.With(), priority));
+            }
+
+            if (raise.Assignee is { } assignee)
+            {
+                string who = assignee switch
+                {
+                    JiraNewIssue.Myself => AtlassianTexts.StepAssigneeMe.Format(),
+                    JiraNewIssue.Nobody => AtlassianTexts.StepAssigneeNobody.Format(),
+                    _ => raise.AssigneeName is { Length: > 0 } name ? name : assignee,
+                };
+                facts.Add(new(AtlassianTexts.StepAssignee.With(), who));
+            }
+
+            facts.Add(new(AtlassianTexts.StepLabels.With(), string.Join(' ', [JiraNewIssues.Label, .. raise.Labels.Where(label => label != JiraNewIssues.Label).Distinct(StringComparer.Ordinal)])));
+            facts.Add(new(AtlassianTexts.StepCreated.With(), (raise.Once == JiraOnce.WhileOpen ? AtlassianTexts.StepOnceWhileOpen : AtlassianTexts.StepOncePerDay).Format()));
+            return facts;
+        }
+    }
 
     /// <inheritdoc />
     public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
@@ -64,13 +93,22 @@ public sealed class JiraIssueStep : RunbookStep
         ArgumentNullException.ThrowIfNull(earlier);
         cancellationToken.ThrowIfCancellationRequested();
         string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        (string text, int findings, int ran) = JiraFindings.Of(raise.Title, day, raise.Checks, earlier);
-        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(raise.Project, raise.Type, SummaryFor(day), text, raise.Labels, cancellationToken).ConfigureAwait(false);
+        string own = raise.Description is { } description ? RunText.Fill(description, RunText.Values(raise.Title, day, inputs)) : string.Empty;
+        (string text, int findings, int ran) = JiraWriting.Compose(own, raise.Results, raise.Title, day, raise.Checks, earlier);
+        JiraNewIssue asked = new(raise.Project, raise.Type, SummaryFor(day), text, raise.Labels)
+        {
+            Priority = raise.Priority,
+            Assignee = raise.Assignee,
+            AssigneeName = raise.AssigneeName,
+            Once = raise.Once,
+        };
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, cancellationToken).ConfigureAwait(false);
         JiraIssueChange row = plan.Rows[0];
         TextValue[] counts = [new("project", raise.Project), new("findings", findings), new("checks", ran)];
         if (row.State == PlannedState.AsAskedAlready)
         {
-            return Outcome(AtlassianTexts.StepRaisedAlready.With([new("issue", row.Name), .. counts]), row.Name);
+            TextEntry left = raise.Once == JiraOnce.WhileOpen ? AtlassianTexts.StepRaisedOpen : AtlassianTexts.StepRaisedAlready;
+            return Outcome(left.With([new("issue", row.Name), .. counts]), row.Name);
         }
 
         ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
@@ -78,30 +116,81 @@ public sealed class JiraIssueStep : RunbookStep
     }
 
     /// <summary>
-    /// The summary for a day: the title, what the runbook was given at Run in brackets, and the day.
-    /// One too long for Jira has what was given shortened, then the title too if it leaves too little
-    /// room, each ending "...": the date, which tells one day's issue from another's, is always last.
+    /// A new issue's summary, as it is sent:
+    /// <list type="number">
+    /// <item>the summary as written with its placeholders filled, or the runbook's name;</item>
+    /// <item>when the runbook has inputs and the written summary names none of them, what was given at Run in brackets;</item>
+    /// <item>once a day, the day at the end, unless the written summary has <c>{date}</c> itself;</item>
+    /// <item>one line, cut to Jira's 255. The day and what was given tell one issue from another, so they are what is kept:
+    /// what was given keeps at least 64 characters of each, and the day is never cut.</item>
+    /// </list>
+    /// The builder shows it with each input as its placeholder; a run, with what it was given.
     /// </summary>
+    /// <param name="title">The runbook's name: the summary when none is written. It is never read for placeholders.</param>
+    /// <param name="written">The summary as written, or null or blank for the runbook's name.</param>
+    /// <param name="inputs">The names of what the runbook asks for at Run, in order.</param>
+    /// <param name="values">What fills each placeholder, by name (<see cref="RunText.Values" />), each input's among them.</param>
     /// <param name="day">The day, as yyyy-MM-dd.</param>
-    /// <returns>The summary, as it is sent.</returns>
-    internal string SummaryFor(string day)
+    /// <param name="once">When the issue is created: once a day puts the day in the summary.</param>
+    /// <returns>The summary.</returns>
+    public static string SummaryOf(string title, string? written, IReadOnlyList<string> inputs, IReadOnlyDictionary<string, string> values, string day, JiraOnce once)
     {
-        string given = string.Join(", ", inputs.Asked.Select(input => inputs.Values.GetValueOrDefault(input.Name) ?? string.Empty).Where(value => value.Length > 0));
-        string whole = JiraNewIssues.OneLine(Summary(raise.Title, given, day));
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(day);
+        string? own = string.IsNullOrWhiteSpace(written) ? null : written;
+        IReadOnlyList<string> named = own is null ? [] : RunText.Names(own);
+        bool namesInput = named.Any(name => inputs.Contains(name, StringComparer.Ordinal));
+        string given = namesInput ? string.Empty : string.Join(", ", inputs.Select(input => values.GetValueOrDefault(input) ?? string.Empty).Where(value => value.Length > 0));
+
+        // {date} written in the summary puts the day where the person wants it; an input named date is not the day.
+        bool dated = once == JiraOnce.PerDay && !(named.Contains(RunText.DateName, StringComparer.Ordinal) && !inputs.Contains(RunText.DateName, StringComparer.Ordinal));
+        string whole = JiraNewIssues.OneLine(Summary(own is null ? title : RunText.Fill(own, values), given, day, dated));
         if (whole.Length <= JiraNewIssues.LongestSummary)
         {
             return whole;
         }
 
-        string title = JiraNewIssues.OneLine(raise.Title);
-        string values = JiraNewIssues.OneLine(given);
+        if (own is null || !namesInput)
+        {
+            string head = JiraNewIssues.OneLine(own is null ? title : RunText.Fill(own, values));
+            string shown = JiraNewIssues.OneLine(given);
 
-        // The room the title and what was given share: all but what the summary's text adds to them
-        // (the brackets when something was given, the comma and the date).
-        int room = JiraNewIssues.LongestSummary - Summary(string.Empty, values, day).Length + values.Length;
-        title = Shorten.To(title, room - Math.Min(values.Length, GivenAtLeast));
-        return JiraNewIssues.Summary(Summary(title, Shorten.To(values, room - title.Length), day));
+            // The room the head and what was given share: all but what the summary's text adds to
+            // them (the brackets when something was given, the comma and the date).
+            int room = JiraNewIssues.LongestSummary - Summary(string.Empty, shown, day, dated).Length + shown.Length;
+            head = Shorten.To(head, room - Math.Min(shown.Length, GivenAtLeast));
+            return JiraNewIssues.Summary(Summary(head, Shorten.To(shown, room - head.Length), day, dated));
+        }
+
+        // The summary names what was given: each value is cut to the same length, no shorter than
+        // the least kept, as long as it can be with the day still in; past that the end is cut.
+        int space = JiraNewIssues.LongestSummary - Summary(string.Empty, string.Empty, day, dated).Length;
+        int longest = named.Where(values.ContainsKey).Select(name => JiraNewIssues.OneLine(values[name]).Length).DefaultIfEmpty(0).Max();
+        int low = GivenAtLeast;
+        int high = Math.Max(longest, GivenAtLeast);
+        while (low < high)
+        {
+            int middle = (low + high + 1) / 2;
+            if (Filled(own, values, named, middle, inputs).Length <= space)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return JiraNewIssues.Summary(Summary(Shorten.To(Filled(own, values, named, low, inputs), space), string.Empty, day, dated));
     }
+
+    /// <summary>The summary for a day, as it is sent (<see cref="SummaryOf" />), with what the run was given.</summary>
+    /// <param name="day">The day, as yyyy-MM-dd.</param>
+    /// <returns>The summary, as it is sent.</returns>
+    internal string SummaryFor(string day) =>
+        SummaryOf(raise.Title, raise.Summary, [.. inputs.Asked.Select(input => input.Name)], RunText.Values(raise.Title, day, inputs), day, raise.Once);
 
     /// <summary>
     /// What the step gives once the change runner is done with the issue. What became of the issue
@@ -121,10 +210,27 @@ public sealed class JiraIssueStep : RunbookStep
         _ => throw Refused(outcome.Problem),
     };
 
-    // The summary as its text says, with what was given at Run when there is any.
-    private static string Summary(string title, string given, string day) => given.Length == 0
-        ? AtlassianTexts.RaiseSummary.Format(new TextValue("title", title), new TextValue("date", day))
-        : AtlassianTexts.RaiseSummaryGiven.Format(new TextValue("title", title), new TextValue("given", given), new TextValue("date", day));
+    // The summary as its text says, with what was given at Run when there is any, and the day when dated.
+    private static string Summary(string title, string given, string day, bool dated) => (given.Length > 0, dated) switch
+    {
+        (false, true) => AtlassianTexts.RaiseSummary.Format(new TextValue("title", title), new TextValue("date", day)),
+        (true, true) => AtlassianTexts.RaiseSummaryGiven.Format(new TextValue("title", title), new TextValue("given", given), new TextValue("date", day)),
+        (true, false) => AtlassianTexts.RaiseSummaryWith.Format(new TextValue("title", title), new TextValue("given", given)),
+        (false, false) => title,
+    };
+
+    // The written summary filled, each value but the day cut to at most so many characters.
+    private static string Filled(string written, IReadOnlyDictionary<string, string> values, IReadOnlyList<string> named, int most, IReadOnlyList<string> inputs)
+    {
+        Dictionary<string, string> cut = new(values, StringComparer.Ordinal);
+        foreach (string name in named.Where(values.ContainsKey))
+        {
+            bool day = name == RunText.DateName && !inputs.Contains(name, StringComparer.Ordinal);
+            cut[name] = day ? values[name] : Shorten.To(JiraNewIssues.OneLine(values[name]), most);
+        }
+
+        return JiraNewIssues.OneLine(RunText.Fill(written, cut));
+    }
 
     private static string[] Ids(JiraRaise raise)
     {

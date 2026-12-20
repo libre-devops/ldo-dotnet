@@ -92,11 +92,23 @@ public static partial class AppTexts
     /// <summary>A Jira step's own purpose.</summary>
     public static readonly TextEntry StepJiraPurpose = new("runbook.step.jira.purpose", "Adds the results of earlier steps to {issue} as a comment, unless an identical comment exists.");
 
+    /// <summary>A Jira step's own purpose, when the results are left out of its comment.</summary>
+    public static readonly TextEntry StepJiraPurposeOnly = new("runbook.step.jira.purpose.only", "Adds a comment to {issue}, unless an identical comment exists.");
+
     /// <summary>The name of a step that raises a Jira issue.</summary>
     public static readonly TextEntry StepJiraIssueName = new("runbook.step.jira.issue.name", "Create Jira issue");
 
     /// <summary>What a step that raises a Jira issue is for.</summary>
-    public static readonly TextEntry StepJiraIssuePurpose = new("runbook.step.jira.issue.purpose", "Creates a {type} in {project} with the results of earlier steps, at most once a day.");
+    public static readonly TextEntry StepJiraIssuePurpose = new("runbook.step.jira.issue.purpose", "Creates an issue in {project} ({type}) with the results of earlier steps, at most once a day.");
+
+    /// <summary>What a step that raises a Jira issue only while none is open is for.</summary>
+    public static readonly TextEntry StepJiraIssuePurposeOpen = new("runbook.step.jira.issue.purpose.open", "Creates an issue in {project} ({type}) with the results of earlier steps, unless one is still open.");
+
+    /// <summary>What a step that raises a Jira issue without the results is for.</summary>
+    public static readonly TextEntry StepJiraIssuePurposeOnly = new("runbook.step.jira.issue.purpose.only", "Creates an issue in {project} ({type}), at most once a day.");
+
+    /// <summary>What a step that raises a Jira issue without the results, only while none is open, is for.</summary>
+    public static readonly TextEntry StepJiraIssuePurposeOnlyOpen = new("runbook.step.jira.issue.purpose.only.open", "Creates an issue in {project} ({type}), unless one is still open.");
 
     /// <summary>The prompt line above the help page's title.</summary>
     public static readonly TextEntry RunsHelpPrompt = new("runs.help.prompt", "$ ldo run", kind: TextKind.Decoration);

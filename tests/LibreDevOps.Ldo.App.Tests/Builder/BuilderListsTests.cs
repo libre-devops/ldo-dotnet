@@ -95,6 +95,49 @@ public sealed class BuilderListsTests : IDisposable
         Assert.AreEqual(("Task", 2, 7), (soc.Options[0].Value, lists.Projects.Options.Count, lists.Issues.Options.Count));
     }
 
+    // Priorities are read with the type's create screen, once for each project and type, and the screen is kept for the step's checks.
+    [TestMethod]
+    public async Task With_a_jira_site_each_types_priorities_and_each_projects_people_are_read_once()
+    {
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira, clock: clock);
+
+        PickList priorities = lists.Priorities("SOC", "Incident")!;
+        PickList people = lists.Assignees("SOC")!;
+
+        Assert.AreSame(priorities, lists.Priorities(" soc ", "incident"));
+        Assert.AreNotSame(priorities, lists.Priorities("SOC", "Task"));
+        Assert.AreSame(people, lists.Assignees("soc"));
+        Assert.AreEqual((null, null, null), (lists.Priorities(" ", "Task"), lists.Priorities("SOC", " "), lists.Assignees(" ")));
+        Assert.IsNull(lists.CreateScreen("SOC", "Incident"), "Nothing is known before the screen is read.");
+        await priorities.WantAsync();
+        await people.WantAsync();
+        Assert.AreEqual(("Highest", "Team", 4), (priorities.Options[0].Value, lists.CreateScreen("soc", " Incident ")!.Unsettable[0], people.Options.Count));
+        Assert.AreSame(clock, lists.Clock);
+    }
+
+    [TestMethod]
+    public async Task A_type_the_project_lacks_has_no_screen_and_says_to_select_one()
+    {
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira);
+
+        PickList priorities = lists.Priorities("SOC", "Epic")!;
+        await priorities.WantAsync();
+
+        Assert.AreEqual((0, false, null), (priorities.Options.Count, priorities.IsWhole, lists.CreateScreen("SOC", "Epic")));
+        Assert.AreEqual("Select a project and an issue type first.", priorities.ProblemText);
+        Assert.AreSame(TimeProvider.System, lists.Clock);
+    }
+
+    [TestMethod]
+    public void Without_a_jira_site_there_are_no_priorities_or_people()
+    {
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), null);
+
+        Assert.AreEqual((null, null, null), (lists.Priorities("SOC", "Task"), lists.Assignees("SOC"), lists.CreateScreen("SOC", "Task")));
+    }
+
     // The profile's own workspace is what a stale tables check left to "Profile default" runs in.
     [TestMethod]
     public void The_open_profiles_own_workspace_is_known_and_a_profile_without_one_has_none()
@@ -159,5 +202,23 @@ public sealed class BuilderListsTests : IDisposable
         await lists.Projects.AgainAsync();
         await types.AgainAsync();
         Assert.AreEqual((2, "Task", false), (lists.Projects.Options.Count, types.Options[0].Value, lists.Issues!.IsRead));
+    }
+
+    [TestMethod]
+    public async Task A_jira_token_added_reads_again_the_priorities_and_people_a_step_wanted_and_could_not_have()
+    {
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network) with { Secrets = new MemorySecretStore() });
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira);
+        PickList priorities = lists.Priorities("SOC", "Task")!;
+        PickList people = lists.Assignees("SOC")!;
+        await priorities.WantAsync();
+        await people.WantAsync();
+
+        _ = await jira.SignIn.UseTokenAsync(DemoJiraSite.Token, CancellationToken.None);
+        await priorities.AgainAsync();
+        await people.AgainAsync();
+
+        Assert.AreEqual((5, 4), (priorities.Options.Count, people.Options.Count));
+        Assert.IsNotNull(lists.CreateScreen("SOC", "Task"));
     }
 }

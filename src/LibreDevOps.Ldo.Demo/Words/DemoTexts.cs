@@ -50,6 +50,15 @@ public static class DemoTexts
     /// <summary>What the device runbook's step that raises an issue is for.</summary>
     public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "If the device is missing security updates, creates a Task in the SOC project with the hunt results for follow-up.");
 
+    /// <summary>The summary of the issue the device runbook raises: its place is the runbook's own placeholder.</summary>
+    public static readonly TextEntry DeviceRaiseSummary = new("demo.device.raise.summary", "Missing security updates on {device}");
+
+    /// <summary>The first line of its description.</summary>
+    public static readonly TextEntry DeviceRaiseDescription = new("demo.device.raise.description", "{device} is missing security updates.");
+
+    /// <summary>The second line of its description.</summary>
+    public static readonly TextEntry DeviceRaiseNext = new("demo.device.raise.next", "Review the results below, then update or isolate the device.");
+
     /// <summary>The weekly runbook's incidents step.</summary>
     public static readonly TextEntry WeekIncidentsName = new("demo.week.incidents.name", "Open incidents this week");
 

@@ -80,6 +80,12 @@ public static class AtlassianTexts
     /// <summary>What the record step adds.</summary>
     public static readonly TextEntry StepAddsComment = new("step.jira.adds.comment", "add comment with results (skipped if already added)");
 
+    /// <summary>What the record step adds when the check results are left out.</summary>
+    public static readonly TextEntry StepAddsCommentOnly = new("step.jira.adds.comment.only", "add comment (skipped if already added)");
+
+    /// <summary>Label: the comment's first line, as written.</summary>
+    public static readonly TextEntry StepComment = new("step.jira.comment", "comment", kind: TextKind.Label);
+
     /// <summary>Label: the issue's address.</summary>
     public static readonly TextEntry StepLink = new("step.jira.link", "link", kind: TextKind.Label);
 
@@ -96,13 +102,46 @@ public static class AtlassianTexts
     public static readonly TextEntry StepProject = new("step.jira.project", "project", kind: TextKind.Label);
 
     /// <summary>What raising an issue adds.</summary>
-    public static readonly TextEntry StepAddsIssue = new("step.jira.adds.issue", "create {type} with results (one per day)");
+    public static readonly TextEntry StepAddsIssue = new("step.jira.adds.issue", "create {type} with results");
+
+    /// <summary>What raising an issue adds when the check results are left out.</summary>
+    public static readonly TextEntry StepAddsIssueOnly = new("step.jira.adds.issue.only", "create {type}");
+
+    /// <summary>Label: a new issue's summary, as written.</summary>
+    public static readonly TextEntry StepSummary = new("step.jira.summary", "summary", kind: TextKind.Label);
+
+    /// <summary>Label: a new issue's priority.</summary>
+    public static readonly TextEntry StepPriority = new("step.jira.priority", "priority", kind: TextKind.Label);
+
+    /// <summary>Label: who a new issue is given to.</summary>
+    public static readonly TextEntry StepAssignee = new("step.jira.assignee", "assignee", kind: TextKind.Label);
+
+    /// <summary>A new issue given to the account the runbook runs as.</summary>
+    public static readonly TextEntry StepAssigneeMe = new("step.jira.assignee.me", "signed-in account");
+
+    /// <summary>A new issue left unassigned.</summary>
+    public static readonly TextEntry StepAssigneeNobody = new("step.jira.assignee.nobody", "unassigned");
+
+    /// <summary>Label: a new issue's labels.</summary>
+    public static readonly TextEntry StepLabels = new("step.jira.labels", "labels", kind: TextKind.Label);
+
+    /// <summary>Label: when a new issue is created.</summary>
+    public static readonly TextEntry StepCreated = new("step.jira.created", "created", kind: TextKind.Label);
+
+    /// <summary>A new issue created once a day.</summary>
+    public static readonly TextEntry StepOncePerDay = new("step.jira.once.per.day", "once a day");
+
+    /// <summary>A new issue created only while none is open.</summary>
+    public static readonly TextEntry StepOnceWhileOpen = new("step.jira.once.while.open", "only if none is open");
 
     /// <summary>The issue was raised.</summary>
     public static readonly TextEntry StepRaised = new("step.jira.raised", "Created {issue} in {project}. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The issue was raised today already.</summary>
     public static readonly TextEntry StepRaisedAlready = new("step.jira.raised.already", "{issue} was already created for this today, so no new issue was created. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>The issue raised before is still open.</summary>
+    public static readonly TextEntry StepRaisedOpen = new("step.jira.raised.open", "{issue} is still open, so no new issue was created. Checks: {checks}. Findings: {findings}.");
 
     /// <summary>The issue was not taken.</summary>
     public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "Couldn't create issue in {project}: {problem}");
@@ -113,6 +152,66 @@ public static class AtlassianTexts
     /// <summary>A raised issue's summary, for a runbook given something at Run.</summary>
     public static readonly TextEntry RaiseSummaryGiven = new("jira.raise.summary.given", "{title} ({given}), {date}");
 
+    /// <summary>A raised issue's summary without the day, for a runbook given something at Run.</summary>
+    public static readonly TextEntry RaiseSummaryWith = new("jira.raise.summary.with", "{title} ({given})");
+
+    /// <summary>A summary that is empty once its placeholders are filled.</summary>
+    public static readonly TextEntry RaiseSummaryEmpty = new("jira.raise.summary.empty", "The issue's summary is empty once its placeholders are filled.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseSummaryEmptyHint = new("jira.raise.summary.empty.hint", "Add text to the step's summary besides placeholders for optional inputs.");
+
+    /// <summary>The type requires a field a runbook can't set.</summary>
+    public static readonly TextEntry RaiseUnsettable = new("jira.raise.unsettable", "{type} in {project} requires {fields}, which a runbook can't set.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseUnsettableHint = new("jira.raise.unsettable.hint", "Select another issue type, or make {fields} optional in Jira.");
+
+    /// <summary>The type takes no labels, by which the app finds its issues.</summary>
+    public static readonly TextEntry RaiseNoLabels = new("jira.raise.no.labels", "{type} in {project} doesn't take labels, which the app uses to find the issues it created.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNoLabelsHint = new("jira.raise.no.labels.hint", "Select another issue type, or add Labels to its create screen in Jira.");
+
+    /// <summary>The type takes no priority, and the step sets one.</summary>
+    public static readonly TextEntry RaiseNoPriority = new("jira.raise.no.priority", "{type} in {project} doesn't take a priority.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNoPriorityHint = new("jira.raise.no.priority.hint", "Set the step's priority to Project default in the builder, or remove it from the runbook file.");
+
+    /// <summary>The type has no priority of the name given.</summary>
+    public static readonly TextEntry RaisePriorityMissing = new("jira.raise.priority.missing", "{type} in {project} has no priority {priority}. Available priorities: {priorities}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaisePriorityMissingHint = new("jira.raise.priority.missing.hint", "Set the step's priority to one of these in the builder or the runbook file.");
+
+    /// <summary>The type takes no assignee, and the step sets one.</summary>
+    public static readonly TextEntry RaiseNoAssignee = new("jira.raise.no.assignee", "{type} in {project} doesn't take an assignee.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNoAssigneeHint = new("jira.raise.no.assignee.hint", "Set the step's assignee to Automatic in the builder, or remove it from the runbook file.");
+
+    /// <summary>The type takes no description, and the step has one.</summary>
+    public static readonly TextEntry RaiseNoDescription = new("jira.raise.no.description", "{type} in {project} doesn't take a description.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNoDescriptionHint = new("jira.raise.no.description.hint", "Select another issue type, or add Description to its create screen in Jira.");
+
+    /// <summary>The type requires a description, and the step has none.</summary>
+    public static readonly TextEntry RaiseNeedsDescription = new("jira.raise.needs.description", "{type} in {project} requires a description.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNeedsDescriptionHint = new("jira.raise.needs.description.hint", "Write a description, or include the check results.");
+
+    /// <summary>The type requires a priority or an assignee, and the step leaves it to the project.</summary>
+    public static readonly TextEntry RaiseNeeds = new("jira.raise.needs", "{type} in {project} requires {field}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry RaiseNeedsHint = new("jira.raise.needs.hint", "Set the step's {field} in the builder or the runbook file.");
+
+    /// <summary>An issue type's ID that isn't one.</summary>
+    public static readonly TextEntry IssueTypeIdBad = new("jira.issue.type.id.bad", "{id} isn't a valid issue type ID.");
+
     /// <summary>The project has no kind of issue of the name given.</summary>
     public static readonly TextEntry RaiseNoType = new("jira.raise.no.type", "Project {project} has no issue type {type}. Available issue types: {types}.");
 
@@ -122,6 +221,12 @@ public static class AtlassianTexts
     /// <summary>A label Jira would not take.</summary>
     public static readonly TextEntry RaiseLabelBad = new("jira.raise.label.bad", "\"{label}\" isn't a valid Jira label: labels can't contain spaces.");
 
+    /// <summary>An assignee that is none a step can ask for.</summary>
+    public static readonly TextEntry RaiseAssigneeBad = new("jira.raise.assignee.bad", "The step's assignee isn't valid.");
+
+    /// <summary>What an assignee may be.</summary>
+    public static readonly TextEntry RaiseAssigneeBadHint = new("jira.raise.assignee.bad.hint", "Use me, unassigned or an Atlassian account ID, or select the assignee in the builder.");
+
     /// <summary>The Jira check, when the site takes the token.</summary>
     public static readonly TextEntry StepChecked = new("step.jira.checked", "Signed in to {site} as {person}.");
 
@@ -129,7 +234,7 @@ public static class AtlassianTexts
     public static readonly TextEntry StepNoToken = new("step.jira.no.token", "No API token saved for {site}.");
 
     /// <summary>What to do with no token kept, or one refused.</summary>
-    public static readonly TextEntry StepTokenHint = new("step.jira.token.hint", "Add an API token on the Jira page, then re-run from this step.");
+    public static readonly TextEntry StepTokenHint = new("step.jira.token.hint", "Add an API token on the Jira page, then select Re-run failed steps.");
 
     /// <summary>The Jira check, when the site refused the token or could not be asked.</summary>
     public static readonly TextEntry StepNotChecked = new("step.jira.not.checked", "Couldn't sign in to {site}: {problem}");

@@ -94,6 +94,29 @@ public sealed class RunbookJsonTests
         Assert.AreEqual(1, written.Split("\"ticket\"").Length - 1);
     }
 
+    // A Jira step's text: one line as a string, more as a list; only what differs from the defaults is written.
+    [TestMethod]
+    public void A_jira_step_s_own_text_and_fields_are_written_and_read_back_the_same()
+    {
+        const string Runbooks = """
+            {"device":{"name":"Device","inputs":[{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"note","kind":"jira","after":["sign-in"],"issue":"OPS-1","comment":["Checked {device}.","Raised by {runbook}."],"results":false},
+              {"id":"plain","kind":"jira","after":["sign-in"],"issue":"OPS-1","comment":"One line"},
+              {"id":"raise","kind":"jira-issue","after":["sign-in"],"project":"SOC","summary":"Investigate {device}","description":"Line one\nLine two","results":false,"once":"open","priority":"High","assignee":"712020:aaaaaaaa-0000-0000-0000-0000000000a2","assignee_name":"Sam Patel","labels":["device-review"]},
+              {"id":"plain-raise","kind":"jira-issue","after":["sign-in"],"project":"SOC","once":"day"}]}}
+            """;
+        IReadOnlyList<RunbookSettings> read = RunbookSettings.AllFrom(RunbookSettingsTests.File(Runbooks));
+
+        string written = RunbookJson.Write(read).ReplaceLineEndings("\n");
+
+        Assert.AreEqual(written, RunbookJson.Write(RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json"))).ReplaceLineEndings("\n"));
+        Assert.Contains("\"issue\": \"OPS-1\",\n          \"comment\": [\n            \"Checked {device}.\",\n            \"Raised by {runbook}.\"\n          ],\n          \"results\": false\n", written);
+        Assert.Contains("\"issue\": \"OPS-1\",\n          \"comment\": \"One line\"\n        }", written);
+        Assert.Contains("\"project\": \"SOC\",\n          \"summary\": \"Investigate {device}\",\n          \"description\": [\n            \"Line one\",\n            \"Line two\"\n          ],\n          \"results\": false,\n          \"once\": \"open\",\n          \"priority\": \"High\",\n          \"assignee\": \"712020:aaaaaaaa-0000-0000-0000-0000000000a2\",\n          \"assignee_name\": \"Sam Patel\",\n          \"labels\": [", written);
+        Assert.Contains("\"project\": \"SOC\"\n        }", written, "Once a day, the default, is not written.");
+    }
+
     [TestMethod]
     public void A_query_of_many_lines_is_written_a_line_to_an_item()
     {

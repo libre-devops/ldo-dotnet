@@ -33,7 +33,7 @@ public sealed class JiraCheckStepTests : IDisposable
     {
         AuthException missing = await Assert.ThrowsExactlyAsync<AuthException>(() => Step(new MemorySecretStore()).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
 
-        Assert.AreEqual(("No API token saved for contoso.atlassian.net.", "Add an API token on the Jira page, then re-run from this step."), (missing.Message, missing.Hint?.ToString()));
+        Assert.AreEqual(("No API token saved for contoso.atlassian.net.", "Add an API token on the Jira page, then select Re-run failed steps."), (missing.Message, missing.Hint?.ToString()));
         Assert.IsEmpty(network.Sent);
     }
 

@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Tests.Pim;
 using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
@@ -259,7 +260,7 @@ public sealed class BuilderStepsTests
         raise.Labels = "  device-review   weekly ";
 
         Assert.IsNull(raise.Problem());
-        Assert.AreEqual(("Creates a Bug in SOC", 6), (raise.Summary, changed));
+        Assert.AreEqual(("Creates an issue in SOC (Bug)", 6), (raise.Summary, changed));
         JiraIssueStepSettings settings = (JiraIssueStepSettings)raise.ToSettings(["fixes"], "runbooks.d.steps[4]");
         Assert.AreEqual(("SOC", "Bug", "device-review weekly", "fixes"), (settings.Project, settings.Type, string.Join(' ', settings.Labels!), string.Join(' ', settings.Basics.After)));
     }
@@ -277,7 +278,7 @@ public sealed class BuilderStepsTests
         Assert.AreEqual(("OPS", "Incident", "a b", "Raise it", true), (raise.Project, raise.Type, raise.Labels, raise.Name, raise.IsRecord));
         JiraIssueStepSettings settings = (JiraIssueStepSettings)fresh.ToSettings(["fixes"], "runbooks.d.steps[5]");
         Assert.AreEqual(("Task", null), (settings.Type, settings.Labels));
-        Assert.AreEqual("Creates a Task in SOC", fresh.Summary);
+        Assert.AreEqual("Creates an issue in SOC (Task)", fresh.Summary);
     }
 
     // The role is picked from those the profile is eligible for: the pick sets where it is held,
@@ -623,7 +624,7 @@ public sealed class BuilderStepsTests
         raise.Use(lists);
 
         Assert.AreEqual(("SOC", "Bug", null, string.Empty), (raise.Project, raise.Type, raise.Problem(), raise.Warning));
-        Assert.AreEqual("Creates a Bug in SOC", raise.Summary);
+        Assert.AreEqual("Creates an issue in SOC (Bug)", raise.Summary);
     }
 
     [TestMethod]
@@ -691,6 +692,252 @@ public sealed class BuilderStepsTests
         raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "SOC");
 
         Assert.AreEqual(("SOC", "Incident", null), (raise.Project, raise.Type, raise.Problem()));
+    }
+
+    // A comment's own text may name the runbook's inputs; with the results left out, it is all there is.
+    [TestMethod]
+    public void A_comment_step_takes_its_own_text_and_whether_the_results_go_with_it()
+    {
+        JiraRecordStepViewModel record = new("jira", "ops-1") { Number = 4 };
+        Assert.AreEqual((string.Empty, "include", false), (record.Comment, record.Results.Value, record.HasPlaceholders));
+        int changed = 0;
+        record.Changed += (_, _) => changed++;
+
+        record.Comment = "Checked {device} for {runbook}.";
+        Assert.AreEqual("Step 4: Comment uses {device}, which isn't an input of this runbook. Available placeholders: {date}, {runbook}.", record.Problem());
+
+        record.Ask("Device", ["device"]);
+        Assert.AreEqual((null, "Placeholders: {device}, {date}, {runbook}", true), (record.Problem(), record.PlaceholdersText, record.HasPlaceholders));
+
+        record.Comment = "Bell\u0007";
+        Assert.AreEqual("Step 4: Comment must be up to 10,000 characters, with no control characters.", record.Problem());
+
+        record.Comment = "  ";
+        record.Results.Choices.Single(choice => choice.Value == "omit").IsChosen = true;
+        Assert.AreEqual("Step 4: Comment is required when check results aren't included.", record.Problem());
+
+        record.Comment = "Line one\r\nLine two";
+        JiraStepSettings settings = (JiraStepSettings)record.ToSettings(["checks"], "here");
+        Assert.AreEqual(("OPS-1", "Line one\nLine two", false), (settings.Issue, settings.Comment, settings.Results));
+        Assert.IsGreaterThanOrEqualTo(4, changed);
+
+        JiraRecordStepViewModel back = Assert.IsInstanceOfType<JiraRecordStepViewModel>(BuilderStepViewModel.From(settings));
+        Assert.AreEqual(("Line one\nLine two", "omit"), (back.Comment, back.Results.Value));
+        Assert.IsNull(((JiraStepSettings)new JiraRecordStepViewModel("jira", "OPS-1").ToSettings(["checks"], "here")).Comment);
+    }
+
+    // The summary box says what an empty summary sends, and the preview what the issue will be called.
+    [TestMethod]
+    public void A_new_issue_s_summary_is_previewed_with_each_input_as_its_placeholder()
+    {
+        JiraIssueStepViewModel raise = new("raise") { Number = 3 };
+        Assert.AreEqual(("Optional", false), (raise.SummaryHint, raise.HasSummaryPreview));
+
+        raise.Ask("Look into a device", ["device"]);
+        Assert.AreEqual(("Look into a device", true), (raise.SummaryHint, raise.HasSummaryPreview));
+        Assert.AreEqual("Preview: Look into a device ({device}), {date}", raise.SummaryPreview);
+
+        raise.IssueSummary = "Investigate {device}";
+        Assert.AreEqual("Preview: Investigate {device}, {date}", raise.SummaryPreview);
+
+        raise.Once.Choices.Single(choice => choice.Value == "open").IsChosen = true;
+        Assert.AreEqual("Preview: Investigate {device}", raise.SummaryPreview);
+
+        // With the lists, the day is the clock's.
+        raise.Use(Lists(clock: new FakeTimeProvider(PimPages.Morning)));
+        raise.Once.Choices.Single(choice => choice.Value == "day").IsChosen = true;
+        Assert.AreEqual("Preview: Investigate {device}, 2026-12-15", raise.SummaryPreview);
+    }
+
+    [TestMethod]
+    public void A_new_issue_s_summary_and_description_are_checked_as_they_are_typed()
+    {
+        JiraIssueStepViewModel raise = new("raise") { Number = 3, Project = "SOC" };
+        raise.Ask("Device", ["device"]);
+
+        raise.IssueSummary = "Bell\u0007";
+        Assert.AreEqual("Step 3: Summary must be one line of up to 255 characters.", raise.Problem());
+        raise.IssueSummary = new string('s', 256);
+        Assert.AreEqual("Step 3: Summary must be one line of up to 255 characters.", raise.Problem());
+        raise.IssueSummary = "On {devise}";
+        Assert.AreEqual("Step 3: Summary uses {devise}, which isn't an input of this runbook. Available placeholders: {device}, {date}, {runbook}.", raise.Problem());
+        raise.IssueSummary = "   ";
+        Assert.IsNull(raise.Problem());
+
+        raise.IssueDescription = new string('d', 10_001);
+        Assert.AreEqual("Step 3: Description must be up to 10,000 characters, with no control characters.", raise.Problem());
+        raise.IssueDescription = "For {ip}";
+        Assert.AreEqual("Step 3: Description uses {ip}, which isn't an input of this runbook. Available placeholders: {device}, {date}, {runbook}.", raise.Problem());
+        raise.IssueDescription = "For {device}";
+        Assert.IsNull(raise.Problem());
+    }
+
+    // Everything the step holds is written back, and read back the same.
+    [TestMethod]
+    public void A_new_issue_s_own_fields_are_written_and_read_back_the_same()
+    {
+        JiraIssueStepSettings written = new(new StepBasics("raise", "Raise", null, ["fixes"], "here"), "SOC", "Bug", ["device-review"])
+        {
+            Summary = "Investigate {device}",
+            Description = "Line one\nLine two",
+            Results = false,
+            Once = JiraOnce.WhileOpen,
+            Priority = "High",
+            Assignee = "712020:aaaaaaaa-0000-0000-0000-0000000000a2",
+            AssigneeName = "Sam Patel",
+        };
+
+        JiraIssueStepViewModel raise = Assert.IsInstanceOfType<JiraIssueStepViewModel>(BuilderStepViewModel.From(written));
+        JiraIssueStepSettings again = (JiraIssueStepSettings)raise.ToSettings(["fixes"], "here");
+
+        Assert.AreEqual(("Investigate {device}", "Line one\nLine two", "omit", "open"), (raise.IssueSummary, raise.IssueDescription, raise.Results.Value, raise.Once.Value));
+        Assert.AreEqual(("High", "Sam Patel"), (raise.PriorityField.Chosen?.Text, raise.AssigneeField.Chosen?.Text));
+        Assert.AreEqual(written with { Basics = again.Basics, Labels = null }, again with { Labels = null });
+        Assert.AreEqual("device-review", string.Join(' ', again.Labels!));
+
+        // Me and unassigned are words of their own: no name is kept with them.
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Value == "me");
+        Assert.AreEqual(("me", null), (((JiraIssueStepSettings)raise.ToSettings(["fixes"], "here")).Assignee, ((JiraIssueStepSettings)raise.ToSettings(["fixes"], "here")).AssigneeName));
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Automatic");
+        Assert.AreEqual((null, null), (((JiraIssueStepSettings)raise.ToSettings(["fixes"], "here")).Assignee, ((JiraIssueStepSettings)raise.ToSettings(["fixes"], "here")).AssigneeName));
+    }
+
+    [TestMethod]
+    public void A_new_issue_step_starts_with_the_results_once_a_day_and_the_project_s_own_priority_and_assignee()
+    {
+        JiraIssueStepViewModel raise = new("raise");
+
+        Assert.AreEqual(("include", "day", "Project default", "Automatic"), (raise.Results.Value, raise.Once.Value, raise.PriorityField.Chosen?.Text, raise.AssigneeField.Chosen?.Text));
+        Assert.AreEqual("Automatic Unassigned Me", string.Join(' ', raise.AssigneeField.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(("Select a project first.", "Select a project and an issue type first."), (raise.AssigneeField.StatusText, raise.PriorityField.StatusText));
+        Assert.AreEqual("Check results: Include", raise.Results.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Create: Once a day", raise.Once.Choices.Single(choice => choice.IsChosen).Spoken);
+    }
+
+    // The issue type's create screen gives the priorities, Project default saying which is the project's own.
+    [TestMethod]
+    public void The_priorities_are_the_issue_type_s_and_a_priority_it_lacks_stops_the_save()
+    {
+        BuilderLists lists = Lists(projects: [Project("SOC")], types: _ => [Kind("Task"), Kind("Incident")], screens: (_, _) => Screen());
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Task", null) { Priority = "Urgent" }) { Number = 3 };
+
+        raise.Use(lists);
+
+        Assert.AreEqual("Project default (Medium)|High|Medium|Low|Urgent", string.Join('|', raise.PriorityField.Choices.Select(choice => choice.Detail.Length > 0 && choice.Text == "Project default" ? $"{choice.Text} ({choice.Detail})" : choice.Text)));
+        Assert.AreEqual("Step 3: Task in SOC has no priority Urgent. Available priorities: High, Medium, Low. Set the step's priority to one of these in the builder or the runbook file.", raise.Problem());
+        Assert.IsTrue(raise.PriorityField.IsMissing);
+
+        raise.PriorityField.Chosen = raise.PriorityField.Choices.Single(choice => choice.Text == "High");
+
+        Assert.AreEqual(("High", null), (raise.Priority, raise.Problem()));
+    }
+
+    // A type that requires a field a runbook can't set would fail every run: the step says so before it is saved.
+    [TestMethod]
+    public void An_issue_type_that_requires_a_field_a_runbook_cannot_set_stops_the_save()
+    {
+        BuilderLists lists = Lists(projects: [Project("SOC")], types: _ => [Kind("Task"), Kind("Incident")], screens: (_, type) => type == "Incident" ? Screen(new JiraField("customfield_10001", "Team", true, false, "team", [])) : Screen());
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Incident", null)) { Number = 3 };
+
+        raise.Use(lists);
+
+        Assert.AreEqual("Step 3: Incident in SOC requires Team, which a runbook can't set. Select another issue type, or make Team optional in Jira.", raise.Problem());
+
+        raise.TypeField.Chosen = raise.TypeField.Choices.Single(choice => choice.Value == "Task");
+
+        Assert.IsNull(raise.Problem());
+    }
+
+    // People who can be assigned come after Automatic, Unassigned and Me; one kept who isn't among them stops the save.
+    [TestMethod]
+    public void The_assignee_is_picked_from_the_people_who_can_be_assigned_and_one_who_cannot_stops_the_save()
+    {
+        PickOption sam = new("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel", "sam.patel@contoso.example", new JiraPerson("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel", "sam.patel@contoso.example"));
+        BuilderLists lists = Lists(projects: [Project("SOC")], types: _ => [Kind("Task")], screens: (_, _) => Screen(), people: _ => new PickRead([sam]));
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Task", null) { Assignee = "712020:aaaaaaaa-0000-0000-0000-0000000000a7", AssigneeName = "Morgan Ellis" }) { Number = 3 };
+
+        raise.Use(lists);
+
+        Assert.AreEqual("Automatic|Unassigned|Me|Sam Patel|Morgan Ellis", string.Join('|', raise.AssigneeField.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Step 3: The assignee can't be assigned issues in SOC. Select another assignee.", raise.Problem());
+
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Sam Patel");
+
+        Assert.AreEqual(("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel", null), (raise.Assignee, raise.AssigneeName, raise.Problem()));
+    }
+
+    // Another type reads its own priorities, and another project its own people: a value the new
+    // one lacks is not kept as if it were fine.
+    [TestMethod]
+    public void Changing_the_project_or_the_type_reads_their_lists_and_a_value_they_lack_stops_the_save()
+    {
+        JiraFieldValue[] two = [new("2", "High"), new("4", "Low")];
+        JiraCreateScreen bug = new(
+        [
+            new JiraField("summary", "Summary", true, false, "string", []),
+            new JiraField("description", "Description", false, false, "string", []),
+            new JiraField("assignee", "Assignee", false, false, "user", []),
+            new JiraField("labels", "Labels", false, false, "array", []),
+            new JiraField("priority", "Priority", false, true, "priority", two),
+        ]);
+        PickOption sam = new("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel", string.Empty, new JiraPerson("712020:aaaaaaaa-0000-0000-0000-0000000000a2", "Sam Patel", null));
+        PickOption jordan = new("712020:aaaaaaaa-0000-0000-0000-0000000000a5", "Jordan Lee", string.Empty, new JiraPerson("712020:aaaaaaaa-0000-0000-0000-0000000000a5", "Jordan Lee", null));
+        BuilderLists lists = Lists(
+            projects: [Project("OPS"), Project("SOC")],
+            types: _ => [Kind("Task"), Kind("Bug")],
+            screens: (_, type) => type == "Bug" ? bug : Screen(),
+            people: project => new PickRead(project == "SOC" ? [sam] : [jordan]));
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Task", null) { Priority = "Medium" }) { Number = 3 };
+        raise.Use(lists);
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Sam Patel");
+        Assert.IsNull(raise.Problem());
+
+        raise.TypeField.Chosen = raise.TypeField.Choices.Single(choice => choice.Value == "Bug");
+
+        Assert.AreSame(lists.Priorities("SOC", "Bug"), raise.PriorityField.List);
+        Assert.AreEqual("Step 3: Bug in SOC has no priority Medium. Available priorities: High, Low. Set the step's priority to one of these in the builder or the runbook file.", raise.Problem());
+        raise.PriorityField.Chosen = raise.PriorityField.Choices.Single(choice => choice.Text == "Low");
+        Assert.IsNull(raise.Problem());
+
+        raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "OPS");
+
+        Assert.AreSame(lists.Assignees("OPS"), raise.AssigneeField.List);
+        Assert.AreEqual(("Sam Patel", "Step 3: The assignee can't be assigned issues in OPS. Select another assignee."), (raise.AssigneeField.Chosen?.Text, raise.Problem()));
+        Assert.AreEqual("Can't be assigned issues in this project", raise.AssigneeField.Chosen?.Detail);
+    }
+
+    // A list cut short by the most the app reads can't say who is missing from it.
+    [TestMethod]
+    public void An_assignee_is_never_said_to_be_missing_from_a_list_that_was_cut_short()
+    {
+        BuilderLists lists = Lists(projects: [Project("SOC")], types: _ => [Kind("Task")], screens: (_, _) => Screen(), people: _ => new PickRead([], "Showing the first 500 people who can be assigned."));
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Task", null) { Assignee = "712020:aaaaaaaa-0000-0000-0000-0000000000a7", AssigneeName = "Morgan Ellis" }) { Number = 3 };
+
+        raise.Use(lists);
+
+        Assert.AreEqual((null, false), (raise.Problem(), raise.AssigneeField.IsMissing));
+    }
+
+    // The demo's SOC Incident requires a team, its priorities have Medium for their default, and its people can be assigned.
+    [TestMethod]
+    public async Task On_the_demo_site_an_incident_in_soc_cannot_be_raised_and_a_task_takes_a_priority_and_a_person()
+    {
+        using Demo demo = new(jira: true);
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "SOC", "Incident", null)) { Number = 2 };
+        raise.Use(demo.Lists);
+        await demo.Lists.Priorities("SOC", "Incident")!.WantAsync();
+
+        Assert.AreEqual("Step 2: Incident in SOC requires Team, which a runbook can't set. Select another issue type, or make Team optional in Jira.", raise.Problem());
+
+        raise.Type = "Task";
+        await demo.Lists.Priorities("SOC", "Task")!.WantAsync();
+        await demo.Lists.Assignees("SOC")!.WantAsync();
+        raise.PriorityField.Chosen = raise.PriorityField.Choices.Single(choice => choice.Text == "High");
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Sam Patel");
+
+        Assert.AreEqual(("High", "712020:aaaaaaaa-0000-0000-0000-0000000000a2", null), (raise.Priority, raise.Assignee, raise.Problem()));
+        Assert.AreEqual("Automatic Unassigned Me Avery Quinn Sam Patel Samira Khan Robin Shaw", string.Join(' ', raise.AssigneeField.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Medium", raise.PriorityField.Choices[0].Detail);
     }
 
     // Left to the profile's own workspace on a profile that has none, the check would fail at every run.
@@ -818,7 +1065,10 @@ public sealed class BuilderStepsTests
         IReadOnlyList<PickOption>? projects = null,
         Func<string, IReadOnlyList<PickOption>?>? types = null,
         string? open = null,
-        string? workspace = null) => new(
+        string? workspace = null,
+        Func<string, string, JiraCreateScreen?>? screens = null,
+        Func<string, PickRead>? people = null,
+        TimeProvider? clock = null) => new(
             workspaces: workspaces is null ? null : _ => Task.FromResult(new PickRead(workspaces)),
             projects: projects is null ? null : _ => Task.FromResult(new PickRead(projects)),
             issues: projects is null ? null : _ => Task.FromResult(new PickRead([])),
@@ -826,7 +1076,25 @@ public sealed class BuilderStepsTests
                 ? Task.FromResult(new PickRead(found))
                 : throw new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Jira", Status = 404 },
             openProfile: open,
-            defaultWorkspace: workspace);
+            defaultWorkspace: workspace,
+            createScreens: screens is null ? null : (project, type, _) => Task.FromResult(screens(project.ToUpperInvariant(), type)),
+            assignable: people is null ? null : (project, _) => Task.FromResult(people(project.ToUpperInvariant())),
+            clock: clock);
+
+    // A Task's create screen: what a runbook sets, three priorities with Medium the default, and any more fields given.
+    private static JiraCreateScreen Screen(params JiraField[] more)
+    {
+        JiraFieldValue[] priorities = [new("2", "High"), new("3", "Medium"), new("4", "Low")];
+        return new JiraCreateScreen(
+        [
+            new JiraField("summary", "Summary", true, false, "string", []),
+            new JiraField("description", "Description", false, false, "string", []),
+            new JiraField("assignee", "Assignee", false, false, "user", []),
+            new JiraField("labels", "Labels", false, false, "array", []),
+            new JiraField("priority", "Priority", false, true, "priority", priorities) { Default = priorities[1] },
+            .. more,
+        ]);
+    }
 
     private static string Chips(PimStepViewModel pim) => string.Join('|', pim.DurationChips.Select(chip => chip.Text));
 
@@ -849,7 +1117,7 @@ public sealed class BuilderStepsTests
             FakeTimeProvider clock = new(PimPages.Morning);
             network = new DemoNetwork(clock, strict: true);
             sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
-            Lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira ? new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)) : null, DemoTenant.Profiles);
+            Lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira ? new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)) : null, DemoTenant.Profiles, clock);
         }
 
         public BuilderLists Lists { get; }

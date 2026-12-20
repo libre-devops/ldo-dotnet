@@ -59,35 +59,56 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
         return Spaces().Replace(text, " ").Trim();
     }
 
-    /// <summary>Plans raising an issue: one row, left alone if the app raised one with this summary in the project already.</summary>
-    /// <param name="project">The project's key.</param>
-    /// <param name="type">The kind of issue, by its name, whatever its case.</param>
-    /// <param name="summary">The summary.</param>
-    /// <param name="text">The description.</param>
-    /// <param name="labels">Labels it gets besides the app's own.</param>
+    /// <summary>
+    /// Plans raising an issue: one row, left alone if the app raised one with this summary in the
+    /// project already (once a day), or one that is still open (only if none is open). The type and
+    /// its create screen are read first, and an issue the screen can't take as asked is refused
+    /// before anything is sent.
+    /// </summary>
+    /// <param name="asked">The issue as the step asks for it.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The plan.</returns>
-    /// <exception cref="InputException">The project is not a key, the description is empty, or a label is not one.</exception>
-    /// <exception cref="ConfigException">The project has no kind of issue of that name.</exception>
-    public async Task<Plan<JiraIssueChange>> PlanAsync(string project, string type, string summary, string text, IReadOnlyList<string> labels, CancellationToken cancellationToken)
+    /// <exception cref="InputException">The project is not a key, the summary is empty, the description holds a control character, a label is not one, or the assignee is not one.</exception>
+    /// <exception cref="ConfigException">The project has no issue type of that name, or its create screen can't take the issue as asked (<see cref="JiraCreateScreen.Refuses" />).</exception>
+    public async Task<Plan<JiraIssueChange>> PlanAsync(JiraNewIssue asked, CancellationToken cancellationToken)
     {
-        string key = JiraQueries.RequireProject(project);
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(labels);
-        string line = Summary(summary);
-        string description = JiraComments.Clean(text);
-        if (labels.FirstOrDefault(label => !IsLabel(label)) is { } bad)
+        ArgumentNullException.ThrowIfNull(asked);
+        string key = JiraQueries.RequireProject(asked.Project);
+        ArgumentNullException.ThrowIfNull(asked.Type);
+        ArgumentNullException.ThrowIfNull(asked.Labels);
+        string line = Summary(asked.Summary);
+        if (line.Length == 0)
+        {
+            throw new InputException(AtlassianTexts.RaiseSummaryEmpty.With(), AtlassianTexts.RaiseSummaryEmptyHint.With());
+        }
+
+        // An issue may go without a description: Clean refuses an empty comment, not an empty one of these.
+        string description = AdfText.Lines(asked.Text).Count == 0 ? string.Empty : JiraComments.Clean(asked.Text);
+        if (asked.Labels.FirstOrDefault(label => !IsLabel(label)) is { } bad)
         {
             throw new InputException(AtlassianTexts.RaiseLabelBad.With(new TextValue("label", bad)));
         }
 
+        if (asked.Assignee is not null && !JiraNewIssue.IsAssignee(asked.Assignee))
+        {
+            throw new InputException(AtlassianTexts.RaiseAssigneeBad.With(), AtlassianTexts.RaiseAssigneeBadHint.With());
+        }
+
         IReadOnlyList<JiraIssueType> types = await jira.IssueTypesAsync(key, cancellationToken).ConfigureAwait(false);
-        JiraIssueType kind = types.FirstOrDefault(each => string.Equals(each.Name, type.Trim(), StringComparison.OrdinalIgnoreCase))
+        JiraIssueType kind = types.FirstOrDefault(each => string.Equals(each.Name, asked.Type.Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new ConfigException(
-                AtlassianTexts.RaiseNoType.With(new TextValue("project", key), new TextValue("type", type), new TextValue("types", string.Join(", ", types.Select(each => each.Name)))),
+                AtlassianTexts.RaiseNoType.With(new TextValue("project", key), new TextValue("type", asked.Type), new TextValue("types", string.Join(", ", types.Select(each => each.Name)))),
                 AtlassianTexts.RaiseNoTypeHint.With());
-        JiraSearch raised = await jira.SearchAsync($"project = {key} AND labels = {Label} ORDER BY created DESC", Raised, cancellationToken).ConfigureAwait(false);
-        JiraIssue? already = raised.Issues.FirstOrDefault(issue => string.Equals(issue.Summary, line, StringComparison.Ordinal));
+        JiraCreateScreen screen = new(await jira.CreateFieldsAsync(key, kind.Id, cancellationToken).ConfigureAwait(false));
+        if (screen.Refuses(key, kind.Name, asked.Priority, asked.Assignee is not null, description.Length > 0) is { } refused)
+        {
+            throw refused;
+        }
+
+        // Only if none is open: a done issue with the summary is no reason not to create another.
+        string open = asked.Once == JiraOnce.WhileOpen ? " AND statusCategory != Done" : string.Empty;
+        JiraSearch raised = await jira.SearchAsync($"project = {key} AND labels = {Label}{open} ORDER BY created DESC", Raised, cancellationToken).ConfigureAwait(false);
+        JiraIssue? already = raised.Issues.FirstOrDefault(issue => string.Equals(issue.Summary, line, StringComparison.Ordinal) && !(asked.Once == JiraOnce.WhileOpen && issue.IsDone));
         JiraIssueChange row = new()
         {
             Key = $"{key} {line}",
@@ -97,7 +118,11 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
             Type = kind,
             Summary = line,
             Text = description,
-            Labels = [Label, .. labels.Where(label => label != Label).Distinct(StringComparer.Ordinal)],
+            Labels = [Label, .. asked.Labels.Where(label => label != Label).Distinct(StringComparer.Ordinal)],
+            Priority = asked.Priority is null ? null : screen.Priority(asked.Priority),
+
+            // Who "me" is, is read only when there is an issue to give them.
+            Assignee = already is null ? await AssigneeAsync(asked, cancellationToken).ConfigureAwait(false) : null,
         };
         return new Plan<JiraIssueChange>([row], clock.GetUtcNow(), Activity.Current?.Context ?? default);
     }
@@ -120,6 +145,23 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
         // The key Jira gave the issue goes where a service's word on a change goes, as a comment's id does.
         string key = JsonFields.Text(answer.Body, "key");
         return new ChangeOutcome(ChangeResult.Changed, key.Length > 0 ? key : null, null);
+    }
+
+    // The assignee as it is sent: the account's own for "me", nobody, a person, or the project's default.
+    private async Task<JiraAssignee?> AssigneeAsync(JiraNewIssue asked, CancellationToken cancellationToken)
+    {
+        switch (asked.Assignee)
+        {
+            case null:
+                return null;
+            case JiraNewIssue.Nobody:
+                return JiraAssignee.Nobody;
+            case JiraNewIssue.Myself:
+                JiraPerson me = await jira.MyselfAsync(cancellationToken).ConfigureAwait(false);
+                return new JiraAssignee(me.AccountId, me.DisplayName);
+            default:
+                return new JiraAssignee(asked.Assignee, asked.AssigneeName);
+        }
     }
 
     [GeneratedRegex(@"^[^\s\p{Cc}]{1,255}\z")]

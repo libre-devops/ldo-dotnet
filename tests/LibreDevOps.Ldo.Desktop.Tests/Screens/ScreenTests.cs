@@ -778,26 +778,84 @@ public sealed class ScreenTests
         AssertDrawn(raised);
     });
 
-    // A step that raises an issue when the alerts check found some, with labels of its own.
+    // A step that raises an issue when the alerts check found some: its own summary, previewed as
+    // it will be created, a description, a priority and an assignee picked from the demo's site,
+    // and labels of its own.
     [TestMethod]
     public void A_step_that_raises_a_jira_issue_is_set_up_in_the_builder() => UiThreadHost.Run(() =>
     {
-        using ComposedApp app = Compose(Clock(), TimeSpan.FromSeconds(1));
+        using ComposedApp app = Compose();
         BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
         app.Shell.CurrentPage = builder;
-        builder.DraftName = "Alerts to Jira";
-        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
-        builder.AddCommand.Execute(StepBlock.Of("alerts"));
-        builder.AddCommand.Execute(StepBlock.Of("jira-issue"));
-        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)builder.Selected!;
-        raise.Project = "soc";
-        raise.Labels = "alerts weekly";
-        raise.OnlyIfSteps.ChooseCommand.Execute(raise.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        JiraIssueStepViewModel raise = Raise(builder);
 
-        Picture building = Draw(app.Shell, "builder-raise");
+        ShellView view = new() { DataContext = app.Shell };
+        Picture building = Picture.Of(view, Width, 1400, "builder-raise");
+        BuilderView page = Find<BuilderView>(view);
 
-        Assert.AreEqual((string.Empty, "Creates a Task in SOC", "Runs only if step 2 (Check alerts) has results"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
+        Assert.AreEqual((string.Empty, "Creates an issue in SOC (Task)", "Runs only if step 2 (Check alerts) has results"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
+        Assert.AreEqual("Preview: High severity alerts, 2026-01-12", Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderJiraPreview").Text);
+        Assert.AreEqual("Summary", AutomationProperties.GetName(Find<TextBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraSummary")));
+        Assert.AreEqual("Description", AutomationProperties.GetName(Find<TextBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraDescription")));
+        Assert.AreEqual(("High", "Priority"), (((PickOption)Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraPriority").SelectedItem).Text, AutomationProperties.GetName(Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraPriority"))));
+        Assert.AreEqual(("Sam Patel", "Assignee"), (((PickOption)Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraAssignee").SelectedItem).Text, AutomationProperties.GetName(Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraAssignee"))));
+        Assert.IsTrue(Descendants(page).OfType<RadioButton>().Any(chip => AutomationProperties.GetName(chip) == "Create: Once a day" && chip.IsChecked == true));
         AssertDrawn(building);
+
+        // SOC's Incident requires a team, which a runbook can't set: the step says so, and the runbook can't be saved.
+        raise.TypeField.Chosen = raise.TypeField.Choices.Single(choice => choice.Value == "Incident");
+        UiThreadHost.Until(() => raise.PriorityField.List is { IsRead: true });
+        Picture refused = Picture.Of(new ShellView { DataContext = app.Shell }, Width, 1400, "builder-raise-refused");
+
+        Assert.AreEqual("Step 3: Incident in SOC requires Team, which a runbook can't set. Select another issue type, or make Team optional in Jira.", builder.ProblemText);
+        AssertDrawn(refused);
+    });
+
+    // A comment of the person's own, naming what the runbook asks for, without the check results.
+    [TestMethod]
+    public void A_step_that_adds_a_jira_comment_takes_its_own_text_in_the_builder() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        JiraRecordStepViewModel record = Comment(builder);
+
+        ShellView view = new() { DataContext = app.Shell };
+        Picture building = Picture.Of(view, Width, 1100, "builder-comment");
+        BuilderView page = Find<BuilderView>(view);
+        TextBox comment = Find<TextBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderJiraComment");
+
+        Assert.AreEqual((string.Empty, "Placeholders: {device}, {date}, {runbook}"), (builder.ProblemText, record.PlaceholdersText));
+        Assert.AreEqual(("Comment", true), (AutomationProperties.GetName(comment), comment.AcceptsReturn));
+        Assert.IsTrue(Descendants(page).OfType<RadioButton>().Any(chip => AutomationProperties.GetName(chip) == "Check results: Don't include" && chip.IsChecked == true));
+        AssertDrawn(building);
+    });
+
+    // The two Jira cards in the light theme, as the dark pictures above have them.
+    [TestMethod]
+    public void The_jira_cards_in_the_builder_are_drawn_light() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp raising = Compose();
+        using ComposedApp commenting = Compose();
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(raising.Settings.Appearance);
+            BuilderPageViewModel raise = raising.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+            raising.Shell.CurrentPage = raise;
+            _ = Raise(raise);
+            AssertLight(Picture.Of(new ShellView { DataContext = raising.Shell }, Width, 1400, "light-builder-raise"));
+
+            BuilderPageViewModel comment = commenting.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+            commenting.Shell.CurrentPage = comment;
+            _ = Comment(comment);
+            AssertLight(Picture.Of(new ShellView { DataContext = commenting.Shell }, Width, 1100, "light-builder-comment"));
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
     });
 
     // The devices the alerts check found, given to a hunt as a list: set up with chips in the
@@ -1876,6 +1934,41 @@ public sealed class ScreenTests
     });
 
     private static FakeTimeProvider Clock() => new(new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+
+    // A runbook that raises an issue in SOC when the alerts check found some, every field of the step set.
+    private static JiraIssueStepViewModel Raise(BuilderPageViewModel builder)
+    {
+        builder.DraftName = "Alerts to Jira";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("jira-issue"));
+        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)builder.Selected!;
+        raise.Project = "soc";
+        raise.IssueSummary = "High severity alerts";
+        raise.IssueDescription = "Review the alerts below and assign an owner.\nRaised by {runbook}.";
+        raise.Labels = "alerts weekly";
+        raise.OnlyIfSteps.ChooseCommand.Execute(raise.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        UiThreadHost.Until(() => raise.PriorityField.List is { IsRead: true } && raise.AssigneeField.List is { IsRead: true });
+        raise.PriorityField.Chosen = raise.PriorityField.Choices.Single(choice => choice.Text == "High");
+        raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Sam Patel");
+        return raise;
+    }
+
+    // A runbook that asks for a device and comments on SOC-1042 after its alerts check, with text of its own and no results.
+    private static JiraRecordStepViewModel Comment(BuilderPageViewModel builder)
+    {
+        builder.DraftName = "Device handover";
+        builder.InputName = "device";
+        builder.AddInputCommand.Execute(null);
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+        JiraRecordStepViewModel record = (JiraRecordStepViewModel)builder.Selected!;
+        record.Issue = "SOC-1042";
+        record.Comment = "Checked {device} on {date}.\nHandover to the next shift.";
+        record.Results.ChooseCommand.Execute(record.Results.Choices.Single(choice => choice.Value == "omit"));
+        return record;
+    }
 
     private static void Choose(TriageViewModel triage, IEnumerable<TriageChoice> row, string text) =>
         triage.ChooseCommand.Execute(row.Single(choice => choice.Text == text));

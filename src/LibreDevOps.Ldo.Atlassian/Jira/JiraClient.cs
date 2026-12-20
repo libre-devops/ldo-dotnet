@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.Atlassian.Jira;
 
@@ -25,6 +26,12 @@ public sealed class JiraClient(ApiClient api)
     private const string ProjectSearch = "/rest/api/3/project/search";
     private const string ProjectTemplate = "/rest/api/3/project/{key}";
     private const string NewIssue = "/rest/api/3/issue";
+    private const string CreateMetaTemplate = "/rest/api/3/issue/createmeta/{key}/issuetypes/{id}";
+
+    // The most fields a page of an issue type's create screen gives, and people a page of those who
+    // can be assigned.
+    private const string FieldPage = "50";
+    private const int AssignablePage = 100;
 
     // The most issues Jira gives in a page of a search, and projects in a page of theirs.
     private const int SearchPage = 100;
@@ -33,6 +40,9 @@ public sealed class JiraClient(ApiClient api)
     // What the other ldo tools read of an issue.
     private const string Fields = "summary,status,issuetype,priority,assignee,reporter,created,updated,labels,project";
     private static readonly KeyValuePair<string, string>[] IssueFields = [new("fields", Fields)];
+
+    /// <summary>The most people <see cref="AssignableAsync(string, CancellationToken)" /> reads: a project with more says there are more.</summary>
+    public const int MostAssignable = 500;
 
     /// <summary>Who the API token reads as.</summary>
     /// <param name="cancellationToken">Stops the read.</param>
@@ -136,6 +146,38 @@ public sealed class JiraClient(ApiClient api)
             .Select(type => new JiraIssueType(JsonFields.Text(type, "id"), JsonFields.Text(type, "name")))];
     }
 
+    /// <summary>The fields on an issue type's create screen in a project, every page of them: what a new issue of the type can be sent with.</summary>
+    /// <param name="project">The project's key.</param>
+    /// <param name="issueTypeId">The issue type's ID, as <see cref="IssueTypesAsync" /> gives it.</param>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The fields, in Jira's order.</returns>
+    /// <exception cref="InputException">The project is not a key, or the ID not an issue type's.</exception>
+    /// <exception cref="ApiException">Jira would not give them, such as to an account that can't create issues in the project.</exception>
+    public async Task<IReadOnlyList<JiraField>> CreateFieldsAsync(string project, string issueTypeId, CancellationToken cancellationToken)
+    {
+        string key = JiraQueries.RequireProject(project);
+        ArgumentNullException.ThrowIfNull(issueTypeId);
+        if (issueTypeId.Length is 0 or > 18 || !issueTypeId.All(char.IsAsciiDigit))
+        {
+            throw new InputException(AtlassianTexts.IssueTypeIdBad.With(new TextValue("id", issueTypeId)));
+        }
+
+        string path = $"/rest/api/3/issue/createmeta/{key}/issuetypes/{issueTypeId}";
+        List<JiraField> found = [];
+        while (true)
+        {
+            KeyValuePair<string, string>[] page = [new("startAt", found.Count.ToString(CultureInfo.InvariantCulture)), new("maxResults", FieldPage)];
+            ApiResponse answer = await api.GetAsync(new ReadRequest(CreateMetaTemplate, path, page), cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<JsonElement> fields = JsonFields.Items(answer.Body, "fields");
+            found.AddRange(fields.Select(Field));
+            double? total = JsonFields.Number(answer.Body, "total");
+            if (fields.Count == 0 || total is null || found.Count >= total)
+            {
+                return found;
+            }
+        }
+    }
+
     /// <summary>The text of every comment on an issue, oldest first, each as plain lines (<see cref="AdfText.Text"/>).</summary>
     /// <param name="key">The issue's key.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
@@ -180,6 +222,42 @@ public sealed class JiraClient(ApiClient api)
         ApiResponse answer = await api.GetAsync(new ReadRequest(Assignable, Assignable, asked) { AnswerIsList = true }, cancellationToken).ConfigureAwait(false);
         IEnumerable<JsonElement> found = answer.Body.ValueKind == JsonValueKind.Array ? answer.Body.EnumerateArray() : [];
         return [.. found.Where(person => person.ValueKind == JsonValueKind.Object).Select(person => new JiraPerson(JsonFields.Text(person, "accountId"), JsonFields.Text(person, "displayName"), Optional(person, "emailAddress")) { Active = JsonFields.Flag(person, "active") ?? true })];
+    }
+
+    /// <summary>
+    /// Gives the people who can be given a project's issues, page by page until a page comes back
+    /// short or <see cref="MostAssignable" /> have been read. Apps and accounts that can no longer
+    /// sign in are left out.
+    /// </summary>
+    /// <param name="project">The project's key.</param>
+    /// <param name="cancellationToken">Ends the read.</param>
+    /// <returns>The people, in Jira's order, and whether there may be more.</returns>
+    /// <exception cref="InputException">The project is not a key.</exception>
+    /// <exception cref="ApiException">Jira would not give them.</exception>
+    public async Task<JiraPeople> AssignableAsync(string project, CancellationToken cancellationToken)
+    {
+        string key = JiraQueries.RequireProject(project);
+        List<JiraPerson> found = [];
+        int read = 0;
+        while (read < MostAssignable)
+        {
+            KeyValuePair<string, string>[] asked = [new("project", key), new("startAt", read.ToString(CultureInfo.InvariantCulture)), new("maxResults", AssignablePage.ToString(CultureInfo.InvariantCulture))];
+            ApiResponse answer = await api.GetAsync(new ReadRequest(Assignable, Assignable, asked) { AnswerIsList = true }, cancellationToken).ConfigureAwait(false);
+            JsonElement[] page = answer.Body.ValueKind == JsonValueKind.Array ? [.. answer.Body.EnumerateArray().Where(person => person.ValueKind == JsonValueKind.Object)] : [];
+            read += page.Length;
+
+            // A person's account is atlassian; an app's is app, and a customer's of a service desk is
+            // customer. An account that does not say is taken for a person.
+            found.AddRange(page
+                .Where(person => JsonFields.Text(person, "accountType") is "" or "atlassian" && JsonFields.Flag(person, "active") != false)
+                .Select(person => new JiraPerson(JsonFields.Text(person, "accountId"), JsonFields.Text(person, "displayName"), Optional(person, "emailAddress"))));
+            if (page.Length < AssignablePage)
+            {
+                return new JiraPeople(found, false);
+            }
+        }
+
+        return new JiraPeople(found, true);
     }
 
     /// <summary>Gives the moves an issue can make from where it stands, as this account, each with the fields its screen will not go without.</summary>
@@ -276,7 +354,32 @@ public sealed class JiraClient(ApiClient api)
             json.WriteString("id", change.Type.Id);
             json.WriteEndObject();
             json.WriteString("summary", change.Summary);
-            AdfText.Write(json, "description", change.Text);
+
+            // A field left out is the project's to fill: no description, priority or assignee is
+            // sent unless the step gives one. Unassigned is a null assignee.
+            if (change.Text.Length > 0)
+            {
+                AdfText.Write(json, "description", change.Text);
+            }
+
+            if (change.Priority is { } priority)
+            {
+                json.WriteStartObject("priority");
+                json.WriteString("id", priority.Id);
+                json.WriteEndObject();
+            }
+
+            if (change.Assignee is { IsNobody: true })
+            {
+                json.WriteNull("assignee");
+            }
+            else if (change.Assignee is { } assignee)
+            {
+                json.WriteStartObject("assignee");
+                json.WriteString("accountId", assignee.AccountId);
+                json.WriteEndObject();
+            }
+
             json.WriteStartArray("labels");
             foreach (string label in change.Labels)
             {
@@ -302,6 +405,26 @@ public sealed class JiraClient(ApiClient api)
 
         return new JiraTransition(JsonFields.Text(move, "id"), JsonFields.Text(move, "name"), JsonFields.Text(JsonFields.Mapping(move, "to"), "name"), needs);
     }
+
+    // A field of a create screen. A choice is named by name, or by value for a custom field's.
+    private static JiraField Field(JsonElement field)
+    {
+        string id = JsonFields.Text(field, "fieldId") is { Length: > 0 } fieldId ? fieldId : JsonFields.Text(field, "key");
+        JiraFieldValue fallback = Choice(JsonFields.Mapping(field, "defaultValue"));
+        return new JiraField(
+            id,
+            JsonFields.Text(field, "name"),
+            JsonFields.Flag(field, "required") ?? false,
+            JsonFields.Flag(field, "hasDefaultValue") ?? false,
+            JsonFields.Text(JsonFields.Mapping(field, "schema"), "type"),
+            [.. JsonFields.Items(field, "allowedValues").Where(choice => choice.ValueKind == JsonValueKind.Object).Select(Choice)])
+        {
+            Default = fallback.Name.Length > 0 ? fallback : null,
+        };
+    }
+
+    private static JiraFieldValue Choice(JsonElement choice) =>
+        new(JsonFields.Text(choice, "id"), JsonFields.Text(choice, "name") is { Length: > 0 } name ? name : JsonFields.Text(choice, "value"));
 
     // A request's JSON body, an object holding what the writer puts in it.
     private static ReadOnlyMemory<byte> Json(Action<Utf8JsonWriter> write)
