@@ -305,6 +305,7 @@ public sealed class DemoIncidents
     private static JsonObject Alert(string id, string title, string severity, string source, string detection, DateTimeOffset created, params JsonObject[] evidence) => new()
     {
         ["id"] = id,
+        ["alertWebUrl"] = $"https://security.microsoft.com/alerts/{id}?tid={DemoTenant.TenantId}",
         ["title"] = title,
         ["severity"] = severity,
         ["status"] = "new",

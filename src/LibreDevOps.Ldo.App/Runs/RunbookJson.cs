@@ -72,6 +72,9 @@ public static class RunbookJson
         CasesStepSettings => "cases",
         PivotStepSettings => "pivot",
         DeviceChecksStepSettings => "device-checks",
+        IncidentReadStepSettings => "incident",
+        DetectionsStepSettings => "detections",
+        ConditionalAccessStepSettings => "conditional-access",
         ManualStepSettings => "manual",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
@@ -306,6 +309,16 @@ public static class RunbookJson
                 }
 
                 Uses(json, check.Uses);
+                break;
+            case IncidentReadStepSettings read:
+                json.WriteString("incident", RunText.Placeholder(read.Input));
+                break;
+            case DetectionsStepSettings detections:
+                json.WriteString("status", detections.Status);
+                break;
+            case ConditionalAccessStepSettings access:
+                json.WriteString("window", HuntWindows.Name(access.Window));
+                json.WriteString("state", access.State);
                 break;
             case IngestionStepSettings ingestion:
                 Optional(json, "workspace", ingestion.Workspace?.Value);

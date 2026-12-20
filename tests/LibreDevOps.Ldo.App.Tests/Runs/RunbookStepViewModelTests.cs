@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -265,6 +266,9 @@ public sealed class RunbookStepViewModelTests
             new ExpiryStep("e", words, words, session.AppCredentials, session.KeyVaults, [], clock, []),
             new ApprovalsStep("w", words, words, session.Pim, []),
             new PimReadStep("p", words, words, [], session),
+            new DetectionsStep("t", words, words, session.DetectionRules, []),
+            new ConditionalAccessStep("c", words, words, session.ConditionalAccess, clock, []),
+            new IncidentReadStep("r", words, words, session.Incidents, [], "incident", new RunInputs([new RunInput("incident", RunInputKind.Incident)])),
             FakeStep.Passing("f"),
 
             // The Alerts page shows Defender for Endpoint's alone: every service's alerts lead nowhere.
@@ -274,9 +278,9 @@ public sealed class RunbookStepViewModelTests
         RunbookStepViewModel[] shown = [.. steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1))];
 
         Assert.AreEqual(
-            "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM| | ",
+            "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM|detections Open Detections|conditional-access Open Conditional Access| | | ",
             string.Join('|', shown.Select(step => $"{step.PageId} {step.OpenPageText}")));
-        Assert.AreEqual("True True True True True True False False", string.Join(' ', shown.Select(step => step.HasPage)));
+        Assert.AreEqual("True True True True True True True True False False False", string.Join(' ', shown.Select(step => step.HasPage)));
     }
 
     // The diagram draws each check's own icon, as the builder's blocks do; the rest go by their sort of work.
@@ -296,13 +300,16 @@ public sealed class RunbookStepViewModelTests
             new ExpiryStep("e", words, words, session.AppCredentials, session.KeyVaults, [], clock, []),
             new ApprovalsStep("w", words, words, session.Pim, []),
             new IngestionStep("g", words, words, null, [], clock),
+            new IncidentReadStep("r", words, words, session.Incidents, [], "incident", new RunInputs([new RunInput("incident", RunInputKind.Incident)])),
+            new DetectionsStep("t", words, words, session.DetectionRules, []),
+            new ConditionalAccessStep("c", words, words, session.ConditionalAccess, clock, []),
             new HuntStep("h", words, words, "T", session.Hunts, []),
             new PimReadStep("p", words, words, [], session),
             FakeStep.Passing("f"),
         ];
 
         Assert.AreEqual(
-            "incidents alerts devices expiry approvals ingestion hunt - -",
+            "incidents alerts devices expiry approvals ingestion incident detections conditional-access hunt - -",
             string.Join(' ', steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1).Block is { Length: > 0 } block ? block : "-")));
     }
 

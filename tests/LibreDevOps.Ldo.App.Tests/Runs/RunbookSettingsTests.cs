@@ -196,7 +196,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id: a is already used by an earlier step.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after: b isn't an earlier step.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] is missing kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, incident, detections, conditional-access, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] is missing area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area must be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -229,6 +229,16 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":[]}]}}""", "runbooks.d.steps[0].checks must be a list of checks, each once", DisplayName = "no device checks")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"device-checks","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].step must be a step that lists rows", DisplayName = "device checks of a step that lists no rows")]
     [DataRow("""{"d":{"name":"D","inputs":[{"as":"x","kind":"device"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"device-checks","use":[{"step":"a","column":"Device","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].as must be a name the runbook's inputs do not have already.", DisplayName = "a device check's list named as an input")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incident"}]}}""", "runbooks.d.steps[0] is missing incident.", DisplayName = "a read incident step with no incident")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"incident","kind":"incident"}],"steps":[{"id":"a","kind":"incident","incident":"4127"}]}}""", "runbooks.d.steps[0].incident must be one of the runbook's Incident inputs, written in braces, such as {incident}.", DisplayName = "an incident typed in place of an input")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"incident","kind":"incident"}],"steps":[{"id":"a","kind":"incident","incident":"{Incident Id}"}]}}""", "runbooks.d.steps[0].incident must be one of the runbook's Incident inputs", DisplayName = "an incident input that could not be an input's name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incident","incident":"{incident}"}]}}""", "runbooks.d.steps[0].incident must be one of the runbook's Incident inputs", DisplayName = "an incident input the runbook doesn't ask for")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"incident","kind":"device"}],"steps":[{"id":"a","kind":"incident","incident":"{incident}"}]}}""", "runbooks.d.steps[0].incident must be one of the runbook's Incident inputs", DisplayName = "an incident input of another kind")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"incident","kind":"incident"}],"steps":[{"id":"a","kind":"incident","incident":"{incident}","window":"7d"}]}}""", "runbooks.d.steps[0].window.", DisplayName = "a read incident step with a key it does not take")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"detections","status":"enabled"}]}}""", "runbooks.d.steps[0].status must be auto-disabled, disabled or any.", DisplayName = "a detection rules status it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"detections","severity":"high"}]}}""", "runbooks.d.steps[0].severity.", DisplayName = "a detection rules check with a key it does not take")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"conditional-access","window":"any"}]}}""", "runbooks.d.steps[0].window must be 30d, 7d, 24h or 1h.", DisplayName = "a Conditional Access window it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"conditional-access","state":"on"}]}}""", "runbooks.d.steps[0].state must be enabled, report-only, disabled or any.", DisplayName = "a Conditional Access state it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual"}]}}""", "runbooks.d.steps[0] is missing instructions.", DisplayName = "a manual check with no instructions")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":["  "]}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters, with no control characters but tabs and line breaks.", DisplayName = "a manual check with blank instructions")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Bell\u0007"}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters", DisplayName = "a manual check's instructions with a control character")]
@@ -474,7 +484,7 @@ public sealed class RunbookSettingsTests
     }
 
     // The kinds of check whose columns are known before they run.
-    private static readonly string[] TableKinds = ["incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks"];
+    private static readonly string[] TableKinds = ["incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "incident", "detections", "conditional-access"];
 
     // The devices the alerts check found, and a column of another hunt, which only it knows.
     [TestMethod]
@@ -569,6 +579,39 @@ public sealed class RunbookSettingsTests
         Assert.AreEqual(("web01 {device} lt-con-0087.contoso.example", "entra compliant antivirus", null), (string.Join(' ', named.Devices!), string.Join(' ', named.Checks!), named.Uses));
         Assert.AreEqual((null, null, "alerts:Device:alerts_Device", "alerts"), (found.Devices, found.Checks, string.Join(' ', found.Uses!.Select(use => $"{use.Step}:{use.Column}:{use.Name}")), string.Join(' ', found.Basics.After)));
         Assert.AreEqual(("device", null, null), (RunbookSettings.InputOf("{device}"), RunbookSettings.InputOf("web01"), RunbookSettings.InputOf("{device}.contoso.example")));
+    }
+
+    // The incident's ID is entered at Run: the step names the Incident input it is entered in, never an ID.
+    [TestMethod]
+    public void A_read_incident_step_takes_its_id_from_an_incident_input_named_in_braces()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[{"as":"device","kind":"device"},{"as":"case_id","kind":"incident","optional":true}],
+              "steps":[{"id":"a","kind":"incident","incident":"{case_id}"}]}}
+            """)).Single();
+
+        IncidentReadStepSettings read = (IncidentReadStepSettings)runbook.Steps.Single();
+        Assert.AreEqual(("case_id", true), (read.Input, RunbookSettings.FindsRows(read)));
+        Assert.AreEqual("Alert", RunbookSettings.ColumnsOf(read)![0]);
+    }
+
+    [TestMethod]
+    public void A_detection_rules_check_lists_auto_disabled_rules_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"detections"},{"id":"b","kind":"detections","status":"disabled"},{"id":"c","kind":"detections","status":"any"}]}}""")).Single();
+
+        Assert.AreEqual("auto-disabled disabled any", string.Join(' ', runbook.Steps.Cast<DetectionsStepSettings>().Select(step => step.Status)));
+    }
+
+    [TestMethod]
+    public void A_conditional_access_check_looks_back_a_week_at_policies_in_any_state_unless_told_otherwise()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"conditional-access"},{"id":"b","kind":"conditional-access","window":"30d","state":"report-only"}]}}""")).Single();
+        ConditionalAccessStepSettings plain = (ConditionalAccessStepSettings)runbook.Steps[0];
+        ConditionalAccessStepSettings given = (ConditionalAccessStepSettings)runbook.Steps[1];
+
+        Assert.AreEqual((HuntWindow.LastWeek, "any"), (plain.Window, plain.State));
+        Assert.AreEqual((HuntWindow.LastMonth, "report-only"), (given.Window, given.State));
     }
 
     // A team's own words, as lines or as one string, and a page that helps: the spaces around the link

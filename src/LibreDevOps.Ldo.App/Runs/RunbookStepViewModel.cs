@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -166,6 +167,8 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         ExpiryStep => "expiry",
         ApprovalsStep => "approvals",
         PimReadStep => "pim",
+        DetectionsStep => "detections",
+        ConditionalAccessStep => "conditional-access",
         _ => null,
     };
 
@@ -181,6 +184,8 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         "expiry" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.ExpiryName.Format())),
         "approvals" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.ApprovalsName.Format())),
         "pim" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.PimName.Format())),
+        "detections" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.DetectionsName.Format())),
+        "conditional-access" => AppTexts.RunsOpenPage.Format(new TextValue("page", AppTexts.CaName.Format())),
         _ => string.Empty,
     };
 
@@ -456,6 +461,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         CasesStep => "cases",
         PivotStep => "pivot",
         DeviceChecksStep => "device-checks",
+        IncidentReadStep => "incident",
+        DetectionsStep => "detections",
+        ConditionalAccessStep => "conditional-access",
         _ => string.Empty,
     };
 

@@ -14,7 +14,7 @@ public sealed class StepBlockTests
     [TestMethod]
     public void The_steps_the_azure_clis_sign_in_cant_reach_all_of_say_so()
     {
-        Assert.AreEqual("pim incidents approvals hunt pivot device-checks pim-read", string.Join(' ', StepBlock.All.Where(block => block.HasAzureCliNote).Select(block => block.Kind)));
+        Assert.AreEqual("pim incidents approvals hunt pivot device-checks incident detections conditional-access pim-read", string.Join(' ', StepBlock.All.Where(block => block.HasAzureCliNote).Select(block => block.Kind)));
         Assert.AreEqual((AppTexts.ReachBlockHunt.Format(), string.Empty), (StepBlock.Of("hunt").AzureCliNote, StepBlock.Of("alerts").AzureCliNote));
     }
 }

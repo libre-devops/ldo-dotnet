@@ -27,6 +27,9 @@ public sealed record IncidentAlert(
     /// <summary>The service that raised it, by the name the portal gives it.</summary>
     public string SourceName => IncidentSources.Name(Source);
 
+    /// <summary>Its page in the Defender portal, when Graph gave one: its alertWebUrl, kept only when it is https.</summary>
+    public Uri? WebUrl { get; init; }
+
     /// <summary>Reads an alert as Graph gives it.</summary>
     /// <param name="item">The alert.</param>
     /// <returns>The alert.</returns>
@@ -57,7 +60,10 @@ public sealed record IncidentAlert(
             JsonFields.Text(item, "detectionSource"),
             JsonFields.When(item, "createdDateTime"),
             devices,
-            users);
+            users)
+        {
+            WebUrl = Incident.Page(JsonFields.Text(item, "alertWebUrl")),
+        };
     }
 
     // The first name given, once.

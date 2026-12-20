@@ -383,6 +383,71 @@ public sealed class BuilderStepsTests
         _ = Assert.IsInstanceOfType<PlainStepViewModel>(BuilderStepViewModel.From(new ApprovalsStepSettings(new StepBasics("approvals", null, null, [], "here"))));
     }
 
+    // The ID is entered at Run, so the step is offered the runbook's Incident inputs alone, and
+    // keeps the one it has while the runbook still asks for it.
+    [TestMethod]
+    public void A_read_incident_step_is_offered_the_runbooks_incident_inputs_alone_and_keeps_its_own()
+    {
+        IncidentReadStepViewModel fresh = Assert.IsInstanceOfType<IncidentReadStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("incident"), "case"));
+        fresh.Number = 1;
+        Assert.AreEqual((false, true, "No Incident input", "Step 1: Incident input is required. Add an input of type Incident."), (fresh.HasInputs, fresh.NeedsInput, fresh.Summary, fresh.Problem()));
+        Assert.IsTrue(fresh.IsCheck && fresh.FindsRows);
+
+        fresh.Ask([new RunInput("device", RunInputKind.Device), new RunInput("case_id", RunInputKind.Incident), new RunInput("merged", RunInputKind.Incident, Optional: true)]);
+        Assert.AreEqual(("{case_id} {merged}", "case_id", "Incident ID from {case_id}"), (string.Join(' ', fresh.IncidentInput.Choices.Select(choice => choice.Text)), fresh.Input, fresh.Summary));
+        Assert.AreEqual((true, false, null), (fresh.HasInputs, fresh.NeedsInput, fresh.Problem()));
+        fresh.IncidentInput.ChooseCommand.Execute(fresh.IncidentInput.Choices[1]);
+        Assert.AreEqual("merged", ((IncidentReadStepSettings)fresh.ToSettings([], "here")).Input);
+
+        // Told the same again, nothing moves; the input it had gone, it takes the first left, and with none, none.
+        ChoiceRow row = fresh.IncidentInput;
+        fresh.Ask([new RunInput("case_id", RunInputKind.Incident), new RunInput("merged", RunInputKind.Incident, Optional: true)]);
+        Assert.AreSame(row, fresh.IncidentInput);
+        fresh.Ask([new RunInput("case_id", RunInputKind.Incident)]);
+        Assert.AreEqual("case_id", fresh.Input);
+        fresh.Ask([]);
+        Assert.AreEqual((string.Empty, false), (fresh.Input, fresh.HasInputs));
+
+        IncidentReadStepViewModel written = Assert.IsInstanceOfType<IncidentReadStepViewModel>(BuilderStepViewModel.From(new IncidentReadStepSettings(new StepBasics("case", "Triage", null, [], "here"), "case_id")));
+        Assert.AreEqual(("Triage", "case_id", "Incident ID from {case_id}"), (written.Name, written.Input, written.Summary));
+        written.Ask([new RunInput("case_id", RunInputKind.Incident)]);
+        Assert.AreEqual(("case_id", "{case_id}"), (written.Input, written.IncidentInput.Choices.Single().Text));
+        Assert.ThrowsExactly<ArgumentNullException>(() => written.Ask(null!));
+    }
+
+    [TestMethod]
+    public void A_detection_rules_check_starts_on_the_rules_defender_turned_off_and_keeps_what_it_was_given()
+    {
+        DetectionsStepViewModel fresh = Assert.IsInstanceOfType<DetectionsStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("detections"), "rules"));
+        Assert.AreEqual(("Auto-disabled rules", "Auto-disabled Disabled Both"), (fresh.Summary, string.Join(' ', fresh.Status.Choices.Select(choice => choice.Text))));
+        Assert.AreEqual("auto-disabled", ((DetectionsStepSettings)fresh.ToSettings([], "here")).Status);
+        Assert.IsTrue(fresh.IsCheck && fresh.FindsRows);
+
+        DetectionsStepViewModel written = Assert.IsInstanceOfType<DetectionsStepViewModel>(BuilderStepViewModel.From(new DetectionsStepSettings(new StepBasics("rules", null, null, [], "here"), "disabled")));
+        Assert.AreEqual(("disabled", "Disabled rules"), (written.Status.Value, written.Summary));
+        written.Status.ChooseCommand.Execute(written.Status.Choices[2]);
+        Assert.AreEqual(("any", "Auto-disabled or disabled rules"), (((DetectionsStepSettings)written.ToSettings([], "here")).Status, written.Summary));
+    }
+
+    [TestMethod]
+    public void A_conditional_access_check_starts_on_a_week_of_changes_in_any_state_and_keeps_what_it_was_given()
+    {
+        ConditionalAccessStepViewModel fresh = Assert.IsInstanceOfType<ConditionalAccessStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("conditional-access"), "policies"));
+        Assert.AreEqual(("Policies created or modified · last 7 days", "All On Report-only Off"), (fresh.Summary, string.Join(' ', fresh.State.Choices.Select(choice => choice.Text))));
+        ConditionalAccessStepSettings made = (ConditionalAccessStepSettings)fresh.ToSettings([], "here");
+        Assert.AreEqual((HuntWindow.LastWeek, "any"), (made.Window, made.State));
+        Assert.IsTrue(fresh.IsCheck && fresh.FindsRows);
+
+        ConditionalAccessStepViewModel written = Assert.IsInstanceOfType<ConditionalAccessStepViewModel>(BuilderStepViewModel.From(new ConditionalAccessStepSettings(new StepBasics("policies", null, null, [], "here"), HuntWindow.LastMonth, "report-only")));
+        Assert.AreEqual("Report-only policies created or modified · last 30 days", written.Summary);
+        written.State.ChooseCommand.Execute(written.State.Choices.Single(choice => choice.Value == "enabled"));
+        Assert.AreEqual("Enabled policies created or modified · last 30 days", written.Summary);
+        written.State.ChooseCommand.Execute(written.State.Choices.Single(choice => choice.Value == "disabled"));
+        written.Window.ChooseCommand.Execute(written.Window.Choices.Single(choice => choice.Value == "24h"));
+        ConditionalAccessStepSettings kept = (ConditionalAccessStepSettings)written.ToSettings([], "here");
+        Assert.AreEqual((HuntWindow.LastDay, "disabled", "Disabled policies created or modified · last 24 hours"), (kept.Window, kept.State, written.Summary));
+    }
+
     [TestMethod]
     public void A_step_that_raises_an_issue_needs_a_project_and_a_kind_and_takes_labels_apart_by_spaces()
     {

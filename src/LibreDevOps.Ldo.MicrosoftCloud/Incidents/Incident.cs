@@ -81,8 +81,8 @@ public sealed record Incident(
         };
     }
 
-    // Only an https address is a page to show.
-    private static Uri? Page(string text) =>
+    // Only an https address is a page to show: an incident's, or one of its alerts'.
+    internal static Uri? Page(string text) =>
         Uri.TryCreate(text, UriKind.Absolute, out Uri? page) && page.Scheme == Uri.UriSchemeHttps ? page : null;
 
     private static List<string> Strings(JsonElement item, string name) =>

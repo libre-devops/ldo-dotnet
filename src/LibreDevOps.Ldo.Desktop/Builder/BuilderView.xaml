@@ -54,6 +54,15 @@
         <DataTrigger Binding="{Binding Kind}" Value="device-checks">
           <Setter Property="Data" Value="{StaticResource Icon.DeviceChecks}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="incident">
+          <Setter Property="Data" Value="{StaticResource Icon.Incidents}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="detections">
+          <Setter Property="Data" Value="{StaticResource Icon.Detections}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="conditional-access">
+          <Setter Property="Data" Value="{StaticResource Icon.Access}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="manual">
           <Setter Property="Data" Value="{StaticResource Icon.Manual}" />
         </DataTrigger>
@@ -702,6 +711,58 @@
         </Grid>
       </StackPanel>
     </DataTemplate>
+    <!-- Read incident: the ID is entered at Run, so the card picks one of the runbook's Incident inputs and never takes one typed; with none, it offers to add one -->
+    <DataTemplate DataType="{x:Type b:IncidentReadStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.incident.input}" />
+          <ContentControl Grid.Column="1" Content="{Binding IncidentInput}" Focusable="False" Visibility="{Binding HasInputs, Converter={StaticResource Show.WhenTrue}}" />
+          <DockPanel Grid.Column="1" Visibility="{Binding NeedsInput, Converter={StaticResource Show.WhenTrue}}">
+            <Button Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.AutomationId="BuilderIncidentAsk" Click="OnAskForInput" Command="{Binding DataContext.AskForCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="incident" Content="{m:Text builder.ask.open}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
+            <TextBlock Margin="0,5,0,0" AutomationProperties.AutomationId="BuilderIncidentNone" Style="{StaticResource Reason}" Text="{m:Text builder.incident.none}" />
+          </DockPanel>
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:DetectionsStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
+          <ContentControl Grid.Column="1" Content="{Binding Status}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type b:ConditionalAccessStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
+          <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.ca.state}" />
+          <ContentControl Grid.Column="1" Content="{Binding State}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type b:IngestionStepViewModel}">
       <StackPanel>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
@@ -1180,13 +1241,13 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <StackPanel Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+          <StackPanel x:Name="AskForm" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
             <ContentControl Content="{Binding InputKinds}" Focusable="False" />
             <DockPanel>
               <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskCancel" Command="{Binding CloseAskCommand}" Content="{m:Text builder.ask.cancel}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
               <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskAdd" Command="{Binding AddInputCommand}" Content="{m:Text builder.ask.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
               <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderAskOptional" Content="{m:Text builder.ask.optional}" DockPanel.Dock="Right" IsChecked="{Binding InputOptional}" Style="{StaticResource Tick}" />
-              <TextBox AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name.hint}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox x:Name="AskName" AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name.hint}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
             </DockPanel>
             <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderAskProblem" Style="{StaticResource Reason}" Text="{Binding InputProblem}" Visibility="{Binding HasInputProblem, Converter={StaticResource Show.WhenTrue}}" />
             <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.asks.tip}" TextWrapping="Wrap" />

@@ -128,6 +128,14 @@ public sealed partial class BuilderView : UserControl
         }
     }
 
+    // A card's Add input, as Read incident's: the form to add one opens above the steps, with the
+    // kind the card needs chosen, so it is brought into sight with the keyboard on its name.
+    private void OnAskForInput(object sender, RoutedEventArgs e) => _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+    {
+        AskForm.BringIntoView();
+        _ = AskName.Focus();
+    });
+
     private void ShowCard(BuilderStepViewModel step)
     {
         if (StepList.ItemContainerGenerator.ContainerFromItem(step) is FrameworkElement card)

@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -176,6 +177,30 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 check.Devices,
                 Given(check.Uses, built),
                 inputs),
+            IncidentReadStepSettings read => new IncidentReadStep(
+                basics.Id,
+                Named(basics, AppTexts.StepIncidentReadName.With()),
+                Meant(basics, AppTexts.StepIncidentReadPurpose.With()),
+                session.Incidents,
+                basics.After,
+                read.Input,
+                inputs),
+            DetectionsStepSettings detections => new DetectionsStep(
+                basics.Id,
+                Named(basics, AppTexts.StepDetectionsName.With()),
+                Meant(basics, AppTexts.StepDetectionsPurpose.With()),
+                session.DetectionRules,
+                basics.After,
+                detections.Status),
+            ConditionalAccessStepSettings access => new ConditionalAccessStep(
+                basics.Id,
+                Named(basics, AppTexts.StepConditionalAccessName.With()),
+                Meant(basics, AppTexts.StepConditionalAccessPurpose.With()),
+                session.ConditionalAccess,
+                clock,
+                basics.After,
+                access.Window,
+                access.State),
             ManualStepSettings manual => new ManualStep(basics.Id, Named(basics, AppTexts.StepManualName.With()), Meant(basics, AppTexts.StepManualPurpose.With()), basics.After, manual.Instructions, manual.Link),
             JiraStepSettings record => Jira(record, runbook, inputs, built),
             JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),

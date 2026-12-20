@@ -1019,6 +1019,19 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     [RelayCommand]
     private void OpenAsk() => IsAsking = true;
 
+    // From a step's card that needs an input of a kind, as Read incident does: the form opens with
+    // that kind chosen, and the name it suggests.
+    [RelayCommand]
+    private void AskFor(string? kind)
+    {
+        if (InputKinds.Choices.FirstOrDefault(choice => choice.Value == kind) is { } chosen)
+        {
+            InputKinds.ChooseCommand.Execute(chosen);
+        }
+
+        IsAsking = true;
+    }
+
     [RelayCommand]
     private void CloseAsk() => IsAsking = false;
 
@@ -1293,10 +1306,15 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         // A pivot's indicators and a device check's devices are picked from them, by type.
-        RunInput[] offered = [.. Inputs.Select(input => input.Input)];
         foreach (IRunInputStep step in Steps.OfType<IRunInputStep>())
         {
-            step.Offer(offered);
+            step.Offer(inputs);
+        }
+
+        // A step that reads an incident takes its ID from one of the Incident inputs, picked on its card.
+        foreach (IncidentReadStepViewModel read in Steps.OfType<IncidentReadStepViewModel>())
+        {
+            read.Ask(inputs);
         }
 
         AddInputCommand.NotifyCanExecuteChanged();

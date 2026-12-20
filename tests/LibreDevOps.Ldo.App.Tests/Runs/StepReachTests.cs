@@ -104,6 +104,29 @@ public sealed class StepReachTests
         Assert.AreEqual("DefenderForEndpoint", Names(StepReach.ServicesOf(Runbook("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":["defender"]}]}}"""), DemoTenant.CliProfile)));
     }
 
+    // Incidents and Conditional Access policies are never in the Azure CLI's token, the detection
+    // rules once an admin has consented them for the Azure CLI's app: that one may run.
+    [TestMethod]
+    public void On_an_azure_cli_profile_reading_an_incident_or_conditional_access_cant_run_and_the_detection_rules_check_may()
+    {
+        RunbookSettings runbook = Runbook("""
+            {"r":{"name":"R","inputs":[{"as":"incident","kind":"incident"}],"steps":[
+              {"id":"case","kind":"incident","incident":"{incident}"},
+              {"id":"rules","kind":"detections"},
+              {"id":"policies","kind":"conditional-access"}]}}
+            """);
+
+        IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
+
+        Assert.AreEqual("case:can't rules:reads less policies:can't", Said(runbook, reach));
+        Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format()), reach["case"]);
+        Assert.AreEqual(new StepReach(false, AppTexts.ReachDetections.Format(), CloudTexts.DetectionsHintScope.Format()), reach["rules"]);
+        Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.ConditionalAccessHintScope.Format()), reach["policies"]);
+        Assert.AreEqual(AppTexts.ReachDetections.Format(), reach["rules"].RunLine);
+        Assert.AreEqual("Graph", Names(StepReach.ServicesOf(runbook, DemoTenant.CliProfile)));
+        Assert.IsEmpty(StepReach.Of(runbook, DemoTenant.Profile));
+    }
+
     // A browser sign-in reaches what its app registration is given, which isn't known until asked.
     [TestMethod]
     public void On_a_profile_with_browser_sign_in_or_one_not_known_nothing_is_said_of_any_step()
@@ -139,6 +162,9 @@ public sealed class StepReachTests
                 $"hunt: {AppTexts.ReachBlockHunt.Format()}",
                 $"pivot: {AppTexts.ReachBlockCant.Format()}",
                 $"device-checks: {AppTexts.ReachBlockDeviceChecks.Format()}",
+                $"incident: {AppTexts.ReachBlockCant.Format()}",
+                $"detections: {AppTexts.ReachBlockDetections.Format()}",
+                $"conditional-access: {AppTexts.ReachBlockCant.Format()}",
                 $"pim-read: {AppTexts.ReachBlockCant.Format()}"),
             said);
         Assert.IsTrue(StepBlock.All.All(block => StepReach.OfBlock(block.Kind, SignInMethod.Interactive) is null && StepReach.OfBlock(block.Kind, null) is null));

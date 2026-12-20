@@ -58,6 +58,9 @@ ended a certain way (see [Only if](#only-if)).
 | `cases` | optional `show`: `sla` (the default), the open cases overdue or due within a day; `unassigned`, the open cases with no owner; or `open`, every open case | reads Defender XDR's cases, as the Cases page does, changing nothing, and lists the open ones asked for, the most urgent first; any case listed needs a look (see [Cases](#cases)). Its table: Case, Status, SLA, Due, Severity, Owner, Incident, Updated |
 | `pivot` | `type`: `ip`, `hash` or `user`, what it looks for; `indicators`: the placeholder of one of the runbook's inputs of that kind, such as `"{ip}"`; `use`: columns of steps before it, as a hunt takes them; at least one of `indicators` and `use`; optional `window`: `7d` (the default), `30d`, `24h` or `1h` | looks for the indicators in every advanced hunting table with a column for them, as the Pivot page does, changing nothing; any sighting needs a look (see [Pivot on indicators](#pivot-on-indicators)). Its table: Indicator, Table, Column, Events, First seen, Last seen |
 | `device-checks` | `devices`: a list of up to 200 device names, or placeholders of the runbook's `device` inputs, such as `"{device}"`; `use`: columns of steps before it, as a hunt takes them; at least one of `devices` and `use`; optional `checks`: a list of `entra`, `defender`, `active`, `intune`, `compliant` and `antivirus`, each once (every one when not given) | checks each device as the Device checks page does, changing nothing; any failed check needs a look (see [Device checks](#device-checks)). Its table: Device, Check, Result, Detail, a row for each check a device failed or couldn't be checked on |
+| `incident` | `incident`: one of the runbook's `incident` inputs, in braces, such as `"{case_id}"` | reads the incident whose number is given at Run, and its alerts, changing nothing: a row for each alert, most severe first, with its devices and users; an incident not resolved needs a look (see [Reading an incident](#reading-an-incident)). Its table: Alert, Title, Severity, Status, Source, Devices, Users, Created |
+| `detections` | optional `status`: `auto-disabled` (the default), `disabled` or `any`, either of the two | lists the custom detection rules that are off, by name, changing nothing: those Defender turned off itself, those turned off by hand, or both; any it lists needs a look (see [Detection rules and Conditional Access](#detection-rules-and-conditional-access)) |
+| `conditional-access` | optional `window`: `7d` (the default), `30d`, `24h` or `1h`; optional `state`: `enabled`, `report-only`, `disabled` or `any` (the default) | lists the Conditional Access policies in that state created or modified in the window, the latest first, changing nothing; any it lists needs a look (see [Detection rules and Conditional Access](#detection-rules-and-conditional-access)) |
 | `manual` | `instructions`: text, one string or a list of lines, of up to 2,000 characters; optional `link`: an `https` address | shows the instructions and waits for your answer, Done, Found something or Skip, changing nothing (see [Manual checks](#manual-checks)) |
 | `jira`    | `issue`: an issue key; optional `comment`: text of your own, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found, when `comment` is then required; `after` names the steps it records | adds the comment and what those steps found to the issue as one comment (see [A Jira step's own text](#a-jira-steps-own-text)) |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `summary`: one line (the runbook's name when not given); optional `description`: text, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found; optional `once`: `day` (the default) or `open`; optional `priority`: a priority's name as the issue type has it (the project's default when not given); optional `assignee`: `me`, `unassigned` or a person's Atlassian account ID (the project's default when not given), with optional `assignee_name` beside an account ID; optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day or only while none is open (see [Raising a Jira issue](#raising-a-jira-issue)) |
@@ -317,6 +320,59 @@ Each service is read on its own: Entra ID, Defender for Endpoint, Intune, and ad
 the antivirus. One that refuses the sign-in leaves the other checks standing: the panel names the
 checks it couldn't make and why, the summary says which, and the step never counts as finding none.
 
+## Reading an incident
+
+An `incident` step reads one incident from Defender XDR's queue, Sentinel's included: the one
+whose number is typed at Run. It is for a runbook that starts from an incident, such as triage:
+the number is asked for once, and the step reads the incident and its alerts, so the hunts after
+it can look at its devices and users (see [Giving a hunt what a step before it
+found](#giving-a-hunt-what-a-step-before-it-found)).
+
+```json
+{
+  "incident-triage": {
+    "name": "Incident triage",
+    "inputs": [{ "as": "case_id", "kind": "incident" }],
+    "steps": [
+      { "id": "sign-in", "kind": "sign-in" },
+      { "id": "incident", "kind": "incident", "after": ["sign-in"], "incident": "{case_id}" },
+      { "id": "logons", "kind": "hunt", "after": ["sign-in"],
+        "use": [{ "step": "incident", "column": "Devices", "as": "devices" }],
+        "query": ["DeviceLogonEvents", "| where DeviceName in (devices)"] }
+    ]
+  }
+}
+```
+
+Its table has a row for each alert, the most severe first and then the newest (at most 500 rows;
+the summary counts them all), and each row leads to the alert's page in the Defender portal. Its
+facts are the incident's own: its title, severity, status, owner, classification and
+determination, the incident it was merged into when it was, and a button that opens its page in
+the Defender portal. The number is checked as the field at Run checks it, digits alone, before it
+goes into the request. A resolved incident passes; any other needs a look, since it is still being
+worked on, or was merged into another. A number no incident has fails, saying to check it and that
+the profile signs in to the incident's tenant. It needs what an incidents check needs. An optional
+`incident` input left empty skips the step.
+
+## Detection rules and Conditional Access
+
+A `detections` step reads the custom detection rules, as the Detections page does, and lists
+those that are off. By default it lists those Defender turned off itself (auto-disabled), which it
+does to a rule whose query keeps failing, so the rule stops raising alerts without anyone choosing
+that. `"status": "disabled"` lists those turned off by hand, and `"status": "any"` both. A row has
+the rule's name, status, severity, the title of its alerts, when and by whom it was last modified,
+and its id. Graph no longer says why a rule was turned off or when it last ran, so the step can't
+either: a note says to fix each auto-disabled rule's query before turning it on again.
+
+A `conditional-access` step reads the tenant's Conditional Access policies, as the Conditional
+Access page does, and lists those created or modified in its window, the latest first, with each
+policy's state, when it was modified and created, and its id. `state` keeps those in one state,
+such as a policy left in report-only, or one turned off. A policy never modified counts from when
+it was created.
+
+Both expect none, so anything listed needs a look, and **Open Detections** and **Open Conditional
+Access** open their pages to act on it.
+
 ## Manual checks
 
 A `manual` step is a check you make by hand, such as reading the team's phishing mailbox, kept in
@@ -410,9 +466,11 @@ Sign in step names, and so do the steps to add; they never stop Save.
 | `pim-read` | can't run: it reads Entra roles and groups too, and fails when an area can't be read | runs |
 | `hunt`, without a `workspace` | can't run: hunting in Defender XDR needs `ThreatHunting.Read.All`; select a workspace, or use browser sign-in | runs, with `ThreatHunting.Read.All` |
 | `hunt`, in a `workspace` | runs | runs, with Log Analytics API |
-| `incidents` | can't run: reading incidents needs `SecurityIncident.Read.All` | runs, with `SecurityIncident.Read.All` |
+| `incidents`, `incident` | can't run: reading incidents needs `SecurityIncident.Read.All` | runs, with `SecurityIncident.Read.All` |
 | `alerts`, `source` `all` | can't run: reading every service's alerts needs `SecurityAlert.Read.All` | runs, with `SecurityAlert.Read.All` |
 | `approvals` | reads Azure role requests only; Entra roles and groups are said not to be read | runs |
+| `detections` | runs only if an admin has consented to `CustomDetection.Read.All` for the Azure CLI app; its panel says so, and it isn't named with the steps that can't run | runs, with `CustomDetection.Read.All` |
+| `conditional-access` | can't run: reading Conditional Access policies needs `Policy.Read.All` | runs, with `Policy.Read.All` and an Entra ID P1 licence |
 | `alerts` from Defender for Endpoint, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
 | `cases` | runs only if an admin has consented `CaseManagement.Read.All` for the Azure CLI's app, and otherwise fails saying so; nothing is said before a run | runs, with `CaseManagement.Read.All` |
 | `pivot` | can't run: it hunts in Defender XDR, which needs `ThreatHunting.Read.All` | runs, with `ThreatHunting.Read.All` |
@@ -458,12 +516,13 @@ check found some, or raise a Jira issue only if any check found something.
 And it asks one of:
 
 - `"found": "some"` or `"found": "none"`: whether the steps' tables have any rows. Only a step that
-  lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
-  `approvals`, `ingestion`, `defender-for-cloud`, `cases`, `pivot` or `device-checks` check. A step
-  that could not read everything never found none, since what it could not read may hold rows: an
-  area, a vault or a subscription it could not read, an alerts check that stopped at 1,000, partial
-  results from Log Analytics, no subscription to read, a pivot with no table to search, or a device
-  check that couldn't make a check. Its summary says so, and it ends with a warning.
+  lists rows can be asked this: a hunt, an `incident` step, or an `incidents`, `alerts`, `devices`,
+  `expiry`, `approvals`, `ingestion`, `defender-for-cloud`, `detections`, `conditional-access`,
+  `cases`, `pivot` or `device-checks` check. A step that could not read everything never found
+  none, since what it could not read may hold rows: an area, a vault or a subscription it could
+  not read, an alerts check that stopped at 1,000, partial results from Log Analytics, no
+  subscription to read, a pivot with no table to search, or a device check that couldn't make a
+  check. Its summary says so, and it ends with a warning.
 - `"needs_look": true` or `false`: whether the steps ended with a warning. Any step can be
   asked this, a manual check included: Found something is a warning.
 
@@ -494,17 +553,18 @@ look deeper at just those:
   "query": ["DeviceProcessEvents", "| where DeviceName in (alerts_Device)"] }
 ```
 
-Each item of `use` names the `step`, which must come before it and list rows (a hunt, or an
-`incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion`, `defender-for-cloud`, `cases`,
-`pivot` or `device-checks` check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
+Each item of `use` names the `step`, which must come before it and list rows (a hunt, an
+`incident` step, or an `incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion`,
+`defender-for-cloud`, `detections`, `conditional-access`, `cases`, `pivot` or `device-checks`
+check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
 gives), and `as`: what the query calls the list, letters, digits and underscores, starting with a
 letter or underscore, and not one of KQL's own words. A hunt takes up to five.
 
 When the hunt runs, each list goes before its query as `let alerts_Device = dynamic([...]);`: the
 column's values once each, empty ones left out, the first 1,000, each written as an escaped KQL
 string. An incidents check's Devices and Users columns hold each incident's devices and users,
-shown apart by commas; given to a hunt, each device or user is a value of its own, a name with a
-comma in it included. Nothing found in a tenant is ever pasted into the query's own text. A step that did not
+and an `incident` step's each alert's, shown apart by commas; given to a hunt, each device or user
+is a value of its own, a name with a comma in it included. Nothing found in a tenant is ever pasted into the query's own text. A step that did not
 run (not needed, or turned off) gives an empty list, and a column its table does not have stops the
 hunt with the columns it does have. The hunt waits for each step it uses, whether `after` names it
 or not.
@@ -553,7 +613,8 @@ hunt's `use` has), and `kind`, which says how what is typed is checked:
 | `text`     | up to 256 letters on one line |
 | `note`     | up to 4,000 characters on several lines, a line break counting as one, with no control characters but tabs and line breaks |
 
-`optional: true` lets a run start with it left empty. A runbook asks for up to five.
+`optional: true` lets a run start with it left empty. A runbook asks for up to five. An `incident`
+input can also be read by an `incident` step (see [Reading an incident](#reading-an-incident)).
 
 A note is your own words, such as a handover, and goes only where they do: a `jira` step's
 `comment`, a `jira-issue` step's `description`, and the run report, each line as typed, as plain
@@ -598,9 +659,11 @@ paste the page into a ticket. The page is the address Graph gives for the incide
 it is https on the Defender portal of the profile's cloud (`security.microsoft.com`, or
 `security.microsoft.us` for US Government; Azure operated by 21Vianet has none). Nothing a cell
 holds is ever opened, however much it looks like an address. The rows of a cases check do the
-same for a case Defender made for an incident. The rows of an alerts, devices, Defender for Cloud,
-pivot or device check lead nowhere, nor does a case a person made: the app has no address for their
-pages that it can check.
+same for a case Defender made for an incident. The rows of an `incident` step lead to each
+alert's own page in the same way, and its incident's page is a button among its facts. The rows
+of an alerts, devices, Defender for Cloud, detection rules, Conditional Access, pivot or device
+check lead nowhere, nor does a case a person made: the app has no address for their pages that it
+can check.
 
 A value that leads to a page is a button. A Jira step's issue shows **Open SOC-1052**, which opens
 the issue in your browser, and right-clicking it offers **Copy link**. Its address is the profile's
@@ -609,8 +672,8 @@ step's detail can be selected and copied.
 
 A check that reads what a page of the app shows has a button to that page, to act on what it
 found: **Open Incidents** on an incidents check, **Open Alerts** on an alerts check, **Open
-Devices**, **Open Expiry**, **Open Approvals** (to approve or deny what is waiting) and **Open
-PIM** on a step that reads your roles. Incidents, Alerts, Devices and Expiry open set as the
+Devices**, **Open Expiry**, **Open Approvals** (to approve or deny what is waiting), **Open
+Detections**, **Open Conditional Access** and **Open PIM** on a step that reads your roles. Incidents, Alerts, Devices and Expiry open set as the
 check was (its window, its severity, whether only open ones, how long a device has been quiet, its
 vaults), with anything typed to narrow them cleared, and read again, so they show what the check
 found. Where a page has no choice as narrow as the check's (Alerts has no last hour and no floor
@@ -618,8 +681,8 @@ below medium; Devices has 7, 30 and 90 days), it takes the next wider one, so it
 apart from a devices check of under 7 days, which opens on 7. The Incidents page has no owner,
 service or last-updated choice, and no any time: it opens on an incidents check's severity and
 status at its window (30 days for any time), every owner's from every service, so it may show
-incidents the check left out, and leaves out open ones older than 30 days. Approvals and PIM open as you left
-them.
+incidents the check left out, and leaves out open ones older than 30 days. Approvals,
+Detections, Conditional Access and PIM open as you left them.
 
 Once a run has finished, **Copy report** and **Save report...** beside the run button write it up
 for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of
@@ -665,15 +728,18 @@ own on the **My runbooks** page, without writing anything:
   open (not resolved, for alerts) or all, and what it expects; an incidents check's owner (Anyone,
   Unassigned or Me), its service sources (Any, or any number of them) and its Timestamp (Created or
   Last updated, the time its range is on), and Any time as a range while it reads open incidents; an expiry check's days ahead and
-  whether it reads the enterprise apps too; a Jira record's issue, its comment and whether the
+  whether it reads the enterprise apps too; a detection rules check's status (Auto-disabled,
+  Disabled or Both); a Conditional Access check's time range and state (All, On, Report-only or
+  Off); a Read incident step's Incident input; a Jira record's issue, its comment and whether the
   check results go in it; a raised issue's project, its issue type (Task until changed), its
   summary, its description, whether the check results go in it, when it is created, its priority,
   its assignee and its labels, apart by spaces. Each starts as a daily check
   would want it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
   30 days and expects none, a hunt (new, or from the Hunting page) expects no results, so what it
-  finds is a warning, and an expiry check looks 30 days ahead at the app registrations. A hunt
-  read from a runbook keeps what it expects.
+  finds is a warning, an expiry check looks 30 days ahead at the app registrations, a detection
+  rules check lists the auto-disabled rules and a Conditional Access check the policies in any
+  state changed in the last 7 days. A hunt read from a runbook keeps what it expects.
 - A hunt's **From library**, at the top of its card, lists the hunts of the Hunting page's library
   (the team's own, then their runbooks') by name with what each is for. Picking one fills in the
   step's name, description, query, time range and workspace, to change like any other; a
@@ -763,6 +829,10 @@ own on the **My runbooks** page, without writing anything:
   the form: choose the kind with a chip, change the name if you like (it starts as the kind's own,
   such as `device`), tick **Optional** if a run may start without it, and **Add**. The
   cross takes it out. Each hunt's query is checked with it declared.
+- A **Read incident** step takes its incident from one of the runbook's Incident inputs, picked
+  with a chip, never typed. A new one takes the first. In a runbook with none, its card says so and
+  its **Add input** opens the form on the Incident type; until there is one, the runbook can't be
+  saved.
 - Under a hunt opened, **Columns from earlier steps** gives it a column of a step before it that lists rows: choose the
   step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to
@@ -784,8 +854,8 @@ own on the **My runbooks** page, without writing anything:
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
 or raised issue waits for every hunt and every check that lists rows before it (incidents, alerts,
-devices, expiry, approvals, stale tables, Defender for Cloud, cases, pivots and device checks), and
-adds what each found. A
+devices, expiry, approvals, stale tables, Defender for Cloud, cases, pivots, device checks, an
+incident read, detection rules and Conditional Access), and adds what each found. A
 sign-in is always first, and only once.
 
 A runbook written by hand may wait otherwise: a team runbook copied, one imported or typed as JSON,
@@ -944,8 +1014,8 @@ From its time, on each of its days, while the app is open on this computer, a sc
 runbook once:
 
 - A runbook that only reads (hunts, checks of incidents, alerts, devices, expiry, approvals,
-  tables, Defender for Cloud, cases, pivots, device checks, and reading your PIM roles) runs by
-  itself, and a note in the corner says so.
+  tables, Defender for Cloud, cases, pivots, device checks, detection rules and Conditional
+  Access, and reading your PIM roles) runs by itself, and a note in the corner says so.
 - A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
   issue), asks for something at Run, or includes a manual check is never run by itself. A note
   offers it and stays until you close it; its Open button shows the runbook's page, and it runs

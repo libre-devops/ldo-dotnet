@@ -337,6 +337,24 @@ public static partial class AppTexts
     /// <summary>What the block that checks named devices does.</summary>
     public static readonly TextEntry BlockDeviceChecksPurpose = new("block.device.checks.purpose", "Checks devices against Entra ID, Defender, Intune and antivirus requirements, and warns when a check fails. Read-only.");
 
+    /// <summary>The block that reads one incident.</summary>
+    public static readonly TextEntry BlockIncidentReadName = new("block.incident.read.name", "Read incident");
+
+    /// <summary>What the block that reads one incident does.</summary>
+    public static readonly TextEntry BlockIncidentReadPurpose = new("block.incident.read.purpose", "Reads the incident entered at Run and lists its alerts, with their devices and users for later hunts. Read-only.");
+
+    /// <summary>The block that lists the detection rules that are off.</summary>
+    public static readonly TextEntry BlockDetectionsName = new("block.detections.name", "Check detection rules");
+
+    /// <summary>What the block that lists the detection rules that are off does.</summary>
+    public static readonly TextEntry BlockDetectionsPurpose = new("block.detections.purpose", "Lists custom detection rules that are auto-disabled or disabled, and warns when any are found. Read-only.");
+
+    /// <summary>The block that lists the Conditional Access policies changed lately.</summary>
+    public static readonly TextEntry BlockConditionalAccessName = new("block.conditional.access.name", "Check Conditional Access");
+
+    /// <summary>What the block that lists the Conditional Access policies changed lately does.</summary>
+    public static readonly TextEntry BlockConditionalAccessPurpose = new("block.conditional.access.purpose", "Lists Conditional Access policies created or modified recently, and warns when any are found. Read-only.");
+
     /// <summary>The block for a check made by hand.</summary>
     public static readonly TextEntry BlockManualName = new("block.manual.name", "Manual check");
 
@@ -435,6 +453,45 @@ public static partial class AppTexts
 
     /// <summary>The most columns a pivot or a device check takes, said under Add.</summary>
     public static readonly TextEntry BuilderUseFullStep = new("builder.use.full.step", "A step takes at most {count} columns.");
+
+    /// <summary>Label: the Incident input a Read incident step takes the incident's ID from.</summary>
+    public static readonly TextEntry BuilderIncidentInput = new("builder.incident.input", "Incident", kind: TextKind.Label);
+
+    /// <summary>A Read incident step's card, while the runbook has no Incident input.</summary>
+    public static readonly TextEntry BuilderIncidentNone = new("builder.incident.none", "This runbook has no Incident input. Add one to enter the incident ID at Run.");
+
+    /// <summary>What a Read incident step reads.</summary>
+    public static readonly TextEntry BuilderIncidentSummary = new("builder.incident.summary", "Incident ID from {input}");
+
+    /// <summary>A Read incident step's card line while it has no Incident input.</summary>
+    public static readonly TextEntry BuilderIncidentNoInput = new("builder.incident.no.input", "No Incident input");
+
+    /// <summary>The chip that lists the rules off either way, beside the Detections page's own Auto-disabled and Disabled.</summary>
+    public static readonly TextEntry BuilderDetectionsBoth = new("builder.detections.both", "Both");
+
+    /// <summary>What a detection rules check lists: those Defender turned off itself.</summary>
+    public static readonly TextEntry BuilderDetectionsAutoSummary = new("builder.detections.auto.summary", "Auto-disabled rules");
+
+    /// <summary>What a detection rules check lists: those turned off by a person.</summary>
+    public static readonly TextEntry BuilderDetectionsDisabledSummary = new("builder.detections.disabled.summary", "Disabled rules");
+
+    /// <summary>What a detection rules check lists: those off either way.</summary>
+    public static readonly TextEntry BuilderDetectionsBothSummary = new("builder.detections.both.summary", "Auto-disabled or disabled rules");
+
+    /// <summary>Label: the state of the Conditional Access policies a check lists.</summary>
+    public static readonly TextEntry BuilderCaState = new("builder.ca.state", "State", kind: TextKind.Label);
+
+    /// <summary>What a Conditional Access check lists: policies in any state.</summary>
+    public static readonly TextEntry BuilderCaSummary = new("builder.ca.summary", "Policies created or modified");
+
+    /// <summary>What a Conditional Access check lists: policies that are on.</summary>
+    public static readonly TextEntry BuilderCaSummaryOn = new("builder.ca.summary.on", "Enabled policies created or modified");
+
+    /// <summary>What a Conditional Access check lists: policies in report-only.</summary>
+    public static readonly TextEntry BuilderCaSummaryReport = new("builder.ca.summary.report", "Report-only policies created or modified");
+
+    /// <summary>What a Conditional Access check lists: policies that are off.</summary>
+    public static readonly TextEntry BuilderCaSummaryOff = new("builder.ca.summary.off", "Disabled policies created or modified");
 
     /// <summary>The ingestion block.</summary>
     public static readonly TextEntry BlockIngestionName = new("block.ingestion.name", "Check stale tables");
@@ -885,6 +942,9 @@ public static partial class AppTexts
 
     /// <summary>A manual check's link that isn't an https address.</summary>
     public static readonly TextEntry BuilderProblemLink = new("builder.problem.link", "Step {number}: Link must be an https address, such as https://contoso.sharepoint.com/sites/soc.");
+
+    /// <summary>A Read incident step with no Incident input to take the incident's ID from.</summary>
+    public static readonly TextEntry BuilderProblemIncident = new("builder.problem.incident", "Step {number}: Incident input is required. Add an input of type Incident.");
 
     /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
     public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: Labels: use at most 10, each up to 255 characters.");

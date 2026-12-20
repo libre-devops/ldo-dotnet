@@ -851,7 +851,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied New runbook as JSON.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("New runbook", page.PaletteActions.Single().Name);
-        Assert.HasCount(18, page.Blocks);
+        Assert.HasCount(21, page.Blocks);
     }
 
     [TestMethod]
@@ -924,6 +924,50 @@ public sealed class BuilderPageViewModelTests
 
         RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"posture","kind":"defender-for-cloud","severity":"medium"}]}}""")).Single();
         Assert.AreEqual("medium", ((DefenderForCloudStepViewModel)BuilderStepViewModel.From(saved.Steps.Single())).Severity.Value);
+    }
+
+    // The incident's ID is entered at Run. With no Incident input the card says so, the save is
+    // stopped, and the card's Add input opens the form on the Incident type; added, it is chosen.
+    [TestMethod]
+    public void A_read_incident_step_needs_an_incident_input_and_its_card_opens_the_form_on_that_type()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Triage";
+        page.AddCommand.Execute(Block("incident"));
+        IncidentReadStepViewModel read = (IncidentReadStepViewModel)page.Selected!;
+        Assert.AreEqual((true, "No Incident input"), (read.NeedsInput, read.Summary));
+        Assert.AreEqual(("Step 1: Incident input is required. Add an input of type Incident.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+
+        page.AskForCommand.Execute("incident");
+        Assert.AreEqual((true, "incident", "incident"), (page.IsAsking, page.InputKinds.Value, page.InputName));
+        page.AddInputCommand.Execute(null);
+
+        Assert.AreEqual((false, "incident", "Incident ID from {incident}"), (read.NeedsInput, read.Input, read.Summary));
+        Assert.AreEqual(string.Empty, page.ProblemText);
+        Assert.Contains("\"incident\": \"{incident}\"", page.CodeText);
+
+        // An input of another type is not offered; a second Incident input is, and the first stays chosen.
+        page.AskForCommand.Execute("device");
+        page.AddInputCommand.Execute(null);
+        page.AskForCommand.Execute("incident");
+        page.InputName = "merged";
+        page.AddInputCommand.Execute(null);
+        Assert.AreEqual(("{incident} {merged}", "incident"), (string.Join(' ', read.IncidentInput.Choices.Select(choice => choice.Text)), read.Input));
+        read.IncidentInput.ChooseCommand.Execute(read.IncidentInput.Choices[1]);
+        Assert.Contains("\"incident\": \"{merged}\"", page.CodeText);
+
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual("merged", ((IncidentReadStepSettings)own.Read().Runbooks.Single().Steps.Single()).Input);
+        page.RemoveInputCommand.Execute(page.Inputs.Single(input => input.Input.Name == "merged"));
+        Assert.AreEqual("incident", read.Input, "Its input removed, it takes the one left.");
+
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+        page.OpenCommand.Execute(page.Mine.Single());
+        Assert.AreEqual(("merged", false), (((IncidentReadStepViewModel)page.Steps.Single()).Input, page.IsDirty));
+        string kind = page.InputKinds.Value;
+        page.AskForCommand.Execute("email");
+        Assert.AreEqual((true, kind), (page.IsAsking, page.InputKinds.Value), "A type the form doesn't offer leaves the type as it was.");
     }
 
     [TestMethod]

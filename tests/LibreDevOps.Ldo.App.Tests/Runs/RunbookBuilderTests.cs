@@ -13,6 +13,7 @@ using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -161,6 +162,66 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("input: device: lt-con-0087.contoso.example|input: alerts_Device: 2 values from Alerts", string.Join('|', run[3].Outcome!.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
         Assert.AreEqual(("lt-con-0142.contoso.example lt-con-0142.contoso.example ws-con-0019.contoso.example", "Devices that passed all checks: 1 of 3."), (string.Join(' ', run[1].Outcome!.Table!.Rows.Select(row => row[4])), run[3].Outcome!.Summary.ToString()));
         Assert.IsTrue(run[2].Outcome!.NeedsAttention && run[3].Outcome!.NeedsAttention);
+    }
+
+    // The incident is the one entered at Run. Its alerts' devices reach a hunt after it one by one,
+    // as the incidents check's do.
+    [TestMethod]
+    public async Task A_read_incident_step_reads_the_incident_entered_at_run_and_gives_its_devices_to_a_later_hunt()
+    {
+        Runbook runbook = Build("""
+            {"triage":{"name":"Triage","inputs":[{"as":"incident","kind":"incident"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"case","kind":"incident","after":["sign-in"],"incident":"{incident}"},
+              {"id":"ran","kind":"hunt","after":["case"],"query":["DeviceProcessEvents","| where DeviceName in~ (devices)"],"use":[{"step":"case","column":"Devices","as":"devices"}]}]}}
+            """, null);
+        IncidentReadStep read = Assert.IsInstanceOfType<IncidentReadStep>(runbook.Steps[1]);
+        Assert.AreEqual(("Incident details", StepKind.Query, "incident"), (read.Name.ToString(), read.Kind, read.Input.Name));
+        Assert.AreSame(runbook.Inputs, read.Inputs);
+        Assert.EndsWith("Read-only.", read.Purpose.ToString());
+
+        runbook.Inputs.Give(new Dictionary<string, string> { ["incident"] = "4127" });
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("Incident 4127 is open, with 2 alerts.", run[1].Outcome!.Summary.ToString());
+        Assert.Contains("GET graph.microsoft.com/v1.0/security/incidents/4127?$expand=alerts", network.Asked.Select(Uri.UnescapeDataString));
+        string sent = run[2].Outcome!.Facts.Single(fact => fact.Label.Code == "hunting.sent").Value;
+        Assert.Contains("let devices = dynamic([\"lt-con-0142.contoso.example\"]);", sent);
+    }
+
+    [TestMethod]
+    public async Task A_detection_rules_check_lists_the_rules_defender_turned_off_on_the_made_up_tenant()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"rules","kind":"detections"},{"id":"off","kind":"detections","status":"any"}]}}""", null);
+        DetectionsStep step = (DetectionsStep)runbook.Steps[0];
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        StepOutcome either = await runbook.Steps[1].RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("Disabled detection rules", StepKind.Query, "auto-disabled"), (step.Name.ToString(), step.Kind, step.Status));
+        Assert.AreEqual("1 auto-disabled rule found, expected none.", outcome.Summary.ToString());
+        Assert.AreEqual("Encoded command from an Office app", outcome.Table!.Rows.Single()[0]);
+        Assert.AreEqual("Encoded command from an Office app|RDP from outside the estate", string.Join('|', either.Table!.Rows.Select(row => row[0])));
+        Assert.IsTrue(outcome.NeedsAttention && either.NeedsAttention);
+    }
+
+    [TestMethod]
+    public async Task A_conditional_access_check_lists_the_policies_changed_in_its_window_on_the_made_up_tenant()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"policies","kind":"conditional-access"},{"id":"report","kind":"conditional-access","window":"30d","state":"report-only"}]}}""", null);
+        ConditionalAccessStep step = (ConditionalAccessStep)runbook.Steps[0];
+
+        StepOutcome week = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        // Graph takes Conditional Access reads at a pace: the second waits its turn.
+        clock.Advance(TimeSpan.FromSeconds(2));
+        StepOutcome month = await runbook.Steps[1].RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("Conditional Access changes", StepKind.Query, HuntWindow.LastWeek, "any"), (step.Name.ToString(), step.Kind, step.Window, step.State));
+        Assert.AreEqual("Require phishing-resistant MFA for admins|Block sign-ins from outside the UK", string.Join('|', week.Table!.Rows.Select(row => row[0])));
+        Assert.AreEqual("Expenses on phones: approved apps only|Require a compliant or hybrid joined device", string.Join('|', month.Table!.Rows.Select(row => row[0])), "A policy changed 30 days ago to the second is in a 30 day window.");
+        Assert.IsTrue(week.NeedsAttention);
     }
 
     // A manual check sends nothing anywhere, and asks no service for a token.

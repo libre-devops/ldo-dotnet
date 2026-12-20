@@ -12,7 +12,7 @@ public sealed class RunbookJsonTests
         {
           "morning": {
             "name": "Morning",
-            "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }],
+            "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }, { "as": "case_id", "kind": "incident" }],
             "steps": [
               { "id": "sign-in", "kind": "sign-in", "name": "Signed in?", "profile": "contoso-soc" },
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "azure", "role": "Reader", "scope": "/subscriptions/0000", "reason": "Morning" },
@@ -35,6 +35,11 @@ public sealed class RunbookJsonTests
               { "id": "users", "kind": "pivot", "type": "user", "use": [{ "step": "queue", "column": "Users", "as": "queue_Users" }] },
               { "id": "checked", "kind": "device-checks", "after": ["pim"], "devices": ["web01", "{device}"], "checks": ["entra", "antivirus"] },
               { "id": "found", "kind": "device-checks", "use": [{ "step": "alerts", "column": "Device", "as": "alerts_Device" }] },
+              { "id": "case", "kind": "incident", "after": ["pim"], "incident": "{case_id}" },
+              { "id": "rules", "kind": "detections", "after": ["pim"], "status": "any" },
+              { "id": "rules-auto", "kind": "detections" },
+              { "id": "policies", "kind": "conditional-access", "after": ["pim"], "window": "30d", "state": "report-only" },
+              { "id": "policies-week", "kind": "conditional-access" },
               { "id": "mailbox", "kind": "manual", "instructions": ["Open the SOC mailbox.", "Review new reports."], "link": "https://contoso.sharepoint.com/sites/soc" },
               { "id": "log", "kind": "manual", "after": ["mailbox"], "only_if": { "step": "mailbox", "needs_look": true }, "instructions": "Read the shift log." },
               { "id": "jira", "kind": "jira", "after": ["queue", "one-line", "quiet"], "issue": "OPS-1" },
@@ -67,7 +72,7 @@ public sealed class RunbookJsonTests
         string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(EveryKind)));
 
         Assert.StartsWith(
-            "{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"inputs\": [\n        {\n          \"as\": \"device\",\n          \"kind\": \"device\"\n        },\n        {\n          \"as\": \"ip\",\n          \"kind\": \"ip\",\n          \"optional\": true\n        }\n      ],\n      \"steps\": [\n",
+            "{\n  \"runbooks\": {\n    \"morning\": {\n      \"name\": \"Morning\",\n      \"inputs\": [\n        {\n          \"as\": \"device\",\n          \"kind\": \"device\"\n        },\n        {\n          \"as\": \"ip\",\n          \"kind\": \"ip\",\n          \"optional\": true\n        },\n        {\n          \"as\": \"case_id\",\n          \"kind\": \"incident\"\n        }\n      ],\n      \"steps\": [\n",
             written.ReplaceLineEndings("\n"));
         Assert.Contains("\"query\": \"DeviceInfo | where OSPlatform == 'Windows11' and Count > 2\"", written);
         Assert.Contains("\"status\": \"any\"", written);
@@ -88,6 +93,10 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"after\": [\n            \"queue\"\n          ],\n          \"type\": \"user\",\n          \"window\": \"7d\",\n          \"use\": [", written.ReplaceLineEndings("\n"), "A pivot given no input writes no indicators.");
         Assert.Contains("\"devices\": [\n            \"web01\",\n            \"{device}\"\n          ],\n          \"checks\": [\n            \"entra\",\n            \"antivirus\"\n          ]\n        }", written.ReplaceLineEndings("\n"));
         Assert.Contains("\"kind\": \"device-checks\",\n          \"after\": [\n            \"alerts\"\n          ],\n          \"use\": [", written.ReplaceLineEndings("\n"), "Every check, the checks made when none are given, writes no checks.");
+        Assert.Contains("\"kind\": \"incident\",\n          \"after\": [\n            \"pim\"\n          ],\n          \"incident\": \"{case_id}\"\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"id\": \"rules-auto\",\n          \"kind\": \"detections\",\n          \"status\": \"auto-disabled\"\n        }", written.ReplaceLineEndings("\n"), "A detection rules check writes the status it lists, the default too.");
+        Assert.Contains("\"id\": \"policies-week\",\n          \"kind\": \"conditional-access\",\n          \"window\": \"7d\",\n          \"state\": \"any\"\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"window\": \"30d\",\n          \"state\": \"report-only\"", written.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("version", written);
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }

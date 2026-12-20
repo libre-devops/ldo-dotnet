@@ -86,7 +86,29 @@ public sealed class IncidentReaderTests : IDisposable
         Incident first = incidents.Single(incident => incident.Id == "1");
         Assert.IsNull(reader.PageOf(first), "A reader not told the cloud offers none.");
         Assert.IsNull(new IncidentReader(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), cloud: Cloud.China).PageOf(first));
-        Assert.ThrowsExactly<ArgumentNullException>(() => told.PageOf(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => told.PageOf((Incident)null!));
+    }
+
+    // An alert's own page, as an incident's: only https on the portal of the tenant's cloud.
+    [TestMethod]
+    public async Task An_alerts_page_is_offered_only_on_the_defender_portal_of_its_cloud()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"id": "1", "status": "active", "alerts": [
+              {"id": "a", "alertWebUrl": "https://security.microsoft.com/alerts/a?tid=00000000-0000-0000-0000-000000000001"},
+              {"id": "b", "alertWebUrl": "https://evil.example/alerts/b"},
+              {"id": "c", "alertWebUrl": "http://security.microsoft.com/alerts/c"},
+              {"id": "d"}]}
+            """);
+        IncidentReader told = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), cloud: Cloud.Public);
+
+        Incident incident = await told.ReadAsync("1", CancellationToken.None);
+
+        Assert.AreEqual("https://security.microsoft.com/alerts/a?tid=00000000-0000-0000-0000-000000000001", told.PageOf(incident.Alerts[0])?.AbsoluteUri);
+        Assert.AreEqual((null, null, null), (told.PageOf(incident.Alerts[1]), told.PageOf(incident.Alerts[2]), told.PageOf(incident.Alerts[3])));
+        Assert.IsNull(incident.Alerts[2].WebUrl, "Only an https address is kept.");
+        Assert.IsNull(reader.PageOf(incident.Alerts[0]), "A reader not told the cloud offers none.");
+        Assert.ThrowsExactly<ArgumentNullException>(() => told.PageOf((IncidentAlert)null!));
     }
 
     [TestMethod]

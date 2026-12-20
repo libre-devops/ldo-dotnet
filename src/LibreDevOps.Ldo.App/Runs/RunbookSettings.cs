@@ -9,6 +9,7 @@ using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Detections;
 using LibreDevOps.Ldo.MicrosoftCloud.Devices;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -174,6 +175,22 @@ public sealed record PivotStepSettings(StepBasics Basics, PivotKind Type, string
 /// <param name="Uses">The columns of earlier steps' tables whose values are devices it checks; none when null.</param>
 public sealed record DeviceChecksStepSettings(StepBasics Basics, IReadOnlyList<string>? Devices = null, IReadOnlyList<string>? Checks = null, IReadOnlyList<HuntUse>? Uses = null) : StepSettings(Basics);
 
+/// <summary>A step that reads one incident and its alerts, the incident's id given at Run by one of the runbook's Incident inputs.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Input">The name of the Incident input: incident in the file, written as a placeholder, such as {incident}.</param>
+public sealed record IncidentReadStepSettings(StepBasics Basics, string Input) : StepSettings(Basics);
+
+/// <summary>A step that reads the custom detection rules, and lists those that are off.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Status">Which rules it lists: auto-disabled (turned off by Defender), disabled, or any (either of the two).</param>
+public sealed record DetectionsStepSettings(StepBasics Basics, string Status = "auto-disabled") : StepSettings(Basics);
+
+/// <summary>A step that reads the Conditional Access policies, and lists those created or modified over a window.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Window">How far back a change is listed: the last week when not given.</param>
+/// <param name="State">Which policies it lists: enabled, report-only, disabled, or any.</param>
+public sealed record ConditionalAccessStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastWeek, string State = "any") : StepSettings(Basics);
+
 /// <summary>
 /// A step that reads which tables a Log Analytics workspace is receiving, and finds those gone
 /// quiet, as <c>ldo logs ingestion</c> does.
@@ -229,7 +246,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// </summary>
     public CopiedFrom? CopiedFrom { get; init; }
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "manual", "jira", "jira-check", "jira-issue"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "incident", "detections", "conditional-access", "manual", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
@@ -265,6 +282,10 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] PivotKeys = ["id", "kind", "name", "purpose", "after", "only_if", "type", "indicators", "window", "use"];
     private static readonly string[] PivotTypes = ["ip", "hash", "user"];
     private static readonly string[] DeviceChecksKeys = ["id", "kind", "name", "purpose", "after", "only_if", "devices", "checks", "use"];
+    private static readonly string[] IncidentReadKeys = ["id", "kind", "name", "purpose", "after", "only_if", "incident"];
+    private const string IncidentInputWanted = "one of the runbook's Incident inputs, written in braces, such as {incident}";
+    private static readonly string[] DetectionsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "status"];
+    private static readonly string[] ConditionalAccessKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "state"];
     private static readonly string[] ManualKeys = ["id", "kind", "name", "purpose", "after", "only_if", "instructions", "link"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
@@ -320,6 +341,15 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         for (int place = 0; place < steps.Count; place++)
         {
             Given(written[place], steps[place], inputs);
+        }
+
+        // A step that reads an incident is given its id at Run by one of the runbook's Incident inputs.
+        for (int place = 0; place < steps.Count; place++)
+        {
+            if (steps[place] is IncidentReadStepSettings read && inputs?.Any(input => input.Name == read.Input && input.Kind == RunInputKind.Incident) != true)
+            {
+                throw written[place].Wrong("incident", IncidentInputWanted);
+            }
         }
 
         return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs) { CopiedFrom = Copied(table) };
@@ -417,6 +447,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "cases" => Cases(table, basics),
             "pivot" => Pivot(table, basics, before),
             "device-checks" => DeviceChecks(table, basics, before),
+            "incident" => OneIncident(table, basics),
+            "detections" => DetectionRules(table, basics),
+            "conditional-access" => AccessPolicies(table, basics),
             "manual" => Manual(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             "jira-issue" => JiraIssue(table, basics),
@@ -509,7 +542,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <returns>Whether it does.</returns>
     public static bool FindsRows(StepSettings step) => step is HuntStepSettings or IncidentsStepSettings or AlertsStepSettings or DevicesStepSettings
         or ExpiryStepSettings or ApprovalsStepSettings or IngestionStepSettings or DefenderForCloudStepSettings or CasesStepSettings or PivotStepSettings
-        or DeviceChecksStepSettings;
+        or DeviceChecksStepSettings or IncidentReadStepSettings or DetectionsStepSettings or ConditionalAccessStepSettings;
 
     // A step that only reads takes no keys beyond those every step has.
     private static StepSettings Reads(SettingsTable table, StepSettings step)
@@ -630,6 +663,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         "cases" => CasesStep.Columns,
         "pivot" => PivotStep.Columns,
         "device-checks" => DeviceChecksStep.Columns,
+        "incident" => IncidentReadStep.Columns,
+        "detections" => DetectionsStep.Columns,
+        "conditional-access" => ConditionalAccessStep.Columns,
         _ => null,
     };
 
@@ -889,6 +925,35 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         PivotKind.User => RunInputKind.User,
         PivotKind.Ip or _ => RunInputKind.Ip,
     };
+
+    // The incident is the runbook's to give at Run: one of its inputs, named in braces as a Jira
+    // step's text names one, {incident}. That it is an Incident input is checked once the
+    // runbook's steps are read.
+    private static IncidentReadStepSettings OneIncident(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(IncidentReadKeys);
+        string written = table.Required("incident");
+        string name = written.Length > 2 && written[0] == '{' && written[^1] == '}' ? written[1..^1] : string.Empty;
+        return HuntInput.IsName(name) ? new IncidentReadStepSettings(basics, name) : throw table.Wrong("incident", IncidentInputWanted);
+    }
+
+    // The rules Defender turned off itself, unless told otherwise.
+    private static DetectionsStepSettings DetectionRules(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(DetectionsKeys);
+        return new DetectionsStepSettings(basics, table.OneOf("status", DetectionsStep.Statuses) ?? "auto-disabled");
+    }
+
+    // A window as the other checks name theirs, the last week when not given, and policies in any state.
+    private static ConditionalAccessStepSettings AccessPolicies(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(ConditionalAccessKeys);
+        string? window = table.OneOf("window", HuntWindows.Names);
+        return new ConditionalAccessStepSettings(
+            basics,
+            window is null ? HuntWindow.LastWeek : HuntWindows.FromName(window),
+            table.OneOf("state", ConditionalAccessStep.States) ?? "any");
+    }
 
     // As the CLI's logs ingestion takes them: a window of whole days, up to the two years Usage
     // can keep, and a quiet time in hours or days that is shorter than the window, or no table

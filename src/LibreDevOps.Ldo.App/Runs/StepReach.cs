@@ -14,8 +14,10 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// builder's card and the run page, and never a reason to stop either. It knows only what each
 /// step's own reader says when it is refused. The Azure CLI's token carries the Graph permissions
 /// Microsoft gave the Azure CLI's own app, and no others: not hunting through Graph, incidents,
-/// alerts from every service, or PIM for Entra roles and groups, so those steps can't run on it,
-/// and the approvals check reads Azure roles alone. A service the Azure CLI signs in to one at a time with az login --scope,
+/// alerts from every service, Conditional Access, or PIM for Entra roles and groups, so those steps
+/// can't run on it, and the approvals check reads Azure roles alone. The detection rules' permission
+/// is there only once an admin has consented it for the Azure CLI's app. A service the Azure CLI
+/// signs in to one at a time with az login --scope,
 /// such as Defender for Endpoint, is not here: the runbook's Sign in step asks for its token as a
 /// run starts, and names it when it needs the person. A profile with browser sign-in reaches what
 /// its own app registration is given, which the app can't know until it asks.
@@ -41,6 +43,11 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         HuntStepSettings { Workspace: null } => Cant(AppTexts.ReachCantHunt, CloudTexts.HuntingHintScope),
         IncidentsStepSettings => Cant(AppTexts.ReachCant, CloudTexts.IncidentHintScope),
         AlertsStepSettings { Source: AlertSource.All } => Cant(AppTexts.ReachCant, CloudTexts.AlertsAllHintScope),
+        IncidentReadStepSettings => Cant(AppTexts.ReachCant, CloudTexts.IncidentHintScope),
+        ConditionalAccessStepSettings => Cant(AppTexts.ReachCant, CloudTexts.ConditionalAccessHintScope),
+
+        // The Azure CLI's token carries the detection rules' permission once an admin has consented it for the Azure CLI's app.
+        DetectionsStepSettings => new StepReach(false, AppTexts.ReachDetections.Format(), CloudTexts.DetectionsHintScope.Format()),
 
         // The PIM read fails when any area can't be read, so it can't run either.
         PimStepSettings { Role.Area: not PimArea.Azure } or PimReadStepSettings => Cant(AppTexts.ReachCant, CloudTexts.PimHintScopes),
@@ -64,6 +71,8 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         "approvals" => AppTexts.ReachBlockApprovals.Format(),
         "pivot" => AppTexts.ReachBlockCant.Format(),
         "device-checks" => AppTexts.ReachBlockDeviceChecks.Format(),
+        "incident" or "conditional-access" => AppTexts.ReachBlockCant.Format(),
+        "detections" => AppTexts.ReachBlockDetections.Format(),
         _ => null,
     };
 
@@ -117,6 +126,7 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
     {
         PimStepSettings { Role.Area: PimArea.Azure } or DefenderForCloudStepSettings => [CloudService.ResourceManager],
         PimStepSettings or IncidentsStepSettings or AlertsStepSettings { Source: AlertSource.All } or HuntStepSettings { Workspace: null } => [CloudService.Graph],
+        IncidentReadStepSettings or DetectionsStepSettings or ConditionalAccessStepSettings => [CloudService.Graph],
         PimReadStepSettings or ApprovalsStepSettings => [CloudService.ResourceManager, CloudService.Graph],
         HuntStepSettings => [CloudService.LogAnalytics],
         AlertsStepSettings or DevicesStepSettings => [CloudService.DefenderForEndpoint],

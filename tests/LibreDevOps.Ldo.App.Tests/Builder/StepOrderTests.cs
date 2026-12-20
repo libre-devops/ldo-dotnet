@@ -36,7 +36,7 @@ public sealed class StepOrderTests
     [TestMethod]
     public void A_record_waits_for_every_kind_of_step_that_lists_rows()
     {
-        string[] checks = ["hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks"];
+        string[] checks = ["hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "incident", "detections", "conditional-access"];
         BuilderStepViewModel[] steps = [Step("sign-in", "sign-in"), .. checks.Select(kind => Step(kind, kind)), Step("pim-read", "roles"), Step("jira-check", "token"), Step("jira", "jira"), Step("jira-issue", "raise")];
 
         IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);

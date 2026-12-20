@@ -10,8 +10,9 @@ public sealed record StepFact(Phrase Label, string Value, bool IsCode = false)
 {
     /// <summary>
     /// The page the fact leads to, which the app offers to open in the browser, such as a Jira
-    /// issue's: an address the step built from values it checked, never one a service gave it.
-    /// Null for a fact that is only words.
+    /// issue's: an address the step built from values it checked, or one a service gave it only
+    /// once the step has checked that it is on the service's own site, as a table's links are
+    /// (<see cref="StepTable.Links"/>). Null for a fact that is only words.
     /// </summary>
     /// <exception cref="ArgumentException">It is not an absolute https address, or it holds a user name or password (<see cref="StepLinks"/>).</exception>
     public Uri? Link

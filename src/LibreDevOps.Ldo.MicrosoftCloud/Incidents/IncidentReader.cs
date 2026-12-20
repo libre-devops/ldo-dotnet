@@ -124,6 +124,19 @@ public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignIn
         return cloud?.InDefenderPortal(incident.WebUrl);
     }
 
+    /// <summary>
+    /// An alert's own page in the Defender portal, to offer to open: the address Graph gave for it,
+    /// only when it is https on the portal of the tenant's cloud. Null for any other, and for every
+    /// alert when the reader was not told the cloud.
+    /// </summary>
+    /// <param name="alert">The alert.</param>
+    /// <returns>The page, or null.</returns>
+    public Uri? PageOf(IncidentAlert alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        return cloud?.InDefenderPortal(alert.WebUrl);
+    }
+
     /// <summary>An incident's id, once it is one: it goes into a path. Written one way, so that 007 and 7 are the same.</summary>
     /// <param name="id">The id as given.</param>
     /// <returns>The id.</returns>

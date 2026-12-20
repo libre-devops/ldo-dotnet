@@ -444,7 +444,7 @@ public sealed class ScreenTests
             string.Join('|', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderStepReach" && text.Visibility == Visibility.Visible).Select(text => text.Text)));
         Assert.AreEqual(2, Descendants(page).OfType<System.Windows.Shapes.Path>().Count(mark => AutomationProperties.GetAutomationId(mark) == "BuilderWorkflowReach" && mark.Visibility == Visibility.Visible));
         Assert.AreEqual(
-            "pim incidents approvals hunt pivot device-checks pim-read",
+            "pim incidents approvals hunt pivot device-checks incident detections conditional-access pim-read",
             string.Join(' ', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockAzureCli" && text.Visibility == Visibility.Visible).Select(text => ((StepBlock)text.DataContext).Kind)));
         Assert.AreEqual((string.Empty, true), (builder.ProblemText, builder.SaveCommand.CanExecute(null)));
         AssertDrawn(dark);
@@ -1166,6 +1166,122 @@ public sealed class ScreenTests
         AssertLight(buildingLight);
         AssertDrawn(run);
         AssertLight(runLight);
+    });
+
+    // With no Incident input the card says so and offers to add one, which opens the form on the
+    // Incident type above the steps. Run on incident 4127, each alert is a row with its devices and
+    // users, and the incident's own details are its facts, in dark and light.
+    [TestMethod]
+    public void A_read_incident_step_offers_to_add_an_incident_input_and_lists_the_incidents_alerts_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Incident triage";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incident"));
+        IncidentReadStepViewModel read = (IncidentReadStepViewModel)builder.Selected!;
+        (Picture none, ShellView noneView) = OpenCard(app, Width, "builder-incident-no-input");
+        Assert.IsTrue(IsShown(Find<Button>(noneView, button => AutomationProperties.GetAutomationId(button) == "BuilderIncidentAsk")));
+
+        builder.AskForCommand.Execute("incident");
+        Assert.AreEqual(("incident", "incident"), (builder.InputKinds.Value, builder.InputName));
+        builder.AddInputCommand.Execute(null);
+        Assert.AreEqual(("incident", string.Empty), (read.Input, builder.ProblemText));
+        (Picture building, ShellView shown) = OpenCard(app, Width, "builder-incident");
+        Assert.IsFalse(IsShown(Find<Button>(shown, button => AutomationProperties.GetAutomationId(button) == "BuilderIncidentAsk")), "With an Incident input, the card offers its chips.");
+        AssertLight(Light(app, () => OpenCard(app, Width, "light-builder-incident").Picture));
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel triage = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/incident-triage");
+        app.Shell.CurrentPage = triage;
+        triage.Inputs[0].Text = "4127";
+        triage.RunCommand.Execute(null);
+        PassUntil(clock, triage, "Succeeded Succeeded");
+        UiThreadHost.Until(() => triage.History.Count == 1);
+        triage.SelectedStep = triage.Steps[1];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "incident-step");
+        AssertLight(Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-incident")));
+
+        Assert.AreEqual(PageMark.Attention, triage.Mark, "Incident 4127 is still open.");
+        Assert.AreEqual("da4127-1 da4127-2", string.Join(' ', triage.SelectedStep.Grid!.ShownRows.Select(row => row[0])));
+        AssertDrawn(none);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
+    [TestMethod]
+    public void A_detection_rules_check_is_set_up_in_the_builder_and_lists_the_rules_that_are_off_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Detection health";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("detections"));
+        DetectionsStepViewModel rules = (DetectionsStepViewModel)builder.Selected!;
+        rules.Status.ChooseCommand.Execute(rules.Status.Choices.Single(choice => choice.Value == "any"));
+        Picture building = OpenCard(app, Width, "builder-detections").Picture;
+        AssertLight(Light(app, () => OpenCard(app, Width, "light-builder-detections").Picture));
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel health = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/detection-health");
+        app.Shell.CurrentPage = health;
+        health.RunCommand.Execute(null);
+        PassUntil(clock, health, "Succeeded Succeeded");
+        UiThreadHost.Until(() => health.History.Count == 1);
+        health.SelectedStep = health.Steps[1];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "detections-step");
+        AssertLight(Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-detections")));
+
+        Assert.AreEqual(PageMark.Attention, health.Mark, "The made-up tenant has a rule Defender turned off, and one turned off by hand.");
+        Assert.AreEqual("Encoded command from an Office app|RDP from outside the estate", string.Join('|', health.SelectedStep.Grid!.ShownRows.Select(row => row[0])));
+        AssertDrawn(building);
+        AssertDrawn(run);
+
+        // The Detections page, to turn a rule on again once its query is fixed.
+        Assert.AreEqual("Open Detections", health.SelectedStep.OpenPageText);
+        health.OpenPageCommand.Execute(null);
+        Assert.AreEqual("detections", app.Shell.CurrentPage?.Id);
+    });
+
+    [TestMethod]
+    public void A_conditional_access_check_is_set_up_in_the_builder_and_lists_the_policies_changed_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Access changes";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("conditional-access"));
+        ConditionalAccessStepViewModel access = (ConditionalAccessStepViewModel)builder.Selected!;
+        access.Window.ChooseCommand.Execute(access.Window.Choices.Single(choice => choice.Value == "30d"));
+        Picture building = OpenCard(app, Width, "builder-conditional-access").Picture;
+        AssertLight(Light(app, () => OpenCard(app, Width, "light-builder-conditional-access").Picture));
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel changes = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/access-changes");
+        app.Shell.CurrentPage = changes;
+        changes.RunCommand.Execute(null);
+        PassUntil(clock, changes, "Succeeded Succeeded");
+        UiThreadHost.Until(() => changes.History.Count == 1);
+        changes.SelectedStep = changes.Steps[1];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "conditional-access-step");
+        AssertLight(Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-conditional-access")));
+
+        Assert.AreEqual(PageMark.Attention, changes.Mark);
+        Assert.AreEqual(
+            "Require phishing-resistant MFA for admins|Block sign-ins from outside the UK|Expenses on phones: approved apps only|Require a compliant or hybrid joined device",
+            string.Join('|', changes.SelectedStep.Grid!.ShownRows.Select(row => row[0])));
+        AssertDrawn(building);
+        AssertDrawn(run);
+
+        Assert.AreEqual("Open Conditional Access", changes.SelectedStep.OpenPageText);
+        changes.OpenPageCommand.Execute(null);
+        Assert.AreEqual("conditional-access", app.Shell.CurrentPage?.Id);
     });
 
     // A manual check is set up in the builder with its instructions and a link. Run, it waits for
@@ -3561,6 +3677,18 @@ public sealed class ScreenTests
         {
             Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
         }
+    }
+
+    // The builder with the open card's own rows scrolled up into sight, under the runbook's last step.
+    private static (Picture Picture, ShellView View) OpenCard(ComposedApp app, int width, string name)
+    {
+        ShellView view = new() { DataContext = app.Shell };
+        view.Measure(new Size(width, TallHeight));
+        view.Arrange(new Rect(0, 0, width, TallHeight));
+        view.UpdateLayout();
+        ((ScrollViewer)Find<BuilderView>(view).FindName("Editor")).ScrollToBottom();
+        view.UpdateLayout();
+        return (Picture.Of(view, width, TallHeight, name), view);
     }
 
     // The builder drawn with its steps scrolled up into sight, from the line above them.

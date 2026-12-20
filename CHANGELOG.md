@@ -26,6 +26,18 @@
   Run or found by steps before it, as the Device checks page does (in Entra ID, onboarded, active,
   in Intune, compliant, antivirus up to date), lists each check a device failed, and warns when any
   failed. A service that refuses the sign-in leaves the other checks standing. It changes nothing.
+- Runbooks: a Read incident step reads the incident whose number is given at Run, with a row for
+  each alert, its devices and users, and the incident's status, owner, classification and
+  determination. A hunt after it can be given the devices or users. The incident's page and each
+  alert's open in the Defender portal. An incident not resolved is a warning. In the builder, the
+  step picks one of the runbook's Incident inputs, and its card offers Add input when there is none
+  (`incident` in the file).
+- Runbooks: a Check detection rules step lists the custom detection rules that are auto-disabled,
+  disabled or both, and any it finds is a warning (`detections` in the file, with `status`). Open
+  Detections opens the Detections page.
+- Runbooks: a Check Conditional Access step lists the policies created or modified in the last
+  hour, day, week or 30 days, in any state or in one (`conditional-access` in the file, with
+  `window` and `state`). Any it finds is a warning, and Open Conditional Access opens the page.
 
 ## 0.5.0
 

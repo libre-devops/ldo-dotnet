@@ -1542,6 +1542,146 @@ public sealed partial class DeviceChecksStepViewModel : BuilderStepViewModel, IR
         RunbookSettings.InputOf(value) is { } name ? AppTexts.BuilderFromInput.Format(new TextValue("name", name)) : value;
 }
 
+/// <summary>A step that reads one incident, its ID given at Run by one of the runbook's Incident inputs, picked and never typed.</summary>
+public sealed partial class IncidentReadStepViewModel : BuilderStepViewModel
+{
+    private string[] offeredInputs = [];
+
+    /// <summary>Makes the step: a new one takes the runbook's first Incident input, once it is told them.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="read">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public IncidentReadStepViewModel(string id, IncidentReadStepSettings? read = null, string? purpose = null)
+        : base(StepBlock.Of("incident"), id, read?.Basics.Name, purpose) =>
+        IncidentInput = InputRow(read?.Input ?? string.Empty);
+
+    /// <summary>The chips for the runbook's Incident inputs, the one it takes the ID from chosen.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Input), nameof(HasInputs), nameof(NeedsInput))]
+    public partial ChoiceRow IncidentInput { get; private set; }
+
+    /// <summary>The name of the Incident input it takes the incident's ID from; empty while it has none.</summary>
+    public string Input => IncidentInput.Value;
+
+    /// <summary>Whether the runbook asks for an Incident input to take the ID from.</summary>
+    public bool HasInputs => offeredInputs.Length > 0;
+
+    /// <summary>Whether the runbook asks for no Incident input: the card says so, and offers to add one.</summary>
+    public bool NeedsInput => !HasInputs;
+
+    /// <summary>
+    /// Tells it what its runbook asks for at Run: it offers the Incident inputs, and takes the first
+    /// when it had none, or the one it had is gone. The builder page tells it as the runbook changes.
+    /// </summary>
+    /// <param name="inputs">What the runbook asks for, in order.</param>
+    public void Ask(IReadOnlyList<RunInput> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        string[] names = [.. inputs.Where(input => input.Kind == RunInputKind.Incident).Select(input => input.Name)];
+        if (names.SequenceEqual(offeredInputs, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        offeredInputs = names;
+        IncidentInput = InputRow(names.Contains(Input, StringComparer.Ordinal) ? Input : names.FirstOrDefault() ?? string.Empty);
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(HeaderName));
+    }
+
+    /// <inheritdoc />
+    public override string Summary => Input.Length > 0
+        ? AppTexts.BuilderIncidentSummary.Format(new TextValue("input", RunText.Placeholder(Input)))
+        : AppTexts.BuilderIncidentNoInput.Format();
+
+    /// <inheritdoc />
+    public override string? Problem() => Input.Length > 0 ? null : Numbered(AppTexts.BuilderProblemIncident);
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new IncidentReadStepSettings(basics, Input);
+
+    // Each Incident input as the file writes it, {incident}. A name the runbook doesn't ask for is
+    // offered only until the step is told the runbook's inputs.
+    private ChoiceRow InputRow(string chosen) =>
+        Watched(new ChoiceRow([.. offeredInputs.Select(name => new BuilderChoice(name, RunText.Placeholder(name)))], chosen, AppTexts.BuilderIncidentInput.Format(), RunText.Placeholder));
+}
+
+/// <summary>A step that lists the custom detection rules that are off: a detection rules check.</summary>
+public sealed class DetectionsStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one lists the rules Defender turned off itself.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="detections">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public DetectionsStepViewModel(string id, DetectionsStepSettings? detections = null, string? purpose = null)
+        : base(StepBlock.Of("detections"), id, detections?.Basics.Name, purpose) =>
+        Status = Watched(new ChoiceRow(
+            [
+                new("auto-disabled", AppTexts.DetectionsStatusAuto.Format()),
+                new("disabled", AppTexts.DetectionsStatusDisabled.Format()),
+                new("any", AppTexts.BuilderDetectionsBoth.Format()),
+            ],
+            detections?.Status ?? "auto-disabled",
+            AppTexts.BuilderStatus.Format()));
+
+    /// <summary>Which rules it lists: auto-disabled, disabled, or both.</summary>
+    public ChoiceRow Status { get; }
+
+    /// <inheritdoc />
+    public override string Summary => (Status.Value switch
+    {
+        "disabled" => AppTexts.BuilderDetectionsDisabledSummary,
+        "any" => AppTexts.BuilderDetectionsBothSummary,
+        _ => AppTexts.BuilderDetectionsAutoSummary,
+    }).Format();
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new DetectionsStepSettings(basics, Status.Value);
+}
+
+/// <summary>A step that lists the Conditional Access policies created or modified over a window: a Conditional Access check.</summary>
+public sealed class ConditionalAccessStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one lists the policies in any state changed over the last 7 days.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="access">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public ConditionalAccessStepViewModel(string id, ConditionalAccessStepSettings? access = null, string? purpose = null)
+        : base(StepBlock.Of("conditional-access"), id, access?.Basics.Name, purpose)
+    {
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(access?.Window ?? HuntWindow.LastWeek), AppTexts.BuilderWindow.Format()));
+        State = Watched(new ChoiceRow(
+            [
+                new("any", AppTexts.CaStateAll.Format()),
+                new("enabled", AppTexts.CaStateOn.Format()),
+                new("report-only", AppTexts.CaStateReport.Format()),
+                new("disabled", AppTexts.CaStateOff.Format()),
+            ],
+            access?.State ?? "any",
+            AppTexts.BuilderCaState.Format()));
+    }
+
+    /// <summary>How far back a change is listed.</summary>
+    public ChoiceRow Window { get; }
+
+    /// <summary>Which policies it lists: on, report-only, off, or all.</summary>
+    public ChoiceRow State { get; }
+
+    /// <inheritdoc />
+    public override string Summary => Joined(
+        (State.Value switch
+        {
+            "enabled" => AppTexts.BuilderCaSummaryOn,
+            "report-only" => AppTexts.BuilderCaSummaryReport,
+            "disabled" => AppTexts.BuilderCaSummaryOff,
+            _ => AppTexts.BuilderCaSummary,
+        }).Format(),
+        Over(Window));
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new ConditionalAccessStepSettings(basics, HuntWindows.FromName(Window.Value), State.Value);
+}
+
 /// <summary>A step that finds Log Analytics tables that have received nothing lately.</summary>
 public sealed partial class IngestionStepViewModel : BuilderStepViewModel
 {
