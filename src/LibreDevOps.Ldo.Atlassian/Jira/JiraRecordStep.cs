@@ -56,27 +56,41 @@ public sealed class JiraRecordStep : RunbookStep
     {
         ArgumentNullException.ThrowIfNull(earlier);
         cancellationToken.ThrowIfCancellationRequested();
-        (string text, int findings) = Record(earlier);
+        (string text, int findings, int ran) = Record(earlier);
         Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, text, cancellationToken).ConfigureAwait(false);
-        TextValue[] values = [new("issue", issue), new("findings", findings), new("checks", checks.Count)];
+        TextValue[] values = [new("issue", issue), new("findings", findings), new("checks", ran)];
         if (plan.Rows[0].State == PlannedState.AsAskedAlready)
         {
             return Outcome(AtlassianTexts.StepAlready.With(values));
         }
 
         ChangeReport<JiraCommentChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.Comments, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
-        ChangeOutcome outcome = report.Rows[0].Outcome;
-        cancellationToken.ThrowIfCancellationRequested();
-        return outcome.Result == ChangeResult.Changed
-            ? Outcome(AtlassianTexts.StepRecorded.With(values))
-            : throw Refused(outcome.Problem);
+        return Ended(report.Rows[0].Outcome, values, cancellationToken);
     }
 
-    /// <summary>The comment for what the checks gave, and how many rows they found between them.</summary>
+    /// <summary>The comment for what the checks gave, how many rows they found between them, and how many of them ran.</summary>
     /// <param name="earlier">What each check gave, by its id.</param>
-    /// <returns>The comment and the count.</returns>
-    internal (string Text, int Findings) Record(IReadOnlyDictionary<string, StepOutcome> earlier) =>
+    /// <returns>The comment and the counts.</returns>
+    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepOutcome> earlier) =>
         JiraFindings.Of(heading, clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), checks, earlier);
+
+    /// <summary>
+    /// What the step gives once the change runner is done with the comment. What became of the comment
+    /// decides, not the token: a comment that was added stays added, even when the run was cancelled
+    /// while it was being sent.
+    /// </summary>
+    /// <param name="outcome">What became of the comment.</param>
+    /// <param name="values">The issue and the counts, for the summary.</param>
+    /// <param name="cancellationToken">The run's token, for a comment the runner stopped before sending it.</param>
+    /// <returns>The step's outcome.</returns>
+    /// <exception cref="OperationCanceledException">The run was cancelled before the comment was sent: nothing was.</exception>
+    /// <exception cref="ApiException">The site refused the comment, or its answer couldn't be read.</exception>
+    internal StepOutcome Ended(ChangeOutcome outcome, TextValue[] values, CancellationToken cancellationToken) => outcome.Result switch
+    {
+        ChangeResult.Changed => Outcome(AtlassianTexts.StepRecorded.With(values)),
+        ChangeResult.Stopped => throw new OperationCanceledException(cancellationToken),
+        ChangeResult.Failed or ChangeResult.AcceptedAnswerUnread or ChangeResult.WaitingForApproval or ChangeResult.NotAttempted or _ => throw Refused(outcome.Problem),
+    };
 
     private static string[] Ids(JiraRecord record)
     {

@@ -56,11 +56,17 @@ public static class AtlassianTexts
     /// <summary>A record's line for one check.</summary>
     public static readonly TextEntry RecordCheck = new("jira.record.check", "{name}: {summary}");
 
-    /// <summary>A check's rows past those listed.</summary>
+    /// <summary>A record's line for a check that has no results: it was turned off, or its run condition wasn't met.</summary>
+    public static readonly TextEntry RecordNotRun = new("jira.record.not.run", "{name}: not run.");
+
+    /// <summary>A check's rows that aren't listed: past the first few, or past the room the record has.</summary>
     public static readonly TextEntry RecordMore = new("jira.record.more", "and {count} more");
 
-    /// <summary>A record's last line.</summary>
+    /// <summary>A record's last line, when every check ran.</summary>
     public static readonly TextEntry RecordTotal = new("jira.record.total", "Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>A record's last line, when some checks didn't run.</summary>
+    public static readonly TextEntry RecordTotalSome = new("jira.record.total.some", "Checks: {ran} of {checks}. Findings: {findings}.");
 
     /// <summary>Label: the Jira site.</summary>
     public static readonly TextEntry StepSite = new("step.jira.site", "site", kind: TextKind.Label);

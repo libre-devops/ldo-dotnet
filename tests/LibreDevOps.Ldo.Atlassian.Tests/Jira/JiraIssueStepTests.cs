@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -55,6 +56,52 @@ public sealed class JiraIssueStepTests : IDisposable
     }
 
     [TestMethod]
+    public void A_long_value_given_at_run_is_shortened_so_that_the_summary_keeps_its_day()
+    {
+        RunInputs inputs = new([new RunInput("url", RunInputKind.Text)]);
+        string url = "https://contoso.example/" + new string('x', 256 - "https://contoso.example/".Length);
+        inputs.Give(new Dictionary<string, string> { ["url"] = url });
+        JiraIssueStep step = Step(inputs: inputs);
+
+        string monday = step.SummaryFor("2026-12-14");
+        string tuesday = step.SummaryFor("2026-12-15");
+
+        Assert.AreEqual($"Look into a device ({url[..219]}...), 2026-12-14", monday);
+        Assert.HasCount(JiraNewIssues.LongestSummary, monday);
+        Assert.EndsWith("), 2026-12-15", tuesday);
+        Assert.AreNotEqual(monday, tuesday);
+    }
+
+    [TestMethod]
+    public void A_title_that_leaves_too_little_room_is_shortened_too_and_what_was_given_stays()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device)]);
+        inputs.Give(new Dictionary<string, string> { ["device"] = "pc-01" });
+        string title = new('t', 300);
+
+        string given = Step(inputs: inputs, title: title).SummaryFor("2026-12-16");
+        string alone = Step(title: title).SummaryFor("2026-12-16");
+
+        Assert.AreEqual($"{title[..232]}... (pc-01), 2026-12-16", given);
+        Assert.AreEqual($"{title[..240]}..., 2026-12-16", alone);
+        Assert.HasCount(JiraNewIssues.LongestSummary, given);
+        Assert.HasCount(JiraNewIssues.LongestSummary, alone);
+    }
+
+    [TestMethod]
+    public void A_long_title_and_a_long_value_keep_some_of_each_and_the_day()
+    {
+        RunInputs inputs = new([new RunInput("text", RunInputKind.Text)]);
+        inputs.Give(new Dictionary<string, string> { ["text"] = new string('v', 256) });
+        string title = new('t', 300);
+
+        string summary = Step(inputs: inputs, title: title).SummaryFor("2026-12-16");
+
+        Assert.AreEqual($"{title[..173]}... ({new string('v', 61)}...), 2026-12-16", summary);
+        Assert.HasCount(JiraNewIssues.LongestSummary, summary);
+    }
+
+    [TestMethod]
     public async Task The_issue_is_raised_once_and_a_second_run_the_same_day_finds_it_and_sends_nothing()
     {
         network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
@@ -105,6 +152,53 @@ public sealed class JiraIssueStepTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_run_cancelled_while_the_issue_is_sent_keeps_its_key_and_the_step_succeeds()
+    {
+        using CancellationTokenSource stop = new();
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""", _ => stop.Cancel());
+
+        StepReport report = await RunAsync(Step(), stop.Token);
+
+        Assert.IsTrue(stop.IsCancellationRequested);
+        Assert.AreEqual((StepState.Succeeded, "step.jira.raised", "SOC-1052"), (report.State, report.Outcome?.Summary.Code, report.Outcome?.Facts[0].Value));
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    [TestMethod]
+    public async Task A_run_cancelled_before_the_issue_is_sent_sends_nothing_and_the_step_is_cancelled()
+    {
+        using CancellationTokenSource stop = new();
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised, _ => stop.Cancel());
+
+        StepReport report = await RunAsync(Step(), stop.Token);
+
+        Assert.AreEqual((StepState.Stopped, null), (report.State, report.Error));
+        Assert.AreEqual(0, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    [TestMethod]
+    public async Task An_issue_the_change_runner_stopped_before_sending_ends_the_step_as_cancelled()
+    {
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+
+        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step().Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), [], stop.Token));
+
+        Assert.AreEqual(stop.Token, cancelled.CancellationToken);
+    }
+
+    [TestMethod]
+    public async Task The_steps_summary_and_the_description_count_only_the_checks_that_ran()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+
+        StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome> { ["events"] = Earlier()["events"] }, CancellationToken.None);
+
+        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 1. Findings: 0.", outcome.Summary.ToString());
+        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: not run.\nRecent events: No rows\nChecks: 1 of 2. Findings: 0.", Description());
+    }
+
+    [TestMethod]
     public async Task It_takes_no_nulls()
     {
         AtlassianSession session = Sites.Session(network, Sites.WithToken());
@@ -114,10 +208,19 @@ public sealed class JiraIssueStepTests : IDisposable
         _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => Step().RunAsync(null!, CancellationToken.None));
     }
 
-    private JiraIssueStep Step(string project = "soc", RunInputs? inputs = null) =>
-        new("raise", Words("Create Jira issue"), Words("Raises."), Raise(project), Sites.Session(network, Sites.WithToken()), clock, inputs);
+    private JiraIssueStep Step(string project = "soc", RunInputs? inputs = null, string title = "Look into a device") =>
+        new("raise", Words("Create Jira issue"), Words("Raises."), Raise(project, title), Sites.Session(network, Sites.WithToken()), clock, inputs);
 
-    private static JiraRaise Raise(string project) => new(project, "Task", "Look into a device", [], [Fixes, Events]);
+    private static JiraRaise Raise(string project, string title = "Look into a device") => new(project, "Task", title, [], [Fixes, Events]);
+
+    // Runs the step as a run does, with the checks it tells of finished already.
+    private async Task<StepReport> RunAsync(JiraIssueStep step, CancellationToken cancellationToken)
+    {
+        Runbook runbook = new("daily", Words("Daily checks"), Words("Checks devices."), [Fixes, Events, step]);
+        StepReport[] kept = [.. Earlier().Select(check => new StepReport(check.Key, StepState.Succeeded, check.Value, null, TimeSpan.Zero))];
+        IReadOnlyList<StepReport> reports = await new RunbookRunner(clock).RunAsync(runbook, kept, _ => { }, cancellationToken);
+        return reports.Single(report => report.StepId == step.Id);
+    }
 
     private static Dictionary<string, StepOutcome> Earlier() => new()
     {

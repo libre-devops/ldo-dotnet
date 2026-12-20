@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -46,10 +47,10 @@ public sealed class JiraRecordStepTests : IDisposable
             ["admins"] = Found("No rows", null),
         };
 
-        (string text, int findings) = Step("OPS-7").Record(earlier);
+        (string text, int findings, int ran) = Step("OPS-7").Record(earlier);
 
         string[] lines = text.Split('\n');
-        Assert.AreEqual(22, findings);
+        Assert.AreEqual((22, 2), (findings, ran));
         Assert.AreEqual("Windows 11 daily checks, 2026-12-16", lines[0]);
         Assert.AreEqual("Devices behind on updates: 22 rows", lines[1]);
         Assert.AreEqual("- DeviceName: pc-01 with a break; Missing: 31", lines[2]);
@@ -61,11 +62,23 @@ public sealed class JiraRecordStepTests : IDisposable
     }
 
     [TestMethod]
-    public void A_check_with_nothing_to_give_is_left_out_of_the_record()
+    public void A_check_that_did_not_run_is_named_in_the_record_and_not_counted()
     {
-        (string text, int findings) = Step("OPS-7").Record(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) });
+        (string text, int findings, int ran) = Step("OPS-7").Record(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) });
 
-        Assert.AreEqual(("Windows 11 daily checks, 2026-12-16\nNew local administrators: No rows\nChecks: 2. Findings: 0.", 0), (text, findings));
+        Assert.AreEqual(
+            ("Windows 11 daily checks, 2026-12-16\nDevices behind on updates: not run.\nNew local administrators: No rows\nChecks: 1 of 2. Findings: 0.", 0, 1),
+            (text, findings, ran));
+    }
+
+    [TestMethod]
+    public async Task The_steps_summary_counts_only_the_checks_that_ran()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        StepOutcome outcome = await Step("OPS-7").RunAsync(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) }, CancellationToken.None);
+
+        Assert.AreEqual("Added comment to OPS-7. Checks: 1. Findings: 0.", outcome.Summary.ToString());
     }
 
     [TestMethod]
@@ -107,6 +120,50 @@ public sealed class JiraRecordStepTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_run_cancelled_while_the_comment_is_sent_keeps_it_and_the_step_succeeds()
+    {
+        using CancellationTokenSource stop = new();
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""", _ => stop.Cancel());
+
+        StepReport report = await RunAsync(Step("OPS-7"), stop.Token);
+
+        Assert.IsTrue(stop.IsCancellationRequested);
+        Assert.AreEqual((StepState.Succeeded, "step.jira.recorded"), (report.State, report.Outcome?.Summary.Code));
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    [TestMethod]
+    public async Task A_run_cancelled_before_the_comment_is_sent_sends_nothing_and_the_step_is_cancelled()
+    {
+        using CancellationTokenSource stop = new();
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""", _ => stop.Cancel());
+
+        StepReport report = await RunAsync(Step("OPS-7"), stop.Token);
+
+        Assert.AreEqual((StepState.Stopped, null), (report.State, report.Error));
+        Assert.AreEqual(0, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    [TestMethod]
+    public async Task A_comment_the_change_runner_stopped_before_sending_ends_the_step_as_cancelled()
+    {
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+
+        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), [], stop.Token));
+
+        Assert.AreEqual(stop.Token, cancelled.CancellationToken);
+    }
+
+    [TestMethod]
+    public void A_comment_whose_answer_was_lost_fails_the_step_as_it_did()
+    {
+        ApiException refused = Assert.ThrowsExactly<ApiException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.AcceptedAnswerUnread, null, null), [], CancellationToken.None));
+
+        Assert.AreEqual(("step.jira.refused", "Jira"), (refused.Code, refused.Api));
+    }
+
+    [TestMethod]
     public void It_takes_no_nulls()
     {
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => new JiraRecordStep("jira", Words("n"), Words("p"), null!, Sites.Session(network, Sites.WithToken()), clock));
@@ -115,6 +172,15 @@ public sealed class JiraRecordStepTests : IDisposable
     }
 
     private JiraRecordStep Step(string issue) => new("jira", Words("Add Jira comment"), Words("Records."), Record(issue), Sites.Session(network, Sites.WithToken()), clock);
+
+    // Runs the step as a run does, with the checks it records finished already.
+    private async Task<StepReport> RunAsync(JiraRecordStep step, CancellationToken cancellationToken)
+    {
+        Runbook runbook = new("daily", Words("Daily checks"), Words("Checks devices."), [Updates, Admins, step]);
+        StepReport[] kept = [.. Earlier().Select(check => new StepReport(check.Key, StepState.Succeeded, check.Value, null, TimeSpan.Zero))];
+        IReadOnlyList<StepReport> reports = await new RunbookRunner(clock).RunAsync(runbook, kept, _ => { }, cancellationToken);
+        return reports.Single(report => report.StepId == step.Id);
+    }
 
     private static JiraRecord Record(string issue) => new(issue, "Windows 11 daily checks", [Updates, Admins]);
 

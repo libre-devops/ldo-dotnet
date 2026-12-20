@@ -46,9 +46,17 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
     /// <returns>The summary.</returns>
     public static string Summary(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        string line = Spaces().Replace(text, " ").Trim();
+        string line = OneLine(text);
         return line.Length <= LongestSummary ? line : line[..LongestSummary].TrimEnd();
+    }
+
+    /// <summary>Text as one line, as a summary is sent: each run of spaces and control characters made one space, and trimmed. It isn't cut.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The line.</returns>
+    internal static string OneLine(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Spaces().Replace(text, " ").Trim();
     }
 
     /// <summary>Plans raising an issue: one row, left alone if the app raised one with this summary in the project already.</summary>

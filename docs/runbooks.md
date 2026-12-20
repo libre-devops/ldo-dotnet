@@ -72,6 +72,11 @@ summary counts the steps to look at.
 The `jira` step follows the rules every change in the app follows: it reads the issue's comments
 first, and a comment that says the same already (the same day, the same findings) is left alone,
 so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
+A check that did not run (it was turned off, or its `only_if` said no) has a line saying so, and
+the totals say how many ran. The comment is kept to a length Jira takes: a value over 300
+characters is cut and ends "...", and rows there is no room for are counted, not listed. A run
+cancelled while the comment was being sent keeps it, since Jira took it; cancelled before, nothing
+is sent and the step shows as cancelled.
 It needs an Atlassian profile, as the Jira page shows. On a computer with none, the `jira` and
 `jira-check` steps stand in: they send nothing and pass needing a look, so the rest of the team's
 runbook still runs for someone without Jira, who can turn the step off. The same goes for
@@ -89,7 +94,9 @@ something to be followed up:
 ```
 
 Its summary is the runbook's name, what the runbook was given at Run in brackets, and the day:
-"Device investigation (lt-con-0142), 2026-12-17". Its description is what the steps it waits for
+"Device investigation (lt-con-0142), 2026-12-17". A summary too long for Jira's 255 characters
+has what was given shortened, then the name, each ending "...": the day is always there, since it
+is what tells one day's issue from the next. Its description is what the steps it waits for
 found, as the `jira` step's comment has it: a line for each, the first 20 rows of each table, and
 the totals. It gets the label `ldo-runbook` as well as its own.
 

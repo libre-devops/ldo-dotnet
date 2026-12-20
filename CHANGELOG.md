@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Runbooks: a Jira comment or raised issue is kept to a length Jira takes. A long value in a row
+  (an encoded command line, say) is cut at 300 characters and ends "...", and rows there is no
+  room for are counted, not listed; a record over Jira's limit used to be refused on every run.
+  A check that did not run has a line saying so and the totals say how many ran, where it was
+  left out of the record and still counted.
+- Runbooks: a raised issue's summary always ends with the day. One too long for Jira lost the
+  day when it was cut, so the next day's run found the same summary and raised nothing.
+- Runbooks: a run cancelled while a Jira comment or issue was being sent keeps it, and the step
+  names the issue, where it showed as cancelled although Jira had taken it.
 - My runbooks: a Jira comment or issue waits for a stale tables or a Defender for Cloud check
   before it and adds what it found, as it does for the other checks. It used to start beside
   them and leave them out of what it wrote.
