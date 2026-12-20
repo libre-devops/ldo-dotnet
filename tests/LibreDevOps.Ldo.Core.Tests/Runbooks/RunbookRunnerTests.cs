@@ -447,6 +447,99 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual("succeeded failed cancelled", string.Join(' ', measured.GetMeasurementSnapshot().Select(one => one.Tags[SpanTags.Outcome])));
     }
 
+    // A preview reads for real: every step that only reads runs; a step that changes something gives
+    // its plan and is never run; the steps after it go on with what the plan gave; a step turned off
+    // is passed over as in a run.
+    [TestMethod]
+    public async Task A_preview_runs_every_read_and_each_change_only_plans_with_the_steps_after_it_going_on()
+    {
+        FakeStep read = FakeStep.Passing("read");
+        Writer write = new("write", false, "read");
+        FakeStep after = FakeStep.Passing("after", "write");
+        FakeStep off = FakeStep.Passing("off", "read");
+        List<string> told = [];
+
+        IReadOnlyList<StepReport> reports = await Runner().PreviewAsync(FakeStep.Book(read, write, after, off), report => told.Add($"{report.StepId}:{report.State}"), new HashSet<string>(["off"]), CancellationToken.None);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded TurnedOff", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual((1, 0, 1, 1, 0), (read.Runs, write.Runs, write.Previews, after.Runs, off.Runs));
+        Assert.IsTrue(reports[1].Outcome!.Planned);
+        Assert.AreSame(reports[1].Outcome, after.Given!["write"]);
+        Assert.AreSame(reports[0].Outcome, write.Given!["read"]);
+        Assert.Contains("off:TurnedOff", told);
+    }
+
+    // A preview starts from nothing, whatever ran before: what a run kept is not taken as done.
+    [TestMethod]
+    public async Task A_preview_starts_from_nothing_and_runs_what_an_earlier_run_kept_again()
+    {
+        FakeStep read = FakeStep.Passing("read");
+        Writer write = new("write", false, "read");
+        Runbook book = FakeStep.Book(read, write);
+        RunbookRunner runner = Runner();
+        _ = await runner.RunAsync(book, [], _ => { }, CancellationToken.None);
+
+        IReadOnlyList<StepReport> previewed = await runner.PreviewAsync(book, _ => { }, new HashSet<string>(), CancellationToken.None);
+
+        Assert.AreEqual((2, 1, 1), (read.Runs, write.Runs, write.Previews));
+        Assert.IsTrue(previewed[1].Outcome!.Planned);
+    }
+
+    // Run conditions are asked of what the preview gave: a plan that needs attention meets "has a
+    // warning", and one that does not leaves the step after it not needed.
+    [TestMethod]
+    [DataRow(true, "Succeeded Succeeded", 1)]
+    [DataRow(false, "Succeeded NotNeeded", 0)]
+    public async Task A_previews_run_conditions_are_asked_of_what_the_preview_gave(bool warns, string states, int runs)
+    {
+        Writer write = new("write", warns);
+        FakeStep after = FakeStep.Passing("after", "write");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [write, after], new Dictionary<string, StepCondition> { ["after"] = new("write", StepTest.NeedsLook) });
+
+        IReadOnlyList<StepReport> reports = await Runner().PreviewAsync(book, _ => { }, new HashSet<string>(), CancellationToken.None);
+
+        Assert.AreEqual(states, string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual((runs, 0), (after.Runs, write.Runs));
+    }
+
+    // A record that changes something previews its record: told what became of every check, the one
+    // that failed included, as a run's record is.
+    [TestMethod]
+    public async Task A_preview_of_a_record_is_told_what_became_of_every_check_and_never_records()
+    {
+        Writer record = new("record", false, "fixes", "broken") { Recording = true };
+        Runbook book = FakeStep.Book(FakeStep.Passing("fixes"), FakeStep.Failing("broken", new FormatException("bad")), record);
+
+        IReadOnlyList<StepReport> reports = await Runner().PreviewAsync(book, _ => { }, new HashSet<string>(), CancellationToken.None);
+
+        Assert.AreEqual("Succeeded Failed Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual("fixes:Succeeded broken:Failed", string.Join(' ', record.Told!.Select(report => $"{report.StepId}:{report.State}")));
+        Assert.AreEqual((0, 1), (record.Runs, record.Previews));
+    }
+
+    // Each span of a preview says it was one, the run's own included, and a planned change ends
+    // planned; a run's spans say nothing of it. The step's measurement is tagged the same way.
+    [TestMethod]
+    public async Task A_preview_is_a_trace_tagged_as_one_whose_planned_change_ends_planned()
+    {
+        using SpanRecorder spans = new(RunbookRunner.SourceName);
+        using MetricCollector<double> measured = new(CoreMetrics.StepDuration);
+        Runbook book = FakeStep.Book(FakeStep.Passing("read"), new Writer("write", false, "read"));
+
+        _ = await Runner().PreviewAsync(book, _ => { }, new HashSet<string>(), CancellationToken.None);
+        Activity[] previewed = [.. spans.Stopped];
+        _ = await Runner().RunAsync(book, [], _ => { }, CancellationToken.None);
+
+        Assert.HasCount(3, previewed);
+        Assert.IsTrue(previewed.All(span => span.GetTagItem(SpanTags.Preview) is true));
+        Assert.AreEqual(("succeeded", "planned"), (previewed.Single(span => span.DisplayName == "read").GetTagItem(SpanTags.Outcome), previewed.Single(span => span.DisplayName == "write").GetTagItem(SpanTags.Outcome)));
+        Assert.IsTrue(spans.Stopped.Skip(3).All(span => span.GetTagItem(SpanTags.Preview) is null));
+        Assert.IsTrue(spans.Stopped.SelectMany(span => span.TagObjects).All(tag => SpanTags.Allowed.Contains(tag.Key)));
+        Assert.AreEqual(
+            "succeeded:True planned:True succeeded:False succeeded:False",
+            string.Join(' ', measured.GetMeasurementSnapshot().Select(one => $"{one.Tags[SpanTags.Outcome]}:{one.Tags.ContainsKey(SpanTags.Preview)}")));
+    }
+
     private static RunbookRunner Runner() => new(new FakeTimeProvider());
 
     private static FakeStep Slow(string id, FakeTimeProvider clock, int seconds) => new(id, [], async (_, stop) =>
@@ -477,6 +570,45 @@ public sealed class RunbookRunnerTests
             Runs++;
             Told = waited;
             return Task.FromResult(FakeStep.Outcome(Id));
+        }
+    }
+
+    // A step that changes something, as PIM and Jira steps do: a run runs it, and a preview gets its
+    // plan, which may need attention; it remembers which it was asked for and what it was given.
+    private sealed class Writer(string id, bool warns, params string[] dependsOn)
+        : RunbookStep(id, StepKind.Record, FakeStep.Outcome(id).Summary, FakeStep.Outcome(id).Summary, dependsOn)
+    {
+        public int Runs { get; private set; }
+
+        public int Previews { get; private set; }
+
+        public bool Recording { get; init; }
+
+        public IReadOnlyDictionary<string, StepOutcome>? Given { get; private set; }
+
+        public IReadOnlyList<StepReport>? Told { get; private set; }
+
+        public override bool Changes => true;
+
+        public override bool Records => Recording;
+
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
+        {
+            Runs++;
+            return Task.FromResult(FakeStep.Outcome(Id));
+        }
+
+        public override Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
+        {
+            Previews++;
+            Given = earlier;
+            return Task.FromResult(FakeStep.Outcome(Id) with { NeedsAttention = warns, Planned = true });
+        }
+
+        public override Task<StepOutcome> PreviewRecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken)
+        {
+            Told = waited;
+            return PreviewAsync(new Dictionary<string, StepOutcome>(), cancellationToken);
         }
     }
 }

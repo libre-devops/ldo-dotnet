@@ -96,6 +96,12 @@ public sealed class ShiftStartWatch : IDisposable
             return;
         }
 
+        // A preview under way is not the shift's run: the day isn't done, and the next look runs it once the preview ends.
+        if (find(id) is { IsRunning: true, IsPreview: true })
+        {
+            return;
+        }
+
         Current = Current with { Done = Today };
         keep(Current);
         if (find(id) is not { } page)

@@ -1,4 +1,8 @@
+using System.Buffers;
 using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
@@ -48,20 +52,12 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
     /// <inheritdoc />
     public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
     {
-        PimAsk ask = new(PimAction.Activate, [], Role.Reason, Role.Duration, Role.Ticket, Role.TicketSystem);
-        if (AskRules.Check(ask with { Roles = [RoleKey.Of(Role.Area, "-", "/")] }, session.PimPlans.Options) is [{ } first, ..])
+        (Standing? found, Plan<PimChange>? plan) = await PlanAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not { } standing || plan is null)
         {
-            throw new InputException(CloudTexts.StepPimAsk.With(new TextValue("problem", first.Problem.Text)));
+            return NotHeld();
         }
 
-        // The roles read to find this one are the ones the plan goes on: they are not read twice.
-        (Standing? found, AreaRead read) = await FindAsync(cancellationToken).ConfigureAwait(false);
-        if (found is not { } standing)
-        {
-            return new StepOutcome(CloudTexts.StepPimNotHeld.With(Named(Role.Role), new TextValue("area", Role.Area.ToString())), [], NeedsAttention: true);
-        }
-
-        Plan<PimChange> plan = await session.PimPlans.PlanAsync(ask with { Roles = [standing.Key] }, read, new Progress<PlanReadStep>(), cancellationToken).ConfigureAwait(false);
         PimChange change = plan.Rows[0];
         return change.State switch
         {
@@ -72,6 +68,61 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
             PlannedState.CannotPlan => throw Refused(standing.Name, change.Problem),
             _ => throw Refused(standing.Name, change.Problem),
         };
+    }
+
+    /// <summary>
+    /// Makes the reads a run makes and the same plan, and sends nothing: what a run would send for the
+    /// role (its duration, reason and ticket as planned, what Microsoft will check, and the request
+    /// itself, its start set when sent), or that it is active already or being activated. Where a run
+    /// would fail before it sends, the preview fails the same way: the role isn't found once, its
+    /// policy refuses the request, or an earlier request waits for approval.
+    /// </summary>
+    /// <param name="earlier">What each step this one depends on gave in the preview, by its id.</param>
+    /// <param name="cancellationToken">Stops the reads.</param>
+    /// <returns>The plan, as an outcome that sent nothing.</returns>
+    public override async Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
+    {
+        (Standing? found, Plan<PimChange>? plan) = await PlanAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not { } standing || plan is null)
+        {
+            return NotHeld() with { Planned = true };
+        }
+
+        PimChange change = plan.Rows[0];
+        return change.State switch
+        {
+            PlannedState.AsAskedAlready => Already(standing) with { Planned = true },
+            PlannedState.WillChange => Would(change),
+
+            // A run reads the role again until the activation is through; a preview says so and waits for nothing.
+            PlannedState.LeftAlone when change.Why == LeftAloneWhy.ActivationInProgress =>
+                new StepOutcome(CloudTexts.StepPimPreviewInProgress.With(Named(standing.Name)), [], NeedsAttention: true) { Planned = true },
+            PlannedState.LeftAlone => throw new AuthException(CloudTexts.StepPimWaits.With(Named(standing.Name)), CloudTexts.StepPimPreviewWaitsHint.With()),
+            PlannedState.CannotPlan => throw Refused(standing.Name, change.Problem),
+            _ => throw Refused(standing.Name, change.Problem),
+        };
+    }
+
+    // What a run and a preview both do before anything is sent: the ask checked, the person's roles in
+    // the area read, and the plan for the one role made on that read. The role, and its plan, are null
+    // when the person holds no role of that name there at all.
+    private async Task<(Standing? Standing, Plan<PimChange>? Plan)> PlanAsync(CancellationToken cancellationToken)
+    {
+        PimAsk ask = new(PimAction.Activate, [], Role.Reason, Role.Duration, Role.Ticket, Role.TicketSystem);
+        if (AskRules.Check(ask with { Roles = [RoleKey.Of(Role.Area, "-", "/")] }, session.PimPlans.Options) is [{ } first, ..])
+        {
+            throw new InputException(CloudTexts.StepPimAsk.With(new TextValue("problem", first.Problem.Text)));
+        }
+
+        // The roles read to find this one are the ones the plan goes on: they are not read twice.
+        (Standing? found, AreaRead read) = await FindAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not { } standing)
+        {
+            return (null, null);
+        }
+
+        Plan<PimChange> plan = await session.PimPlans.PlanAsync(ask with { Roles = [standing.Key] }, read, new Progress<PlanReadStep>(), cancellationToken).ConfigureAwait(false);
+        return (standing, plan);
     }
 
     // The role, or null when the person holds no role of that name there at all.
@@ -174,6 +225,50 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
     private StepOutcome Already(Standing standing) => new(
         CloudTexts.StepPimAlready.With(Named(standing.Name)),
         [new StepFact(CloudTexts.StepEnds.With(), standing.Active?.Ends is { } ends ? When(ends) : CloudTexts.StepNoEnd.With().ToString())]);
+
+    private StepOutcome NotHeld() =>
+        new(CloudTexts.StepPimNotHeld.With(Named(Role.Role), new TextValue("area", Role.Area.ToString())), [], NeedsAttention: true);
+
+    // What a run would send for a role it would activate, from the plan: its duration (the maximum
+    // when none was given), reason and ticket, what Microsoft will check that the app cannot, and the
+    // request as the planner builds it. A role that requires approval is a warning: a run stops here.
+    private StepOutcome Would(PimChange change)
+    {
+        string lasts = Durations.Compact(change.Duration ?? change.Longest ?? TimeSpan.Zero);
+        List<StepFact> facts = [new(CloudTexts.StepLasts.With(), lasts), new(CloudTexts.StepReason.With(), change.Reason)];
+        if (change.Ticket is { } ticket)
+        {
+            facts.Add(new(CloudTexts.StepTicket.With(), ticket));
+        }
+
+        if (change.TicketSystem is { } system)
+        {
+            facts.Add(new(CloudTexts.StepTicketSystem.With(), system));
+        }
+
+        facts.AddRange(change.Notes.Select(note => new StepFact(CloudTexts.StepPimNote.With(), note)));
+        TextEntry said = change.RequiresApproval ? CloudTexts.StepPimWouldRequest : CloudTexts.StepPimWould;
+        return new StepOutcome(said.With(Named(change.Name), new TextValue("lasts", lasts)), facts, NeedsAttention: change.RequiresApproval)
+        {
+            Planned = true,
+            Draft = new StepDraft(CloudTexts.StepPimRequest.With(), Request(session.PimPlans.Preview(change))),
+        };
+    }
+
+    // A request as it would go: its method and address, then its body laid out a field to a line. Its
+    // values are the ones sent, written as they read: the wire's escapes (a reason's apostrophe as
+    // \u0027) are for a web page, and this is shown in the app and a report's block of code, never in one.
+    private static string Request(RequestPreview request)
+    {
+        ArrayBufferWriter<byte> buffer = new();
+        using (JsonDocument body = JsonDocument.Parse(request.Json))
+        using (Utf8JsonWriter json = new(buffer, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            body.WriteTo(json);
+        }
+
+        return $"{request.Method} {request.Url.AbsoluteUri}\n{Encoding.UTF8.GetString(buffer.WrittenSpan)}";
+    }
 
     private static AuthException Waits(string role) => new(CloudTexts.StepPimWaits.With(Named(role)), CloudTexts.StepPimWaitsHint.With());
 

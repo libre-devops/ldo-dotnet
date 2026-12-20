@@ -17,6 +17,12 @@ public static partial class AppTexts
     /// <summary>The button that runs what did not finish: every step that failed or was cancelled, and the steps skipped behind them.</summary>
     public static readonly TextEntry RunsAgain = new("runs.again", "Re-run failed steps");
 
+    /// <summary>The button that previews the runbook: every read runs, and each step that changes something only shows what it would send.</summary>
+    public static readonly TextEntry RunsPreview = new("runs.preview", "Preview");
+
+    /// <summary>What Preview does, as its tooltip says.</summary>
+    public static readonly TextEntry RunsPreviewTip = new("runs.preview.tip", "Runs every read and shows what each change would send, without sending it.");
+
     /// <summary>The heading of the diagram.</summary>
     public static readonly TextEntry RunsDiagram = new("runs.diagram", "workflow", kind: TextKind.Label);
 
@@ -37,6 +43,15 @@ public static partial class AppTexts
 
     /// <summary>A step's state: stopped by the person part way.</summary>
     public static readonly TextEntry RunsStateStopped = new("runs.state.stopped", "Cancelled");
+
+    /// <summary>A step's state once a preview planned its change and sent nothing.</summary>
+    public static readonly TextEntry RunsStatePlanned = new("runs.state.planned", "Preview");
+
+    /// <summary>The line under a step whose change a preview planned and didn't send.</summary>
+    public static readonly TextEntry RunsLinePlanned = new("runs.line.planned", "Preview, not sent");
+
+    /// <summary>The line under a step whose change a preview planned, with something to look at.</summary>
+    public static readonly TextEntry RunsLinePlannedAttention = new("runs.line.planned.attention", "Preview, warning");
 
     /// <summary>The line under a step that succeeded.</summary>
     public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Succeeded in {seconds} s");
@@ -77,8 +92,29 @@ public static partial class AppTexts
     /// <summary>Why a step stopped part way.</summary>
     public static readonly TextEntry RunsWhyStopped = new("runs.why.stopped", "Cancelled before it finished. Select Re-run failed steps to finish the run; completed steps are kept.");
 
+    /// <summary>Why a step stopped part way through a preview, which offers no re-run.</summary>
+    public static readonly TextEntry RunsWhyStoppedPreview = new("runs.why.stopped.preview", "Cancelled before it finished.");
+
     /// <summary>The button that stops a run.</summary>
     public static readonly TextEntry RunsStop = new("runs.stop", "Cancel run");
+
+    /// <summary>The button that stops a preview.</summary>
+    public static readonly TextEntry RunsStopPreview = new("runs.stop.preview", "Cancel preview");
+
+    /// <summary>Said first in a preview's summary, and at the top of its report.</summary>
+    public static readonly TextEntry RunsSummaryPreview = new("runs.summary.preview", "Preview: nothing was sent.");
+
+    /// <summary>A preview's summary while it runs.</summary>
+    public static readonly TextEntry RunsSummaryPreviewing = new("runs.summary.previewing", "Preview: {done} of {count} step complete.", "Preview: {done} of {count} steps complete.");
+
+    /// <summary>The heading over what a preview shows a step would send, such as a comment: {label} names it.</summary>
+    public static readonly TextEntry RunsDetailDraft = new("runs.detail.draft", "{label} (not sent)", kind: TextKind.Label);
+
+    /// <summary>What to do about a step in a preview that needs a sign-in, in place of the run's advice to re-run.</summary>
+    public static readonly TextEntry RunsPreviewSignInHint = new("runs.preview.sign.in.hint", "Sign in from the header, then select Preview again.");
+
+    /// <summary>What to do about a Jira step in a preview with no API token, in place of the run's advice to re-run.</summary>
+    public static readonly TextEntry RunsPreviewTokenHint = new("runs.preview.token.hint", "Add an API token on the Jira page, then select Preview again.");
 
     /// <summary>The run's summary once the person stopped it.</summary>
     public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Cancelled: {done} of {count} step succeeded.", "Cancelled: {done} of {count} steps succeeded.");
@@ -109,6 +145,9 @@ public static partial class AppTexts
 
     /// <summary>What to do about a step that stopped unexpectedly.</summary>
     public static readonly TextEntry RunsCrashedHint = new("runs.crashed.hint", "Other steps aren't affected. Select Re-run failed steps, and report a bug if it fails again.");
+
+    /// <summary>What to do about a step that stopped unexpectedly in a preview, which offers no re-run.</summary>
+    public static readonly TextEntry RunsCrashedHintPreview = new("runs.crashed.hint.preview", "Other steps aren't affected. Report a bug if it fails again.");
 
     /// <summary>The label over what a runbook asks for before it runs.</summary>
     public static readonly TextEntry RunsInputs = new("runs.inputs", "inputs", kind: TextKind.Label);

@@ -40,6 +40,7 @@ public sealed partial class AppTextsTests
         [
             AppTexts.RunsSummaryHalted, AppTexts.RunsSummaryRunning, AppTexts.RunsSummaryDone, AppTexts.RunsSummaryDoneLook, AppTexts.RunsSummaryStopped,
             AppTexts.RunsSummaryToday, AppTexts.RunsSummaryNotToday, AppTexts.RunsHistoryAllDone, AppTexts.RunsHistorySomeDone,
+            AppTexts.RunsSummaryPreviewing,
         ];
         foreach (TextEntry entry in steps)
         {

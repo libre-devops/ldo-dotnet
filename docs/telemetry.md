@@ -31,8 +31,8 @@ podman run --rm -p 16686:16686 -p 4318:4318 docker.io/jaegertracing/all-in-one
 | --- | --- | --- |
 | A request, named by its method and route template (`GET /v1.0/roleManagement/...`) | `ApiClient.AttemptAsync` | the service, the host and port, the status, the resend count, whether it is sent once only |
 | A page's command: `sign-in check`, `sign in`, `sign out`, `hunt run`, `pim refresh`, `pim review`, `pim send`, `jira check`, `jira token`, `jira look up` | the view model's command, such as `PimPageViewModel.RefreshAsync` | a trace of its own, so each request says which button it came from |
-| A runbook run, named by the runbook's id | `RunbookRunner.RunAsync` | a trace of its own |
-| A step, named by the step's id | `RunbookRunner.RunOneAsync` | how it ended: `succeeded`, `failed` or `cancelled` |
+| A runbook run, named by the runbook's id | `RunbookRunner.RunAsync` | a trace of its own; `ldo.preview` when it is a preview |
+| A step, named by the step's id | `RunbookRunner.RunOneAsync` | how it ended: `succeeded`, `failed` or `cancelled`, or `planned` for a change a preview didn't send; `ldo.preview` in a preview |
 | A run of confirmed changes (`send changes`) | `ChangeRunner.RunAsync` | linked to the span the plan was read in: a trace of its own when a click starts it, or under the runbook step that sends it; how the run ended |
 | A change sent (`send change`) | `ChangeRunner.SendAsync` | how it ended: `changed`, `waiting_for_approval`, `accepted_answer_unread` or `failed` |
 
@@ -47,7 +47,7 @@ as `ldo-dotnet` and its version, never the computer's name or yours.
 | Measurement | Unit | By |
 | --- | --- | --- |
 | `http.client.request.duration`: each attempt at a request | seconds | the service, the method, the host, the status, and the failure (`error.type`: the status from 400, `timeout`, or why there was no answer) |
-| `ldo.runbook.step.duration`: each runbook step | seconds | how it ended (`ldo.outcome`) |
+| `ldo.runbook.step.duration`: each runbook step | seconds | how it ended (`ldo.outcome`), and `ldo.preview` for a preview's steps |
 | `ldo.changes.sent`: each change sent | changes | how it ended (`ldo.outcome`) |
 
 Measurements carry only the tags spans may, and are recorded in one place, `CoreMetrics`.

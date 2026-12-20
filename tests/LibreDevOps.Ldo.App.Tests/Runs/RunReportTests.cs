@@ -15,6 +15,7 @@ public sealed class RunReportTests
     private static readonly TextEntry What = new("test.report.what", "The sign-in has expired.");
     private static readonly TextEntry Fix = new("test.report.fix", "Sign in again.");
     private static readonly TextEntry Said = new("test.report.said", "{text}");
+    private static readonly TextEntry Label = new("test.report.label", "rows", kind: TextKind.Label);
 
     // Written for whoever comes next: the steps and how each went, then what each hunt found.
     [TestMethod]
@@ -116,6 +117,25 @@ public sealed class RunReportTests
 
         StringAssert.Contains(report, "| `web01` | `2026-12-16T08:52:13Z` |", StringComparison.Ordinal);
         Assert.AreEqual("2026-12-16 10:52:13", hunt.Grid!.Rows[0].Cells[1].Shown);
+    }
+
+    // A preview's report says so at the top, and ends with what each change would have sent, in a
+    // block of code that nothing in it can end early: a value from the tenant stays as it is.
+    [TestMethod]
+    public void A_previews_report_says_so_at_the_top_and_ends_with_what_each_change_would_send()
+    {
+        RunbookStepViewModel hunt = Step("hunt");
+        RunbookStepViewModel jira = Step("jira");
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), []), null, TimeSpan.Zero));
+        jira.Apply(new StepReport("jira", StepState.Succeeded, new StepOutcome(Said.With(new TextValue("text", "Would add a comment to OPS-123.")), []) { Planned = true, Draft = new StepDraft(Label.With(), "- Command: run ```whoami``` at https://contoso.example") }, null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Checks", "Run at 2026-12-16 11:00.", "Done.", [hunt, jira], preview: true).ReplaceLineEndings("\n");
+        string run = RunReport.Markdown("Checks", "Run at 2026-12-16 11:00.", "Done.", [hunt, jira]).ReplaceLineEndings("\n");
+
+        Assert.StartsWith($"# Checks\n\n{AppTexts.RunsSummaryPreview.Format()}\n\nRun at 2026-12-16 11:00. Done.\n", report);
+        Assert.EndsWith("\n## Step jira\n\nWould add a comment to OPS-123.\n\nrows (not sent)\n\n````\n- Command: run ```whoami``` at https://contoso.example\n````\n", report);
+        Assert.DoesNotContain(AppTexts.RunsSummaryPreview.Format(), run);
+        Assert.DoesNotContain("not sent)", run);
     }
 
     private static RunbookStepViewModel Step(string id) => new(FakeStep.Passing(id), 0, 0, 1);

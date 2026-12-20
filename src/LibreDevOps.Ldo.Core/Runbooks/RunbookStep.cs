@@ -61,7 +61,39 @@ public abstract class RunbookStep(string id, StepKind kind, Phrase name, Phrase 
     /// <param name="waited">What became of each step it waits for, in the order it waits for them.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>What happened. A step that cannot do its work throws.</returns>
-    public virtual Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken)
+    public virtual Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        RunAsync(Succeeded(waited), cancellationToken);
+
+    /// <summary>
+    /// Does the step's work in a preview: every read is made, and nothing is changed. A step that
+    /// changes nothing runs as it always does. One that <see cref="Changes" /> makes the reads it
+    /// makes before it sends, and gives a <see cref="StepOutcome.Planned" /> outcome saying what a run
+    /// would send, without sending it; unless it says otherwise, it is not run at all, and says so.
+    /// </summary>
+    /// <param name="earlier">What each step this one depends on gave in the preview, by its id.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>What happened, or what would. A step that cannot do its work throws, as a run would.</returns>
+    public virtual Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+        Changes ? Task.FromResult(NotPreviewed) : RunAsync(earlier, cancellationToken);
+
+    /// <summary>
+    /// Does the work of a step that <see cref="Records" /> in a preview, told what became of each step
+    /// it waits for there. A step that changes nothing records as it always does; unless a step that
+    /// changes something says otherwise, it is given what those that succeeded gave, as
+    /// <see cref="PreviewAsync" /> is.
+    /// </summary>
+    /// <param name="waited">What became of each step it waits for, in the order it waits for them.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>What happened, or what would. A step that cannot do its work throws, as a run would.</returns>
+    public virtual Task<StepOutcome> PreviewRecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        Changes ? PreviewAsync(Succeeded(waited), cancellationToken) : RecordAsync(waited, cancellationToken);
+
+    // A step that changes something and has no preview of its own: it sends nothing, and the steps
+    // after it go on as they would after a step that planned its change.
+    private static StepOutcome NotPreviewed => new(CoreTexts.StepNotPreviewed.With(), [], NeedsAttention: true) { Planned = true };
+
+    // What the steps waited for that succeeded gave, by id.
+    private static Dictionary<string, StepOutcome> Succeeded(IReadOnlyList<StepReport> waited)
     {
         ArgumentNullException.ThrowIfNull(waited);
         Dictionary<string, StepOutcome> earlier = [];
@@ -70,6 +102,6 @@ public abstract class RunbookStep(string id, StepKind kind, Phrase name, Phrase 
             earlier[report.StepId] = report.Outcome!;
         }
 
-        return RunAsync(earlier, cancellationToken);
+        return earlier;
     }
 }

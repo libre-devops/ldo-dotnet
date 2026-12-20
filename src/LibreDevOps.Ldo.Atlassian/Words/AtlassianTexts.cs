@@ -194,6 +194,24 @@ public static class AtlassianTexts
     /// <summary>The issue was not taken.</summary>
     public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "Couldn't create issue in {project}: {problem}");
 
+    /// <summary>A record step in a preview, with the check results: what a run would add.</summary>
+    public static readonly TextEntry StepPreviewComment = new("step.jira.preview.comment", "Would add a comment to {issue}. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>A record step in a preview, with only the person's own text.</summary>
+    public static readonly TextEntry StepPreviewCommentOnly = new("step.jira.preview.comment.only", "Would add a comment to {issue}.");
+
+    /// <summary>An issue step in a preview, with the check results: what a run would create.</summary>
+    public static readonly TextEntry StepPreviewRaise = new("step.jira.preview.raise", "Would create an issue in {project}. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>An issue step in a preview, with only the person's own text.</summary>
+    public static readonly TextEntry StepPreviewRaiseOnly = new("step.jira.preview.raise.only", "Would create an issue in {project}.");
+
+    /// <summary>The kind of issue a preview says a run would create.</summary>
+    public static readonly TextEntry StepIssueType = new("step.jira.issue.type", "issue type", kind: TextKind.Label);
+
+    /// <summary>The description a preview shows as a run would send it.</summary>
+    public static readonly TextEntry StepIssueDescription = new("step.jira.issue.description", "issue description", kind: TextKind.Label);
+
     /// <summary>A raised issue's summary.</summary>
     public static readonly TextEntry RaiseSummary = new("jira.raise.summary", "{title}, {date}");
 

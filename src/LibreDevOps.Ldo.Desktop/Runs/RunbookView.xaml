@@ -8,6 +8,9 @@
              xmlns:rb="clr-namespace:LibreDevOps.Ldo.Core.Runbooks;assembly=LibreDevOps.Ldo.Core">
   <UserControl.Resources>
 
+    <!-- An eye: a change a preview planned and didn't send -->
+    <Geometry x:Key="Icon.Preview">M2.5 12 C5 7.5 8.3 5.5 12 5.5 C15.7 5.5 19 7.5 21.5 12 C19 16.5 15.7 18.5 12 18.5 C8.3 18.5 5 16.5 2.5 12 Z M12 9.5 A2.5 2.5 0 1 0 12 14.5 A2.5 2.5 0 1 0 12 9.5 Z</Geometry>
+
     <!-- A step in the diagram: the card. Its colours follow the step's state. -->
     <Style x:Key="Run.Node" TargetType="ListBoxItem">
       <Setter Property="Cursor" Value="Hand" />
@@ -17,6 +20,8 @@
           <ControlTemplate TargetType="ListBoxItem">
             <Grid>
               <Border x:Name="Card" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="8" />
+              <!-- A change a preview only planned is outlined in dashes: it would happen in a run, and didn't -->
+              <Rectangle x:Name="Planned" RadiusX="8" RadiusY="8" Stroke="{DynamicResource Accent}" StrokeDashArray="4 3" StrokeThickness="1.5" Visibility="Collapsed" />
               <Border x:Name="Ring" BorderBrush="{DynamicResource Accent}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed" />
               <ContentPresenter Margin="10,0,8,0" VerticalAlignment="Center" />
             </Grid>
@@ -47,6 +52,10 @@
               <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Stopped}">
                 <Setter TargetName="Card" Property="Background" Value="{DynamicResource Warning.Tint}" />
                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Warning.Text}" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding IsPlanned}" Value="True">
+                <Setter TargetName="Card" Property="BorderBrush" Value="Transparent" />
+                <Setter TargetName="Planned" Property="Visibility" Value="Visible" />
               </DataTrigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
@@ -129,6 +138,12 @@
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Fine}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+        <!-- A change a preview only planned; a warning about it still shows as one -->
+        <DataTrigger Binding="{Binding IsPlanned}" Value="True">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Preview}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />
+          <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource Text.Accent}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
@@ -274,6 +289,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel Margin="18,14,18,12">
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
@@ -331,7 +347,15 @@
               <TextBlock x:Name="MoreRows" Margin="18,6,18,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding Grid.MoreRowsText}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
               <TextBlock Margin="18,6,18,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{m:Text results.open.tip}" TextWrapping="Wrap" Visibility="{Binding Grid.HasLinks, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
-            <Border Grid.Row="2" Grid.ColumnSpan="3" Padding="18,12,18,14" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
+            <!-- What a preview planned to send, word for word as a run would send it, across the panel's
+                 width: the comment, the issue's description, the request. Its words can be selected and copied. -->
+            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="18,0,18,14" Visibility="{Binding HasDraft, Converter={StaticResource Show.WhenTrue}}">
+              <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{Binding DraftHeading}" />
+              <Border Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6">
+                <TextBox Padding="0" AutomationProperties.AutomationId="RunDraft" AutomationProperties.Name="{Binding DraftHeading}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource Focus.Ring}" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" IsReadOnly="True" SelectionBrush="{DynamicResource Accent}" Style="{x:Null}" Text="{Binding DraftText, Mode=OneWay}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+            <Border Grid.Row="3" Grid.ColumnSpan="3" Padding="18,12,18,14" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
               <StackPanel>
                 <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
                 <ItemsControl Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
@@ -348,6 +372,10 @@
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
           <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Success.Tint}" />
           <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsPlanned}" Value="True">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Accent.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Text.Accent}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
           <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Warning.Tint}" />
@@ -481,7 +509,9 @@
                 <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
               </StackPanel>
             </Button>
-            <Button Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+            <!-- Every read runs, and each change only shows what it would send -->
+            <Button Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" AutomationProperties.AutomationId="RunPreview" Command="{Binding PreviewCommand}" Content="{m:Text runs.preview}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text runs.preview.tip}" />
+            <Button Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" Command="{Binding StopCommand}" Content="{Binding StopText}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
           <TextBlock x:Name="Summary" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" TextWrapping="Wrap" />
           <!-- The buttons' margins and the panel's own cancel out, so a button wrapped to a line of its own starts at its edge -->

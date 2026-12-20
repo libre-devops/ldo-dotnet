@@ -191,6 +191,28 @@ public sealed class ShiftStartWatchTests : IDisposable
         Assert.AreEqual((1, 0, Today), (step.Runs, said.Count, watch.Current.Done));
     }
 
+    // A preview sends nothing and is never the shift's run: the run waits for it, then runs.
+    [TestMethod]
+    public async Task A_preview_under_way_is_not_the_shifts_run_which_runs_once_the_preview_ends()
+    {
+        TaskCompletionSource<StepOutcome> release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        FakeStep step = new("a", [], (_, _) => release.Task);
+        RunbookPageViewModel page = Page("daily", step);
+        clock.Advance(TimeSpan.FromHours(1));
+        page.PreviewCommand.Execute(null);
+        using ShiftStartWatch watch = Watch(new ShiftStart(page.Id, Eight), page);
+
+        watch.Start();
+        Assert.AreEqual((null, 0), (watch.Current.Done, said.Count), "Not while the preview is under way.");
+        release.SetResult(FakeStep.Outcome("a"));
+        await page.PreviewCommand.ExecutionTask!;
+        clock.Advance(ShiftStartWatch.Every);
+        await Ran(page);
+
+        Assert.AreEqual((2, Today, false), (step.Runs, watch.Current.Done, page.IsPreview));
+        Assert.AreEqual("Shift start: running Daily.", said.Single().Text);
+    }
+
     [TestMethod]
     public void Nothing_runs_before_it_starts_or_once_it_is_stopped()
     {

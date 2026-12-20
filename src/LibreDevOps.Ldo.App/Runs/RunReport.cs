@@ -19,13 +19,19 @@ public static class RunReport
     /// <param name="when">When it ran, in a sentence.</param>
     /// <param name="summary">How the run went, in a sentence.</param>
     /// <param name="steps">The steps, in the order the diagram draws them.</param>
+    /// <param name="preview">Whether it was a preview, which sent nothing: the report says so at the top, and ends with what each change would have sent, word for word.</param>
     /// <returns>The report.</returns>
-    public static string Markdown(string title, string when, string summary, IEnumerable<RunbookStepViewModel> steps)
+    public static string Markdown(string title, string when, string summary, IEnumerable<RunbookStepViewModel> steps, bool preview = false)
     {
         ArgumentNullException.ThrowIfNull(steps);
         List<RunbookStepViewModel> all = [.. steps];
         StringBuilder text = new();
         _ = text.Append("# ").AppendLine(TableText.MarkdownSafe(title)).AppendLine();
+        if (preview)
+        {
+            _ = text.AppendLine(TableText.MarkdownSafe(AppTexts.RunsSummaryPreview.Format())).AppendLine();
+        }
+
         _ = text.Append(TableText.MarkdownSafe(when)).Append(' ').AppendLine(TableText.MarkdownSafe(summary)).AppendLine();
         _ = text.Append(TableText.Markdown(
             [AppTexts.RunsReportStep.Format(), AppTexts.RunsReportHow.Format(), AppTexts.RunsReportFound.Format()],
@@ -47,7 +53,32 @@ public static class RunReport
             }
         }
 
+        // What each change in a preview would have sent, as a block of code: what the tenant gave is
+        // in it, and nothing in a block is a link or formatting.
+        foreach (RunbookStepViewModel step in all.Where(step => preview && step.HasDraft))
+        {
+            string fence = Fence(step.DraftText);
+            _ = text.AppendLine().Append("## ").AppendLine(TableText.MarkdownSafe(step.Name)).AppendLine();
+            _ = text.AppendLine(TableText.MarkdownSafe(step.Summary)).AppendLine();
+            _ = text.AppendLine(TableText.MarkdownSafe(step.DraftHeading)).AppendLine();
+            _ = text.AppendLine(fence).AppendLine(step.DraftText).AppendLine(fence);
+        }
+
         return text.ToString();
+    }
+
+    // A fence longer than any run of backticks in the text, so nothing in it ends the block early.
+    private static string Fence(string text)
+    {
+        int longest = 0;
+        int run = 0;
+        foreach (char letter in text)
+        {
+            run = letter == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        return new string('`', Math.Max(3, longest + 1));
     }
 
     // A step's line in the table: its name, how it went, and what came back, with what to do for a step that failed.

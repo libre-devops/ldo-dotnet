@@ -30,6 +30,9 @@ public static partial class CoreTexts
     /// <summary>A row that does not belong to the plan.</summary>
     public static readonly TextEntry ChangeNoSuchRow = new("change.no.such.row", "Row {key} isn't in the plan.");
 
+    /// <summary>A runbook step that changes something and can't show in a preview what it would send.</summary>
+    public static readonly TextEntry StepNotPreviewed = new("step.not.previewed", "Not sent. This step can't show a preview of its changes.");
+
     /// <summary>Something ran out of time.</summary>
     public static readonly TextEntry ProblemTimedOut = new("problem.timed.out", "The operation timed out.");
 

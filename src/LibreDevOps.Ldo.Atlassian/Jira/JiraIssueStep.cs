@@ -100,6 +100,25 @@ public sealed class JiraIssueStep : RunbookStep
         RaiseAsync(JiraSaid.Ended(waited), cancellationToken);
 
     /// <summary>
+    /// Reads what a run reads (the project's kinds of issue, the create screen, the issues it raised,
+    /// and who "me" is when the issue is given to them) and creates nothing: the outcome says what a
+    /// run would create, with its fields, and its draft is the description as it would be sent; or the
+    /// issue its once rule would leave alone.
+    /// </summary>
+    /// <param name="earlier">What each check gave in the preview, by its id.</param>
+    /// <param name="cancellationToken">Stops the reads.</param>
+    /// <returns>What a run would do, as an outcome that sent nothing.</returns>
+    public override Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+        PreviewRaiseAsync(JiraFindings.Succeeded(earlier), cancellationToken);
+
+    /// <summary>As <see cref="PreviewAsync" />, told what became of each check in the preview, as <see cref="RecordAsync" /> is.</summary>
+    /// <param name="waited">What became of each check, in order.</param>
+    /// <param name="cancellationToken">Stops the reads.</param>
+    /// <returns>What a run would do, as an outcome that sent nothing.</returns>
+    public override Task<StepOutcome> PreviewRecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        PreviewRaiseAsync(JiraSaid.Ended(waited), cancellationToken);
+
+    /// <summary>
     /// A new issue's summary, as it is sent:
     /// <list type="number">
     /// <item>the summary as written with its placeholders filled, or the runbook's name;</item>
@@ -200,6 +219,56 @@ public sealed class JiraIssueStep : RunbookStep
 
     private async Task<StepOutcome> RaiseAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
     {
+        (Plan<JiraIssueChange> plan, JiraSaid said) = await PlanAsync(ended, cancellationToken).ConfigureAwait(false);
+        JiraIssueChange row = plan.Rows[0];
+        if (row.State == PlannedState.AsAskedAlready)
+        {
+            return Already(row, said);
+        }
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
+        return Ended(report.Rows[0].Outcome, said, cancellationToken);
+    }
+
+    // A preview reads and plans as a run does, and sends nothing: the issue a run would create, each
+    // field as it would be sent, and its description as the draft; or the issue the once rule leaves alone.
+    private async Task<StepOutcome> PreviewRaiseAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
+        (Plan<JiraIssueChange> plan, JiraSaid said) = await PlanAsync(ended, cancellationToken).ConfigureAwait(false);
+        JiraIssueChange row = plan.Rows[0];
+        if (row.State == PlannedState.AsAskedAlready)
+        {
+            return Already(row, said) with { Planned = true };
+        }
+
+        List<StepFact> facts =
+        [
+            new(AtlassianTexts.StepProject.With(), row.Project),
+            new(AtlassianTexts.StepIssueType.With(), row.Type.Name),
+            new(AtlassianTexts.StepSummary.With(), row.Summary),
+        ];
+        if (row.Priority is { } priority)
+        {
+            facts.Add(new(AtlassianTexts.StepPriority.With(), priority.Name));
+        }
+
+        if (row.Assignee is { } assignee)
+        {
+            facts.Add(new(AtlassianTexts.StepAssignee.With(), assignee.IsNobody ? AtlassianTexts.StepAssigneeNobody.Format() : assignee.Name ?? assignee.AccountId));
+        }
+
+        facts.Add(new(AtlassianTexts.StepLabels.With(), string.Join(' ', row.Labels)));
+        return new StepOutcome(said.Of(AtlassianTexts.StepPreviewRaise, AtlassianTexts.StepPreviewRaiseOnly, new TextValue("project", row.Project)), facts, NeedsAttention: said.Missing > 0)
+        {
+            Planned = true,
+            Draft = row.Body.Blocks.Count == 0 ? null : new StepDraft(AtlassianTexts.StepIssueDescription.With(), JiraDrafts.Text(row.Body)),
+        };
+    }
+
+    // What a run and a preview read before anything is sent: the description for what became of the
+    // checks, then the plan, which reads the project, its create screen and the issues raised already.
+    private async Task<(Plan<JiraIssueChange> Plan, JiraSaid Said)> PlanAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         string day = JiraWriting.Today(clock);
         string own = raise.Description is { } description ? RunText.Fill(description, RunText.Values(raise.Title, day, inputs)) : string.Empty;
@@ -213,18 +282,16 @@ public sealed class JiraIssueStep : RunbookStep
             Description = laidOut,
         };
         Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, cancellationToken).ConfigureAwait(false);
-        JiraIssueChange row = plan.Rows[0];
-        JiraSaid said = new(raise.Results, raise.Checks, ended, findings, ran);
-        if (row.State == PlannedState.AsAskedAlready)
-        {
-            (TextEntry counted, TextEntry plain) = raise.Once == JiraOnce.WhileOpen
-                ? (AtlassianTexts.StepRaisedOpen, AtlassianTexts.StepRaisedOpenOnly)
-                : (AtlassianTexts.StepRaisedAlready, AtlassianTexts.StepRaisedAlreadyOnly);
-            return Outcome(said.Of(counted, plain, new("issue", row.Name), new("project", raise.Project)), row.Name, said.Missing > 0);
-        }
+        return (plan, new JiraSaid(raise.Results, raise.Checks, ended, findings, ran));
+    }
 
-        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
-        return Ended(report.Rows[0].Outcome, said, cancellationToken);
+    // The issue the once rule leaves alone: raised today already, or still open.
+    private StepOutcome Already(JiraIssueChange row, JiraSaid said)
+    {
+        (TextEntry counted, TextEntry plain) = raise.Once == JiraOnce.WhileOpen
+            ? (AtlassianTexts.StepRaisedOpen, AtlassianTexts.StepRaisedOpenOnly)
+            : (AtlassianTexts.StepRaisedAlready, AtlassianTexts.StepRaisedAlreadyOnly);
+        return Outcome(said.Of(counted, plain, new("issue", row.Name), new("project", raise.Project)), row.Name, said.Missing > 0);
     }
 
     // The summary as its text says, with what was given at Run when there is any, and the day when dated.

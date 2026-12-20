@@ -221,6 +221,24 @@ public static partial class CloudTexts
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry StepPimInProgressHint = new("step.pim.in.progress.hint", "Wait a minute, then select Re-run failed steps. No further requests are sent until then.");
 
+    /// <summary>The PIM step in a preview, when a run would activate the role.</summary>
+    public static readonly TextEntry StepPimWould = new("step.pim.would", "Would activate {role} for {lasts}.");
+
+    /// <summary>The PIM step in a preview, when a run would request a role whose policy requires approval.</summary>
+    public static readonly TextEntry StepPimWouldRequest = new("step.pim.would.request", "Would request {role} for {lasts}. Requires approval: a run stops at this step until it's approved.");
+
+    /// <summary>The PIM step in a preview, when an activation of the role is in progress already.</summary>
+    public static readonly TextEntry StepPimPreviewInProgress = new("step.pim.preview.in.progress", "Activation of {role} is in progress. No request sent.");
+
+    /// <summary>What a preview says about a role pending approval.</summary>
+    public static readonly TextEntry StepPimPreviewWaitsHint = new("step.pim.preview.waits.hint", "A run stops at this step until it's approved.");
+
+    /// <summary>A note on what Microsoft will check when the request is sent, such as approval or MFA.</summary>
+    public static readonly TextEntry StepPimNote = new("step.pim.note", "note", kind: TextKind.Label);
+
+    /// <summary>The request a run would send, shown by a preview.</summary>
+    public static readonly TextEntry StepPimRequest = new("step.pim.request", "HTTP request", kind: TextKind.Label);
+
     /// <summary>The read-only PIM step's plan: the areas it reads.</summary>
     public static readonly TextEntry StepPimReads = new("step.pim.reads", "reads", kind: TextKind.Label);
 

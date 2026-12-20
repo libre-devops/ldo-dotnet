@@ -460,6 +460,109 @@ public sealed class JiraIssueStepTests : IDisposable
         _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => Step().RunAsync(null!, CancellationToken.None));
     }
 
+    // A preview reads what a run reads and creates nothing: it says what a run would create, each
+    // field as it would be sent, and the description from the very document a run sends.
+    [TestMethod]
+    public async Task A_preview_reads_what_a_run_reads_creates_nothing_and_shows_the_issue_a_run_would_create()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised);
+        JiraIssueStep step = Step(raise: Raise("soc") with { Priority = "high", Assignee = "712020:aaaaaaaa-0000-0000-0000-0000000000a2", AssigneeName = "Sam Patel", Labels = ["device-review"] });
+
+        StepOutcome preview = await step.PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.preview.raise", "Would create an issue in SOC. Checks: 2. Findings: 1.", true, false), (preview.Summary.Code, preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        Assert.AreEqual(
+            "project=SOC|issue type=Task|summary=Look into a device, 2026-12-16|priority=High|assignee=Sam Patel|labels=ldo-runbook device-review",
+            string.Join('|', preview.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
+        Assert.AreEqual(("issue description", "Look into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: No rows\nChecks: 2. Findings: 1."), (preview.Draft!.Label.ToString(), preview.Draft.Text));
+        Assert.HasCount(3, network.Sent);
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
+    // The issue a preview shows is the one a run then creates, after the same reads.
+    [TestMethod]
+    public async Task The_issue_a_preview_shows_is_the_one_a_run_then_creates_after_the_same_reads()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised);
+        JiraIssueStep step = Step(raise: Raise("soc") with { Description = "Review the device." });
+        StepOutcome preview = await step.PreviewAsync(Earlier(), CancellationToken.None);
+        string[] previewed = [.. network.Sent.Select(sent => $"{sent.Method} {sent.Url}")];
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+
+        _ = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(preview.Facts.Single(fact => fact.Label.Code == "step.jira.summary").Value, Sent("summary"));
+        Assert.StartsWith("Review the device.\nLook into a device, 2026-12-16\n", preview.Draft!.Text);
+        Assert.AreEqual(Description(), preview.Draft.Text.Replace("- DeviceName: pc-01", "DeviceName\npc-01", StringComparison.Ordinal));
+        Assert.AreEqual(string.Join(", ", previewed), string.Join(", ", network.Sent.Skip(previewed.Length).Where(sent => sent.Method == "GET").Select(sent => $"{sent.Method} {sent.Url}")));
+    }
+
+    // Given to the signed-in account, a preview reads who that is, as a run does; given to nobody, it says so.
+    [TestMethod]
+    [DataRow(JiraNewIssue.Myself, "Avery Quinn", 4)]
+    [DataRow(JiraNewIssue.Nobody, "unassigned", 3)]
+    public async Task A_preview_names_who_the_issue_would_be_given_to(string assignee, string shown, int reads)
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised)
+            .Answer(HttpStatusCode.OK, """{"accountId":"712020:aaaaaaaa-0000-0000-0000-0000000000a1","displayName":"Avery Quinn","active":true}""");
+
+        StepOutcome preview = await Step(raise: Raise("soc") with { Assignee = assignee }).PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(shown, preview.Facts.Single(fact => fact.Label.Code == "step.jira.assignee").Value);
+        Assert.HasCount(reads, network.Sent);
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
+    // The issue the once rule leaves alone: a preview says what a run would, and shows no description.
+    [TestMethod]
+    [DataRow(JiraOnce.PerDay, "step.jira.raised.already")]
+    [DataRow(JiraOnce.WhileOpen, "step.jira.raised.open")]
+    public async Task A_preview_of_an_issue_there_already_says_what_a_run_would_say(JiraOnce once, string code)
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, There(once));
+
+        StepOutcome preview = await Step(raise: Raise("soc") with { Once = once }).PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual((code, true, null, "SOC-1040"), (preview.Summary.Code, preview.Planned, preview.Draft, preview.Facts[0].Value));
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
+    // Told what became of each check, as a record is, the preview counts the ones that didn't succeed.
+    [TestMethod]
+    public async Task A_preview_told_what_became_of_each_check_warns_of_the_ones_that_did_not_succeed()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised);
+        StepReport[] waited = [new("fixes", StepState.Succeeded, Earlier()["fixes"], null, TimeSpan.Zero), new("events", StepState.Skipped, null, null, TimeSpan.Zero)];
+
+        StepOutcome preview = await Step().PreviewRecordAsync(waited, CancellationToken.None);
+
+        Assert.AreEqual(("Would create an issue in SOC. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.", true, true), (preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
+    // With neither text nor results a run sends no description, so the preview shows none; nor counts.
+    [TestMethod]
+    public async Task A_preview_with_neither_text_nor_results_shows_no_description()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised);
+
+        StepOutcome preview = await Step(raise: Raise("soc") with { Results = false }).PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("Would create an issue in SOC.", null), (preview.Summary.ToString(), preview.Draft));
+    }
+
+    // Where a run would fail before it sends, so does a preview, with the run's words.
+    [TestMethod]
+    public async Task A_preview_fails_where_a_run_would_fail_before_it_creates_anything()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.With(CreateScreens.Field("labels", "Labels", type: "array"), CreateScreens.Field("customfield_10001", "Team", required: true, type: "team")));
+
+        ConfigException refused = await Assert.ThrowsExactlyAsync<ConfigException>(() => Step().PreviewAsync(Earlier(), CancellationToken.None));
+
+        Assert.AreEqual("jira.raise.unsettable", refused.Code);
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
     private JiraIssueStep Step(string project = "soc", RunInputs? inputs = null, string title = "Look into a device", JiraRaise? raise = null) =>
         new("raise", Words("Create Jira issue"), Words("Raises."), raise ?? Raise(project, title), Sites.Session(network, Sites.WithToken()), clock, inputs);
 

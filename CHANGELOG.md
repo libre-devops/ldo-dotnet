@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Runbooks: Preview, beside Run, runs every read of a runbook and shows what each change would
+  send without sending it: the PIM request, the Jira comment, or the Jira issue with its fields and
+  description. A preview is never kept in the run history, never counts as a shift start's run and
+  offers no Re-run failed steps, and its report says at the top that it was a preview.
 - Runbooks: an incidents check's table has Devices, Users and Updated columns, and a hunt after it
   can be given the devices or users, each one a value of its own. The check can read anyone's
   incidents, unassigned ones or the signed-in user's, open ones at any time, by when they were

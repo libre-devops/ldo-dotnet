@@ -49,8 +49,17 @@ public static class CoreMetrics
     /// <summary>Records one runbook step.</summary>
     /// <param name="outcome">How it ended, as a fixed word.</param>
     /// <param name="took">How long it took.</param>
-    internal static void Step(string outcome, TimeSpan took) =>
-        StepDuration.Record(took.TotalSeconds, new KeyValuePair<string, object?>(SpanTags.Outcome, outcome));
+    /// <param name="preview">Whether it was a step of a preview, which is tagged so: a preview's steps are never taken for a run's.</param>
+    internal static void Step(string outcome, TimeSpan took, bool preview)
+    {
+        TagList tags = new() { { SpanTags.Outcome, outcome } };
+        if (preview)
+        {
+            tags.Add(SpanTags.Preview, true);
+        }
+
+        StepDuration.Record(took.TotalSeconds, tags);
+    }
 
     /// <summary>Records one change sent.</summary>
     /// <param name="outcome">How it ended, as a fixed word.</param>

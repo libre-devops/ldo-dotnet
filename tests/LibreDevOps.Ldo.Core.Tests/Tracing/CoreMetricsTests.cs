@@ -31,10 +31,23 @@ public sealed class CoreMetricsTests
         using MetricCollector<double> steps = new(CoreMetrics.StepDuration);
         using MetricCollector<long> changes = new(CoreMetrics.ChangesSent);
 
-        CoreMetrics.Step("succeeded", TimeSpan.FromSeconds(2));
+        CoreMetrics.Step("succeeded", TimeSpan.FromSeconds(2), preview: false);
         CoreMetrics.Change("changed");
 
         Assert.AreEqual((2.0, "succeeded"), (steps.LastMeasurement?.Value, steps.LastMeasurement?.Tags[SpanTags.Outcome]));
+        Assert.IsFalse(steps.LastMeasurement!.Tags.ContainsKey(SpanTags.Preview));
         Assert.AreEqual((1L, "changed"), (changes.LastMeasurement?.Value, changes.LastMeasurement?.Tags[SpanTags.Outcome]));
+    }
+
+    // A preview's steps are measured too, tagged so, and never counted as a run's.
+    [TestMethod]
+    public void A_step_of_a_preview_is_measured_with_the_preview_tag()
+    {
+        using MetricCollector<double> steps = new(CoreMetrics.StepDuration);
+
+        CoreMetrics.Step("planned", TimeSpan.FromSeconds(1), preview: true);
+
+        Assert.AreEqual(("planned", (object?)true), (steps.LastMeasurement?.Tags[SpanTags.Outcome], steps.LastMeasurement?.Tags[SpanTags.Preview]));
+        Assert.IsTrue(steps.LastMeasurement!.Tags.Keys.All(SpanTags.Allowed.Contains));
     }
 }

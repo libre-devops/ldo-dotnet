@@ -49,10 +49,23 @@ public sealed class SpanTagsTests
     }
 
     [TestMethod]
+    public void A_preview_says_so_with_a_tag_of_its_own()
+    {
+        using Activity span = new("work");
+        _ = span.Start();
+
+        SpanTags.Previewed(span);
+
+        Assert.AreEqual(true, span.GetTagItem(SpanTags.Preview));
+        Assert.IsTrue(span.TagObjects.All(tag => SpanTags.Allowed.Contains(tag.Key)));
+    }
+
+    [TestMethod]
     public void With_nothing_listening_there_is_nothing_to_write()
     {
         SpanTags.Code(null, new CodeSite("f", "x.cs", 1));
         SpanTags.Ended(null, "succeeded");
+        SpanTags.Previewed(null);
         SpanTags.Cancelled(null);
         SpanTags.Failed(null, new InvalidOperationException());
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => SpanTags.Failed(null, (Exception)null!));

@@ -87,6 +87,7 @@ internal static class PlanRules
             Ticket = AskRules.Clean(ask.Ticket),
             TicketSystem = AskRules.Clean(ask.TicketSystem),
             Notes = settings.NotesFor(role.Name),
+            RequiresApproval = settings.RequiresApproval,
         };
         return Linked(planned);
     }

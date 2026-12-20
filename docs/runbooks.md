@@ -735,6 +735,35 @@ A service not reached marks the step for a look, and says what to try:
 
 The rest of the run goes on either way: a step that then fails says its own reason too.
 
+## Previewing a run
+
+**Preview**, beside the run button, runs the runbook without changing anything. Every read is
+made for real: the sign-in, the hunts and checks, and the reads a step that changes something
+makes before it sends. Each step that changes something stops there and shows what a run would
+send, on its panel:
+
+- `pim`: that it would activate the role and for how long, and the request as it would be sent
+  (its start is set when it is sent). A role that requires approval is a warning, as a run stops
+  at the step until it's approved. Otherwise what a run would say: the role is already active,
+  its activation is in progress, or you hold no such role. A request already waiting for
+  approval, or one the role's policy refuses (a ticket it requires, a duration too long), fails
+  the step, as it fails a run.
+- `jira`: the issue, and the comment as it would be added, built as a run builds it from the
+  same results, shown as text.
+- `jira-issue`: the project, issue type, summary, priority, assignee and labels, and the
+  description as it would be sent; or the issue the `once` rule would leave alone.
+
+Such a step shows "Preview, not sent", with a dashed outline on the diagram. The steps after it
+go on as they would after a run that sent it, and [Only if](#only-if) is asked of what the
+preview gave: a step that would activate a role counts as succeeded. The summary beside the
+button starts "Preview: nothing was sent.", and so do Copy report and Save report..., which end
+with what each change would send.
+
+A preview is never kept in the runs kept, never counts as today's run, and offers no **Re-run
+failed steps**: after one, **Run** starts from the first step. **Cancel preview** stops it. A
+shift start never previews: when its time comes during a preview, it runs or offers the runbook
+once the preview ends.
+
 ## Stopping a run
 
 **Cancel run**, beside the run button while a run is under way, tells the steps that are running

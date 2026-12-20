@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Testing.Http;
+using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Atlassian.Tests.Jira;
@@ -467,6 +468,93 @@ public sealed class JiraRecordStepTests : IDisposable
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => new JiraRecordStep("jira", Words("n"), Words("p"), Record("OPS-7"), Sites.Session(network, Sites.WithToken()), null!));
     }
 
+    // A preview reads the issue's comments as a run does and adds nothing. It says what a run would
+    // add, and shows the comment from the very document a run sends: its heading, each check, a line
+    // for each row of a check's table, and the totals.
+    [TestMethod]
+    public async Task A_preview_reads_the_comments_adds_nothing_and_shows_the_comment_a_run_would_add()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        JiraRecordStep step = Step("OPS-7");
+
+        StepOutcome preview = await step.PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.preview.comment", "Would add a comment to OPS-7. Checks: 2. Findings: 1.", true, false), (preview.Summary.Code, preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        Assert.AreEqual("issue=OPS-7 link=https://contoso.atlassian.net/browse/OPS-7", string.Join(' ', preview.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
+        Assert.AreEqual("comment", preview.Draft!.Label.ToString());
+        Assert.AreEqual("Windows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\n- DeviceName: pc-01\nNew local administrators: No rows\nChecks: 2. Findings: 1.", preview.Draft.Text);
+        Assert.AreEqual("GET /rest/api/3/issue/OPS-7/comment", string.Join(", ", network.Sent.Select(sent => $"{sent.Method} {sent.Url.AbsolutePath}")));
+    }
+
+    // The comment a preview shows is the one a run then sends, and the reads are the same.
+    [TestMethod]
+    public async Task The_comment_a_preview_shows_is_the_one_a_run_then_sends_after_the_same_read()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        JiraRecordStep step = Step(Record("OPS-7") with { Comment = "Morning checks." });
+        StepOutcome preview = await step.PreviewAsync(Earlier(), CancellationToken.None);
+        string[] previewed = [.. network.Sent.Select(sent => $"{sent.Method} {sent.Url}")];
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        _ = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(JiraDrafts.Text(step.Record(Ended(Earlier())).Document), preview.Draft!.Text);
+        Assert.StartsWith("Morning checks.\nWindows 11 daily checks, 2026-12-16\n", preview.Draft.Text);
+        using JsonDocument sent = JsonDocument.Parse(Written());
+        Assert.AreEqual(step.Record(Ended(Earlier())).Document.Text, AdfText.Text(sent.RootElement));
+        Assert.AreEqual(string.Join(", ", previewed), string.Join(", ", network.Sent.Skip(previewed.Length).Where(sent => sent.Method == "GET").Select(sent => $"{sent.Method} {sent.Url}")));
+    }
+
+    // Through the runner the preview is told what became of each check, as a record is: one that
+    // failed is in the comment with its reason, and the step warns, sending nothing.
+    [TestMethod]
+    public async Task A_preview_of_the_record_says_which_checks_did_not_succeed_and_sends_nothing()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        JiraRecordStep step = Step("OPS-7");
+        Runbook runbook = new("daily", Words("Daily checks"), Words("Checks devices."), [Passing("updates"), new Broken("admins", new InvalidOperationException("token-like-text")), step]);
+
+        IReadOnlyList<StepReport> reports = await new RunbookRunner(clock).PreviewAsync(runbook, _ => { }, new HashSet<string>(), CancellationToken.None);
+
+        StepOutcome preview = reports.Single(report => report.StepId == step.Id).Outcome!;
+        Assert.AreEqual(("step.jira.not.succeeded.one", "Would add a comment to OPS-7. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.", true, true), (preview.Summary.Code, preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        StringAssert.Contains(preview.Draft!.Text, "\nNew local administrators: failed. Unexpected error (InvalidOperationException).\n", StringComparison.Ordinal);
+        Assert.DoesNotContain("token-like-text", preview.Draft.Text);
+        Assert.IsTrue(network.Sent.All(sent => sent.Method == "GET"));
+    }
+
+    // With only the person's own text, the preview's summary counts nothing, as a run's does.
+    [TestMethod]
+    public async Task A_preview_without_the_results_says_only_where_the_comment_would_go()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+
+        StepOutcome preview = await Step(Record("OPS-7") with { Comment = "Handover done.", Results = false }).PreviewAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("Would add a comment to OPS-7.", "Handover done."), (preview.Summary.ToString(), preview.Draft!.Text));
+    }
+
+    // A try Jira took without a clear answer: a run after it would find it and send nothing, so the
+    // preview says that, and leaves it for the run to find too.
+    [TestMethod]
+    public async Task A_preview_after_a_comment_jira_took_without_a_clear_answer_says_so_and_the_run_still_finds_it()
+    {
+        JiraRecordStep step = Step("OPS-7");
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        Unanswered(serverError: false);
+        _ = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(Earlier(), CancellationToken.None));
+        string written = Written();
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""")
+            .Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""");
+
+        StepOutcome preview = await step.PreviewAsync(Earlier(), CancellationToken.None);
+        StepOutcome again = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.recorded.earlier", true, null), (preview.Summary.Code, preview.Planned, preview.Draft));
+        Assert.AreEqual("step.jira.recorded.earlier", again.Summary.Code);
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
     private JiraRecordStep Step(string issue) => Step(Record(issue));
 
     private JiraRecordStep Step(JiraRecord record) => new("jira", Words("Add Jira comment"), Words("Records."), record, Sites.Session(network, Sites.WithToken()), clock);
@@ -498,6 +586,13 @@ public sealed class JiraRecordStepTests : IDisposable
     };
 
     private static StepOutcome Found(string summary, StepTable? table) => new(Words(summary), [], table);
+
+    // What a run's checks gave, as the record is told it.
+    private static Dictionary<string, StepReport> Ended(Dictionary<string, StepOutcome> earlier) =>
+        earlier.ToDictionary(check => check.Key, check => new StepReport(check.Key, StepState.Succeeded, check.Value, null, TimeSpan.Zero), StringComparer.Ordinal);
+
+    // A check that finds the updates check's row when it runs.
+    private static FakeStep Passing(string id) => new(id, [], (_, _) => Task.FromResult(Earlier()[id]));
 
     private string Written()
     {

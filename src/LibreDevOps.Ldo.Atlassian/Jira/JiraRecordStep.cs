@@ -86,6 +86,23 @@ public sealed class JiraRecordStep : RunbookStep
     public override Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
         CommentAsync(JiraSaid.Ended(waited), cancellationToken);
 
+    /// <summary>
+    /// Reads the issue's comments as a run does and adds nothing: the outcome says what a run would
+    /// add, and its draft is the comment as it would be sent.
+    /// </summary>
+    /// <param name="earlier">What each check gave in the preview, by its id.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>What a run would do, as an outcome that sent nothing.</returns>
+    public override Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+        PreviewCommentAsync(JiraFindings.Succeeded(earlier), cancellationToken);
+
+    /// <summary>As <see cref="PreviewAsync" />, told what became of each check in the preview, as <see cref="RecordAsync" /> is.</summary>
+    /// <param name="waited">What became of each check, in order.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>What a run would do, as an outcome that sent nothing.</returns>
+    public override Task<StepOutcome> PreviewRecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        PreviewCommentAsync(JiraSaid.Ended(waited), cancellationToken);
+
     /// <summary>The comment, the person's text above what the checks gave; how many rows they found between them, and how many of them ran.</summary>
     /// <param name="earlier">What each check gave, by its id.</param>
     /// <returns>The comment and the counts.</returns>
@@ -124,11 +141,8 @@ public sealed class JiraRecordStep : RunbookStep
     // it than it did before that try, Jira took it, and it isn't sent again.
     private async Task<StepOutcome> CommentAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        (AdfDocument document, int findings, int ran) = Record(ended);
-        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, document, repeat: true, cancellationToken).ConfigureAwait(false);
+        (Plan<JiraCommentChange> plan, JiraSaid said) = await PlanAsync(ended, cancellationToken).ConfigureAwait(false);
         JiraCommentChange row = plan.Rows[0];
-        JiraSaid said = new(results, checks, ended, findings, ran);
         if (Took(row))
         {
             return Outcome(said.Of(AtlassianTexts.StepRecordedEarlier, AtlassianTexts.StepRecordedEarlierOnly, new TextValue("issue", issue)), said.Missing > 0);
@@ -140,13 +154,39 @@ public sealed class JiraRecordStep : RunbookStep
         return Ended(outcome, said, cancellationToken);
     }
 
+    // A preview reads and plans as a run does, and sends nothing: what it says is what the run would,
+    // the comment as it would be sent with it. What the step remembers of an earlier try is left as it was.
+    private async Task<StepOutcome> PreviewCommentAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
+        (Plan<JiraCommentChange> plan, JiraSaid said) = await PlanAsync(ended, cancellationToken).ConfigureAwait(false);
+        JiraCommentChange row = plan.Rows[0];
+        TextValue named = new("issue", issue);
+        return Taken(row)
+            ? Outcome(said.Of(AtlassianTexts.StepRecordedEarlier, AtlassianTexts.StepRecordedEarlierOnly, named), said.Missing > 0) with { Planned = true }
+            : Outcome(said.Of(AtlassianTexts.StepPreviewComment, AtlassianTexts.StepPreviewCommentOnly, named), said.Missing > 0) with
+            {
+                Planned = true,
+                Draft = new StepDraft(AtlassianTexts.StepComment.With(), JiraDrafts.Text(row.Body)),
+            };
+    }
+
+    // What a run and a preview read before anything is sent: the comment for what became of the checks,
+    // the issue's comments, and what the summary says.
+    private async Task<(Plan<JiraCommentChange> Plan, JiraSaid Said)> PlanAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        (AdfDocument document, int findings, int ran) = Record(ended);
+        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, document, repeat: true, cancellationToken).ConfigureAwait(false);
+        return (plan, new JiraSaid(results, checks, ended, findings, ran));
+    }
+
     // Whether Jira took the last try, which got no clear answer: this is its text, and the issue holds
     // more comments that say it than it did before that try. Taken, the try is done with.
     private bool Took(JiraCommentChange row)
     {
         lock (gate)
         {
-            bool took = unanswered is { } earlier && string.Equals(earlier.Text, row.Text, StringComparison.Ordinal) && row.Existing > earlier.Existing;
+            bool took = Says(row);
             if (took)
             {
                 unanswered = null;
@@ -155,6 +195,19 @@ public sealed class JiraRecordStep : RunbookStep
             return took;
         }
     }
+
+    // Whether Jira took the last try, as Took asks, without being done with it: a preview's question.
+    private bool Taken(JiraCommentChange row)
+    {
+        lock (gate)
+        {
+            return Says(row);
+        }
+    }
+
+    // Asked holding the gate: whether the issue now holds more comments saying the last unanswered try's text than it did then.
+    private bool Says(JiraCommentChange row) =>
+        unanswered is { } earlier && string.Equals(earlier.Text, row.Text, StringComparison.Ordinal) && row.Existing > earlier.Existing;
 
     // A try that got no clear answer (no answer at all, or a server error) is remembered with what the
     // issue held before it; a clear answer, taken or refused, forgets it, so the next try is sent. A

@@ -301,6 +301,57 @@ public sealed class RunbookStepViewModelTests
             string.Join(' ', steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1).Block is { Length: > 0 } block ? block : "-")));
     }
 
+    // A change a preview planned says it is a preview, not a success, and shows what it would send.
+    [TestMethod]
+    [DataRow(false, "Preview, not sent")]
+    [DataRow(true, "Preview, warning")]
+    public void A_change_a_preview_planned_says_so_and_shows_what_it_would_send(bool warns, string line)
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], NeedsAttention: warns) { Planned = true, Draft = new StepDraft(Place.With(), "POST /requests") }, null, TimeSpan.FromSeconds(1)));
+
+        Assert.AreEqual((true, warns, line, AppTexts.RunsStatePlanned.Format()), (step.IsPlanned, step.NeedsAttention, step.StatusLine, step.StateText));
+        Assert.AreEqual(("Defender (not sent)", "POST /requests", true), (step.DraftHeading, step.DraftText, step.HasDraft));
+
+        step.Reset();
+
+        Assert.AreEqual((false, string.Empty, string.Empty, false), (step.IsPlanned, step.DraftHeading, step.DraftText, step.HasDraft));
+    }
+
+    // Only a change a preview planned shows what it would send: a run's step shows no draft.
+    [TestMethod]
+    public void A_step_that_ran_shows_no_draft()
+    {
+        RunbookStepViewModel step = Step();
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), []) { Draft = new StepDraft(Place.With(), "POST /requests") }, null, TimeSpan.Zero));
+
+        Assert.AreEqual((false, false, AppTexts.RunsStateSucceeded.Format()), (step.IsPlanned, step.HasDraft, step.StateText));
+    }
+
+    // A preview offers no run again: a step that failed or was cancelled in one isn't left over, and
+    // advice to select Re-run failed steps says to preview again instead.
+    [TestMethod]
+    public void In_a_preview_nothing_is_left_over_and_advice_says_to_preview_again()
+    {
+        RunbookStepViewModel step = Step();
+        List<string?> changed = [];
+        step.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        step.InPreview = true;
+        Assert.Contains(nameof(RunbookStepViewModel.IsLeftOver), changed);
+
+        step.Apply(new StepReport("a", StepState.Stopped, null, null, TimeSpan.Zero));
+        Assert.AreEqual((false, AppTexts.RunsWhyStoppedPreview.Format()), (step.IsLeftOver, step.Summary));
+        step.Apply(new StepReport("a", StepState.Failed, null, new AuthException(What.With(), Atlassian.Words.AtlassianTexts.StepTokenHint.With()), TimeSpan.Zero));
+        Assert.AreEqual((false, AppTexts.RunsPreviewTokenHint.Format()), (step.IsLeftOver, step.Hint));
+        step.Apply(new StepReport("a", StepState.Failed, null, new AuthException(What.With(), Fix.With()), TimeSpan.Zero));
+        Assert.AreEqual(Fix.Format(), step.Hint, "Advice that doesn't name Re-run is the step's own.");
+
+        step.InPreview = false;
+        Assert.IsTrue(step.IsLeftOver);
+    }
+
     private static RunbookStepViewModel Step() => new(FakeStep.Passing("a"), 0, 0, 1);
 
     private static RunbookStepViewModel Of(StepKind kind) => new(new KindStep(kind), 0, 0, 1);

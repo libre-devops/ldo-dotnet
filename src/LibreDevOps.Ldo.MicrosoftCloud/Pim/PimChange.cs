@@ -65,4 +65,7 @@ public sealed record PimChange : PlannedChange
 
     /// <summary>What Microsoft will check that the app cannot: approval, MFA, an authentication context.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>Whether the role's settings require approval for an activation: a request sent waits for an approver.</summary>
+    public bool RequiresApproval { get; init; }
 }

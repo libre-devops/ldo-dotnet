@@ -2185,6 +2185,101 @@ public sealed class ScreenTests
         }
     });
 
+    // A preview of the device investigation: every hunt runs, and the step that would create an issue
+    // only plans it, and shows the issue's fields and its description as a run would send them.
+    // Nothing is created or kept, and nothing is offered to run again. In the light theme too, and at
+    // a text size of 150% in another font, where Preview stays beside Run.
+    [TestMethod]
+    public void A_preview_shows_the_issue_a_run_would_create_and_creates_nothing() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        RunbookPageViewModel look = PreviewedRun(app, clock);
+        TextViewModel text = app.Settings.Appearance.Text;
+        try
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, Width, TallHeight, "runs-preview");
+
+            RunbookStepViewModel raise = look.SelectedStep;
+            Assert.AreEqual(("raise", true, true), (raise.Id, raise.IsPlanned, raise.HasDraft));
+            Assert.StartsWith(AppTexts.RunsSummaryPreview.Format(), look.SummaryText);
+            Assert.AreEqual((false, false), (look.HasHistory, look.RunAgainCommand.CanExecute(null)));
+            Button preview = Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "RunPreview");
+            Assert.AreEqual((AppTexts.RunsPreview.Format(), true), (preview.Content, preview.IsEnabled));
+            Assert.AreEqual(raise.DraftText, Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "RunDraft").Text);
+            DiagnosticsPageViewModel diagnostics = app.Diagnostics ?? throw new AssertFailedException("The demo has a diagnostics page.");
+            Assert.IsFalse(diagnostics.Requests.Any(row => row.Method != "GET" && row.Address.Contains(".atlassian.net/", StringComparison.Ordinal)), "Nothing was sent to Jira.");
+            AssertDrawn(picture);
+            AssertRunPageFits(view, narrow: false, "At 1280 by 1040");
+
+            using (Appearance light = new(Application.Current.Resources, new LightWindows()))
+            {
+                light.Follow(app.Settings.Appearance);
+                Assert.AreEqual(Theme.Light, app.Settings.Appearance.Drawn);
+                AssertLight(Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-preview"));
+            }
+
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+            using Appearance larger = new(Application.Current.Resources, new DarkWindows());
+            larger.Follow(app.Settings.Appearance);
+            text.TextFont = text.TextFonts.FirstOrDefault(font => font.Family == "Verdana") ?? text.TextFonts[0];
+            for (int step = 0; step < 5; step++)
+            {
+                text.LargerCommand.Execute(null);
+            }
+
+            Assert.AreEqual(150, text.Size);
+            AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-preview"));
+
+            // In a window of the usual size, a page narrow for its text.
+            ShellView usual = new() { DataContext = app.Shell };
+            AssertDrawn(Picture.Of(usual, Width, Height, "text-150-runs-preview-usual"));
+            AssertRunPageFits(usual, narrow: true, "At 150% on 1280 by 800");
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark, at 100%.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+    });
+
+    // A preview of the daily checks that fails at the record step, as Jira refuses its first reads:
+    // the role a run would find active is outlined as planned, and nothing offers to run again.
+    [TestMethod]
+    public void A_preview_that_fails_marks_what_it_planned_and_offers_no_re_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel runs = shell.Pages.OfType<RunbookPageViewModel>().First();
+        shell.CurrentPage = runs;
+
+        runs.PreviewCommand.Execute(null);
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
+        UiThreadHost.Until(() => !runs.IsRunning);
+        ShellView view = new() { DataContext = shell };
+        Picture picture = Picture.Of(view, Width, Height, "runs-preview-failed");
+
+        Assert.AreEqual(("jira", true), (runs.SelectedStep.Id, runs.Steps.Single(step => step.Id == "pim").IsPlanned));
+        Assert.IsFalse(Descendants(view).OfType<Button>().Any(button => ReferenceEquals(button.Command, runs.RunAgainCommand) && IsShown(button)), "A preview offers no re-run.");
+        Assert.IsEmpty(runs.History);
+        AssertDrawn(picture);
+    });
+
+    // The device investigation previewed to its end: the page chooses the step that would create an issue.
+    private static RunbookPageViewModel PreviewedRun(ComposedApp app, FakeTimeProvider clock)
+    {
+        RunbookPageViewModel look = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DeviceLookId));
+        app.Shell.CurrentPage = look;
+        look.Inputs[0].Text = "lt-con-0142";
+        look.PreviewCommand.Execute(null);
+        PassUntil(clock, look, "Succeeded Succeeded Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => !look.IsRunning);
+        return look;
+    }
+
     // The first runbook run to its end, its incidents step chosen and the first row of its table
     // chosen, as a click on the row does.
     private static RunbookPageViewModel IncidentsRun(ComposedApp app, FakeTimeProvider clock)

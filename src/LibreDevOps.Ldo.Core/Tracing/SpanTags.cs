@@ -45,10 +45,14 @@ public static class SpanTags
     /// <summary>How the work ended, as a fixed word such as succeeded, failed, cancelled or changed.</summary>
     public const string Outcome = "ldo.outcome";
 
+    /// <summary>Whether the work was a preview: every read made, and nothing changed.</summary>
+    public const string Preview = "ldo.preview";
+
     /// <summary>Every tag name this class writes.</summary>
     public static IReadOnlySet<string> Allowed { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         HttpMethod, ServerAddress, ServerPort, StatusCode, ResendCount, ErrorType, Api, SendOnce, CodeFunction, CodeFile, CodeLine, Outcome,
+        Preview,
     };
 
     /// <summary>Stamps a span with the code that started it.</summary>
@@ -98,6 +102,20 @@ public static class SpanTags
     /// <summary>Says the work was stopped: by the person, so it is no failure.</summary>
     /// <param name="span">The span, or null when nothing is listening.</param>
     public static void Cancelled(Activity? span) => Ended(span, "cancelled");
+
+    /// <summary>Says the work was a preview: its reads were made, and nothing was changed.</summary>
+    /// <param name="span">The span, or null when nothing is listening.</param>
+    public static void Previewed(Activity? span)
+    {
+        if (span is null)
+        {
+            return;
+        }
+
+#pragma warning disable RS0030 // This is the one place tags are written.
+        span.SetTag(Preview, true);
+#pragma warning restore RS0030
+    }
 
     /// <summary>
     /// Marks a span failed by an error: its type is the error's class, and the status says the error's code where it

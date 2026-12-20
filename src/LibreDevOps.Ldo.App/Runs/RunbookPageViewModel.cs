@@ -227,9 +227,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Whether a report can be saved as a file here.</summary>
     public bool CanSaveReports => saver is not null;
 
-    /// <summary>Whether a run is under way.</summary>
+    /// <summary>Whether a run is under way, or a preview.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunAgainCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyReportCommand))]
@@ -239,6 +240,19 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether what it asks for may be changed: not while it runs on what was given.</summary>
     public bool CanEditInputs => !IsRunning;
+
+    /// <summary>
+    /// Whether the steps on show are a preview's: every read ran, and each step that changes
+    /// something only planned it and sent nothing. A preview is never kept with the runs, and has
+    /// nothing to run again: Run starts from nothing.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RunAgainCommand))]
+    [NotifyPropertyChangedFor(nameof(StopText))]
+    public partial bool IsPreview { get; private set; }
+
+    /// <summary>The words on the button that cancels what is under way: a run or a preview.</summary>
+    public string StopText => IsPreview ? AppTexts.RunsStopPreview.Format() : AppTexts.RunsStop.Format();
 
     /// <summary>Where the run has got to, in a sentence.</summary>
     [ObservableProperty]
@@ -272,6 +286,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private void InputChanged()
     {
         RunCommand.NotifyCanExecuteChanged();
+        PreviewCommand.NotifyCanExecuteChanged();
         RunAgainCommand.NotifyCanExecuteChanged();
         Summarise();
     }
@@ -283,7 +298,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     // A run again keeps what succeeded and gives the rest the inputs the run started with: not
     // when the boxes now hold others, which the person would take to be used, nor on a later day
     // than the run started, when a sign-in or a role it kept may no longer hold.
-    private bool CanRunAgain() => !IsRunning && HasLeftOver() && !InputsChanged() && !FromEarlierDay();
+    private bool CanRunAgain() => !IsRunning && !IsPreview && HasLeftOver() && !InputsChanged() && !FromEarlierDay();
 
     // Whether the boxes hold other values than the run was given, each made plain as giving it does.
     private bool InputsChanged() => Inputs.Any(input => !string.Equals(
@@ -335,6 +350,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     {
         RunCommand.Cancel();
         RunAgainCommand.Cancel();
+        PreviewCommand.Cancel();
     }
 
     // What it asks for is given at the start of a run, and kept for a run again of what was left
@@ -343,7 +359,16 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private Task RunAsync(CancellationToken cancellationToken)
     {
         runbook.Inputs.Give(Inputs.ToDictionary(input => input.Name, input => input.Text, StringComparer.Ordinal));
-        return RunFromAsync([], cancellationToken);
+        return RunFromAsync([], preview: false, cancellationToken);
+    }
+
+    // A preview is given what it asks for as a run is, and runs every read; each step that changes
+    // something only plans it, and shows what it would send.
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task PreviewAsync(CancellationToken cancellationToken)
+    {
+        runbook.Inputs.Give(Inputs.ToDictionary(input => input.Name, input => input.Text, StringComparer.Ordinal));
+        return RunFromAsync([], preview: true, cancellationToken);
     }
 
     // What succeeded is kept: only what failed, and what was skipped behind it, runs.
@@ -358,12 +383,18 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             return Task.CompletedTask;
         }
 
-        return RunFromAsync(reports, cancellationToken);
+        return RunFromAsync(reports, preview: false, cancellationToken);
     }
 
-    private async Task RunFromAsync(IReadOnlyList<StepReport> kept, CancellationToken cancellationToken)
+    private async Task RunFromAsync(IReadOnlyList<StepReport> kept, bool preview, CancellationToken cancellationToken)
     {
         HashSet<string> keep = [.. kept.Where(report => report.State == StepState.Succeeded).Select(report => report.StepId)];
+        IsPreview = preview;
+        foreach (RunbookStepViewModel step in Steps)
+        {
+            step.InPreview = preview;
+        }
+
         foreach (RunbookStepViewModel step in Steps.Where(step => !keep.Contains(step.Id)))
         {
             step.Reset();
@@ -392,7 +423,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         try
         {
             HashSet<string> off = [.. Steps.Where(step => step.IsOff).Select(step => step.Id)];
-            reports = await runner.RunAsync(runbook, kept, report => Tell(home, report), off, cancellationToken);
+            reports = preview
+                ? await runner.PreviewAsync(runbook, report => Tell(home, report), off, cancellationToken)
+                : await runner.RunAsync(runbook, kept, report => Tell(home, report), off, cancellationToken);
         }
         finally
         {
@@ -404,9 +437,15 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         Summarise();
         // Kept even when the run was stopped: that is what the stop was for, so it is not asked to stop the keeping too.
-        await KeepAsync(RunRecord.Of(runbook.Id, startedAt, thisRun, keep.Count > 0, reports), CancellationToken.None);
-        // The first step that failed, or else that was stopped, is the one to look at.
-        if ((Steps.FirstOrDefault(step => step.IsFailed) ?? Steps.FirstOrDefault(step => step.IsLeftOver)) is RunbookStepViewModel leftOver)
+        // A preview sent nothing, and is never kept: the runs kept, and the rail's mark of today, are of runs alone.
+        if (!preview)
+        {
+            await KeepAsync(RunRecord.Of(runbook.Id, startedAt, thisRun, keep.Count > 0, reports), CancellationToken.None);
+        }
+
+        // The first step that failed, or else that was stopped, is the one to look at; after a
+        // preview, else the first change it planned, to read what it would send.
+        if ((Steps.FirstOrDefault(step => step.IsFailed) ?? Steps.FirstOrDefault(step => step.IsLeftOver) ?? Steps.FirstOrDefault(step => step.IsPlanned)) is RunbookStepViewModel leftOver)
         {
             SelectedStep = leftOver;
         }
@@ -635,11 +674,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     private bool CanSaveReport() => saver is not null && HasRun && !IsRunning;
 
-    // A file named for the runbook and when the run began; a cancelled dialog says nothing.
+    // A file named for the runbook and when the run began, and a preview's named as one; a cancelled dialog says nothing.
     [RelayCommand(CanExecute = nameof(CanSaveReport))]
     private void SaveReport()
     {
-        string name = $"{runbook.Id}-{TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone):yyyyMMdd-HHmm}.md";
+        string name = $"{runbook.Id}{(IsPreview ? "-preview" : string.Empty)}-{TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone):yyyyMMdd-HHmm}.md";
         SaveOutcome outcome = saver!.Save(new FileOffer(name, "Markdown", "md", Report()));
         if (outcome != SaveOutcome.Cancelled)
         {
@@ -652,7 +691,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     {
         string when = TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         TextValue seconds = new("seconds", Math.Round(took.TotalSeconds));
-        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), said, Steps);
+        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), said, Steps, IsPreview);
     }
 
     private void Summarise()
@@ -665,7 +704,8 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             int notNeeded = Steps.Count(step => step.State == StepState.NotNeeded);
 
             // A step turned off or not needed is not one to do: the counts are of the steps that run.
-            SummaryText = AppTexts.RunsSummaryRunning.FormatCount(Steps.Count - off - notNeeded, new TextValue("done", Steps.Count(step => step.State == StepState.Succeeded)));
+            TextEntry running = IsPreview ? AppTexts.RunsSummaryPreviewing : AppTexts.RunsSummaryRunning;
+            SummaryText = running.FormatCount(Steps.Count - off - notNeeded, new TextValue("done", Steps.Count(step => step.State == StepState.Succeeded)));
         }
         else if (reports.Count == 0)
         {
@@ -673,8 +713,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
         else
         {
+            // A preview says first that it sent nothing, and has nothing to run again.
             said = Said();
-            SummaryText = Next() is { } next ? $"{said} {next}" : said;
+            SummaryText = IsPreview ? $"{AppTexts.RunsSummaryPreview.Format()} {said}" : Next() is { } next ? $"{said} {next}" : said;
         }
 
         MarkToday();
@@ -739,11 +780,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     }
 
     // The rail's dot speaks for today only: a run from yesterday says nothing about today's checks.
+    // Nor does a preview once it has finished: the dot, and its words, are of today's last run.
     private void MarkToday()
     {
         RunHistoryRowViewModel? today = History.Count > 0 && History[0].IsToday ? History[0] : null;
         Mark = IsRunning ? PageMark.Busy : Of(today);
-        MarkText = Mark == PageMark.None ? string.Empty : SummaryText;
+        MarkText = Mark == PageMark.None ? string.Empty : IsPreview && !IsRunning ? Idle() : SummaryText;
     }
 
     private static PageMark Of(RunHistoryRowViewModel? today)

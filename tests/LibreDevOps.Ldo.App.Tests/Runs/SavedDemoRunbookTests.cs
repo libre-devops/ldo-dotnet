@@ -114,6 +114,31 @@ public sealed class SavedDemoRunbookTests : IDisposable
         Assert.AreEqual((2, comments[0]), (comments.Count, comments[1]));
     }
 
+    // A preview makes every read a run makes, the record step's read of the issue's comments among
+    // them, and sends nothing: a run after it makes the same requests and adds the comment, and only
+    // that. Jira refuses the first reads in a preview as it does in a run.
+    [TestMethod]
+    public async Task A_preview_makes_the_reads_a_run_makes_and_sends_nothing()
+    {
+        Runbook runbook = Saved;
+        IReadOnlyList<StepReport> refused = await PreviewAsync(runbook);
+        int before = network.Asked.Count;
+        IReadOnlyList<StepReport> preview = await PreviewAsync(runbook);
+        string[] previewed = [.. network.Asked.Skip(before).Order(StringComparer.Ordinal)];
+        before = network.Asked.Count;
+        _ = await RunAsync(runbook, []);
+        string[] ran = [.. network.Asked.Skip(before).Order(StringComparer.Ordinal)];
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed", string.Join(' ', refused.Select(report => report.State)));
+        Assert.IsTrue(preview.All(report => report.State == StepState.Succeeded));
+        Assert.AreEqual("False True False False False False True", string.Join(' ', preview.Select(report => report.Outcome!.Planned)));
+        Assert.AreEqual(("step.pim.already", "step.jira.preview.comment"), (preview[1].Outcome!.Summary.Code, preview[6].Outcome!.Summary.Code));
+        string[] sent = [.. ran.Except(previewed, StringComparer.Ordinal)];
+        Assert.AreEqual($"POST {DemoJiraSite.Host}/rest/api/3/issue/{DemoJiraSite.ChecksIssue}/comment", string.Join(", ", sent));
+        Assert.AreEqual(string.Join('\n', previewed), string.Join('\n', ran.Where(asked => !sent.Contains(asked, StringComparer.Ordinal))));
+        Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue), "Only the run added its comment.");
+    }
+
     // The engine works on the thread pool, so the made-up clock moves a little at a time and waits
     // for the work to catch up.
     private async Task<IReadOnlyList<StepReport>> RunAsync(Runbook runbook, IReadOnlyList<StepReport> kept, Action<StepReport>? onChange = null)
@@ -126,5 +151,18 @@ public sealed class SavedDemoRunbookTests : IDisposable
         }
 
         return await run;
+    }
+
+    // As RunAsync, a preview.
+    private async Task<IReadOnlyList<StepReport>> PreviewAsync(Runbook runbook)
+    {
+        Task<IReadOnlyList<StepReport>> preview = new RunbookRunner(clock).PreviewAsync(runbook, _ => { }, new HashSet<string>(), CancellationToken.None);
+        for (int tick = 0; tick < 2000 && !preview.IsCompleted; tick++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(0.1));
+            await Task.Delay(2);
+        }
+
+        return await preview;
     }
 }

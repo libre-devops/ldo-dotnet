@@ -21,4 +21,13 @@ public sealed record StepOutcome(Phrase Summary, IReadOnlyList<StepFact> Facts, 
         get => field || Incomplete;
         init;
     } = NeedsAttention;
+
+    /// <summary>
+    /// Whether a step that changes something only planned it, in a preview: it made its reads, sent
+    /// nothing, and its summary says what a run would do. Never so for a step that only reads, nor in a run.
+    /// </summary>
+    public bool Planned { get; init; }
+
+    /// <summary>What a planned change would send, word for word, such as a comment as it would be added; null when there is nothing to show.</summary>
+    public StepDraft? Draft { get; init; }
 }

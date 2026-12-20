@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -212,8 +213,29 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
     /// <summary>Whether the step failed.</summary>
     public bool IsFailed => State == StepState.Failed;
 
-    /// <summary>Whether the step failed or was stopped: a run again runs it.</summary>
-    public bool IsLeftOver => State is StepState.Failed or StepState.Stopped;
+    /// <summary>Whether the step failed or was stopped in a run: a run again runs it. Never so in a preview, which offers no run again.</summary>
+    public bool IsLeftOver => !InPreview && State is StepState.Failed or StepState.Stopped;
+
+    /// <summary>Whether the steps on show are a preview's: nothing a step would change was sent, and nothing is left over to run again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLeftOver))]
+    public partial bool InPreview { get; set; }
+
+    /// <summary>Whether a preview only planned the step's change: it sent nothing, and its summary says what a run would do.</summary>
+    [ObservableProperty]
+    public partial bool IsPlanned { get; private set; }
+
+    /// <summary>What a preview planned to send, word for word, such as the comment it would add; empty when there is none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDraft))]
+    public partial string DraftText { get; private set; } = string.Empty;
+
+    /// <summary>The heading over what a preview planned to send: what it is, and that it wasn't sent.</summary>
+    [ObservableProperty]
+    public partial string DraftHeading { get; private set; } = string.Empty;
+
+    /// <summary>Whether a preview planned something to send.</summary>
+    public bool HasDraft => DraftText.Length > 0;
 
     /// <summary>Whether there is something to do about a failure.</summary>
     public bool HasHint => Hint.Length > 0;
@@ -255,9 +277,11 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         TextValue seconds = new("seconds", Math.Round(report.Took.TotalSeconds, 1));
         State = report.State;
         NeedsAttention = report.State == StepState.Succeeded && report.Outcome?.NeedsAttention == true;
-        StateText = StateName(report.State);
+        IsPlanned = report.State == StepState.Succeeded && report.Outcome?.Planned == true;
+        StateText = IsPlanned ? AppTexts.RunsStatePlanned.Format() : StateName(report.State);
         StatusLine = report.State switch
         {
+            StepState.Succeeded when IsPlanned => NeedsAttention ? AppTexts.RunsLinePlannedAttention.Format() : AppTexts.RunsLinePlanned.Format(),
             StepState.Succeeded when NeedsAttention => AppTexts.RunsLineAttention.Format(seconds),
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
@@ -270,6 +294,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         ResultFacts = [.. (report.Outcome?.Facts ?? []).Select(fact => new StepFactViewModel(fact))];
         SentQuery = report.Outcome?.Facts.FirstOrDefault(fact => fact.Label.Code == CloudTexts.HuntingSent.Id)?.Value;
         Table = report.Outcome?.Table;
+        StepDraft? draft = IsPlanned ? report.Outcome?.Draft : null;
+        DraftHeading = draft is null ? string.Empty : AppTexts.RunsDetailDraft.Format(new TextValue("label", draft.Label.ToString()));
+        DraftText = draft?.Text ?? string.Empty;
     }
 
     private string Say(StepReport report) => report.State switch
@@ -278,7 +305,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         StepState.Waiting => AppTexts.RunsWhyWaiting.Format(),
         StepState.Running => AppTexts.RunsWhyRunning.Format(),
         StepState.Skipped => AppTexts.RunsWhySkipped.Format(),
-        StepState.Stopped => AppTexts.RunsWhyStopped.Format(),
+        StepState.Stopped => InPreview ? AppTexts.RunsWhyStoppedPreview.Format() : AppTexts.RunsWhyStopped.Format(),
         StepState.TurnedOff => AppTexts.RunsWhyTurnedOff.Format(),
         StepState.Succeeded => report.Outcome?.Summary.ToString() ?? string.Empty,
         StepState.Failed => report.Error is LdoException known
@@ -287,11 +314,20 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         _ => string.Empty,
     };
 
-    private static string Advice(Exception? error) => error switch
+    // A preview offers no Re-run failed steps: a hint that says to select it says to preview again instead.
+    private string Advice(Exception? error) => error switch
     {
         null => string.Empty,
+        LdoException { Hint: { } hint } when InPreview && PreviewHints.TryGetValue(hint.Code, out TextEntry? instead) => instead.Format(),
         LdoException known => known.Hint?.ToString() ?? string.Empty,
-        _ => AppTexts.RunsCrashedHint.Format(),
+        _ => InPreview ? AppTexts.RunsCrashedHintPreview.Format() : AppTexts.RunsCrashedHint.Format(),
+    };
+
+    // The engine's hints that name Re-run failed steps for a step a preview runs too, and what a preview says in their place.
+    private static readonly Dictionary<string, TextEntry> PreviewHints = new(StringComparer.Ordinal)
+    {
+        [CloudTexts.StepSignInNotReadyHint.Id] = AppTexts.RunsPreviewSignInHint,
+        [AtlassianTexts.StepTokenHint.Id] = AppTexts.RunsPreviewTokenHint,
     };
 
     private static string StateName(StepState state) => state switch

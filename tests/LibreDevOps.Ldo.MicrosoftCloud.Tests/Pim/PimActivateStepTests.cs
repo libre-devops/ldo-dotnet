@@ -241,6 +241,120 @@ public sealed class PimActivateStepTests : IDisposable
         Assert.IsEmpty(network.Asked);
     }
 
+    // A preview reads what a run reads and plans as a run plans, then says what a run would send: the
+    // duration and reason as planned, and the request itself. Nothing is sent, so a run after it
+    // still activates the role.
+    [TestMethod]
+    public async Task A_preview_of_an_eligible_role_says_what_a_run_would_send_and_sends_nothing()
+    {
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "global reader", null, " SOC's morning checks + hunts ", "1h"));
+
+        StepOutcome preview = await step.PreviewAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual(("Would activate Global Reader for 1h.", true, false), (preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        Assert.AreEqual("duration 1h | reason SOC's morning checks + hunts", Facts(preview));
+        Assert.AreEqual("HTTP request", preview.Draft!.Label.ToString());
+        string[] request = preview.Draft.Text.Split('\n');
+        Assert.AreEqual(("POST https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignmentScheduleRequests", "{"), (request[0], request[1]));
+
+        // The reason as it reads: the request on the wire escapes its apostrophe and plus for a web page.
+        Assert.Contains("  \"justification\": \"SOC's morning checks + hunts\",", request);
+        Assert.Contains("\"startDateTime\": \"(set when sent)\"", preview.Draft.Text);
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+        Assert.AreEqual("step.pim.activated", (await step.RunAsync(Earlier, CancellationToken.None)).Summary.Code);
+    }
+
+    // The reads a preview makes are the ones a run makes before it sends, in the same order.
+    [TestMethod]
+    [DataRow("global reader", DisplayName = "a role it would activate")]
+    [DataRow("Security Administrator", DisplayName = "a role that requires approval")]
+    [DataRow("Security Reader", DisplayName = "a role active already")]
+    public async Task A_preview_makes_the_reads_a_run_makes_before_it_sends(string role)
+    {
+        using DemoNetwork other = new(clock, strict: true);
+        using ProfileSessions otherSessions = new(DemoTenant.Parts(clock, other));
+        PimStepRole asked = new(PimArea.Entra, role, null, "Morning checks", null);
+
+        _ = await Step(asked).PreviewAsync(Earlier, CancellationToken.None);
+        try
+        {
+            _ = await Step(asked, otherSessions).RunAsync(Earlier, CancellationToken.None);
+        }
+        catch (AuthException)
+        {
+            // A role that requires approval is sent, then fails the step: its reads are what is compared.
+        }
+
+        Assert.IsTrue(network.Asked.All(each => each.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+        Assert.AreEqual(string.Join(", ", other.Asked.TakeWhile(each => each.StartsWith("GET ", StringComparison.Ordinal))), string.Join(", ", network.Asked));
+    }
+
+    // A role whose policy requires approval: a run would send the request and stop at the step, so
+    // the preview shows the request, says so as a warning, and names who approves it.
+    [TestMethod]
+    public async Task A_preview_of_a_role_that_requires_approval_shows_the_request_and_says_a_run_stops_there()
+    {
+        StepOutcome preview = await Step(new PimStepRole(PimArea.Entra, "Security Administrator", null, "Hunts", null)).PreviewAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual(("step.pim.would.request", true, true), (preview.Summary.Code, preview.Planned, preview.NeedsAttention));
+        StringAssert.Contains(Facts(preview), "note Security Administrator requires approval", StringComparison.Ordinal);
+        Assert.IsNotNull(preview.Draft);
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // Active already, or not held at all: a preview says what a run says, and is marked as a preview.
+    [TestMethod]
+    [DataRow("Security Reader", "step.pim.already", false)]
+    [DataRow("Global Administrator", "step.pim.not.held", true)]
+    public async Task A_preview_of_a_role_a_run_would_send_nothing_for_says_what_a_run_says(string role, string code, bool warns)
+    {
+        StepOutcome preview = await Step(new PimStepRole(PimArea.Entra, role, null, "Hunts", "1h")).PreviewAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual((code, true, warns, null), (preview.Summary.Code, preview.Planned, preview.NeedsAttention, preview.Draft));
+    }
+
+    // Where a run would fail before it sends anything, so does the preview, with the run's words.
+    [TestMethod]
+    [DataRow(PimArea.Azure, "Contributor", "1h", "step.pim.refused", "step.pim.ticket.hint", DisplayName = "a ticket required")]
+    [DataRow(PimArea.Entra, "global reader", "23h", "step.pim.refused", null, DisplayName = "longer than the maximum")]
+    public async Task A_preview_fails_where_the_policy_refuses_a_run_and_sends_nothing(PimArea area, string role, string duration, string code, string? hint)
+    {
+        AuthException refused = await Assert.ThrowsExactlyAsync<AuthException>(() => Step(new PimStepRole(area, role, null, "Deploy", duration)).PreviewAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual((code, hint), (refused.Code, refused.Hint?.Code));
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // A request a run sent that still waits for approval: a run would fail here, and so does the
+    // preview, without the run's advice to re-run, which a preview doesn't offer.
+    [TestMethod]
+    public async Task A_preview_of_a_role_pending_approval_fails_as_a_run_would_and_sends_nothing_more()
+    {
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "Security Administrator", null, "Hunts", null));
+        _ = await Assert.ThrowsExactlyAsync<AuthException>(() => step.RunAsync(Earlier, CancellationToken.None));
+
+        AuthException waits = await Assert.ThrowsExactlyAsync<AuthException>(() => step.PreviewAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual(("step.pim.waits", "step.pim.preview.waits.hint"), (waits.Code, waits.Hint?.Code));
+        Assert.AreEqual(1, network.Asked.Count(asked => !asked.StartsWith("GET ", StringComparison.Ordinal)));
+    }
+
+    // An activation still being provisioned: a run would read the role again until it is active; a
+    // preview says so at once, as a warning, and waits for nothing.
+    [TestMethod]
+    public async Task A_preview_of_an_activation_in_progress_says_so_at_once_and_sends_nothing_more()
+    {
+        using DemoNetwork slow = new(clock, strict: true, provisioning: TimeSpan.FromMinutes(2));
+        using ProfileSessions slowSessions = new(DemoTenant.Parts(clock, slow));
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "Global Reader", null, "Morning checks", "1h"), slowSessions);
+        _ = await Assert.ThrowsExactlyAsync<AuthException>(() => Moving(step.RunAsync(Earlier, CancellationToken.None)));
+
+        StepOutcome preview = await step.PreviewAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual(("Activation of Global Reader is in progress. No request sent.", true, true), (preview.Summary.ToString(), preview.Planned, preview.NeedsAttention));
+        Assert.AreEqual(1, slow.Asked.Count(asked => asked.StartsWith("POST ", StringComparison.Ordinal)));
+    }
+
     private static Dictionary<string, StepOutcome> Earlier => [];
 
     private PimActivateStep Step(PimStepRole role, ProfileSessions? on = null) =>

@@ -967,7 +967,156 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreNotEqual("Enter the required inputs to run.", page.SummaryText, "Once it has run, the summary is the run's.");
     }
 
+    // A preview runs every read, and a step that changes something only plans it: the page says so
+    // first, the planned step shows what it would send and is opened, and nothing is kept.
+    [TestMethod]
+    public async Task A_preview_runs_every_read_plans_each_change_and_is_never_kept()
+    {
+        FakeStep check = FakeStep.Passing("check");
+        Writer writer = new("writer", "check");
+        RunbookPageViewModel page = Page(check, writer);
+
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((1, 0, 1), (check.Runs, writer.Runs, writer.Previews));
+        Assert.AreEqual($"{AppTexts.RunsSummaryPreview.Format()} {AppTexts.RunsSummaryDone.FormatCount(2, new TextValue("seconds", 0.0))}", page.SummaryText);
+        RunbookStepViewModel planned = page.Steps[1];
+        Assert.AreEqual((true, true, false, "Preview, not sent", "Preview"), (page.IsPreview, planned.IsPlanned, page.Steps[0].IsPlanned, planned.StatusLine, planned.StateText));
+        Assert.AreEqual(("Would add a comment.", "comment (not sent)", "Checks for today."), (planned.Summary, planned.DraftHeading, planned.DraftText));
+        Assert.AreEqual((false, false), (page.Steps[0].HasDraft, string.IsNullOrEmpty(planned.DraftText)));
+        Assert.AreSame(planned, page.SelectedStep);
+        Assert.AreEqual((false, PageMark.None, string.Empty), (page.HasHistory, page.Mark, page.MarkText));
+        Assert.AreEqual((true, true, true), (page.HasRun, page.RunCommand.CanExecute(null), page.PreviewCommand.CanExecute(null)));
+        RunbookPageViewModel later = Page(check, writer);
+        await later.LoadHistoryCommand.ExecuteAsync(null);
+        Assert.IsFalse(later.HasHistory, "A preview is never kept.");
+    }
+
+    // A preview that fails offers no Re-run failed steps, nor says to select it: a step's advice says
+    // to preview again, and the summary says nothing more.
+    [TestMethod]
+    public async Task A_preview_that_fails_offers_no_re_run_and_says_to_preview_again()
+    {
+        AuthException notSignedIn = new(CloudTexts.StepSignInNotReady.With(new TextValue("problem", "no account")), CloudTexts.StepSignInNotReadyHint.With());
+        RunbookPageViewModel page = Page(FakeStep.Failing("sign-in", notSignedIn), FakeStep.Failing("crash", new InvalidOperationException()), FakeStep.Passing("a"));
+
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        Assert.AreEqual($"{AppTexts.RunsSummaryPreview.Format()} {AppTexts.RunsSummaryStopped.FormatCount(3, new TextValue("done", 1))}", page.SummaryText);
+        Assert.AreEqual((false, false, false), (page.RunAgainCommand.CanExecute(null), page.Steps[0].IsLeftOver, page.Steps[1].IsLeftOver));
+        Assert.AreEqual((AppTexts.RunsPreviewSignInHint.Format(), AppTexts.RunsCrashedHintPreview.Format()), (page.Steps[0].Hint, page.Steps[1].Hint));
+        Assert.AreSame(page.Steps[0], page.SelectedStep);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((CloudTexts.StepSignInNotReadyHint.Format(), AppTexts.RunsCrashedHint.Format()), (page.Steps[0].Hint, page.Steps[1].Hint));
+        Assert.AreEqual((true, true, false), (page.RunAgainCommand.CanExecute(null), page.Steps[0].IsLeftOver, page.IsPreview));
+    }
+
+    // Run after a preview starts from nothing: every step runs, the change is sent, and the run is kept.
+    [TestMethod]
+    public async Task Run_after_a_preview_starts_from_nothing_and_is_kept()
+    {
+        FakeStep check = FakeStep.Passing("check");
+        Writer writer = new("writer", "check");
+        RunbookPageViewModel page = Page(check, writer);
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((2, 1, 1), (check.Runs, writer.Runs, writer.Previews));
+        Assert.AreEqual((false, false, string.Empty), (page.IsPreview, page.Steps[1].IsPlanned, page.Steps[1].DraftText));
+        Assert.AreEqual(AppTexts.RunsSummaryDone.FormatCount(2, new TextValue("seconds", 0.0)), page.SummaryText);
+        Assert.AreEqual((1, PageMark.Good), (page.History.Count, page.Mark));
+    }
+
+    // While a preview is under way the page says so, and Cancel says what it cancels; a cancelled
+    // preview has nothing to finish.
+    [TestMethod]
+    public async Task While_a_preview_is_under_way_it_says_so_and_once_cancelled_has_nothing_to_finish()
+    {
+        FakeStep slow = new("slow", ["quick"], async (_, stop) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), clock, stop);
+            return FakeStep.Outcome("slow");
+        });
+        RunbookPageViewModel page = Page(FakeStep.Passing("quick"), slow);
+        Assert.AreEqual(AppTexts.RunsStop.Format(), page.StopText);
+
+        Task preview = page.PreviewCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((true, PageMark.Busy, false, false), (page.IsRunning, page.Mark, page.RunCommand.CanExecute(null), page.PreviewCommand.CanExecute(null)));
+        Assert.AreEqual(AppTexts.RunsSummaryPreviewing.FormatCount(2, new TextValue("done", 1)), page.SummaryText);
+        Assert.AreEqual(AppTexts.RunsStopPreview.Format(), page.StopText);
+        page.StopCommand.Execute(null);
+        await preview;
+
+        Assert.AreEqual($"{AppTexts.RunsSummaryPreview.Format()} {AppTexts.RunsSummaryHalted.FormatCount(2, new TextValue("done", 1))}", page.SummaryText);
+        Assert.AreEqual((AppTexts.RunsWhyStoppedPreview.Format(), false, false), (page.Steps[1].Summary, page.Steps[1].IsLeftOver, page.RunAgainCommand.CanExecute(null)));
+        Assert.IsFalse(page.HasHistory);
+    }
+
+    // A preview's report says at the top that nothing was sent, and ends with what each change would
+    // have sent; saved, its name says it was a preview.
+    [TestMethod]
+    public async Task A_previews_report_says_so_at_the_top_and_shows_what_each_change_would_send()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("check"), new Writer("writer", "check"));
+        List<string> copied = [];
+        Saver saver = new(SaveOutcome.Saved);
+        page.Connect(text => { copied.Add(text); return true; }, saver: saver);
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        page.CopyReportCommand.Execute(null);
+        page.SaveReportCommand.Execute(null);
+
+        string report = copied.Single().ReplaceLineEndings("\n");
+        Assert.StartsWith($"# A runbook for tests\n\n{AppTexts.RunsSummaryPreview.Format()}\n\nStarted 2026-12-16 07:30, duration 0 s. {AppTexts.RunsSummaryDone.FormatCount(2, new TextValue("seconds", 0.0))}\n", report);
+        Assert.EndsWith("| Preview, not sent | Would add a comment. |\n\n## Step writer is done.\n\nWould add a comment.\n\ncomment (not sent)\n\n```\nChecks for today.\n```\n", report);
+        Assert.AreEqual(("book-preview-20261216-0730.md", copied[0]), (saver.Offered!.Name, saver.Offered.Text));
+    }
+
+    // The rail's mark speaks for today's runs: a preview after one leaves the mark, and its words, to the run.
+    [TestMethod]
+    public async Task A_preview_after_todays_run_leaves_the_rails_mark_to_the_run()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("check"), new Writer("writer", "check"));
+        await page.RunCommand.ExecuteAsync(null);
+        string ran = page.SummaryText;
+
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        Assert.AreNotEqual(ran, page.SummaryText);
+        Assert.AreEqual((PageMark.Good, AppTexts.RunsSummaryToday.FormatCount(2, new TextValue("time", "07:30"), new TextValue("done", 2))), (page.Mark, page.MarkText));
+        Assert.HasCount(1, page.History);
+    }
+
     private RunbookPageViewModel Page(params RunbookStep[] steps) => new(FakeStep.Book(steps), new RunbookRunner(clock), clock, history);
+
+    // A step that changes something, as a Jira comment does: a run sends it, and a preview only plans it.
+    private sealed class Writer(string id, params string[] dependsOn) : RunbookStep(id, StepKind.Record, FakeStep.Outcome(id).Summary, FakeStep.Outcome(id).Summary, dependsOn)
+    {
+        private static readonly TextEntry Would = new("test.writer.would", "Would add a comment.");
+        private static readonly TextEntry Label = new("test.writer.label", "comment", kind: TextKind.Label);
+
+        public int Runs { get; private set; }
+
+        public int Previews { get; private set; }
+
+        public override bool Changes => true;
+
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
+        {
+            Runs++;
+            return Task.FromResult(FakeStep.Outcome(Id));
+        }
+
+        public override Task<StepOutcome> PreviewAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
+        {
+            Previews++;
+            return Task.FromResult(new StepOutcome(Would.With(), []) { Planned = true, Draft = new StepDraft(Label.With(), "Checks for today.") });
+        }
+    }
 
     // A service's refusal, with the hint a reader gives a browser sign-in's.
     private static ApiException Refused(string api, int status) => new(CloudTexts.HuntingEmpty.With(), CloudTexts.HuntingHintScopeApp.With()) { Api = api, Status = status };
