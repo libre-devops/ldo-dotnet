@@ -167,6 +167,12 @@ public sealed record ApprovalsStepSettings(StepBasics Basics) : StepSettings(Bas
 /// <param name="Basics">What every step has.</param>
 public sealed record JiraCheckStepSettings(StepBasics Basics) : StepSettings(Basics);
 
+/// <summary>A check a person makes by hand: what to do, in the team's own words, and a page that helps, when there is one.</summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Instructions">What the person is to do, its line breaks \n: at most 2,000 characters.</param>
+/// <param name="Link">A page that helps them do it, an absolute https address; null for none.</param>
+public sealed record ManualStepSettings(StepBasics Basics, string Instructions, Uri? Link = null) : StepSettings(Basics);
+
 /// <summary>
 /// A runbook as the settings file writes it, under <c>runbooks.ID</c>: a name, a purpose, and its
 /// steps in order, each waiting only for steps listed before it. Everything is checked as it is
@@ -188,7 +194,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check", "jira-issue"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
@@ -217,6 +223,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] ExpiryKeys = ["id", "kind", "name", "purpose", "after", "only_if", "within", "service_principals"];
     private static readonly string[] IngestionKeys = ["id", "kind", "name", "purpose", "after", "only_if", "workspace", "window", "quiet_after"];
     private static readonly string[] DefenderForCloudKeys = ["id", "kind", "name", "purpose", "after", "only_if", "severity"];
+    private static readonly string[] ManualKeys = ["id", "kind", "name", "purpose", "after", "only_if", "instructions", "link"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
     /// <param name="root">The settings file's top level.</param>
@@ -330,6 +337,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "approvals" => Reads(table, new ApprovalsStepSettings(basics)),
             "ingestion" => Ingestion(table, basics),
             "defender-for-cloud" => DefenderForCloud(table, basics),
+            "manual" => Manual(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             "jira-issue" => JiraIssue(table, basics),
             _ => Jira(table, basics),
@@ -673,6 +681,26 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
 
         return new IngestionStepSettings(basics, WorkspaceOf(table), days, hours);
+    }
+
+    // A check made by hand: what to do, one string or a list of lines, and a page that helps, an
+    // https address with no name or password in it, as the browser is given it.
+    private static ManualStepSettings Manual(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(ManualKeys);
+        string instructions = table.Lines("instructions") ?? table.Required("instructions");
+        if (!ManualStep.IsInstructions(instructions))
+        {
+            throw table.Wrong("instructions", $"text of up to {ManualStep.LongestInstructions} characters, with no control characters but tabs and line breaks");
+        }
+
+        Uri? link = null;
+        if (table.Text("link") is { } written && (link = ManualStep.LinkFrom(written)) is null)
+        {
+            throw table.Wrong("link", "an https address, such as https://contoso.sharepoint.com/sites/soc");
+        }
+
+        return new ManualStepSettings(basics, instructions.ReplaceLineEndings("\n"), link);
     }
 
     private static JiraStepSettings Jira(SettingsTable table, StepBasics basics)

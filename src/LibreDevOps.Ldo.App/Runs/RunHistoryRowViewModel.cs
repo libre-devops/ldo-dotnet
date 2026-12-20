@@ -35,7 +35,8 @@ public sealed class RunHistoryRowViewModel
             new[]
             {
                 run.TurnedOff > 0 ? AppTexts.RunsHistoryOff.Format(new TextValue("off", run.TurnedOff)) : string.Empty,
-                run.NotNeeded > 0 ? AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", run.NotNeeded)) : string.Empty,
+                run.NotNeeded > run.SkippedChecks ? AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", run.NotNeeded - run.SkippedChecks)) : string.Empty,
+                run.SkippedChecks > 0 ? AppTexts.RunsHistorySkippedChecks.FormatCount(run.SkippedChecks) : string.Empty,
             }.Where(part => part.Length > 0));
         TookText = AppTexts.RunsHistoryTook.Format(new TextValue("seconds", Math.Round(run.Took.TotalSeconds, 1)));
         AgainText = run.Again ? AppTexts.RunsHistoryAgain.Format() : string.Empty;
@@ -74,10 +75,10 @@ public sealed class RunHistoryRowViewModel
     /// <summary>Whether steps found something to look at.</summary>
     public bool HasLook => LookText.Length > 0;
 
-    /// <summary>How many steps were turned off, in words, or empty.</summary>
+    /// <summary>How many steps were turned off, had their condition not met, or were manual checks skipped, in words, or empty.</summary>
     public string OffText { get; }
 
-    /// <summary>Whether steps were turned off.</summary>
+    /// <summary>Whether steps were turned off, had their condition not met, or were manual checks skipped.</summary>
     public bool HasOff => OffText.Length > 0;
 
     /// <summary>How long it took.</summary>

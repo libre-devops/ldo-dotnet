@@ -24,6 +24,10 @@ public enum StepState
     /// <summary>Not run, because the person turned it off on this computer: the steps after it run as if it had done its part.</summary>
     TurnedOff,
 
-    /// <summary>Not run, because what it runs only if was not so: the steps after it run as if it had done its part.</summary>
+    /// <summary>
+    /// Not run, because what it runs only if was not so, or not done because the step found itself
+    /// not needed, as a manual check the person skipped (which says so in its outcome): the steps
+    /// after it run as if it had done its part.
+    /// </summary>
     NotNeeded,
 }

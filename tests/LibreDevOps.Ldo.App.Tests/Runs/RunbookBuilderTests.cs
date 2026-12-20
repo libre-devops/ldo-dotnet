@@ -114,6 +114,28 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.IsTrue(outcome.NeedsAttention);
     }
 
+    // A manual check sends nothing anywhere, and asks no service for a token.
+    [TestMethod]
+    public void A_manual_check_is_built_with_its_instructions_and_link_and_the_kinds_own_words()
+    {
+        Runbook runbook = Build("""
+            {"d":{"name":"D","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"mailbox","kind":"manual","instructions":["Open the SOC mailbox.","Review new reports."],"link":"https://contoso.sharepoint.com/sites/soc"},
+              {"id":"log","kind":"manual","name":"Shift log","purpose":"Reads the log. Read-only.","after":["sign-in"],"instructions":"Read the shift log."}]}}
+            """, null);
+        ManualStep mailbox = Assert.IsInstanceOfType<ManualStep>(runbook.Steps[1]);
+        ManualStep log = Assert.IsInstanceOfType<ManualStep>(runbook.Steps[2]);
+
+        Assert.AreEqual(("Manual check", "Shows the instructions and waits for your answer. Read-only."), (mailbox.Name.ToString(), mailbox.Purpose.ToString()));
+        Assert.AreEqual(("Open the SOC mailbox.\nReview new reports.", "https://contoso.sharepoint.com/sites/soc"), (mailbox.Instructions, mailbox.Link?.AbsoluteUri));
+        Assert.AreEqual(("Shift log", "Reads the log. Read-only.", null), (log.Name.ToString(), log.Purpose.ToString(), log.Link));
+        Assert.AreEqual("sign-in mailbox | log", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual((true, false, false), (mailbox.AsksPerson, mailbox.Changes, mailbox.Records));
+        Assert.IsNull(mailbox.Asks, "The runbook's page asks the person, once it is made.");
+        Assert.IsEmpty(StepReach.ServicesOf(RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"m","kind":"manual","instructions":"Look."}]}}""")).Single(), DemoTenant.Profile));
+    }
+
     [TestMethod]
     public async Task An_ingestion_step_with_no_workspace_anywhere_says_where_to_give_one()
     {

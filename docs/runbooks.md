@@ -55,6 +55,7 @@ ended a certain way (see [Only if](#only-if)).
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read, or none to read, which never counts as finding none (see [Defender for Cloud](#defender-for-cloud)) |
+| `manual` | `instructions`: text, one string or a list of lines, of up to 2,000 characters; optional `link`: an `https` address | shows the instructions and waits for your answer, Done, Found something or Skip, changing nothing (see [Manual checks](#manual-checks)) |
 | `jira`    | `issue`: an issue key; optional `comment`: text of your own, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found, when `comment` is then required; `after` names the steps it records | adds the comment and what those steps found to the issue as one comment (see [A Jira step's own text](#a-jira-steps-own-text)) |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `summary`: one line (the runbook's name when not given); optional `description`: text, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found; optional `once`: `day` (the default) or `open`; optional `priority`: a priority's name as the issue type has it (the project's default when not given); optional `assignee`: `me`, `unassigned` or a person's Atlassian account ID (the project's default when not given), with optional `assignee_name` beside an account ID; optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day or only while none is open (see [Raising a Jira issue](#raising-a-jira-issue)) |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
@@ -98,7 +99,9 @@ succeeded. The comment has a heading with the runbook's name and the day, then a
 each check, its name in bold, saying what became of it: what it found; "partial results" before
 what it found, for one that could read only part of what it should; "failed" and the reason, as
 the run page words it (never a token); "cancelled"; "skipped because an earlier step didn't
-succeed"; "disabled on this device"; or "condition not met". Under a check that found rows, the
+succeed"; "disabled on this device"; or "condition not met"; for a manual check, your answer,
+"done", "found something" or "skipped", with your note under it (see [Manual checks](#manual-checks)).
+Under a check that found rows, the
 first 20 are a table, a header row of its columns over a row each, and "and 4 more" counts the
 rest; a check that didn't succeed has no table. The totals end it, counting the checks that
 succeeded ("Checks: 2 of 3. Findings: 4."). The day is today in the time zone chosen in Settings
@@ -240,6 +243,53 @@ it. A subscription it cannot read (it needs Security Reader, or Reader) says why
 are still counted. A subscription with more than 20,000 assessments has only the first 20,000
 read, and says so.
 
+## Manual checks
+
+A `manual` step is a check you make by hand, such as reading the team's phishing mailbox, kept in
+the runbook with the rest so that it is done each time and its answer is recorded with theirs:
+
+```json
+{ "id": "mailbox", "kind": "manual", "name": "Phishing mailbox",
+  "instructions": ["Open the SOC phishing mailbox and review the reports received today.",
+                   "Note any report that needs follow-up."],
+  "link": "https://outlook.office.com/mail/" }
+```
+
+`instructions` is text, one string or a list of lines, of up to 2,000 characters with no control
+characters but tabs and line breaks. `link` is optional: an `https` address with no user name or
+password, checked when the file is read. The builder's **Manual check** block writes the same,
+and says what is wrong as you type.
+
+When its turn comes, the step waits for you. Its box in the diagram says **Action required**, a
+line above the diagram names it (a screen reader reads that line out), its panel opens with the
+instructions and **Open link**, and a note in the corner says so while you are on another page.
+Answer on its panel:
+
+- **Done**: it succeeds, and its result is your note, or "Done." without one.
+- **Found something**: it succeeds with a warning, and its result is your note, which is
+  required: it is what the next shift and the Jira record act on.
+- **Skip**: it shows **Skipped**, and the steps after it run, as they do after a step whose
+  condition was not met.
+
+The note is your own text, up to 2,000 characters. It goes to the step's result (kept with the
+run on this computer, as every step's result is), the run report and a Jira record, and nowhere
+else: a span or a measurement never holds it. In Jira it is sent as plain text, a paragraph a
+line, so it is never a link, a mention or formatting.
+
+The steps that don't wait for it run while it waits, and **Cancel run** ends the wait: the step
+shows as cancelled, and **Re-run failed steps** asks again. A re-run keeps a check you answered,
+skipped included. The builder makes a manual check wait for nothing, so it asks as the run starts
+while the rest run, and an Add Jira comment or Create Jira issue step after it waits for it and
+records your answer: "Phishing mailbox: done.", "found something." with your note under it, or
+"skipped.". One that found something counts as one finding in the totals; one skipped isn't
+counted as run, and is no warning. A step can run only if it ended with a warning, or without one
+(`needs_look`, see [Only if](#only-if)): Found something is a warning, and a check skipped is
+left out, as a step not needed is. Checks before it counts it.
+
+A runbook with a manual check is never run by itself at shift start (see [Shift start](#shift-start)).
+The step's span covers the wait, from when it asks to your answer (see
+[Telemetry](telemetry.md#what-a-span-holds)).
+
 ## Checking access first, and turning a step off
 
 Every step checks where you stand before it does anything. A `pim` step reads your roles first:
@@ -336,13 +386,14 @@ And it asks one of:
   it could not read, an alerts check that stopped at 1,000, partial results from Log Analytics, or
   no subscription to read. Its summary says so, and it ends with a warning.
 - `"needs_look": true` or `false`: whether the steps ended with a warning. Any step can be
-  asked this.
+  asked this, a manual check included: Found something is a warning.
 
 Of several steps, `"found": "some"` and `"needs_look": true` say yes when any of them found rows or
 ended with a warning. `"found": "none"` and `"needs_look": false` say yes only when none did and
 each of them gave an answer: one that failed, was cancelled, was skipped or read only part of what
-it should makes them say no, since what it would have found isn't known. A step turned off, or not
-needed by a condition of its own, is left out; with none left, the answer is no.
+it should makes them say no, since what it would have found isn't known. A step turned off, not
+needed by a condition of its own, or a manual check skipped, is left out; with none left, the
+answer is no.
 
 The step waits for the steps it asks about, whether `after` names them or not. When the answer is
 no, the step shows **Condition not met**, greyed, and says what it runs only if: nothing is sent, and the
@@ -752,6 +803,9 @@ send, on its panel:
   same results, shown as text.
 - `jira-issue`: the project, issue type, summary, priority, assignee and labels, and the
   description as it would be sent; or the issue the `once` rule would leave alone.
+- `manual`: nothing is asked, and nobody waits. The check shows "Preview, not asked", the steps
+  after it go on as they would after Done, and a Jira record in the preview says its answer is
+  given at run time.
 
 Such a step shows "Preview, not sent", with a dashed outline on the diagram. The steps after it
 go on as they would after a run that sent it, and [Only if](#only-if) is asked of what the
@@ -771,7 +825,7 @@ to stop and starts nothing more. What finished is kept, and so is a change a ser
 taken: a step shows as cancelled only when nothing of it was sent. The steps that were cancelled
 say so, and **Re-run failed steps** runs them and whatever had not started. Only Cancel run
 does this: a request that times out inside a step fails that step, and the steps that do not need
-it carry on.
+it carry on. It also ends the wait of a manual check, which Re-run failed steps asks again.
 
 ## Shift start
 
@@ -782,7 +836,7 @@ another. From that time, once a day, while the app is open on this computer:
   tables, Defender for Cloud, and reading your PIM roles) runs by itself, and a note in the corner
   says so.
 - A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
-  issue) or asks for something at Run is never run by itself. A note offers it and stays until you
+  issue), asks for something at Run, or includes a manual check is never run by itself. A note offers it and stays until you
   close it; its Open button shows the runbook's page, and it runs when you press Run there. A step that changes something which you have
   turned off on the page does not count.
 

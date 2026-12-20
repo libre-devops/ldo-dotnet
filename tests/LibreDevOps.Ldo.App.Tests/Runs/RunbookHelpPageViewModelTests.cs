@@ -52,7 +52,7 @@ public sealed class RunbookHelpPageViewModelTests
         string named = help["Step types: ".Length..help.IndexOf(". ", StringComparison.Ordinal)];
 
         Assert.StartsWith("Step types: ", help);
-        Assert.HasCount(14, Kinds(taken));
+        Assert.HasCount(15, Kinds(taken));
         Assert.AreEqual(string.Join(' ', Kinds(taken).Order(StringComparer.Ordinal)), string.Join(' ', Kinds(named).Order(StringComparer.Ordinal)));
     }
 

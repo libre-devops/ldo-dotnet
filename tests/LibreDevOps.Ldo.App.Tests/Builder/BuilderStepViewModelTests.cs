@@ -156,6 +156,30 @@ public sealed class BuilderStepViewModelTests
         Assert.AreEqual(("alerts queue", "Runs only if a check before it has a warning"), (string.Join(' ', note.OnlyIfAsked), note.OnlyIfSummary));
     }
 
+    // A manual check is a check before a step, and one a condition may name, but it lists no rows: a
+    // condition that asks about it offers Warning and Passed alone.
+    [TestMethod]
+    public void A_manual_check_counts_among_the_checks_before_a_step_and_is_asked_only_warning_or_passed()
+    {
+        SignInStepViewModel signIn = new("sign-in") { Number = 1 };
+        AlertsStepViewModel alerts = new("alerts") { Number = 2 };
+        ManualStepViewModel mailbox = new("mailbox") { Name = "Phishing mailbox", Number = 3 };
+        JiraRecordStepViewModel note = new("note") { Number = 4 };
+        note.Offer([signIn, alerts, mailbox]);
+
+        Assert.AreEqual("Always|Checks before it|2. Check alerts|3. Phishing mailbox", Chips(note.OnlyIfSteps));
+        note.OnlyIfSteps.ChooseCommand.Execute(note.OnlyIfSteps.Choices[1]);
+        Assert.AreEqual("Warning|Passed", Chips(note.OnlyIfTests));
+        note.OnlyIfTests.ChooseCommand.Execute(note.OnlyIfTests.Choices[0]);
+        Assert.AreEqual(("alerts mailbox", new StepCondition([], StepTest.NeedsLook)), (string.Join(' ', note.OnlyIfAsked), note.Condition()));
+
+        note.OnlyIfSteps.ChooseCommand.Execute(note.OnlyIfSteps.Choices[^1]);
+        Assert.AreEqual(("Warning|Passed", "Runs only if step 3 (Phishing mailbox) has a warning"), (Chips(note.OnlyIfTests), note.OnlyIfSummary));
+        note.OnlyIfSteps.ChooseCommand.Execute(note.OnlyIfSteps.Choices[2]);
+        Assert.AreEqual("Has results|No results|Warning|Passed", Chips(note.OnlyIfTests));
+        Assert.AreEqual((true, false, true), (BuilderStepViewModel.IsCheckOf("manual"), BuilderStepViewModel.FindsRowsOf("manual"), BuilderStepViewModel.IsCheckOf("hunt")));
+    }
+
     // A new issue is created only when a check before it has a warning, so a clean day creates none;
     // a new comment is always added, as a clean day is worth recording.
     [TestMethod]

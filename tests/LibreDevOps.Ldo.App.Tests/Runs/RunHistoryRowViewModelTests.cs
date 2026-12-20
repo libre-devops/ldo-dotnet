@@ -65,6 +65,23 @@ public sealed class RunHistoryRowViewModelTests
         Assert.AreEqual(string.Empty, Row(Now, [new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero)]).OffText);
     }
 
+    // A manual check the person skipped says so, apart from a step whose condition was not met.
+    [TestMethod]
+    public void A_run_with_manual_checks_skipped_says_so_apart_from_conditions_not_met()
+    {
+        RunHistoryRowViewModel row = Row(Now,
+        [
+            new StepRecord("mailbox", StepState.NotNeeded, "Skipped.", null, TimeSpan.FromMinutes(1)),
+            new StepRecord("log", StepState.NotNeeded, "Skipped.", null, TimeSpan.FromMinutes(1)),
+            new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero),
+            new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero),
+        ]);
+
+        Assert.AreEqual((true, AppTexts.RunsHistoryAllDone.FormatCount(1)), (row.AllDone, row.OutcomeText));
+        Assert.AreEqual("1 condition not met, 2 manual checks skipped", row.OffText);
+        Assert.AreEqual("1 manual check skipped", Row(Now, [new StepRecord("mailbox", StepState.NotNeeded, "Skipped.", null, TimeSpan.Zero)]).OffText);
+    }
+
     private static RunHistoryRowViewModel Row(DateTimeOffset started, StepRecord[] steps)
     {
         FakeTimeProvider clock = new(Now);

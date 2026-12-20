@@ -22,6 +22,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
     // Half past six in the morning in UTC, in a time zone an hour ahead: half past seven to the person.
     private static readonly DateTimeOffset Morning = new(2026, 12, 16, 6, 30, 0, TimeSpan.Zero);
     private static readonly TimeZoneInfo AnHourAhead = TimeZoneInfo.CreateCustomTimeZone("test-ahead", TimeSpan.FromHours(1), "An hour ahead", "An hour ahead");
+    private static readonly TextEntry ManualName = new("test.page.manual", "Phishing mailbox");
 
     private readonly FakeTimeProvider clock = Clock();
     private readonly RunHistory history = new(null);
@@ -435,6 +436,125 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
         Assert.AreEqual((1, false, string.Empty), (last.Runs, page.History[0].IsStopped, page.History[0].StoppedText));
         Assert.AreEqual(PageMark.Good, page.Mark);
+    }
+
+    // A manual check asks the person on its panel, which is shown, and says so above the diagram; the
+    // steps that don't wait for it run meanwhile, and those after it wait for the answer.
+    [TestMethod]
+    public async Task A_manual_check_asks_on_its_panel_holds_up_only_the_steps_after_it_and_its_answer_counts()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), Check("mailbox", "a"), FakeStep.Passing("after", "mailbox"), FakeStep.Passing("apart", "a"));
+        RunbookStepViewModel mailbox = page.Steps[1];
+
+        Task run = page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("a mailbox apart after", string.Join(' ', page.Steps.Select(step => step.Id)));
+        Assert.AreEqual("Succeeded Running Succeeded Waiting", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((true, mailbox, true), (mailbox.IsAsking, page.SelectedStep, page.IsAsking));
+        Assert.AreEqual("Action required: Phishing mailbox.", page.AskingText);
+        Assert.AreEqual(AppTexts.RunsSummaryRunning.FormatCount(4, new TextValue("done", 2)), page.SummaryText);
+
+        mailbox.Note = "Report from the CFO needs follow-up.";
+        mailbox.FoundCommand.Execute(null);
+        await run;
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((false, string.Empty, true), (page.IsAsking, page.AskingText, mailbox.NeedsAttention));
+        Assert.AreEqual(("Found something", "Report from the CFO needs follow-up."), (mailbox.StatusLine, mailbox.Summary));
+        Assert.AreEqual(AppTexts.RunsSummaryDoneLook.FormatCount(4, new TextValue("seconds", 0.0), new TextValue("looks", 1)), page.SummaryText);
+        Assert.AreEqual(PageMark.Attention, page.Mark);
+    }
+
+    // Two checks asking at once: the one on show stays on show, and once answered the next is shown.
+    [TestMethod]
+    public async Task Of_two_manual_checks_asking_the_one_on_show_stays_and_the_next_is_shown_once_it_is_answered()
+    {
+        RunbookPageViewModel page = Page(Check("mailbox"), Check("log"));
+
+        Task run = page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((page.Steps[0], "Action required: Phishing mailbox and Phishing mailbox."), (page.SelectedStep, page.AskingText));
+        page.Steps[0].DoneCommand.Execute(null);
+        Assert.AreEqual((page.Steps[1], "Action required: Phishing mailbox."), (page.SelectedStep, page.AskingText));
+        page.Steps[1].SkipCommand.Execute(null);
+        await run;
+
+        Assert.AreEqual("Succeeded NotNeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual(AppTexts.RunsSummaryDone.FormatCount(1, new TextValue("seconds", 0.0)) + " " + AppTexts.RunsSummarySkippedChecks.FormatCount(1), page.SummaryText);
+        Assert.AreEqual("1 manual check skipped", page.History.Single().OffText);
+    }
+
+    // Cancel run ends the wait, and Re-run failed steps asks again; a check answered is kept, skipped included.
+    [TestMethod]
+    public async Task Stop_ends_a_manual_checks_wait_and_a_run_again_asks_again_but_keeps_one_answered()
+    {
+        int tries = 0;
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        RunbookPageViewModel page = Page(flaky, Check("mailbox"), Check("log"));
+
+        Task run = page.RunCommand.ExecuteAsync(null);
+        page.Steps[1].SkipCommand.Execute(null);
+        page.Steps[2].Note = "Half read.";
+        page.StopCommand.Execute(null);
+        await run;
+
+        Assert.AreEqual("Failed NotNeeded Stopped", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((false, false, true), (page.IsAsking, page.Steps[2].IsAsking, page.RunAgainCommand.CanExecute(null)));
+
+        Task again = page.RunAgainCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((false, true, "Half read."), (page.Steps[1].IsAsking, page.Steps[2].IsAsking, page.Steps[2].Note), "The check skipped is kept; the one cancelled asks again, with what was typed.");
+        Assert.AreEqual("Skipped", page.Steps[1].StatusLine);
+        page.Steps[2].DoneCommand.Execute(null);
+        await again;
+
+        Assert.AreEqual("Succeeded NotNeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual("Half read.", page.Steps[2].Summary);
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+    }
+
+    // On another page, a note in the corner says the run waits for the person, until they close it.
+    [TestMethod]
+    public async Task A_manual_check_asking_while_its_page_is_not_on_show_leaves_a_note_that_stays()
+    {
+        RunbookPageViewModel page = Page(Check("mailbox"));
+        ShellViewModel shell = new([page, Page(FakeStep.Passing("other"))], null, isDemo: true, "1.2.3", clock: clock);
+        shell.CurrentPage = shell.Pages[1];
+
+        Task run = page.RunCommand.ExecuteAsync(null);
+
+        ToastViewModel asked = shell.Toasts.Items.Single();
+        Assert.AreEqual(($"{page.Name}: Phishing mailbox requires action.", false), (asked.Text, asked.IsFailure));
+        asked.OpenCommand.Execute(null);
+        Assert.AreSame(page, shell.CurrentPage);
+        page.Steps[0].DoneCommand.Execute(null);
+        await run;
+
+        Assert.AreEqual((StepState.Succeeded, "Done"), (page.Steps[0].State, page.Steps[0].StatusLine));
+    }
+
+    // At shift start a runbook with a manual check left on is offered, never run by itself.
+    [TestMethod]
+    public void A_runbook_with_a_manual_check_left_on_waits_for_the_person_at_shift_start()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), Check("mailbox", "a"));
+        RunbookPageViewModel off = new(FakeStep.Book(FakeStep.Passing("a"), Check("mailbox", "a")), new RunbookRunner(clock), clock, history, new HashSet<string>(["mailbox"], StringComparer.Ordinal));
+
+        Assert.AreEqual(AppTexts.ShiftWaitsForManual.Format(), page.WaitsForPerson);
+        Assert.IsNull(off.WaitsForPerson);
+        Assert.IsNull(Page(FakeStep.Passing("a")).WaitsForPerson);
+    }
+
+    // A condition on several manual checks counts them as checks.
+    [TestMethod]
+    public void A_condition_on_several_manual_checks_counts_them_as_checks()
+    {
+        RunbookStep record = new Recorder("jira", "mailbox", "log");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [Check("mailbox"), Check("log"), record], onlyIf: new Dictionary<string, StepCondition>(StringComparer.Ordinal) { ["jira"] = new StepCondition([], StepTest.NeedsLook) });
+
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+
+        Assert.AreEqual(RunbookPageViewModel.SeveralWords(StepTest.NeedsLook, AppTexts.RunsOnlyIfChecks.Format(new TextValue("count", 2))), page.Steps[2].OnlyIfText);
     }
 
     [TestMethod]
@@ -1117,6 +1237,9 @@ public sealed class RunbookPageViewModelTests : IDisposable
             return Task.FromResult(new StepOutcome(Would.With(), []) { Planned = true, Draft = new StepDraft(Label.With(), "Checks for today.") });
         }
     }
+
+    private static ManualStep Check(string id, params string[] after) =>
+        new(id, ManualName.With(), ManualName.With(), after, "Open the SOC mailbox.\nReview new reports.");
 
     // A service's refusal, with the hint a reader gives a browser sign-in's.
     private static ApiException Refused(string api, int status) => new(CloudTexts.HuntingEmpty.With(), CloudTexts.HuntingHintScopeApp.With()) { Api = api, Status = status };

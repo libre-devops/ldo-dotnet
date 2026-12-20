@@ -77,6 +77,18 @@ public static class AtlassianTexts
     /// <summary>A record's line for a check whose own run condition wasn't met.</summary>
     public static readonly TextEntry RecordNotNeeded = new("jira.record.not.needed", "{name}: condition not met.");
 
+    /// <summary>A record's line for a manual check answered Done; the person's note, when there is one, goes under it.</summary>
+    public static readonly TextEntry RecordManualDone = new("jira.record.manual.done", "{name}: done.");
+
+    /// <summary>A record's line for a manual check answered Found something; the person's note goes under it.</summary>
+    public static readonly TextEntry RecordManualFound = new("jira.record.manual.found", "{name}: found something.");
+
+    /// <summary>A record's line for a manual check the person skipped.</summary>
+    public static readonly TextEntry RecordManualSkipped = new("jira.record.manual.skipped", "{name}: skipped.");
+
+    /// <summary>A previewed record's line for a manual check, which a preview doesn't ask.</summary>
+    public static readonly TextEntry RecordManualPreview = new("jira.record.manual.preview", "{name}: the answer given at run time.");
+
     /// <summary>A check's rows that aren't listed: past the first few, or past the room the record has.</summary>
     public static readonly TextEntry RecordMore = new("jira.record.more", "and {count} more");
 

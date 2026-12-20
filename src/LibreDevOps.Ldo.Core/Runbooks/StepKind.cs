@@ -20,4 +20,7 @@ public enum StepKind
 
     /// <summary>Reads how resources stand against a security baseline, such as Defender for Cloud's recommendations.</summary>
     Posture,
+
+    /// <summary>A check a person makes by hand: the step waits for their answer.</summary>
+    Manual,
 }

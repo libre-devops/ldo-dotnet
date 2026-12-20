@@ -142,6 +142,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 session.Profile,
                 session.DefenderForCloud,
                 cloud.Severity),
+            ManualStepSettings manual => new ManualStep(basics.Id, Named(basics, AppTexts.StepManualName.With()), Meant(basics, AppTexts.StepManualPurpose.With()), basics.After, manual.Instructions, manual.Link),
             JiraStepSettings record => Jira(record, runbook, inputs, built),
             JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),
             _ => throw new ArgumentException($"The step {basics.Id} is of a kind the builder does not know.", nameof(step)),

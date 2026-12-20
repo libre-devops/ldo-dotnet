@@ -104,6 +104,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Posture}">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Cloud}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Static rb:StepKind.Manual}">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Manual}" />
+        </DataTrigger>
         <!-- Each check its own icon, as in the builder -->
         <DataTrigger Binding="{Binding Block}" Value="incidents">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Incidents}" />
@@ -134,6 +137,11 @@
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />
           <Setter TargetName="Mark" Property="m:Motion.Pulse" Value="True" />
           <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource Text.Accent}" />
+        </DataTrigger>
+        <!-- A manual check waiting for the person's answer: a person in place of the clock -->
+        <DataTrigger Binding="{Binding IsAsking}" Value="True">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.SignIn}" />
+          <Setter TargetName="Line" Property="FontWeight" Value="SemiBold" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Fine}" />
@@ -294,6 +302,12 @@
             <StackPanel Margin="18,14,18,12">
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
               <TextBlock Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+              <!-- A manual check's instructions, which can be selected and copied, and the page that helps with it -->
+              <StackPanel Margin="0,14,0,0" Visibility="{Binding IsManual, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.instructions}" />
+                <TextBox Margin="-2,4,0,0" Padding="0" AutomationProperties.AutomationId="RunManualInstructions" AutomationProperties.Name="{m:Text runs.detail.instructions}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource Focus.Ring}" FontFamily="{DynamicResource Font.Text}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" IsReadOnly="True" SelectionBrush="{DynamicResource Accent}" Style="{x:Null}" Text="{Binding Instructions, Mode=OneWay}" TextWrapping="Wrap" />
+                <ItemsControl Margin="0,8,0,0" Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding LinkFacts}" Style="{StaticResource Items.HideEmpty}" />
+              </StackPanel>
               <!-- What the profile's sign-in is known not to reach of it, and why, as its reader says when refused -->
               <StackPanel Margin="0,10,0,0" Visibility="{Binding HasReach, Converter={StaticResource Show.WhenTrue}}">
                 <TextBlock AutomationProperties.AutomationId="RunStepReach" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ReachText}" TextWrapping="Wrap" />
@@ -306,6 +320,17 @@
               <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
               <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
               <ItemsControl Margin="0,8,0,0" Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
+              <!-- A manual check waiting for the person: a note in their own words, then their answer -->
+              <StackPanel Margin="0,12,0,0" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.manual.note}" />
+                <TextBox Margin="0,4,0,0" MaxHeight="160" AutomationProperties.AutomationId="RunManualNote" AutomationProperties.HelpText="{m:Text runs.manual.note.tip}" AutomationProperties.Name="{m:Text runs.manual.note}" MaxLength="2000" Style="{StaticResource Input.Lines}" Tag="{m:Text runs.manual.note.hint}" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text runs.manual.note.tip}" VerticalScrollBarVisibility="Auto" />
+                <!-- The buttons' margins and the panel's own cancel out, so a button wrapped to a line of its own starts at its edge -->
+                <WrapPanel Margin="-8,2,0,0">
+                  <Button Margin="8,8,0,0" MinHeight="30" AutomationProperties.AutomationId="RunManualDone" Command="{Binding DoneCommand}" Content="{m:Text runs.manual.done}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.OnAccent}" Style="{StaticResource Button.Primary}" ToolTip="{m:Text runs.manual.done.tip}" />
+                  <Button Margin="8,8,0,0" MinHeight="30" AutomationProperties.AutomationId="RunManualFound" Command="{Binding FoundCommand}" Content="{m:Text runs.manual.found}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text runs.manual.found.tip}" ToolTipService.ShowOnDisabled="True" />
+                  <Button Margin="8,8,0,0" MinHeight="30" AutomationProperties.AutomationId="RunManualSkip" Command="{Binding SkipCommand}" Content="{m:Text runs.manual.skip}" FontSize="{DynamicResource Size.13}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text runs.manual.skip.tip}" />
+                </WrapPanel>
+              </StackPanel>
             </StackPanel>
             <!-- The table the step found, as the Hunting page draws its results: found, sorted, copied
                  or saved whole, though only its first rows are drawn. A row the step gave a page opens
@@ -483,6 +508,18 @@
               </ItemsControl>
               <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text runs.inputs.tip}" TextWrapping="Wrap" />
             </StackPanel>
+          </Border>
+
+          <!-- What waits for the person's answer while the run goes on, read out as it changes -->
+          <Border Margin="0,16,0,0" Padding="14,10" Background="{DynamicResource Accent.Tint}" CornerRadius="8" Visibility="{Binding IsAsking, Converter={StaticResource Show.WhenTrue}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Path Margin="0,2,0,0" VerticalAlignment="Top" Data="{StaticResource Icon.SignIn}" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon}" />
+              <TextBlock Grid.Column="1" Margin="10,0,0,0" AutomationProperties.AutomationId="RunAsking" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Body}" TargetUpdated="OnSaid" Text="{Binding AskingText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap" />
+            </Grid>
           </Border>
 
           <!-- The steps left on that the profile's sign-in can't run, said before a run: nothing is stopped -->

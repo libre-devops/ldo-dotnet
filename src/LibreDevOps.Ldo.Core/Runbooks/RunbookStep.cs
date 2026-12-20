@@ -46,6 +46,13 @@ public abstract class RunbookStep(string id, StepKind kind, Phrase name, Phrase 
     /// </summary>
     public virtual bool Records => false;
 
+    /// <summary>
+    /// Whether it waits for a person's answer when its turn comes, as a manual check does. A
+    /// runbook holding such a step only runs when a person presses Run, never by itself. False
+    /// unless a step says otherwise.
+    /// </summary>
+    public virtual bool AsksPerson => false;
+
     /// <summary>Does the step's work.</summary>
     /// <param name="earlier">What each step this one depends on gave, by its id.</param>
     /// <param name="cancellationToken">Stops the work.</param>

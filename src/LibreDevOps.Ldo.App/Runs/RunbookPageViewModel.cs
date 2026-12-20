@@ -18,7 +18,7 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// The runbook page: one button that runs a named set of steps, a diagram of them that fills in
 /// as they run, and a pane that shows what the chosen step sends and what came back.
 /// </summary>
-public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteActions
+public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteActions, IAsksPerson
 {
     /// <inheritdoc />
     public IEnumerable<PaletteItem> PaletteActions => [new(AppTexts.PaletteRun.Format(new TextValue("name", Title)), Name, this, RunCommand)];
@@ -47,6 +47,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     // The roles a PIM step activated in the run the steps show, re-runs included.
     private readonly List<string> activated = [];
+
+    // The thread the run started on, where the runner's news and a manual check's question are brought.
+    private SynchronizationContext? home;
 
     /// <summary>Makes the page for a runbook.</summary>
     /// <param name="runbook">The runbook.</param>
@@ -80,6 +83,24 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         }
 
         Steps = steps;
+
+        // A manual check asks this page for its answer, and the page says what waits for the person.
+        foreach (ManualStep check in runbook.Steps.OfType<ManualStep>())
+        {
+            check.Asks = this;
+        }
+
+        foreach (RunbookStepViewModel step in steps)
+        {
+            step.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(RunbookStepViewModel.IsAsking))
+                {
+                    Asking();
+                }
+            };
+        }
+
         Inputs = [.. runbook.Inputs.Asked.Select(input => new RunInputViewModel(input, InputChanged))];
         this.keepTurnedOff = keepTurnedOff ?? (_ => true);
         foreach (RunbookStepViewModel step in steps.Where(step => turnedOff?.Contains(step.Id) == true))
@@ -132,13 +153,16 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>
     /// Why it waits for a person to press Run at the start of a shift, or null when it may run by
-    /// itself: it asks for something at Run, or a step left on changes something.
+    /// itself: it asks for something at Run, a step left on asks for their answer as it runs (a
+    /// manual check), or a step left on changes something.
     /// </summary>
     public string? WaitsForPerson => HasInputs
         ? AppTexts.ShiftWaitsForInputs.Format()
-        : runbook.Steps.Any(step => step.Changes && !Steps.Single(shown => shown.Id == step.Id).IsOff)
-            ? AppTexts.ShiftWaitsForChanges.Format()
-            : null;
+        : runbook.Steps.Any(step => step.AsksPerson && !Steps.Single(shown => shown.Id == step.Id).IsOff)
+            ? AppTexts.ShiftWaitsForManual.Format()
+            : runbook.Steps.Any(step => step.Changes && !Steps.Single(shown => shown.Id == step.Id).IsOff)
+                ? AppTexts.ShiftWaitsForChanges.Format()
+                : null;
 
     /// <summary>
     /// What the open profile's sign-in is known not to reach, by step id: each such step says so in
@@ -177,6 +201,54 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether the page names steps the sign-in can't run.</summary>
     public bool HasReach => ReachText.Length > 0;
+
+    /// <summary>What waits for the person's answer, said above the diagram while it does, such as Action required: Check the SOC mailbox.; empty at any other time.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAsking))]
+    public partial string AskingText { get; private set; } = string.Empty;
+
+    /// <summary>Whether a manual check waits for the person's answer.</summary>
+    public bool IsAsking => AskingText.Length > 0;
+
+    /// <summary>
+    /// Asks the person for a manual check's answer on its panel, brought to the thread the run
+    /// started on: the step shows the note and Done, Found something and Skip until one is chosen.
+    /// The steps that don't wait for it run meanwhile, and a stop ends the wait.
+    /// </summary>
+    /// <param name="check">The manual check.</param>
+    /// <param name="cancellationToken">Stops the wait: the run was stopped.</param>
+    /// <returns>The person's answer.</returns>
+    public async Task<ManualAnswer> AskAsync(ManualStep check, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        TaskCompletionSource<ManualAnswer> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenRegistration stop = cancellationToken.Register(() => answer.TrySetCanceled(cancellationToken));
+        Bring(() => Ask(check, answer));
+        return await answer.Task.ConfigureAwait(false);
+    }
+
+    // The step asks, and its panel is shown; on another page, a note in the corner says so.
+    private void Ask(ManualStep check, TaskCompletionSource<ManualAnswer> answer)
+    {
+        RunbookStepViewModel step = Steps.First(each => each.Id == check.Id);
+        step.Ask(answer);
+        if (step.IsAsking && !IsShown)
+        {
+            Toast(new ToastEventArgs(AppTexts.RunsAskToast.Format(new TextValue("name", Name), new TextValue("step", step.Name)), stays: true, opens: Id));
+        }
+    }
+
+    // What waits for the person is said above the diagram, and its panel shown, unless the one on
+    // show waits too; once that is answered, the next that waits is shown.
+    private void Asking()
+    {
+        string[] asking = [.. Steps.Where(step => step.IsAsking).Select(step => step.Name)];
+        AskingText = asking.Length > 0 ? AppTexts.RunsSummaryAsking.Format(new TextValue("steps", Listed(asking))) : string.Empty;
+        if (!SelectedStep.IsAsking && Steps.FirstOrDefault(step => step.IsAsking) is { } next)
+        {
+            SelectedStep = next;
+        }
+    }
 
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
@@ -388,7 +460,8 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     private async Task RunFromAsync(IReadOnlyList<StepReport> kept, bool preview, CancellationToken cancellationToken)
     {
-        HashSet<string> keep = [.. kept.Where(report => report.State == StepState.Succeeded).Select(report => report.StepId)];
+        // What a run again keeps, as the runner does: what succeeded, and a manual check the person skipped.
+        HashSet<string> keep = [.. kept.Where(report => report.IsSettled).Select(report => report.StepId)];
         IsPreview = preview;
         foreach (RunbookStepViewModel step in Steps)
         {
@@ -411,7 +484,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         Summarise();
 
         // The runner tells of each change on whichever thread it happens: bring it back here.
-        SynchronizationContext? home = SynchronizationContext.Current;
+        home = SynchronizationContext.Current;
         DateTimeOffset startedAt = clock.GetUtcNow();
         long started = clock.GetTimestamp();
         if (keep.Count == 0)
@@ -483,16 +556,31 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         Summarise();
     }
 
-    private void Tell(SynchronizationContext? home, StepReport report)
+    private void Tell(SynchronizationContext? context, StepReport report)
     {
-        if (home is null)
+        if (context is null)
         {
             Show(report);
         }
         else
         {
 #pragma warning disable VSTHRD001 // Posting is the one way back to the thread a view model lives on from a project that has no UI library. It never waits, so it cannot deadlock.
-            home.Post(_ => Show(report), null);
+            context.Post(_ => Show(report), null);
+#pragma warning restore VSTHRD001
+        }
+    }
+
+    // Brings work to the thread the run started on, behind the news already on its way there.
+    private void Bring(Action work)
+    {
+        if (home is null)
+        {
+            work();
+        }
+        else
+        {
+#pragma warning disable VSTHRD001 // As in Tell: posting never waits, so it cannot deadlock.
+            home.Post(_ => work(), null);
 #pragma warning restore VSTHRD001
         }
     }
@@ -728,6 +816,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         int done = reports.Count(report => report.State == StepState.Succeeded);
         int off = reports.Count(report => report.State == StepState.TurnedOff);
         int notNeeded = reports.Count(report => report.State == StepState.NotNeeded);
+        int skipped = reports.Count(report => report is { State: StepState.NotNeeded, Outcome: not null });
         if (done + off + notNeeded < reports.Count)
         {
             TextValue doneValue = new("done", done);
@@ -749,9 +838,14 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             summary += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
         }
 
-        if (notNeeded > 0)
+        if (notNeeded > skipped)
         {
-            summary += " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", notNeeded));
+            summary += " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", notNeeded - skipped));
+        }
+
+        if (skipped > 0)
+        {
+            summary += " " + AppTexts.RunsSummarySkippedChecks.FormatCount(skipped);
         }
 
         return summary;
@@ -838,7 +932,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             return ConditionWords(condition.Test, asked[0].Name.ToString());
         }
 
-        TextEntry counted = asked.All(each => each.Kind is StepKind.Query or StepKind.Posture) ? AppTexts.RunsOnlyIfChecks : AppTexts.RunsOnlyIfSteps;
+        TextEntry counted = asked.All(each => each.Kind is StepKind.Query or StepKind.Posture or StepKind.Manual) ? AppTexts.RunsOnlyIfChecks : AppTexts.RunsOnlyIfSteps;
         return SeveralWords(condition.Test, counted.Format(new TextValue("count", asked.Length)));
     }
 

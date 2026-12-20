@@ -9,10 +9,12 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 /// What a runbook's checks found, as a document for Jira: a heading with the runbook's name and the
 /// day; a paragraph for each check, its name in bold, saying what it found (and that it read only in
 /// part, when it did) or what became of it when it didn't run (failed and why, cancelled, skipped,
-/// disabled or not needed); under a check with rows, the first of them as a table, a header row of
-/// its columns over a row each; and the totals. A record's comment and a raised issue's description
-/// say the same. The document is kept to a length Jira takes, counted over its text, and the same
-/// checks and results always give the same document, so a comment that says it already is found.
+/// disabled or not needed); for a manual check, the person's answer (done, found something or
+/// skipped), with their note under it as plain text, a paragraph a line; under a check with rows, the
+/// first of them as a table, a header row of its columns over a row each; and the totals, in which a
+/// manual check that found something is one finding. A record's comment and a raised issue's
+/// description say the same. The document is kept to a length Jira takes, counted over its text, and
+/// the same checks and results always give the same document, so a comment that says it already is found.
 /// </summary>
 public static class JiraFindings
 {
@@ -58,7 +60,7 @@ public static class JiraFindings
         StepReport?[] reports = [.. checks.Select(check => ended.GetValueOrDefault(check.Id))];
         StepOutcome?[] outcomes = [.. reports.Select(report => report is { State: StepState.Succeeded } ? report.Outcome : null)];
         int ran = outcomes.Count(outcome => outcome is not null);
-        int findings = outcomes.Sum(outcome => outcome?.Table?.Rows.Count ?? 0);
+        int findings = checks.Select((check, index) => Found(check, outcomes[index])).Sum();
         string first = AtlassianTexts.RecordHeading.Format(new TextValue("title", Shorten.To(JiraNewIssues.OneLine(heading), LongestLine)), new TextValue("date", day));
         string last = ran == checks.Count
             ? AtlassianTexts.RecordTotal.Format(new TextValue("checks", checks.Count), new TextValue("findings", findings))
@@ -67,10 +69,15 @@ public static class JiraFindings
         // The text counted is the text the document reads back as: a line for each paragraph, the
         // heading and each table cell, each line after the first taking a line break too. What always
         // stays is set aside first: the heading, the totals, a line counting the rows not listed for
-        // each check that has rows (sized as if none were), and each check's own line, cut to an even
-        // share when there are too many checks for their lines to fit whole. Each check's rows are
-        // then listed in order while they fit in what is left.
+        // each check that has rows (sized as if none were), each manual check's note, cut to an even
+        // share of half the room when the notes together would take more, and each check's own line,
+        // cut to an even share when there are too many checks for their lines to fit whole. Each
+        // check's rows are then listed in order while they fit in what is left.
         int room = longest - first.Length - (last.Length + 1) - outcomes.Sum(outcome => outcome?.Table is { Rows.Count: > 0 } table ? More(table.Rows.Count).Length + 1 : 0);
+        string[] written = [.. checks.Select((check, index) => check.Kind == StepKind.Manual ? string.Join('\n', AdfText.Lines(ManualAnswer.Plain(ManualStep.NoteOf(outcomes[index])))) : string.Empty)];
+        int noted = written.Count(note => note.Length > 0);
+        string[] notes = [.. written.Select(note => Shorten.To(note, Math.Max(ShortestLine, room / 2 / Math.Max(noted, 1))))];
+        room -= notes.Sum(note => note.Length > 0 ? note.Length + 1 : 0);
         int most = Math.Clamp((room / Math.Max(checks.Count, 1)) - 1, ShortestLine, LongestLine);
         string[] said = [.. checks.Select((check, index) => Shorten.To(JiraNewIssues.OneLine(Said(check, reports[index])), most))];
         int left = room - said.Sum(line => line.Length + 1);
@@ -78,6 +85,9 @@ public static class JiraFindings
         for (int index = 0; index < checks.Count; index++)
         {
             blocks.Add(new AdfParagraph(said[index], Bold(said[index], JiraNewIssues.OneLine(checks[index].Name.ToString()))));
+
+            // The person's own words, sent as the characters they are: never a link, a mention or markup.
+            blocks.AddRange(AdfText.Lines(notes[index]).Select(line => new AdfParagraph(line)));
             if (outcomes[index]?.Table is not { } table)
             {
                 continue;
@@ -111,14 +121,23 @@ public static class JiraFindings
         return earlier.ToDictionary(pair => pair.Key, pair => new StepReport(pair.Key, StepState.Succeeded, pair.Value, null, TimeSpan.Zero), StringComparer.Ordinal);
     }
 
+    // What a check found, for the totals: its rows, or one for a manual check that found something.
+    private static int Found(RunbookStep check, StepOutcome? outcome) =>
+        outcome?.Table?.Rows.Count ?? (check.Kind == StepKind.Manual && outcome?.NeedsAttention == true ? 1 : 0);
+
     // A check's line: its name and summary when it ran (saying so when it read only in part), or what
-    // became of it. A failure is told in the app's own words for it, on one line: never an
-    // exception's text. A check left out can't be told apart, so its line says only that it didn't run.
+    // became of it; for a manual check, the person's answer, its note going under the line. A failure
+    // is told in the app's own words for it, on one line: never an exception's text. A check left out
+    // can't be told apart, so its line says only that it didn't run.
     private static string Said(RunbookStep check, StepReport? report)
     {
         TextValue name = new("name", check.Name.ToString());
         return report switch
         {
+            { State: StepState.Succeeded, Outcome.Planned: true } when check.Kind == StepKind.Manual => AtlassianTexts.RecordManualPreview.Format(name),
+            { State: StepState.Succeeded, Outcome.NeedsAttention: true } when check.Kind == StepKind.Manual => AtlassianTexts.RecordManualFound.Format(name),
+            { State: StepState.Succeeded } when check.Kind == StepKind.Manual => AtlassianTexts.RecordManualDone.Format(name),
+            { State: StepState.NotNeeded, Outcome: not null } => AtlassianTexts.RecordManualSkipped.Format(name),
             { State: StepState.Succeeded, Outcome: { Incomplete: true } partial } => AtlassianTexts.RecordPartial.Format(name, new TextValue("summary", partial.Summary.ToString())),
             { State: StepState.Succeeded, Outcome: { } outcome } => AtlassianTexts.RecordCheck.Format(name, new TextValue("summary", outcome.Summary.ToString())),
             { State: StepState.Failed, Error: { } error } => AtlassianTexts.RecordFailed.Format(name, new TextValue("problem", JiraNewIssues.OneLine(Problem.From(error).Text))),

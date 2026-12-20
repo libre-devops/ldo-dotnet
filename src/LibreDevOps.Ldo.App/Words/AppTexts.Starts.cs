@@ -26,7 +26,16 @@ public static partial class AppTexts
     public static readonly TextEntry StartHandoverName = new("start.handover.name", "Shift handover");
 
     /// <summary>What the handover does.</summary>
-    public static readonly TextEntry StartHandoverPurpose = new("start.handover.purpose", "Lists open incidents from the last 7 days, devices missing security updates, stale tables and High recommendations in Defender for Cloud.");
+    public static readonly TextEntry StartHandoverPurpose = new("start.handover.purpose", "Lists open incidents from the last 7 days, devices missing security updates, stale tables and High recommendations in Defender for Cloud, and asks you to review the shift log.");
+
+    /// <summary>The handover's manual check of the shift log.</summary>
+    public static readonly TextEntry StartShiftLogName = new("start.shift.log.name", "Shift log");
+
+    /// <summary>What that check is for.</summary>
+    public static readonly TextEntry StartShiftLogPurpose = new("start.shift.log.purpose", "Asks you to review the shift log and open cases before you hand over. Read-only.");
+
+    /// <summary>What that check asks of the person, as a team might write it.</summary>
+    public static readonly TextEntry StartShiftLogInstructions = new("start.shift.log.instructions", "Read the shift log and the open cases.\nNote anything the next shift needs to follow up.");
 
     /// <summary>A starting runbook's hunt for devices behind on their updates, when the library has no hunt to fill it.</summary>
     public static readonly TextEntry StartUpdatesName = new("start.updates.name", "Devices missing security updates");

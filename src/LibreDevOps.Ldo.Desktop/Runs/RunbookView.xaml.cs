@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace LibreDevOps.Ldo.Desktop.Runs;
 
@@ -38,4 +40,15 @@ public sealed partial class RunbookView : UserControl
     }
 
     private void Fit() => IsNarrow = ActualWidth > 0 && ActualWidth < NarrowBelow * (double)GetValue(TextScaleProperty);
+
+    // What waits for the person's answer is read out as it changes, wherever the keyboard is: a
+    // screen reader would not hear it otherwise. An element with no automation peer cannot be read
+    // out, and is left alone.
+    private void OnSaid(object sender, DataTransferEventArgs e)
+    {
+        if (sender is TextBlock { Text.Length: > 0 } said && UIElementAutomationPeer.CreatePeerForElement(said) is { } peer)
+        {
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+    }
 }

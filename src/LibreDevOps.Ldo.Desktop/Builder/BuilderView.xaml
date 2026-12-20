@@ -45,6 +45,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="defender-for-cloud">
           <Setter Property="Data" Value="{StaticResource Icon.Cloud}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="manual">
+          <Setter Property="Data" Value="{StaticResource Icon.Manual}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="jira-check">
           <Setter Property="Data" Value="{StaticResource Icon.Record}" />
         </DataTrigger>
@@ -609,6 +612,28 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.quiet.after}" />
           <ContentControl Grid.Column="1" Content="{Binding QuietAfter}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <!-- A manual check: what the person is to do, in the team's own words, and a page that helps, shown on its panel when it runs -->
+    <DataTemplate DataType="{x:Type b:ManualStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.instructions}" />
+          <TextBox Grid.Column="1" MinHeight="96" MaxHeight="240" AutomationProperties.AutomationId="BuilderManualInstructions" AutomationProperties.HelpText="{m:Text builder.instructions.tip}" AutomationProperties.Name="{m:Text builder.instructions}" MaxLength="2000" Style="{StaticResource Input.Lines}" Tag="{m:Text builder.instructions.hint}" Text="{Binding Instructions, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.instructions.tip}" VerticalScrollBarVisibility="Auto" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.link}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderManualLink" AutomationProperties.HelpText="{m:Text builder.link.tip}" AutomationProperties.Name="{m:Text builder.link}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.link.hint}" Text="{Binding Link, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.link.tip}" />
         </Grid>
       </StackPanel>
     </DataTemplate>

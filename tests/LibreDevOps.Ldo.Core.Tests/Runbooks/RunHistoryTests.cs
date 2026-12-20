@@ -49,6 +49,11 @@ public sealed class RunHistoryTests : IDisposable
         Assert.IsFalse(new RunRecord("daily", Morning, TimeSpan.Zero, false, [new StepRecord("pim", StepState.TurnedOff, null, null, TimeSpan.Zero)]).AllDone);
         RunRecord withNotNeeded = new("daily", Morning, TimeSpan.Zero, false, [new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero), new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero), withOff.Steps[0]]);
         Assert.AreEqual((true, 1, 1, 1), (withNotNeeded.AllDone, withNotNeeded.NotNeeded, withNotNeeded.TurnedOff, withNotNeeded.ToRun));
+
+        // A manual check skipped is not needed too, and the only one that says so itself.
+        RunRecord withSkipped = withNotNeeded with { Steps = [.. withNotNeeded.Steps, new StepRecord("mailbox", StepState.NotNeeded, "Skipped.", null, TimeSpan.Zero)] };
+        Assert.AreEqual((true, 2, 1, 1), (withSkipped.AllDone, withSkipped.NotNeeded, withSkipped.SkippedChecks, withSkipped.ToRun));
+        Assert.AreEqual(0, withNotNeeded.SkippedChecks);
     }
 
     [TestMethod]

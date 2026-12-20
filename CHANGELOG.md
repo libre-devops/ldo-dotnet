@@ -6,6 +6,12 @@
   send without sending it: the PIM request, the Jira comment, or the Jira issue with its fields and
   description. A preview is never kept in the run history, never counts as a shift start's run and
   offers no Re-run failed steps, and its report says at the top that it was a preview.
+- Runbooks: a Manual check step for a check made by hand, such as reading the phishing mailbox.
+  It shows its instructions and an optional link, and waits for Done, Found something (with a
+  note) or Skip while the other steps run. Its answer goes in the run report and the Jira record,
+  run conditions and Checks before it count it, and a runbook with one is offered at shift start,
+  never run by itself. Steps now start as soon as the steps they wait for end, so a long step holds
+  up only the steps after it.
 - Runbooks: an incidents check's table has Devices, Users and Updated columns, and a hunt after it
   can be given the devices or users, each one a value of its own. The check can read anyone's
   incidents, unassigned ones or the signed-in user's, open ones at any time, by when they were

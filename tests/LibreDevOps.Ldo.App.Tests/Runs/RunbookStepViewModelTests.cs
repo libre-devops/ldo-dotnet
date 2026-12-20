@@ -26,6 +26,7 @@ public sealed class RunbookStepViewModelTests
     private static readonly TextEntry Fix = new("test.step.fix", "Sign in again.");
     private static readonly TextEntry Label = new("test.step.label", "rows");
     private static readonly TextEntry Place = new("test.step.place", "Defender", kind: TextKind.Label);
+    private static readonly TextEntry Mailbox = new("test.step.mailbox", "Phishing mailbox");
 
     [TestMethod]
     public void A_step_starts_out_waiting_and_knows_its_place_in_the_diagram()
@@ -230,6 +231,7 @@ public sealed class RunbookStepViewModelTests
         Assert.AreEqual(AppTexts.RunsKindRecord.Format(), Of(StepKind.Record).KindText);
         Assert.AreEqual(AppTexts.RunsKindNetwork.Format(), Of(StepKind.Network).KindText);
         Assert.AreEqual(AppTexts.RunsKindPosture.Format(), Of(StepKind.Posture).KindText);
+        Assert.AreEqual(AppTexts.RunsKindManual.Format(), Of(StepKind.Manual).KindText);
         Assert.AreEqual("77", Of((StepKind)77).KindText);
     }
 
@@ -351,6 +353,125 @@ public sealed class RunbookStepViewModelTests
         step.InPreview = false;
         Assert.IsTrue(step.IsLeftOver);
     }
+
+    // Its panel shows the team's instructions and a way to the page that helps; another step has neither.
+    [TestMethod]
+    public void A_manual_check_shows_its_instructions_and_its_link_as_open_link()
+    {
+        RunbookStepViewModel step = Manual(new Uri("https://contoso.sharepoint.com/sites/soc"));
+
+        Assert.AreEqual((true, "Open the SOC mailbox.\nReview new reports."), (step.IsManual, step.Instructions));
+        StepFactViewModel link = step.LinkFacts.Single();
+        Assert.AreEqual(("Open link", "https://contoso.sharepoint.com/sites/soc", "link"), (link.LinkText, link.Link?.AbsoluteUri, link.LinkTarget));
+        Assert.IsEmpty(Manual(null).LinkFacts);
+        Assert.AreEqual((false, string.Empty, 0), (Step().IsManual, Step().Instructions, Step().LinkFacts.Count));
+        Assert.AreEqual(("Manual", false), (step.KindText, step.IsAsking));
+    }
+
+    // Asked, it says what it waits for, everywhere a step's state is said; the answers are there only then.
+    [TestMethod]
+    public void A_manual_check_asked_says_action_required_and_offers_the_answers()
+    {
+        RunbookStepViewModel step = Manual(null);
+        TaskCompletionSource<ManualAnswer> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.IsFalse(step.DoneCommand.CanExecute(null) || step.FoundCommand.CanExecute(null) || step.SkipCommand.CanExecute(null));
+
+        step.Apply(new StepReport("mailbox", StepState.Running, null, null, TimeSpan.Zero));
+        step.Ask(answer);
+
+        Assert.AreEqual((true, StepState.Running), (step.IsAsking, step.State));
+        Assert.AreEqual(("Action required", "Action required"), (step.StateText, step.StatusLine));
+        Assert.AreEqual("Follow the instructions, then select Done, Found something or Skip.", step.Summary);
+        Assert.AreEqual("Phishing mailbox, Action required", step.ToString());
+        Assert.AreEqual((true, false, true), (step.DoneCommand.CanExecute(null), step.FoundCommand.CanExecute(null), step.SkipCommand.CanExecute(null)), "Found something requires a note.");
+
+        step.Note = "  \n ";
+        Assert.IsFalse(step.FoundCommand.CanExecute(null), "A note of spaces is no note.");
+        step.Note = new string('x', ManualAnswer.LongestNote + 1);
+        Assert.IsFalse(step.DoneCommand.CanExecute(null) || step.FoundCommand.CanExecute(null), "A note too long is refused.");
+        Assert.IsTrue(step.SkipCommand.CanExecute(null), "Skip takes no note.");
+        step.Note = "2 reports, both spam.";
+        Assert.IsTrue(step.FoundCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    [DataRow("Done", "", ManualVerdict.Done, "")]
+    [DataRow("Done", " Read 4 reports. ", ManualVerdict.Done, "Read 4 reports.")]
+    [DataRow("Found", "Report from the CFO\nneeds follow-up.", ManualVerdict.Found, "Report from the CFO\nneeds follow-up.")]
+    [DataRow("Skip", "Not read.", ManualVerdict.Skipped, "")]
+    public async Task An_answer_goes_to_the_check_with_the_note_and_the_note_starts_empty_next_time(string button, string note, ManualVerdict verdict, string sent)
+    {
+        RunbookStepViewModel step = Manual(null);
+        TaskCompletionSource<ManualAnswer> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        step.Apply(new StepReport("mailbox", StepState.Running, null, null, TimeSpan.Zero));
+        step.Ask(answer);
+        step.Note = note;
+
+        (button switch
+        {
+            "Done" => step.DoneCommand,
+            "Found" => step.FoundCommand,
+            _ => step.SkipCommand,
+        }).Execute(null);
+
+        Assert.AreEqual(new ManualAnswer(verdict, sent), await answer.Task);
+        Assert.AreEqual((false, string.Empty), (step.IsAsking, step.Note));
+        Assert.IsFalse(step.DoneCommand.CanExecute(null) || step.SkipCommand.CanExecute(null), "Answered, it asks no more.");
+    }
+
+    // Its line under its name says the answer, and a check skipped says Skipped, not a condition not met.
+    [TestMethod]
+    public void A_manual_check_answered_says_done_found_something_or_skipped()
+    {
+        RunbookStepViewModel step = Manual(null);
+
+        step.Apply(new StepReport("mailbox", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Done)), null, TimeSpan.FromMinutes(4)));
+        Assert.AreEqual(("Succeeded", "Done", "Done.", false), (step.StateText, step.StatusLine, step.Summary, step.NeedsAttention));
+
+        step.Apply(new StepReport("mailbox", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Found, "Report from the CFO.")), null, TimeSpan.FromMinutes(4)));
+        Assert.AreEqual(("Succeeded", "Found something", "Report from the CFO.", true), (step.StateText, step.StatusLine, step.Summary, step.NeedsAttention));
+
+        step.Apply(new StepReport("mailbox", StepState.NotNeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Skipped)), null, TimeSpan.FromMinutes(4)));
+        Assert.AreEqual(("Skipped", "Skipped", "Skipped.", false), (step.StateText, step.StatusLine, step.Summary, step.NeedsAttention));
+        Assert.IsFalse(step.IsLeftOver, "A check skipped is not run again.");
+    }
+
+    // In a preview a manual check asks nothing, and its line says so.
+    [TestMethod]
+    public void A_manual_check_in_a_preview_says_it_was_not_asked()
+    {
+        RunbookStepViewModel step = Manual(null);
+        step.InPreview = true;
+
+        step.Apply(new StepReport("mailbox", StepState.Succeeded, new StepOutcome(What.With(), []) { Planned = true }, null, TimeSpan.Zero));
+
+        Assert.AreEqual(("Preview", "Preview, not asked", false, false), (step.StateText, step.StatusLine, step.IsAsking, step.HasDraft));
+    }
+
+    // A stop ends the asking: the answer can no longer be given, and the note typed is kept for the run again.
+    [TestMethod]
+    public void A_manual_check_stopped_asks_no_more_and_keeps_the_note_typed()
+    {
+        RunbookStepViewModel step = Manual(null);
+        TaskCompletionSource<ManualAnswer> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        step.Apply(new StepReport("mailbox", StepState.Running, null, null, TimeSpan.Zero));
+        step.Ask(answer);
+        step.Note = "Half read.";
+
+        step.Apply(new StepReport("mailbox", StepState.Stopped, null, null, TimeSpan.FromSeconds(30)));
+
+        Assert.AreEqual((false, "Half read.", true), (step.IsAsking, step.Note, step.IsLeftOver));
+        Assert.IsFalse(step.DoneCommand.CanExecute(null));
+        Assert.AreEqual(AppTexts.RunsStateStopped.Format(), step.StatusLine);
+
+        TaskCompletionSource<ManualAnswer> ended = new();
+        ended.SetCanceled();
+        step.Ask(ended);
+        Assert.IsFalse(step.IsAsking, "A question already ended by a stop isn't asked.");
+    }
+
+    private static RunbookStepViewModel Manual(Uri? link) =>
+        new(new ManualStep("mailbox", Mailbox.With(), What.With(), [], "Open the SOC mailbox.\nReview new reports.", link), 0, 0, 1);
 
     private static RunbookStepViewModel Step() => new(FakeStep.Passing("a"), 0, 0, 1);
 

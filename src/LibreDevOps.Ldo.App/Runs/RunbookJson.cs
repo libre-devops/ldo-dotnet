@@ -66,6 +66,7 @@ public static class RunbookJson
         ApprovalsStepSettings => "approvals",
         IngestionStepSettings => "ingestion",
         DefenderForCloudStepSettings => "defender-for-cloud",
+        ManualStepSettings => "manual",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
         JiraIssueStepSettings => "jira-issue",
@@ -261,6 +262,10 @@ public static class RunbookJson
                 json.WriteString("window", $"{ingestion.Days.ToString(CultureInfo.InvariantCulture)}d");
                 json.WriteString("quiet_after", $"{ingestion.QuietHours.ToString(CultureInfo.InvariantCulture)}h");
                 break;
+            case ManualStepSettings manual:
+                Written(json, "instructions", manual.Instructions);
+                Optional(json, "link", manual.Link?.AbsoluteUri);
+                break;
             case JiraStepSettings jira:
                 json.WriteString("issue", jira.Issue);
                 Written(json, "comment", jira.Comment);
@@ -336,7 +341,7 @@ public static class RunbookJson
         }
     }
 
-    // A Jira step's own text, as a query is: one string for a line, else a line to an item.
+    // A Jira step's own text, or a manual check's instructions, as a query is: one string for a line, else a line to an item.
     private static void Written(Utf8JsonWriter json, string key, string? text)
     {
         if (string.IsNullOrEmpty(text))

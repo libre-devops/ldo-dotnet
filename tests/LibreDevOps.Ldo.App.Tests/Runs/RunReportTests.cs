@@ -104,6 +104,25 @@ public sealed class RunReportTests
         Assert.DoesNotContain("security.microsoft.com", report);
     }
 
+    // A manual check's line says the answer, with the person's note as its result, on one line and
+    // never a link or formatting.
+    [TestMethod]
+    public void A_manual_checks_answer_and_note_are_in_the_report()
+    {
+        RunbookStepViewModel found = Manual("mailbox");
+        RunbookStepViewModel done = Manual("log");
+        RunbookStepViewModel skipped = Manual("queue");
+        found.Apply(new StepReport("mailbox", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Found, "Report from *the CFO*\nsee https://contoso.example")), null, TimeSpan.FromMinutes(3)));
+        done.Apply(new StepReport("log", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Done)), null, TimeSpan.FromMinutes(1)));
+        skipped.Apply(new StepReport("queue", StepState.NotNeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Skipped)), null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Handover", "Started 2026-12-17 16:00, duration 240 s.", "All 2 steps succeeded in 240 s, 1 with warnings.", [found, done, skipped]).ReplaceLineEndings("\n");
+
+        StringAssert.Contains(report, "| Check mailbox | Found something | Report from \\*the CFO\\* see https\\://contoso.example |\n", StringComparison.Ordinal);
+        StringAssert.Contains(report, "| Check log | Done | Done. |\n", StringComparison.Ordinal);
+        StringAssert.Contains(report, "| Check queue | Skipped | Skipped. |\n", StringComparison.Ordinal);
+    }
+
     // A report goes to others, who may be anywhere: its times are as the service gave them, in UTC.
     [TestMethod]
     public void A_reports_times_are_in_utc_whatever_zone_the_page_shows_them_in()
@@ -139,4 +158,6 @@ public sealed class RunReportTests
     }
 
     private static RunbookStepViewModel Step(string id) => new(FakeStep.Passing(id), 0, 0, 1);
+
+    private static RunbookStepViewModel Manual(string id) => new(new ManualStep(id, Said.With(new TextValue("text", $"Check {id}")), What.With(), [], "Look."), 0, 0, 1);
 }

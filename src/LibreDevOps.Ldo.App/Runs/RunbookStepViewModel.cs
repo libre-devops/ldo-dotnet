@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Words;
@@ -23,6 +24,9 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
     public override string ToString() => StatusLine.Length > 0 ? AppTexts.SpokenStep.Format(new TextValue("name", Name), new TextValue("status", StatusLine)) : Name;
 
     private readonly TimeProvider? clock;
+
+    // Where the person's answer goes while a manual check waits for it; null at any other time.
+    private TaskCompletionSource<ManualAnswer>? asked;
 
     /// <summary>Makes the step, not yet run.</summary>
     /// <param name="step">The step.</param>
@@ -51,10 +55,15 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
             .. onlyIf is null ? Array.Empty<StepFactViewModel>() : [new StepFactViewModel(new StepFact(AppTexts.RunsOnlyIf.With(), onlyIf))],
             .. step.Plan.Select(fact => new StepFactViewModel(fact)),
         ];
+        Instructions = (step as ManualStep)?.Instructions ?? string.Empty;
+        LinkFacts = step is ManualStep { Link: { } link }
+            ? [new StepFactViewModel(new StepFact(AppTexts.RunsManualLink.With(), link.AbsoluteUri) { Link = link, LinkName = AppTexts.RunsManualLinkName.Format() })]
+            : [];
         StateText = string.Empty;
         StatusLine = string.Empty;
         Summary = string.Empty;
         Hint = string.Empty;
+        Note = string.Empty;
         ResultFacts = [];
         Reset();
     }
@@ -73,6 +82,73 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
 
     /// <summary>Whether it is a hunt, whose query can be opened on the Hunting page.</summary>
     public bool IsHunt => Step is HuntStep;
+
+    /// <summary>Whether it is a manual check: its panel shows its instructions and, while it runs, asks for the person's answer.</summary>
+    public bool IsManual => Step is ManualStep;
+
+    /// <summary>A manual check's instructions, as the team wrote them; empty for a step of another sort.</summary>
+    public string Instructions { get; }
+
+    /// <summary>A manual check's link, as a line its panel draws as Open link; none when it has none, or for a step of another sort.</summary>
+    public IReadOnlyList<StepFactViewModel> LinkFacts { get; }
+
+    /// <summary>Whether it is a manual check waiting for the person's answer: Done, Found something or Skip.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DoneCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FoundCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
+    public partial bool IsAsking { get; private set; }
+
+    /// <summary>
+    /// The person's note on a manual check, in their own words, at most <see cref="ManualAnswer.LongestNote" />
+    /// characters: the check's result, which the run report and the Jira record carry. Found something requires one.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DoneCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FoundCommand))]
+    public partial string Note { get; set; }
+
+    /// <summary>Asks the person for a manual check's answer: its panel shows the note and the three answers until one is chosen, or the run stops.</summary>
+    /// <param name="answer">Where the answer goes; one already ended, by a stop, is not asked.</param>
+    internal void Ask(TaskCompletionSource<ManualAnswer> answer)
+    {
+        if (answer.Task.IsCompleted)
+        {
+            return;
+        }
+
+        asked = answer;
+        IsAsking = true;
+        StateText = AppTexts.RunsStateAsking.Format();
+        StatusLine = StateText;
+        Summary = AppTexts.RunsWhyAsking.Format();
+    }
+
+    // Done takes the note as the check's result when there is one.
+    private bool CanSayDone() => IsAsking && ManualAnswer.Plain(Note).Length <= ManualAnswer.LongestNote;
+
+    // Found something requires a note: it is what the next shift, the report and the Jira record act on.
+    private bool CanSayFound() => CanSayDone() && ManualAnswer.Plain(Note).Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanSayDone))]
+    private void Done() => Answer(new ManualAnswer(ManualVerdict.Done, Note));
+
+    [RelayCommand(CanExecute = nameof(CanSayFound))]
+    private void Found() => Answer(new ManualAnswer(ManualVerdict.Found, Note));
+
+    [RelayCommand(CanExecute = nameof(IsAsking))]
+    private void Skip() => Answer(new ManualAnswer(ManualVerdict.Skipped));
+
+    // The note goes with the answer, so the next time the check asks it starts empty; one stopped
+    // before an answer keeps what was typed for the run again.
+    private void Answer(ManualAnswer answer)
+    {
+        TaskCompletionSource<ManualAnswer>? waiting = asked;
+        asked = null;
+        IsAsking = false;
+        Note = string.Empty;
+        _ = waiting?.TrySetResult(answer);
+    }
 
     /// <summary>The id of the page that shows what it read and can act on it, such as the Alerts page for an alerts check; null when there is none.</summary>
     public string? PageId => Step switch
@@ -274,14 +350,30 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
     /// <param name="report">The runner's report.</param>
     public void Apply(StepReport report)
     {
+        // A manual check asks only while it runs: a stop, or its answer, ends the asking.
+        if (report.State != StepState.Running)
+        {
+            asked = null;
+            IsAsking = false;
+        }
+
         TextValue seconds = new("seconds", Math.Round(report.Took.TotalSeconds, 1));
         State = report.State;
         NeedsAttention = report.State == StepState.Succeeded && report.Outcome?.NeedsAttention == true;
         IsPlanned = report.State == StepState.Succeeded && report.Outcome?.Planned == true;
-        StateText = IsPlanned ? AppTexts.RunsStatePlanned.Format() : StateName(report.State);
+
+        // A change a preview planned is a preview; a manual check the person skipped is skipped, not a condition not met.
+        StateText = report switch
+        {
+            _ when IsPlanned => AppTexts.RunsStatePlanned.Format(),
+            { State: StepState.NotNeeded, Outcome: not null } => AppTexts.RunsStateSkipped.Format(),
+            _ => StateName(report.State),
+        };
         StatusLine = report.State switch
         {
+            StepState.Succeeded when IsPlanned && IsManual => AppTexts.RunsLinePlannedAsk.Format(),
             StepState.Succeeded when IsPlanned => NeedsAttention ? AppTexts.RunsLinePlannedAttention.Format() : AppTexts.RunsLinePlanned.Format(),
+            StepState.Succeeded when IsManual => NeedsAttention ? AppTexts.RunsLineFound.Format() : AppTexts.RunsLineDone.Format(),
             StepState.Succeeded when NeedsAttention => AppTexts.RunsLineAttention.Format(seconds),
             StepState.Succeeded => AppTexts.RunsLineSucceeded.Format(seconds),
             StepState.Failed => AppTexts.RunsLineFailed.Format(seconds),
@@ -301,6 +393,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
 
     private string Say(StepReport report) => report.State switch
     {
+        StepState.NotNeeded when report.Outcome is { } skipped => skipped.Summary.ToString(),
         StepState.NotNeeded => AppTexts.RunsWhyNotNeeded.Format(new TextValue("condition", OnlyIfText)),
         StepState.Waiting => AppTexts.RunsWhyWaiting.Format(),
         StepState.Running => AppTexts.RunsWhyRunning.Format(),
@@ -364,6 +457,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         StepKind.Record => AppTexts.RunsKindRecord.Format(),
         StepKind.Network => AppTexts.RunsKindNetwork.Format(),
         StepKind.Posture => AppTexts.RunsKindPosture.Format(),
+        StepKind.Manual => AppTexts.RunsKindManual.Format(),
         _ => kind.ToString(),
     };
 }

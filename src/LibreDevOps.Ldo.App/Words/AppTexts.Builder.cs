@@ -319,6 +319,33 @@ public static partial class AppTexts
     /// <summary>What the block that reads Defender for Cloud does.</summary>
     public static readonly TextEntry BlockDefenderForCloudPurpose = new("block.defender.for.cloud.purpose", "Reads each subscription's secure score and Defender plans, and lists failing recommendations. Read-only.");
 
+    /// <summary>The block for a check made by hand.</summary>
+    public static readonly TextEntry BlockManualName = new("block.manual.name", "Manual check");
+
+    /// <summary>What the block for a check made by hand does.</summary>
+    public static readonly TextEntry BlockManualPurpose = new("block.manual.purpose", "Shows instructions for a check made by hand and waits for Done, Found something or Skip. Read-only.");
+
+    /// <summary>Label: a manual check's instructions.</summary>
+    public static readonly TextEntry BuilderInstructions = new("builder.instructions", "Instructions", kind: TextKind.Label);
+
+    /// <summary>The placeholder in a manual check's instructions: an example.</summary>
+    public static readonly TextEntry BuilderInstructionsHint = new("builder.instructions.hint", "Open the SOC shared mailbox and review new phishing reports.");
+
+    /// <summary>What a manual check's instructions are for.</summary>
+    public static readonly TextEntry BuilderInstructionsTip = new("builder.instructions.tip", "Shown on the step's panel when the runbook runs, above Done, Found something and Skip.");
+
+    /// <summary>Label: a page that helps with a manual check.</summary>
+    public static readonly TextEntry BuilderLink = new("builder.link", "Link", kind: TextKind.Label);
+
+    /// <summary>The placeholder in a manual check's link.</summary>
+    public static readonly TextEntry BuilderLinkHint = new("builder.link.hint", "Optional");
+
+    /// <summary>What a manual check's link is for.</summary>
+    public static readonly TextEntry BuilderLinkTip = new("builder.link.tip", "An https address that the step's panel opens in your browser, such as the shared mailbox.");
+
+    /// <summary>A manual check's card line before it has instructions.</summary>
+    public static readonly TextEntry BuilderManualNoInstructions = new("builder.manual.no.instructions", "No instructions");
+
     /// <summary>The chip that counts High alone.</summary>
     public static readonly TextEntry BuilderCloudHigh = new("builder.cloud.high", "High");
 
@@ -753,6 +780,15 @@ public static partial class AppTexts
 
     /// <summary>A comment step with nothing to say.</summary>
     public static readonly TextEntry BuilderProblemComment = new("builder.problem.comment", "Step {number}: Comment is required when check results aren't included.");
+
+    /// <summary>A manual check with no instructions.</summary>
+    public static readonly TextEntry BuilderProblemInstructions = new("builder.problem.instructions", "Step {number}: Instructions is required.");
+
+    /// <summary>A manual check's instructions too long, or holding a control character.</summary>
+    public static readonly TextEntry BuilderProblemInstructionsText = new("builder.problem.instructions.text", "Step {number}: Instructions must be up to 2,000 characters, with no control characters.");
+
+    /// <summary>A manual check's link that isn't an https address.</summary>
+    public static readonly TextEntry BuilderProblemLink = new("builder.problem.link", "Step {number}: Link must be an https address, such as https://contoso.sharepoint.com/sites/soc.");
 
     /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
     public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: Labels: use at most 10, each up to 255 characters.");

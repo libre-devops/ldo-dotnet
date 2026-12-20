@@ -1343,6 +1343,50 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
     }
 }
 
+/// <summary>A check a person makes by hand: the team's instructions, and a page that helps with it, when there is one.</summary>
+public sealed partial class ManualStepViewModel : BuilderStepViewModel
+{
+    /// <summary>Makes the step: a new one has no instructions yet, and no link.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="manual">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public ManualStepViewModel(string id, ManualStepSettings? manual = null, string? purpose = null)
+        : base(StepBlock.Of("manual"), id, manual?.Basics.Name, purpose)
+    {
+        Instructions = manual?.Instructions ?? string.Empty;
+        Link = manual?.Link?.AbsoluteUri ?? string.Empty;
+    }
+
+    /// <summary>What the person is to do, in the team's own words: lines of text, shown on the step's panel when it runs.</summary>
+    [ObservableProperty]
+    public partial string Instructions { get; set; }
+
+    /// <summary>A page that helps with the check, an https address, opened from the step's panel; empty for none.</summary>
+    [ObservableProperty]
+    public partial string Link { get; set; }
+
+    /// <inheritdoc />
+    public override string Summary => FirstLine(Instructions) is { Length: > 0 } first ? first : AppTexts.BuilderManualNoInstructions.Format();
+
+    /// <inheritdoc />
+    public override string? Problem() =>
+        string.IsNullOrWhiteSpace(Instructions) ? Numbered(AppTexts.BuilderProblemInstructions)
+        : !ManualStep.IsInstructions(Instructions) ? Numbered(AppTexts.BuilderProblemInstructionsText)
+        : Link.Trim().Length > 0 && ManualStep.LinkFrom(Link) is null ? Numbered(AppTexts.BuilderProblemLink)
+        : null;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) =>
+        new ManualStepSettings(basics, Instructions.ReplaceLineEndings("\n"), ManualStep.LinkFrom(Link));
+
+    // The first line of the instructions with something in it, for the card's line.
+    private static string FirstLine(string text) => text.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? string.Empty;
+
+    partial void OnInstructionsChanged(string value) => Touch();
+
+    partial void OnLinkChanged(string value) => Touch();
+}
+
 /// <summary>A step that comments on a Jira issue: the person's own text, then what the checks before it found.</summary>
 public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel, IRunTextStep
 {

@@ -53,6 +53,12 @@ public static partial class AppTexts
     /// <summary>The line under a step whose change a preview planned, with something to look at.</summary>
     public static readonly TextEntry RunsLinePlannedAttention = new("runs.line.planned.attention", "Preview, warning");
 
+    /// <summary>The line under a manual check in a preview, which asks nothing.</summary>
+    public static readonly TextEntry RunsLinePlannedAsk = new("runs.line.planned.ask", "Preview, not asked");
+
+    /// <summary>A manual check's state while it waits for the person's answer.</summary>
+    public static readonly TextEntry RunsStateAsking = new("runs.state.asking", "Action required");
+
     /// <summary>The line under a step that succeeded.</summary>
     public static readonly TextEntry RunsLineSucceeded = new("runs.line.succeeded", "Succeeded in {seconds} s");
 
@@ -61,6 +67,12 @@ public static partial class AppTexts
 
     /// <summary>The line under a step that failed.</summary>
     public static readonly TextEntry RunsLineFailed = new("runs.line.failed", "Failed after {seconds} s");
+
+    /// <summary>The line under a manual check answered Done.</summary>
+    public static readonly TextEntry RunsLineDone = new("runs.line.done", "Done");
+
+    /// <summary>The line under a manual check answered Found something.</summary>
+    public static readonly TextEntry RunsLineFound = new("runs.line.found", "Found something");
 
     /// <summary>The kind of step that checks a sign-in.</summary>
     public static readonly TextEntry RunsKindSignIn = new("runs.kind.signin", "Sign-in");
@@ -80,11 +92,17 @@ public static partial class AppTexts
     /// <summary>A posture step's kind.</summary>
     public static readonly TextEntry RunsKindPosture = new("runs.kind.posture", "Posture");
 
+    /// <summary>A manual check's kind.</summary>
+    public static readonly TextEntry RunsKindManual = new("runs.kind.manual", "Manual");
+
     /// <summary>What a step that has not run has to show.</summary>
     public static readonly TextEntry RunsWhyWaiting = new("runs.why.waiting", "This step hasn't run yet.");
 
     /// <summary>What a running step has to show.</summary>
     public static readonly TextEntry RunsWhyRunning = new("runs.why.running", "Running.");
+
+    /// <summary>What a manual check waiting for its answer has to show.</summary>
+    public static readonly TextEntry RunsWhyAsking = new("runs.why.asking", "Follow the instructions, then select Done, Found something or Skip.");
 
     /// <summary>Why a step was skipped.</summary>
     public static readonly TextEntry RunsWhySkipped = new("runs.why.skipped", "Skipped because an earlier step didn't succeed. No requests were sent.");
@@ -224,6 +242,12 @@ public static partial class AppTexts
     /// <summary>The run's summary while it runs.</summary>
     public static readonly TextEntry RunsSummaryRunning = new("runs.summary.running", "Running: {done} of {count} step complete.", "Running: {done} of {count} steps complete.");
 
+    /// <summary>The run's summary's clause while manual checks wait for their answers.</summary>
+    public static readonly TextEntry RunsSummaryAsking = new("runs.summary.asking", "Action required: {steps}.");
+
+    /// <summary>The note in the corner when a manual check waits for its answer while its page is not on show.</summary>
+    public static readonly TextEntry RunsAskToast = new("runs.ask.toast", "{name}: {step} requires action.");
+
     /// <summary>The run's summary when every step succeeded.</summary>
     public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "{count} step succeeded in {seconds} s.", "All {count} steps succeeded in {seconds} s.");
 
@@ -287,6 +311,42 @@ public static partial class AppTexts
     /// <summary>Heading in a step's detail: what came back.</summary>
     public static readonly TextEntry RunsDetailResult = new("runs.detail.result", "result", kind: TextKind.Label);
 
+    /// <summary>Heading in a manual check's detail: what to do.</summary>
+    public static readonly TextEntry RunsDetailInstructions = new("runs.detail.instructions", "instructions", kind: TextKind.Label);
+
+    /// <summary>A manual check's link, as its fact names it.</summary>
+    public static readonly TextEntry RunsManualLink = new("runs.manual.link", "Link", kind: TextKind.Label);
+
+    /// <summary>What a manual check's link opens, for its button: Open link.</summary>
+    public static readonly TextEntry RunsManualLinkName = new("runs.manual.link.name", "link");
+
+    /// <summary>Label: the person's note on a manual check.</summary>
+    public static readonly TextEntry RunsManualNote = new("runs.manual.note", "Note", kind: TextKind.Label);
+
+    /// <summary>The placeholder in a manual check's note: an example.</summary>
+    public static readonly TextEntry RunsManualNoteHint = new("runs.manual.note.hint", "2 reports, both spam.");
+
+    /// <summary>What a manual check's note is for.</summary>
+    public static readonly TextEntry RunsManualNoteTip = new("runs.manual.note.tip", "Required for Found something, and added to the run report and the Jira record.");
+
+    /// <summary>The button that answers a manual check: done.</summary>
+    public static readonly TextEntry RunsManualDone = new("runs.manual.done", "Done");
+
+    /// <summary>What Done does.</summary>
+    public static readonly TextEntry RunsManualDoneTip = new("runs.manual.done.tip", "Marks the check done, with the note as its result when there is one.");
+
+    /// <summary>The button that answers a manual check: found something.</summary>
+    public static readonly TextEntry RunsManualFound = new("runs.manual.found", "Found something");
+
+    /// <summary>What Found something does.</summary>
+    public static readonly TextEntry RunsManualFoundTip = new("runs.manual.found.tip", "Marks the check with a warning and the note as its result; a note is required.");
+
+    /// <summary>The button that answers a manual check: skip.</summary>
+    public static readonly TextEntry RunsManualSkip = new("runs.manual.skip", "Skip");
+
+    /// <summary>What Skip does.</summary>
+    public static readonly TextEntry RunsManualSkipTip = new("runs.manual.skip.tip", "Skips the check; later steps run as normal.");
+
     /// <summary>A step's state once the person has turned it off.</summary>
     public static readonly TextEntry RunsStateTurnedOff = new("runs.state.off", "Disabled");
 
@@ -335,8 +395,14 @@ public static partial class AppTexts
     /// <summary>The summary's clause for steps not needed.</summary>
     public static readonly TextEntry RunsSummaryNotNeeded = new("runs.summary.not.needed", "{count} skipped (condition not met).");
 
+    /// <summary>The summary's clause for manual checks the person skipped.</summary>
+    public static readonly TextEntry RunsSummarySkippedChecks = new("runs.summary.skipped.checks", "{count} manual check skipped.", "{count} manual checks skipped.");
+
     /// <summary>A kept run's badge when steps were not needed.</summary>
     public static readonly TextEntry RunsHistoryNotNeeded = new("runs.history.not.needed", "{count} condition not met");
+
+    /// <summary>A kept run's badge when the person skipped manual checks.</summary>
+    public static readonly TextEntry RunsHistorySkippedChecks = new("runs.history.skipped.checks", "{count} manual check skipped", "{count} manual checks skipped");
 
     /// <summary>The button that copies what a step found as a table.</summary>
     public static readonly TextEntry RunsCopyTable = new("runs.copy.table", "Copy table");
@@ -409,6 +475,9 @@ public static partial class AppTexts
 
     /// <summary>Why a runbook waits for a person at the start of a shift: it asks for something.</summary>
     public static readonly TextEntry ShiftWaitsForInputs = new("runs.shift.waits.inputs", "requires inputs");
+
+    /// <summary>Why a runbook waits for a person at the start of a shift: a step left on asks for their answer.</summary>
+    public static readonly TextEntry ShiftWaitsForManual = new("runs.shift.waits.manual", "includes manual checks");
 
     /// <summary>The note when the shift start's runbook runs by itself.</summary>
     public static readonly TextEntry ShiftRunning = new("runs.shift.running", "Shift start: running {name}.");

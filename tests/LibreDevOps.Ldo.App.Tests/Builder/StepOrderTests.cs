@@ -47,6 +47,19 @@ public sealed class StepOrderTests
         Assert.IsFalse(steps.Where(step => !checks.Contains(step.Kind)).Any(step => step.IsCheck));
     }
 
+    // A manual check sends nothing, so it waits for no sign-in or role: the person makes it while the
+    // rest run. It is a check all the same, which a record waits for, though it lists no rows.
+    [TestMethod]
+    public void A_manual_check_waits_for_nothing_and_a_record_waits_for_it()
+    {
+        BuilderStepViewModel[] steps = [Step("sign-in", "sign-in"), Step("pim", "pim"), Step("manual", "mailbox"), Step("hunt", "a"), Step("jira", "jira")];
+
+        IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);
+
+        Assert.AreEqual("|sign-in||pim|mailbox a", string.Join('|', after.Select(ids => string.Join(' ', ids))));
+        Assert.AreEqual((true, false), (steps[2].IsCheck, steps[2].FindsRows));
+    }
+
     [TestMethod]
     [DataRow("Morning MDE check", "", "morning-mde-check")]
     [DataRow("  Défense & co!! ", "", "d-fense-co")]

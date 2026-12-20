@@ -171,7 +171,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id: a is already used by an earlier step.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after: b isn't an earlier step.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] is missing kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] is missing area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area must be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -180,6 +180,14 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","expect":"few"}]}}""", "runbooks.d.steps[0].expect must be none or some.", DisplayName = "an expectation it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","severity":"critical"}]}}""", "runbooks.d.steps[0].severity must be high, medium or low.", DisplayName = "a severity Defender for Cloud does not have")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud","subscription":"x"}]}}""", "runbooks.d.steps[0].subscription", DisplayName = "a Defender for Cloud step with a key it does not take")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual"}]}}""", "runbooks.d.steps[0] is missing instructions.", DisplayName = "a manual check with no instructions")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":["  "]}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters, with no control characters but tabs and line breaks.", DisplayName = "a manual check with blank instructions")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Bell\u0007"}]}}""", "runbooks.d.steps[0].instructions must be text of up to 2000 characters", DisplayName = "a manual check's instructions with a control character")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Look.","link":"http://contoso.example/soc"}]}}""", "runbooks.d.steps[0].link must be an https address, such as https://contoso.sharepoint.com/sites/soc.", DisplayName = "a manual check's link that isn't https")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Look.","link":"https://avery:secret@contoso.example/soc"}]}}""", "runbooks.d.steps[0].link must be an https address", DisplayName = "a manual check's link with a user name and password")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Look.","link":"mailbox"}]}}""", "runbooks.d.steps[0].link must be an https address", DisplayName = "a manual check's link that isn't an address")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Look.","query":"T"}]}}""", "runbooks.d.steps[0].query.", DisplayName = "a manual check with a hunt's key")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"manual","instructions":"Look."},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some"}}]}}""", "runbooks.d.steps[1].only_if.found must be used only on a step that lists rows", DisplayName = "only if a manual check found some")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"0d"}]}}""", "runbooks.d.steps[0].window must be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window of no days")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"731d"}]}}""", "runbooks.d.steps[0].window must be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window past two years")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"ingestion","window":"2w"}]}}""", "runbooks.d.steps[0].window must be a number of days from 1d to 730d, such as 30d.", DisplayName = "an ingestion window in weeks")]
@@ -409,6 +417,26 @@ public sealed class RunbookSettingsTests
         RunbookSettings runbook = RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"defender-for-cloud"},{"id":"b","kind":"defender-for-cloud","severity":"low"}]}}""")).Single();
 
         Assert.AreEqual("high low", string.Join(' ', runbook.Steps.Cast<DefenderForCloudStepSettings>().Select(step => step.Severity)));
+    }
+
+    // A team's own words, as lines or as one string, and a page that helps: the spaces around the link
+    // go, and its line breaks are \n whichever way they were written.
+    [TestMethod]
+    public void A_manual_check_takes_its_instructions_as_lines_or_one_string_and_an_optional_https_link()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id":"mailbox","kind":"manual","instructions":["Open the SOC mailbox.","Review new reports."],"link":" https://contoso.sharepoint.com/sites/soc "},
+              {"id":"log","kind":"manual","instructions":"Read the shift log.\r\nNote follow-ups.","after":["mailbox"],"only_if":{"step":"mailbox","needs_look":true}}]}}
+            """)).Single();
+        ManualStepSettings mailbox = (ManualStepSettings)runbook.Steps[0];
+        ManualStepSettings log = (ManualStepSettings)runbook.Steps[1];
+
+        Assert.AreEqual(("Open the SOC mailbox.\nReview new reports.", "https://contoso.sharepoint.com/sites/soc"), (mailbox.Instructions, mailbox.Link?.AbsoluteUri));
+        Assert.AreEqual(("Read the shift log.\nNote follow-ups.", null), (log.Instructions, log.Link));
+        Assert.AreEqual(new StepCondition("mailbox", StepTest.NeedsLook), log.Basics.OnlyIf);
+        Assert.IsFalse(RunbookSettings.FindsRows(mailbox), "A manual check lists no rows.");
+        Assert.IsNull(RunbookSettings.ColumnsOf(mailbox));
     }
 
     internal static SettingsTable File(string runbooks) => SettingsFile.Parse($$"""{"runbooks":{{runbooks}}}""", "settings.json");

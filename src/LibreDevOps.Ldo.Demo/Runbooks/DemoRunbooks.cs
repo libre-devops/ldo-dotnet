@@ -127,7 +127,8 @@ public static class DemoRunbooks
         return file.ToJsonString();
     }
 
-    // The made-up person's weekly runbook, which they keep in a folder of their own.
+    // The made-up person's weekly runbook, which they keep in a folder of their own. Its manual check
+    // waits for the person: no click-through test runs it to the end.
     private static JsonObject Handover() => new()
     {
         ["name"] = DemoTexts.HandoverName.Format(),
@@ -137,7 +138,8 @@ public static class DemoRunbooks
             With(Step("incidents", "incidents", DemoTexts.WeekIncidentsName, DemoTexts.WeekIncidentsPurpose, ["sign-in"]), ("window", "7d"), ("status", "open")),
             Hunt("updates", DemoTexts.UpdatesName, DemoTexts.UpdatesPurpose, UpdatesQuery, "7d", null, "sign-in"),
             With(Step("sentinel", "ingestion", DemoTexts.IngestionName, DemoTexts.IngestionPurpose, ["sign-in"]), ("window", "7d"), ("quiet_after", "24h")),
-            With(Step("posture", "defender-for-cloud", DemoTexts.PostureName, DemoTexts.PosturePurpose, ["sign-in"]), ("severity", "high"))),
+            With(Step("posture", "defender-for-cloud", DemoTexts.PostureName, DemoTexts.PosturePurpose, ["sign-in"]), ("severity", "high")),
+            With(Step("mailbox", "manual", DemoTexts.MailboxName, DemoTexts.MailboxPurpose, []), ("instructions", DemoTexts.MailboxInstructions.Format()), ("link", "https://outlook.office.com/mail/"))),
     };
 
     // The made-up person's runbook for one device: it asks which at Run, and its hunts call it device.

@@ -990,6 +990,87 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // A manual check is set up in the builder with its instructions and a link. Run, it waits for
+    // nothing, so it asks at once while the alerts are read: its panel shows the instructions, the
+    // link, the note and the answers, and a line above the diagram says what waits, in dark, light,
+    // narrow and at 150%. Answered, its line says so.
+    [TestMethod]
+    public void A_manual_check_is_set_up_in_the_builder_and_asks_on_its_panel_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Mailbox review";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("manual"));
+        ManualStepViewModel manual = (ManualStepViewModel)builder.Selected!;
+        manual.Name = "Phishing mailbox";
+        manual.Instructions = "Open the SOC shared mailbox.\nReview this week's phishing reports and note any that need follow-up.";
+        manual.Link = "https://outlook.office.com/mail/";
+        Assert.AreEqual(string.Empty, builder.ProblemText);
+        Picture building = Picture.Of(new ShellView { DataContext = app.Shell }, Width, 1200, "builder-manual");
+
+        builder.SaveCommand.Execute(null);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+        RunbookPageViewModel review = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/mailbox-review");
+        app.Shell.CurrentPage = review;
+        Assert.AreEqual(AppTexts.ShiftWaitsForManual.Format(), review.WaitsForPerson);
+        review.RunCommand.Execute(null);
+        PassUntil(clock, review, "Succeeded Running Succeeded");
+        RunbookStepViewModel asking = review.Steps[1];
+        Assert.AreEqual((true, asking, "Action required: Phishing mailbox."), (asking.IsAsking, review.SelectedStep, review.AskingText));
+        asking.Note = "2 reports, both spam.";
+        Picture asked = Draw(app.Shell, "runs-manual");
+
+        ShellView shown = new() { DataContext = app.Shell };
+        shown.Measure(new Size(Width, Height));
+        shown.Arrange(new Rect(0, 0, Width, Height));
+        shown.UpdateLayout();
+        Assert.AreEqual("Action required: Phishing mailbox.", Find<TextBlock>(shown, block => AutomationProperties.GetAutomationId(block) == "RunAsking").Text);
+        Assert.AreEqual(manual.Instructions, Find<TextBox>(shown, box => AutomationProperties.GetAutomationId(box) == "RunManualInstructions").Text);
+        Button found = Find<Button>(shown, button => AutomationProperties.GetAutomationId(button) == "RunManualFound");
+        Assert.AreEqual((Visibility.Visible, true), (found.Visibility, found.IsEnabled));
+        Assert.IsTrue(IsShown(Find<TextBox>(shown, box => AutomationProperties.GetAutomationId(box) == "RunManualNote")));
+        AssertRunPageFits(shown, narrow: false, "Asking on 1280 by 800");
+        Assert.IsTrue(File.Exists(Picture.Of(new ShellView { DataContext = app.Shell }, 960, Height, "runs-manual-960").Path), "The narrowest the window may be.");
+        AssertLight(Light(app, () => Draw(app.Shell, "light-runs-manual")));
+
+        TextViewModel text = app.Settings.Appearance.Text;
+        try
+        {
+            using Appearance larger = new(Application.Current.Resources, new DarkWindows());
+            larger.Follow(app.Settings.Appearance);
+            text.TextFont = text.TextFonts.FirstOrDefault(font => font.Family == "Verdana") ?? text.TextFonts[0];
+            for (int step = 0; step < 5; step++)
+            {
+                text.LargerCommand.Execute(null);
+            }
+
+            Assert.AreEqual(150, text.Size);
+            AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-manual"));
+            ShellView usual = new() { DataContext = app.Shell };
+            AssertDrawn(Picture.Of(usual, Width, Height, "text-150-runs-manual-800"));
+            AssertRunPageFits(usual, narrow: true, "Asking at 150% on 1280 by 800");
+        }
+        finally
+        {
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+
+        found.Command.Execute(null);
+        PassUntil(clock, review, "Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => review.History.Count == 1);
+        Picture answered = Draw(app.Shell, "runs-manual-found");
+
+        Assert.AreEqual(("Found something", "2 reports, both spam.", false), (asking.StatusLine, asking.Summary, review.IsAsking));
+        Assert.AreEqual(PageMark.Attention, review.Mark);
+        AssertDrawn(building);
+        AssertDrawn(asked);
+        AssertDrawn(answered);
+    });
+
     [TestMethod]
     public void An_alerts_step_is_set_up_in_the_builder_and_lists_the_alerts_once_run() => UiThreadHost.Run(() =>
     {

@@ -18,7 +18,7 @@ public static class DemoTexts
     public static readonly TextEntry HandoverName = new("demo.handover.name", "Friday handover");
 
     /// <summary>What the weekly runbook is for.</summary>
-    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Lists this week's open incidents, devices missing security updates, stale Sentinel tables and High recommendations in Defender for Cloud for the weekend on-call handover.");
+    public static readonly TextEntry HandoverPurpose = new("demo.handover.purpose", "Lists this week's open incidents, devices missing security updates, stale Sentinel tables and High recommendations in Defender for Cloud, and asks you to review the phishing mailbox, for the weekend on-call handover.");
 
     /// <summary>The made-up person's runbook that asks for a device.</summary>
     public static readonly TextEntry DeviceLookName = new("demo.device.name", "Device investigation");
@@ -76,6 +76,15 @@ public static class DemoTexts
 
     /// <summary>What the handover's Defender for Cloud step is for.</summary>
     public static readonly TextEntry PosturePurpose = new("demo.posture.purpose", "Lists unhealthy High severity recommendations in both subscriptions for the handover. Read-only.");
+
+    /// <summary>The handover's manual check of the phishing mailbox.</summary>
+    public static readonly TextEntry MailboxName = new("demo.mailbox.name", "Phishing mailbox");
+
+    /// <summary>What the handover's manual check is for.</summary>
+    public static readonly TextEntry MailboxPurpose = new("demo.mailbox.purpose", "Asks you to review this week's reports in the SOC phishing mailbox before the handover. Read-only.");
+
+    /// <summary>What the handover's manual check asks of the person.</summary>
+    public static readonly TextEntry MailboxInstructions = new("demo.mailbox.instructions", "Open the SOC phishing mailbox and review the reports received this week.\nMove confirmed phishing to the Confirmed folder, and note any report that needs follow-up.");
 
     /// <summary>What the sign-in step is for.</summary>
     public static readonly TextEntry SignInPurpose = new("demo.signin.purpose", "Checks the Azure sign-in is valid before other steps run, so no later step prompts for credentials. Read-only.");

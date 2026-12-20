@@ -30,4 +30,11 @@ public sealed record StepOutcome(Phrase Summary, IReadOnlyList<StepFact> Facts, 
 
     /// <summary>What a planned change would send, word for word, such as a comment as it would be added; null when there is nothing to show.</summary>
     public StepDraft? Draft { get; init; }
+
+    /// <summary>
+    /// Whether the step found it was not needed after all, as a manual check the person skipped:
+    /// it ends <see cref="StepState.NotNeeded" /> with this outcome to say so, and the steps after it
+    /// run as if it had done its part. False for any outcome that does not say so.
+    /// </summary>
+    public bool NotNeeded { get; init; }
 }

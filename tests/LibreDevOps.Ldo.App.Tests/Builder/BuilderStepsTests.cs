@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -814,6 +815,44 @@ public sealed class BuilderStepsTests
         raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "SOC");
 
         Assert.AreEqual(("SOC", "Incident", null), (raise.Project, raise.Type, raise.Problem()));
+    }
+
+    // A manual check's instructions are the team's own words, required, and its link an https address
+    // or nothing; its card's line is the first line of what it asks.
+    [TestMethod]
+    public void A_manual_check_needs_instructions_takes_an_https_link_or_none_and_is_read_back_as_written()
+    {
+        ManualStepViewModel manual = Assert.IsInstanceOfType<ManualStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("manual"), "manual"));
+        manual.Number = 3;
+        Assert.AreEqual(("Manual check", "No instructions", true, false), (manual.Title, manual.Summary, manual.IsCheck, manual.FindsRows));
+        Assert.AreEqual("Step 3: Instructions is required.", manual.Problem());
+        int changed = 0;
+        manual.Changed += (_, _) => changed++;
+
+        manual.Instructions = "\n  Open the SOC mailbox.  \r\nReview new reports.\n";
+        Assert.AreEqual((null, "Open the SOC mailbox."), (manual.Problem(), manual.Summary));
+
+        manual.Link = "http://contoso.sharepoint.com/sites/soc";
+        Assert.AreEqual("Step 3: Link must be an https address, such as https://contoso.sharepoint.com/sites/soc.", manual.Problem());
+        manual.Link = "https://avery:secret@contoso.sharepoint.com/sites/soc";
+        Assert.AreEqual("Step 3: Link must be an https address, such as https://contoso.sharepoint.com/sites/soc.", manual.Problem());
+        manual.Link = " https://contoso.sharepoint.com/sites/soc ";
+        Assert.IsNull(manual.Problem());
+
+        ManualStepSettings settings = (ManualStepSettings)manual.ToSettings([], "here");
+        Assert.AreEqual(("\n  Open the SOC mailbox.  \nReview new reports.\n", "https://contoso.sharepoint.com/sites/soc"), (settings.Instructions, settings.Link?.AbsoluteUri), "Kept as typed, its line breaks \\n.");
+        Assert.IsGreaterThanOrEqualTo(4, changed);
+
+        ManualStepViewModel back = Assert.IsInstanceOfType<ManualStepViewModel>(BuilderStepViewModel.From(settings));
+        Assert.AreEqual((settings.Instructions, "https://contoso.sharepoint.com/sites/soc"), (back.Instructions, back.Link));
+
+        manual.Instructions = "Bell\u0007";
+        Assert.AreEqual("Step 3: Instructions must be up to 2,000 characters, with no control characters.", manual.Problem());
+        manual.Instructions = new string('x', ManualStep.LongestInstructions + 1);
+        Assert.AreEqual("Step 3: Instructions must be up to 2,000 characters, with no control characters.", manual.Problem());
+        manual.Instructions = "Look.";
+        manual.Link = "  ";
+        Assert.AreEqual((null, null), (manual.Problem(), ((ManualStepSettings)manual.ToSettings([], "here")).Link));
     }
 
     // A comment's own text may name the runbook's inputs; with the results left out, it is all there is.

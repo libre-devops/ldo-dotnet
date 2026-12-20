@@ -112,6 +112,89 @@ public sealed class JiraFindingsTests
         Assert.DoesNotContain("pc-09", Json(document));
     }
 
+    // A manual check's line is the person's answer, and their note goes under it as plain text, a
+    // paragraph a line: never a link or markup, whatever it holds. Found something is a finding; a
+    // check skipped didn't run.
+    [TestMethod]
+    public void A_manual_checks_line_is_the_answer_with_the_note_under_it_as_plain_text()
+    {
+        RunbookStep[] checks = [new Check("fixes", "Missing fixes"), Manual("mailbox", "Phishing mailbox"), Manual("log", "Shift log"), Manual("queue", "Case queue"), Manual("tidy", "Tidy desk")];
+        Dictionary<string, StepReport> ended = new()
+        {
+            ["fixes"] = Ended("fixes", StepState.Succeeded, new StepOutcome(Words("No rows"), [], new StepTable(["DeviceName"], []))),
+            ["mailbox"] = Ended("mailbox", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Found, "Report from *the CFO*: see https://contoso.example/x\n\n  [OPS-123](https://evil.example) @avery  \n"))),
+            ["log"] = Ended("log", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Done, "Read, nothing open."))),
+            ["queue"] = Ended("queue", StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Done))),
+            ["tidy"] = Ended("tidy", StepState.NotNeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Skipped, "Not today."))),
+        };
+
+        (AdfDocument document, int findings, int ran) = JiraFindings.Of("Handover", "2026-12-18", checks, ended);
+
+        Assert.AreEqual((1, 4), (findings, ran));
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "heading 3: Handover, 2026-12-18",
+                "paragraph: **Missing fixes**: No rows",
+                "paragraph: **Phishing mailbox**: found something.",
+                "paragraph: Report from *the CFO*: see https://contoso.example/x",
+                "paragraph: [OPS-123](https://evil.example) @avery",
+                "paragraph: **Shift log**: done.",
+                "paragraph: Read, nothing open.",
+                "paragraph: **Case queue**: done.",
+                "paragraph: **Tidy desk**: skipped.",
+                "paragraph: Checks: 4 of 5. Findings: 1."),
+            Documents.Shape(document));
+        string json = Json(document);
+        Assert.DoesNotContain("\"link\"", json);
+        Assert.DoesNotContain("\"mention\"", json);
+        Assert.DoesNotContain("\"inlineCard\"", json);
+        Assert.DoesNotContain("Not today.", json, "A check skipped keeps no note.");
+    }
+
+    // A preview asks a manual check nothing, so the record it shows says the answer is given at run
+    // time: not done, and no finding.
+    [TestMethod]
+    public void A_previewed_records_line_for_a_manual_check_says_the_answer_is_given_at_run_time()
+    {
+        RunbookStep[] checks = [Manual("mailbox", "Phishing mailbox")];
+        Dictionary<string, StepReport> ended = new()
+        {
+            ["mailbox"] = Ended("mailbox", StepState.Succeeded, new StepOutcome(Words("Not asked in a preview."), []) { Planned = true }),
+        };
+
+        (AdfDocument document, int findings, int ran) = JiraFindings.Of("Handover", "2026-12-18", checks, ended);
+
+        Assert.AreEqual((0, 1), (findings, ran));
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "heading 3: Handover, 2026-12-18",
+                "paragraph: **Phishing mailbox**: the answer given at run time.",
+                "paragraph: Checks: 1. Findings: 0."),
+            Documents.Shape(document));
+    }
+
+    // Notes too long to fit together are cut to an even share of half the room, and the record stays
+    // within what Jira takes, every check's line whole.
+    [TestMethod]
+    public void Notes_too_long_to_fit_together_are_cut_to_a_share_and_the_record_stays_within_what_jira_takes()
+    {
+        RunbookStep[] checks = [.. Enumerable.Range(1, 40).Select(index => Manual($"check{index}", $"Check {index}"))];
+        Dictionary<string, StepReport> ended = checks.ToDictionary(
+            check => check.Id,
+            check => Ended(check.Id, StepState.Succeeded, ManualStep.Outcome(new ManualAnswer(ManualVerdict.Found, string.Join('\n', Enumerable.Repeat(new string('n', 99), 20))))));
+
+        (AdfDocument document, int findings, int ran) = JiraFindings.Of("Daily", "2026-12-17", checks, ended);
+
+        Assert.IsLessThanOrEqualTo(JiraFindings.Longest, document.Text.Length);
+        Assert.AreEqual((40, 40), (findings, ran));
+        string[] lines = document.Text.Split('\n');
+        Assert.AreEqual(40, lines.Count(line => line.EndsWith(": found something.", StringComparison.Ordinal)));
+        Assert.AreEqual(40, lines.Count(line => line.EndsWith("...", StringComparison.Ordinal)), "Each note is cut once, at its end.");
+        Assert.IsGreaterThan(JiraFindings.Longest / 4, lines.Where(line => line.StartsWith('n')).Sum(line => line.Length + 1), "Half the room goes to the notes.");
+    }
+
     // What the checks gave, as reports of each that succeeded: the record says the same either way.
     [TestMethod]
     public void What_the_checks_gave_is_what_became_of_those_that_succeeded()
@@ -341,6 +424,8 @@ public sealed class JiraFindingsTests
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
 
     private static StepReport Ended(string id, StepState state, StepOutcome? outcome = null, Exception? error = null) => new(id, state, outcome, error, TimeSpan.Zero);
+
+    private static ManualStep Manual(string id, string name) => new(id, Words(name), Words("A manual check."), [], "Open the SOC mailbox.");
 
     private sealed class Check(string id, string name) : RunbookStep(id, StepKind.Query, Words(name), Words("A check."), [])
     {

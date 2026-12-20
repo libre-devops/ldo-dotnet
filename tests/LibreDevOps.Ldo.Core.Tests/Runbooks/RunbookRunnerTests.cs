@@ -59,6 +59,28 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual(TimeSpan.FromSeconds(3), reports[1].Took);
     }
 
+    // A manual check waiting for its answer holds up the record that waits for it, and nothing else:
+    // a step after one beside it starts as soon as that one ends.
+    [TestMethod]
+    public async Task A_step_that_takes_long_holds_up_only_the_steps_that_wait_for_it()
+    {
+        FakeTimeProvider clock = new();
+        FakeStep slow = Slow("slow", clock, seconds: 5);
+        FakeStep quick = FakeStep.Passing("quick");
+        FakeStep next = FakeStep.Passing("next", "quick");
+        FakeStep last = FakeStep.Passing("last", "slow", "next");
+        Task<IReadOnlyList<StepReport>> run = new RunbookRunner(clock).RunAsync(FakeStep.Book(slow, quick, next, last), [], _ => { }, CancellationToken.None);
+
+        Assert.AreEqual((1, 1, 0), (quick.Runs, next.Runs, last.Runs));
+        Assert.IsFalse(run.IsCompleted);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        IReadOnlyList<StepReport> reports = await run;
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual(1, last.Runs);
+        Assert.HasCount(2, last.Given!);
+    }
+
     [TestMethod]
     public async Task A_step_that_fails_stops_only_the_steps_that_need_it()
     {
@@ -221,6 +243,49 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual((deepRuns, 1), (deep.Runs, record.Runs));
         Assert.AreEqual(found ? 2 : 1, record.Given!.Count);
         Assert.AreEqual(!found, told.Contains("deep:NotNeeded"));
+    }
+
+    // A manual check the person skipped: it says so in an outcome of its own, the steps after it run
+    // without it, and its span and measurement say it was skipped, not that it failed.
+    [TestMethod]
+    public async Task A_step_that_says_it_was_not_needed_ends_not_needed_and_the_steps_after_it_still_run()
+    {
+        using SpanRecorder spans = new(RunbookRunner.SourceName);
+        using MetricCollector<double> measured = new(CoreMetrics.StepDuration);
+        FakeStep mailbox = new("mailbox", [], (_, _) => Task.FromResult(FakeStep.Outcome("mailbox") with { NotNeeded = true }));
+        FakeStep after = FakeStep.Passing("after", "mailbox");
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(FakeStep.Book(mailbox, after), [], _ => { }, CancellationToken.None);
+
+        Assert.AreEqual("NotNeeded Succeeded", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual(FakeStep.Outcome("mailbox").Summary.ToString(), reports[0].Outcome!.Summary.ToString());
+        Assert.IsEmpty(after.Given!);
+        Assert.AreEqual("skipped", spans.Named("mailbox").GetTagItem(SpanTags.Outcome));
+        Assert.AreEqual("skipped succeeded", string.Join(' ', measured.GetMeasurementSnapshot().Select(one => one.Tags[SpanTags.Outcome])));
+    }
+
+    // The person's skip is an answer, kept as one that succeeded is; a condition not met is asked again.
+    [TestMethod]
+    public async Task A_second_run_keeps_a_step_that_said_it_was_not_needed_and_asks_again_of_one_whose_condition_was_not_met()
+    {
+        int tries = 0;
+        FakeStep mailbox = new("mailbox", [], (_, _) => Task.FromResult(FakeStep.Outcome("mailbox") with { NotNeeded = true }));
+        FakeStep alerts = Finding("alerts", some: false);
+        FakeStep deep = FakeStep.Passing("deep", "alerts");
+        FakeStep flaky = new("flaky", ["mailbox"], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [mailbox, alerts, deep, flaky], new Dictionary<string, StepCondition> { ["deep"] = new("alerts", StepTest.FoundSome) });
+        RunbookRunner runner = Runner();
+
+        IReadOnlyList<StepReport> first = await runner.RunAsync(book, [], _ => { }, CancellationToken.None);
+        List<string> told = [];
+        IReadOnlyList<StepReport> second = await runner.RunAsync(book, first, report => told.Add($"{report.StepId}:{report.State}"), CancellationToken.None);
+
+        Assert.AreEqual("NotNeeded Succeeded NotNeeded Failed", string.Join(' ', first.Select(report => report.State)));
+        Assert.AreEqual("NotNeeded Succeeded NotNeeded Succeeded", string.Join(' ', second.Select(report => report.State)));
+        Assert.AreSame(first[0], second[0]);
+        Assert.AreEqual((1, 0, 2), (mailbox.Runs, deep.Runs, flaky.Runs));
+        Assert.AreEqual("deep:NotNeeded flaky:Running flaky:Succeeded", string.Join(' ', told));
+        Assert.AreEqual((true, false), (first[0].IsSettled, first[2].IsSettled));
     }
 
     // A condition on a step that did not run, turned off here, is never met.

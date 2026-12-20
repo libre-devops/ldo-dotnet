@@ -11,7 +11,8 @@ namespace LibreDevOps.Ldo.App.Builder;
 
 /// <summary>
 /// The runbooks a new one can start from, in one place: a morning check, a device investigation
-/// that asks for a device at Run, a weekly check and a shift handover. Each is written as settings,
+/// that asks for a device at Run, a weekly check and a shift handover with a manual check of the
+/// shift log. Each is written as settings,
 /// as any runbook is, and waits as the builder's order gives. Nothing of a tenant's is in them: the
 /// sign-in runs on any profile, a role, a project and an issue are left to pick, a workspace is the
 /// profile's own, and a hunt is the library's of its id, or named for what it looks for with its
@@ -77,7 +78,8 @@ public static class StartingShapes
         ]);
 
     // What the next shift needs: the week's open incidents, devices behind on updates, tables gone
-    // quiet and Defender for Cloud's High recommendations.
+    // quiet and Defender for Cloud's High recommendations, and the shift log, read by the person
+    // while the rest run.
     private static RunbookSettings Handover(HuntLibrary library) => new(
         "shift-handover",
         AppTexts.StartHandoverName.Format(),
@@ -88,6 +90,9 @@ public static class StartingShapes
             Hunt(library, "updates", AppTexts.StartUpdatesName, AppTexts.StartUpdatesPurpose, HuntWindow.LastWeek, HuntExpect.Anything, "sign-in"),
             new IngestionStepSettings(Basics("ingestion", "sign-in"), Days: 7),
             new DefenderForCloudStepSettings(Basics("defender-for-cloud", "sign-in")),
+            new ManualStepSettings(
+                new StepBasics("shift-log", AppTexts.StartShiftLogName.Format(), AppTexts.StartShiftLogPurpose.Format(), [], string.Empty),
+                AppTexts.StartShiftLogInstructions.Format()),
         ]);
 
     // What every step has: its id and the steps it waits for, as its place in the order gives. Its
