@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Runbooks: Preview, beside Run, runs every read of a runbook and shows what each change would
   send without sending it: the PIM request, the Jira comment, or the Jira issue with its fields and
