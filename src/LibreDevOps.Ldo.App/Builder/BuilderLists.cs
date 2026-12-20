@@ -97,6 +97,15 @@ public sealed class BuilderLists
     /// <summary>The clock a step's preview is dated by, as a run is.</summary>
     public TimeProvider Clock { get; }
 
+    /// <summary>How one of the app's profiles signs in, for what its sign-in is known not to reach.</summary>
+    /// <param name="profile">The profile's name, as a Sign in step sets it, or null for the open profile.</param>
+    /// <returns>How it signs in; null when it isn't one of the app's profiles.</returns>
+    public SignInMethod? MethodOf(string? profile)
+    {
+        string? name = profile ?? OpenProfile;
+        return Profiles?.Options.Select(option => option.Item).OfType<TenantProfile>().FirstOrDefault(each => string.Equals(each.Name, name, StringComparison.Ordinal))?.Auth;
+    }
+
     /// <summary>Makes the lists for a profile's session, and its Jira site when it has one.</summary>
     /// <param name="session">The profile's session.</param>
     /// <param name="atlassian">The Jira site's session, or null.</param>

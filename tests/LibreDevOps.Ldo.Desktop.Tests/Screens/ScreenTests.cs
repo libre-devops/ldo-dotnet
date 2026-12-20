@@ -34,6 +34,7 @@ using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
 using LibreDevOps.Ldo.Desktop.Markup;
@@ -406,6 +407,120 @@ public sealed class ScreenTests
         Assert.AreEqual("", builder.ProblemText);
         AssertDrawn(open);
         AssertDrawn(other);
+    });
+
+    // On a profile that signs in with the Azure CLI, each card says what its sign-in can't reach and
+    // what to do, a box in the workflow it can't run is marked, and the steps to add say so too.
+    // Save is never stopped. Drawn dark, then light.
+    [TestMethod]
+    public void On_an_azure_cli_profile_the_builder_says_what_its_sign_in_cant_reach() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning queue";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "Failed sign-ins";
+        hunt.Query = "DeviceLogonEvents\n| where ActionType == \"LogonFailed\"";
+
+        ShellView view = Cards(app.Shell);
+        Picture dark = Picture.Of(view, Width, Height, "builder-reach");
+        BuilderView page = Find<BuilderView>(view);
+
+        Assert.AreEqual(
+            $"{AppTexts.ReachCant.Format()}|{AppTexts.ReachApprovals.Format()}|{AppTexts.ReachCantHunt.Format()}",
+            string.Join('|', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderStepReach" && text.Visibility == Visibility.Visible).Select(text => text.Text)));
+        Assert.AreEqual(2, Descendants(page).OfType<System.Windows.Shapes.Path>().Count(mark => AutomationProperties.GetAutomationId(mark) == "BuilderWorkflowReach" && mark.Visibility == Visibility.Visible));
+        Assert.AreEqual(
+            "pim incidents approvals hunt pim-read",
+            string.Join(' ', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockAzureCli" && text.Visibility == Visibility.Visible).Select(text => ((StepBlock)text.DataContext).Kind)));
+        Assert.AreEqual((string.Empty, true), (builder.ProblemText, builder.SaveCommand.CanExecute(null)));
+        AssertDrawn(dark);
+        Assert.IsTrue(File.Exists(Picture.Of(new ShellView { DataContext = app.Shell }, 960, Height, "builder-reach-960").Path), "The narrowest the window may be.");
+
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Picture.Of(Cards(app.Shell), Width, Height, "light-builder-reach"));
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+
+        // The steps scrolled to the incidents card, so its note and the cards after it are in sight.
+        static ShellView Cards(ShellViewModel shell)
+        {
+            ShellView shown = new() { DataContext = shell };
+            shown.Measure(new Size(Width, Height));
+            shown.Arrange(new Rect(0, 0, Width, Height));
+            shown.UpdateLayout();
+            TextBlock first = Find<TextBlock>(shown, text => AutomationProperties.GetAutomationId(text) == "BuilderStepReach" && text.Visibility == Visibility.Visible);
+            first.BringIntoView(new Rect(0, -40, first.ActualWidth, 300));
+            return shown;
+        }
+    });
+
+    // The daily checks on a profile that signs in with the Azure CLI: before a run, the page names
+    // the steps its sign-in can't run and what to do, their boxes are marked, and the hunt chosen
+    // says why in its panel. Nothing is stopped. Drawn dark, then light.
+    [TestMethod]
+    public void On_an_azure_cli_profile_a_runbooks_page_names_the_steps_its_sign_in_cant_run() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
+        RunbookPageViewModel runs = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId));
+        app.Shell.CurrentPage = runs;
+        runs.SelectedStep = runs.Steps.Single(step => step.Id == "updates");
+
+        ShellView view = new() { DataContext = app.Shell };
+        Picture dark = Picture.Of(view, Width, Height, "runs-reach");
+        TextBlock line = Find<TextBlock>(view, text => AutomationProperties.GetAutomationId(text) == "RunReach");
+        TextBlock note = Find<TextBlock>(view, text => AutomationProperties.GetAutomationId(text) == "RunStepReach");
+
+        Assert.AreEqual("pim incidents updates protection admins", string.Join(' ', runs.Steps.Where(step => step.CantRun).Select(step => step.Id)));
+        Assert.AreEqual((runs.ReachText, true), (line.Text, Shown(line)));
+        Assert.AreEqual((AppTexts.ReachBlockCant.Format(), true), (note.Text, Shown(note)));
+        Assert.IsTrue(runs.RunCommand.CanExecute(null));
+        AssertDrawn(dark);
+        Assert.IsTrue(File.Exists(Picture.Of(new ShellView { DataContext = app.Shell }, 960, Height, "runs-reach-960").Path), "The narrowest the window may be.");
+
+        // Scrolled down to the hunt's panel: why, as its reader says when the Azure CLI's token is refused.
+        note.BringIntoView(new Rect(0, -120, note.ActualWidth, 260));
+        AssertDrawn(Picture.Of(view, Width, Height, "runs-reach-step"));
+
+        // The Sign in step's plan: how the profile signs in, and each service it asks a token for as a run starts.
+        runs.SelectedStep = runs.Steps[0];
+        Assert.AreEqual(
+            $"profile {DemoTenant.CliProfile.Name}|tenant {DemoTenant.TenantId}|sign-in Azure CLI|services Azure Resource Manager, Microsoft Graph",
+            string.Join('|', runs.Steps[0].PlanFacts.Select(fact => $"{fact.Label} {fact.Value}")));
+        ShellView signIn = new() { DataContext = app.Shell };
+        signIn.Measure(new Size(Width, Height));
+        signIn.Arrange(new Rect(0, 0, Width, Height));
+        signIn.UpdateLayout();
+        Find<ScrollViewer>(signIn, scroller => scroller.Name == "Page").ScrollToEnd();
+        AssertDrawn(Picture.Of(signIn, Width, Height, "runs-reach-sign-in"));
+
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Draw(app.Shell, "light-runs-reach"));
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+
+        // Shown when it and everything it is in are: drawn off screen, nothing is IsVisible.
+        static bool Shown(DependencyObject element) =>
+            element is not UIElement { Visibility: not Visibility.Visible } && (VisualTreeHelper.GetParent(element) is not { } parent || Shown(parent));
     });
 
     // The builder is worked with the keyboard and a screen reader as well as the mouse. A card's

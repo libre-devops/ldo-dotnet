@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -110,6 +111,19 @@ public sealed class GraphHuntRunnerTests : IDisposable
         Assert.AreEqual((int)status, error.Status);
         Assert.AreEqual("Forbidden", error.ServiceCode);
         Assert.AreEqual(GraphApi.Name, error.Api);
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refusal_names_what_its_app_registration_needs()
+    {
+        GraphHuntRunner browser = new(new ApiClient(GraphApi.HuntingOptions(GraphApi.PublicCloud, "ldo-dotnet/0.1.0", HttpLimits.Default), network, new FakeTokens(clock), clock), clock, SignInMethod.Interactive);
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => browser.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
+
+        Assert.AreEqual("hunting.hint.scope.app", error.Hint?.Code);
+        Assert.Contains("ThreatHunting.Read.All", error.Hint!.ToString());
+        Assert.DoesNotContain("Azure CLI", error.Hint!.ToString());
     }
 
     [TestMethod]

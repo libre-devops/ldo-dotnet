@@ -114,6 +114,12 @@
         <DataTrigger Binding="{Binding Block}" Value="ingestion">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Timeline}" />
         </DataTrigger>
+        <!-- A step the profile's sign-in can't run, marked before a run; how it ends marks it after -->
+        <DataTrigger Binding="{Binding CantRun}" Value="True">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />
+          <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Warning.Text}" />
+          <Setter TargetName="Mark" Property="ToolTip" Value="{Binding ReachText}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Running}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />
@@ -259,6 +265,11 @@
             <StackPanel Margin="18,14,18,12">
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.purpose}" />
               <TextBlock Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+              <!-- What the profile's sign-in is known not to reach of it, and why, as its reader says when refused -->
+              <StackPanel Margin="0,10,0,0" Visibility="{Binding HasReach, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock AutomationProperties.AutomationId="RunStepReach" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ReachText}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding ReachWhy}" TextWrapping="Wrap" />
+              </StackPanel>
             </StackPanel>
             <Border Grid.Column="1" Background="{DynamicResource Border.Default}" />
             <StackPanel Grid.Column="2" Margin="18,14,18,12">
@@ -397,6 +408,18 @@
               </ItemsControl>
               <TextBlock Margin="0,10,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text runs.inputs.tip}" TextWrapping="Wrap" />
             </StackPanel>
+          </Border>
+
+          <!-- The steps left on that the profile's sign-in can't run, said before a run: nothing is stopped -->
+          <Border Margin="0,16,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasReach, Converter={StaticResource Show.WhenTrue}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Path Margin="0,2,0,0" VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+              <TextBlock Grid.Column="1" Margin="10,0,0,0" AutomationProperties.AutomationId="RunReach" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ReachText}" TextWrapping="Wrap" />
+            </Grid>
           </Border>
         </StackPanel>
     

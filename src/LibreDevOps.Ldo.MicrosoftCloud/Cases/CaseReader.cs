@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Cases;
@@ -15,7 +16,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Cases;
 /// </summary>
 /// <param name="graph">Graph, for the signed-in person.</param>
 /// <param name="cloud">The profile's cloud's name, for saying it has no case management.</param>
-public sealed partial class CaseReader(ApiClient graph, string cloud)
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed partial class CaseReader(ApiClient graph, string cloud, SignInMethod signIn = SignInMethod.AzureCli)
 {
     private const string Cases = "/beta/security/caseManagement/cases";
     private const string NextLink = "@odata.nextLink";
@@ -75,7 +77,7 @@ public sealed partial class CaseReader(ApiClient graph, string cloud)
         }
         catch (ApiException error) when (Refusals.NeedsScopeHint(error) && !Graph.GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty))
         {
-            throw Refusals.Explained(error, CloudTexts.CasesHintScope.With());
+            throw Refusals.Explained(error, Refusals.ScopeHint(signIn, CloudTexts.CasesHintScope, CloudTexts.CasesHintScopeApp).With());
         }
     }
 

@@ -216,7 +216,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
         this.folders = folders;
         rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
-        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), folders, shown, runs);
+        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), session.Profile, folders, shown, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         shift = new ShiftStartWatch(clock, ShiftStartFile.Read(folders.ShiftStartFile), kept => _ = ShiftStartFile.Keep(folders.ShiftStartFile, kept), RunbookPage, Say);
@@ -412,12 +412,15 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private List<PageViewModel> OwnPages(ProfileSession session) =>
         [.. (own?.Read().Runbooks ?? []).Where(runbook => team.All(theirs => theirs.Id != runbook.Id)).Select(runbook => RunbookPage(runbook, session))];
 
+    // Its Sign in step leaves alone the services of the steps turned off on this device, read as
+    // each run starts, and the page says before a run what the profile's sign-in can't reach.
     private RunbookPageViewModel RunbookPage(RunbookSettings runbook, ProfileSession session)
     {
-        Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook);
+        Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook, folders is { } off ? () => TurnedOffFile.Read(off.TurnedOffFile, runbook.Id) : null);
+        IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, session.Profile);
         return folders is { } kept
-            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook)
-            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, place: RailPlace.OwnRunbook);
+            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook) { Reach = reach }
+            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, place: RailPlace.OwnRunbook) { Reach = reach };
     }
 
     private void StartProfile()
@@ -484,7 +487,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // on the My runbooks page, so a page that only says how to write one by hand is in the way.
     // Runbooks that cannot be used get a page saying what was wrong: a broken runbook never keeps
     // the profile's own pages from opening, and never goes unsaid.
-    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, AppFolders folders, TimeProvider clock, RunHistory history)
+    private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, TenantProfile profile, AppFolders folders, TimeProvider clock, RunHistory history)
     {
         string settingsFile = folders.SettingsFile;
         if (settings.RunbooksProblem is { } problem)
@@ -494,7 +497,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
         try
         {
-            return [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history, TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(folders.TurnedOffFile, runbook.Id, off)))];
+            return [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook, () => TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id)), new RunbookRunner(clock), clock, history, TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(folders.TurnedOffFile, runbook.Id, off)) { Reach = StepReach.Of(runbook, profile) })];
         }
         catch (ConfigException broken)
         {

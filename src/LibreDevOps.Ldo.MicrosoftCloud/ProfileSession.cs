@@ -43,10 +43,10 @@ public sealed class ProfileSession : IDisposable
         Alerts = new AlertReader(Defender, profile.Cloud.Name, parts.Clock);
         Indicators = new IndicatorReader(Defender, profile.Cloud.Name);
         EntraDevices = new EntraDeviceReader(Graph);
-        ManagedDevices = new ManagedDeviceReader(Graph);
+        ManagedDevices = new ManagedDeviceReader(Graph, profile.Auth);
         EntraGroups = new EntraGroupReader(Graph);
         EntraUsers = new EntraUserReader(Graph);
-        ConditionalAccess = new ConditionalAccessReader(Graph);
+        ConditionalAccess = new ConditionalAccessReader(Graph, profile.Auth);
         AppCredentials = new AppCredentialReader(Graph);
         DefenderForCloud = new DefenderForCloudReader(ResourceManager);
         Network = new NetworkProbe(parts.Probe ?? parts.Transport, parts.Proxy, parts.Clock, parts.UserAgent);
@@ -55,7 +55,8 @@ public sealed class ProfileSession : IDisposable
             profile.Cloud);
         Hunts = new GraphHuntRunner(
             new ApiClient(GraphApi.HuntingOptions(profile.Cloud.Graph, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.GraphScope), parts.Clock),
-            parts.Clock);
+            parts.Clock,
+            profile.Auth);
         Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
         Workspaces = new WorkspaceFinder(ResourceManager);
         clock = parts.Clock;
@@ -63,16 +64,16 @@ public sealed class ProfileSession : IDisposable
         Pivots = new PivotReader(Hunts, parts.Clock);
         Antivirus = new AntivirusReader(Hunts);
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
-        Incidents = new IncidentReader(Graph);
-        DetectionRules = new DetectionRuleReader(Graph);
-        Cases = new CaseReader(Graph, profile.Cloud.Name);
+        Incidents = new IncidentReader(Graph, profile.Auth);
+        DetectionRules = new DetectionRuleReader(Graph, profile.Auth);
+        Cases = new CaseReader(Graph, profile.Cloud.Name, profile.Auth);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
-        IncidentChanges = new IncidentSender(Graph);
-        Pim = new PimReader(ResourceManager, Graph, parts.Clock);
+        IncidentChanges = new IncidentSender(Graph, profile.Auth);
+        Pim = new PimReader(ResourceManager, Graph, parts.Clock, profile.Auth);
         PimPlans = new PimPlanner(Pim, new TokenPrincipals(tokens.For(profile.Cloud.ResourceManagerScope), tokens.For(profile.Cloud.GraphScope)), ResourceManager, Graph, parts.Clock, parts.Pim);
-        PimChanges = new PimSender(ResourceManager, Graph, parts.Clock);
-        PimDecisions = new DecisionPlanner(new ApprovalSteps(ResourceManager, Graph), parts.Clock);
-        PimDecisionSender = new DecisionSender(ResourceManager, Graph);
+        PimChanges = new PimSender(ResourceManager, Graph, parts.Clock, profile.Auth);
+        PimDecisions = new DecisionPlanner(new ApprovalSteps(ResourceManager, Graph), parts.Clock, profile.Auth);
+        PimDecisionSender = new DecisionSender(ResourceManager, Graph, profile.Auth);
     }
 
     /// <summary>The profile.</summary>

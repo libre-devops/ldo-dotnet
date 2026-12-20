@@ -1,6 +1,8 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
@@ -8,6 +10,7 @@ using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using LibreDevOps.Ldo.Testing.Runbooks;
 using Microsoft.Extensions.Time.Testing;
 
@@ -257,6 +260,91 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.IsFalse(page.TurnCommand.CanExecute(page.Steps[0]));
         page.TurnCommand.Execute(page.Steps[0]);
         Assert.IsTrue(page.Steps[0].IsOff);
+    }
+
+    // On a profile that signs in with the Azure CLI: the steps left on that it can't run are named
+    // before a run, each step it can't reach says why in its panel, and a run goes as it would.
+    [TestMethod]
+    public async Task The_steps_the_sign_in_cant_run_are_named_before_a_run_each_says_why_and_nothing_is_stopped()
+    {
+        FakeStep queue = FakeStep.Passing("queue");
+        FakeStep roles = FakeStep.Passing("roles");
+        FakeStep requests = FakeStep.Passing("requests");
+        FakeStep alerts = FakeStep.Passing("alerts");
+        StepReach cant = new(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format());
+        StepReach less = new(false, AppTexts.ReachApprovals.Format(), CloudTexts.PimHintScopes.Format());
+        RunbookPageViewModel page = new(FakeStep.Book(queue, roles, requests, alerts), new RunbookRunner(clock), clock, history)
+        {
+            Reach = new Dictionary<string, StepReach> { ["queue"] = cant, ["roles"] = cant, ["requests"] = less },
+        };
+        List<string?> said = [];
+        page.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+
+        Assert.AreEqual(AppTexts.ReachRun.FormatCount(2, new TextValue("steps", "Step queue and Step roles")), page.ReachText);
+        Assert.IsTrue(page.HasReach);
+        Assert.AreEqual("True:True True:True True:False False:False", string.Join(' ', page.Steps.Select(step => $"{step.HasReach}:{step.CantRun}")));
+        Assert.AreEqual((AppTexts.ReachBlockCant.Format(), cant.Why, less.Line, less.Why), (page.Steps[0].ReachText, page.Steps[0].ReachWhy, page.Steps[2].ReachText, page.Steps[2].ReachWhy));
+        Assert.AreEqual((string.Empty, string.Empty, null), (page.Steps[3].ReachText, page.Steps[3].ReachWhy, page.Steps[3].Reach));
+
+        page.TurnCommand.Execute(page.Steps[0]);
+        Assert.AreEqual(AppTexts.ReachRun.FormatCount(1, new TextValue("steps", "Step roles")), page.ReachText);
+        Assert.Contains(nameof(RunbookPageViewModel.HasReach), said);
+        page.TurnCommand.Execute(page.Steps[1]);
+        Assert.AreEqual((string.Empty, false), (page.ReachText, page.HasReach));
+        page.TurnCommand.Execute(page.Steps[0]);
+        page.TurnCommand.Execute(page.Steps[1]);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("1 1 1 1", string.Join(' ', new[] { queue, roles, requests, alerts }.Select(step => step.Runs)));
+        Assert.AreEqual("Succeeded Succeeded Succeeded Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.IsTrue(page.HasReach, "Said before each run, whatever the last one did.");
+
+        RunbookPageViewModel told = Page(FakeStep.Passing("queue"));
+        Assert.AreEqual((string.Empty, false, false), (told.ReachText, told.HasReach, told.Steps[0].HasReach));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new RunbookPageViewModel(FakeStep.Book(FakeStep.Passing("a")), new RunbookRunner(clock), clock, history) { Reach = null! });
+    }
+
+    // A role activated in the run can take a while to reach a service: a step refused after it says
+    // so before its own hint, in this run and its re-runs. Not for a refusal that isn't one, Jira's,
+    // or a step the sign-in can't run at all; and not in a run that activated nothing.
+    [TestMethod]
+    public async Task A_step_refused_after_a_role_was_activated_in_the_run_says_the_role_may_not_have_taken_effect_yet()
+    {
+        int asked = 0;
+        FakeStep pim = new("pim", [], (_, _) => Task.FromResult(new StepOutcome(
+            ++asked == 1
+                ? CloudTexts.StepPimActivated.With(new TextValue("role", "Security Reader"), new TextValue("lasts", "1h"))
+                : CloudTexts.StepPimAlready.With(new TextValue("role", "Security Reader")),
+            [])));
+        FakeStep second = new("second", [], (_, _) => Task.FromResult(new StepOutcome(CloudTexts.StepPimActivated.With(new TextValue("role", "Global Reader"), new TextValue("lasts", "1h")), [])));
+        FakeStep hunt = FakeStep.Failing("hunt", Refused("Microsoft Graph", 403), "pim", "second");
+        FakeStep queue = FakeStep.Failing("queue", Refused("Microsoft Graph", 403), "pim", "second");
+        FakeStep record = FakeStep.Failing("record", Refused(JiraApi.Name, 403), "pim", "second");
+        FakeStep gone = FakeStep.Failing("gone", Refused("Microsoft Graph", 404), "pim", "second");
+        RunbookPageViewModel page = new(FakeStep.Book(pim, second, hunt, queue, record, gone), new RunbookRunner(clock), clock, history)
+        {
+            Reach = new Dictionary<string, StepReach> { ["queue"] = new(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format()) },
+        };
+        string own = CloudTexts.HuntingHintScopeApp.Format();
+        string fresh = AppTexts.ReachFresh.FormatCount(2, new TextValue("roles", "Security Reader and Global Reader"));
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual($"{fresh} {own}", page.Steps[2].Hint);
+        Assert.AreEqual($"{own}|{own}|{own}", string.Join('|', page.Steps.Skip(3).Select(step => step.Hint)));
+
+        // Re-run failed steps keeps what the run activated: the roles were activated in it.
+        await page.RunAgainCommand.ExecuteAsync(null);
+        Assert.AreEqual((1, $"{fresh} {own}"), (asked, page.Steps[2].Hint));
+
+        // A run from the start finds the first role already active, and the second sent again.
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual($"{AppTexts.ReachFresh.FormatCount(1, new TextValue("roles", "Global Reader"))} {own}", page.Steps[2].Hint);
+
+        RunbookPageViewModel none = Page(FakeStep.Passing("pim"), FakeStep.Failing("hunt", Refused("Microsoft Graph", 403), "pim"));
+        await none.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual(own, none.Steps[1].Hint);
     }
 
     [TestMethod]
@@ -693,6 +781,9 @@ public sealed class RunbookPageViewModelTests : IDisposable
     }
 
     private RunbookPageViewModel Page(params RunbookStep[] steps) => new(FakeStep.Book(steps), new RunbookRunner(clock), clock, history);
+
+    // A service's refusal, with the hint a reader gives a browser sign-in's.
+    private static ApiException Refused(string api, int status) => new(CloudTexts.HuntingEmpty.With(), CloudTexts.HuntingHintScopeApp.With()) { Api = api, Status = status };
 
     // Stands in for a UI thread's context: counts what is posted to it, and runs it at once.
     private sealed class CountingContext : SynchronizationContext

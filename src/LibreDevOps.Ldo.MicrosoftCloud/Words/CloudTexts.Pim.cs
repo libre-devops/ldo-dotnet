@@ -14,6 +14,12 @@ public static partial class CloudTexts
     /// <summary>Hint: the sign-in lacks PIM's Graph permissions.</summary>
     public static readonly TextEntry PimHintScopes = new("pim.hint.scopes", "PIM for Entra roles and groups requires Graph permissions that Azure CLI tokens don't include. Use a profile with browser sign-in.");
 
+    /// <summary>Hint: a profile's own app registration lacks the Graph permissions of PIM for Entra roles.</summary>
+    public static readonly TextEntry PimHintScopesEntra = new("pim.hint.scopes.entra", "PIM for Entra roles requires RoleManagement.Read.Directory, and RoleAssignmentSchedule.ReadWrite.Directory to activate or approve. Add them to the profile's app registration and grant admin consent.");
+
+    /// <summary>Hint: a profile's own app registration lacks the Graph permissions of PIM for Groups.</summary>
+    public static readonly TextEntry PimHintScopesGroups = new("pim.hint.scopes.groups", "PIM for Groups requires PrivilegedEligibilitySchedule.Read.AzureADGroup and RoleManagementPolicy.Read.AzureADGroup, and PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup to activate or approve. Add them to the profile's app registration and grant admin consent.");
+
     /// <summary>A deactivation given what only an activation takes.</summary>
     public static readonly TextEntry PimAskOnlyActivation = new("pim.ask.only.activation", "Reason, duration and ticket apply only to activations.");
 

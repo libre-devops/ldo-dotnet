@@ -49,6 +49,9 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     private string? openProfile;
     private string? runsOn;
 
+    // The lists given, which know how each profile signs in.
+    private BuilderLists? lists;
+
     /// <summary>Makes the step.</summary>
     /// <param name="block">Its kind.</param>
     /// <param name="id">Its id, kept for as long as it is in the runbook: its past runs are found by it.</param>
@@ -140,6 +143,22 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Whether its card has a warning to show.</summary>
     public bool HasWarning => Warning.Length > 0;
+
+    /// <summary>
+    /// What its card says, in the warning colour, when the sign-in of the profile its runbook runs
+    /// on is known not to reach it, with what to do; empty when nothing is known. It never stops a
+    /// save: the service decides when the step runs.
+    /// </summary>
+    public string ReachNote => Reach()?.Line ?? string.Empty;
+
+    /// <summary>Why, as the step's reader says when that sign-in is refused: the note's tooltip.</summary>
+    public string ReachWhy => Reach()?.Why ?? string.Empty;
+
+    /// <summary>Whether its card says what the sign-in can't reach.</summary>
+    public bool HasReachNote => ReachNote.Length > 0;
+
+    /// <summary>Whether that sign-in can't run it at all, rather than reading less: its box in the workflow is marked.</summary>
+    public bool CantRun => Reach()?.CantRun == true;
 
     /// <summary>Whether it is the step chosen, opened to set it up.</summary>
     [ObservableProperty]
@@ -338,6 +357,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(lists);
         openProfile = lists.OpenProfile;
+        this.lists = lists;
 
         // Said before the lists are given, so a step just added never takes from another profile's list.
         Placed();
@@ -437,6 +457,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         OnPropertyChanged(nameof(HeaderName));
         OnPropertyChanged(nameof(OnlyIfSummary));
         OnPropertyChanged(nameof(OnlyIfShort));
+        Reached();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -569,6 +590,19 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         }
 
         Moved();
+        Reached();
+    }
+
+    // What its runbook's sign-in is known not to reach of it, as it is set up now: judged by the
+    // profile the runbook's Sign in step names, as the run would be.
+    private StepReach? Reach() => StepReach.Of(ToSettings([], string.Empty), lists?.MethodOf(runsOn));
+
+    private void Reached()
+    {
+        OnPropertyChanged(nameof(ReachNote));
+        OnPropertyChanged(nameof(ReachWhy));
+        OnPropertyChanged(nameof(HasReachNote));
+        OnPropertyChanged(nameof(CantRun));
     }
 
     private static void Pick(ChoiceRow row, string value)

@@ -3,7 +3,9 @@ using System.Text.Json;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -17,8 +19,13 @@ public sealed class IncidentSender : IChangeSender<IncidentChange>
 {
     private const string Template = "/v1.0/security/incidents/{id}";
     private readonly ApiClient graph;
+    private readonly SignInMethod signIn;
 
-    internal IncidentSender(ApiClient graph) => this.graph = graph;
+    internal IncidentSender(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
+    {
+        this.graph = graph;
+        this.signIn = signIn;
+    }
 
     /// <inheritdoc />
     public async Task<ChangeOutcome> SendOneAsync(IncidentChange change, WritePermit permit)
@@ -112,8 +119,11 @@ public sealed class IncidentSender : IChangeSender<IncidentChange>
     }
 
     // A refusal for want of a permission says which one changing an incident needs.
-    private static Problem Explained(ApiException error) =>
-        error.Status is 401 or 403 && error.Challenge is null && error.Hint?.Code is not "http.hint.suspended" && !GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty)
-            ? Problem.From(error) with { Hint = CloudTexts.IncidentHintWrite.Format(), HintCode = CloudTexts.IncidentHintWrite.Id }
+    private Problem Explained(ApiException error)
+    {
+        TextEntry hint = Refusals.ScopeHint(signIn, CloudTexts.IncidentHintWrite, CloudTexts.IncidentHintWriteApp);
+        return error.Status is 401 or 403 && error.Challenge is null && error.Hint?.Code is not "http.hint.suspended" && !GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty)
+            ? Problem.From(error) with { Hint = hint.Format(), HintCode = hint.Id }
             : Problem.From(error);
+    }
 }

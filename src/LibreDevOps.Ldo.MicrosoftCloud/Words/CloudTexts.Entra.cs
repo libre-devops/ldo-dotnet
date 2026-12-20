@@ -34,4 +34,7 @@ public static partial class CloudTexts
 
     /// <summary>What reading Conditional Access policies needs.</summary>
     public static readonly TextEntry ConditionalAccessHintScope = new("ca.hint.scope", "Reading Conditional Access policies requires Policy.Read.All and an Entra ID P1 licence in the tenant. Azure CLI tokens don't include this permission: use a profile with browser sign-in and an app registration that has it.");
+
+    /// <summary>What reading Conditional Access policies needs, on a profile that signs in as its own app registration.</summary>
+    public static readonly TextEntry ConditionalAccessHintScopeApp = new("ca.hint.scope.app", "Reading Conditional Access policies requires Policy.Read.All and an Entra ID P1 licence in the tenant. Add the permission to the profile's app registration and grant admin consent. The account also needs a role that can read them, such as Security Reader or Global Reader.");
 }

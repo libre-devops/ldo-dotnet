@@ -8,6 +8,9 @@ public static partial class CloudTexts
     /// <summary>Incidents refused for want of a permission.</summary>
     public static readonly TextEntry IncidentHintScope = new("incident.hint.scope", "Reading incidents requires SecurityIncident.Read.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it. The account also needs a Defender XDR role such as Security Reader.");
 
+    /// <summary>Incidents refused for want of a permission, on a profile that signs in as its own app registration.</summary>
+    public static readonly TextEntry IncidentHintScopeApp = new("incident.hint.scope.app", "Reading incidents requires SecurityIncident.Read.All. Add it to the profile's app registration and grant admin consent. The account also needs a Defender XDR role such as Security Reader.");
+
     /// <summary>The label of a step's status choice.</summary>
     public static readonly TextEntry IncidentStepStatus = new("incident.step.status", "status", kind: TextKind.Label);
 
@@ -52,6 +55,9 @@ public static partial class CloudTexts
 
     /// <summary>Changing an incident refused for want of a permission.</summary>
     public static readonly TextEntry IncidentHintWrite = new("incident.hint.write", "Updating incidents requires SecurityIncident.ReadWrite.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it. The account also needs a role that can manage incidents, such as Security Operator.");
+
+    /// <summary>Changing an incident refused for want of a permission, on a profile that signs in as its own app registration.</summary>
+    public static readonly TextEntry IncidentHintWriteApp = new("incident.hint.write.app", "Updating incidents requires SecurityIncident.ReadWrite.All. Add it to the profile's app registration and grant admin consent. The account also needs a role that can manage incidents, such as Security Operator.");
 
     /// <summary>A plan's row for an incident.</summary>
     public static readonly TextEntry IncidentRowName = new("incident.row.name", "{id} {title}");

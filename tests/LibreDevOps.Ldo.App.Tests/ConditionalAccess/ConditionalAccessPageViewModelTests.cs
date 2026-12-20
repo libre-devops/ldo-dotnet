@@ -139,7 +139,7 @@ public sealed class ConditionalAccessPageViewModelTests : IDisposable
         await page.ReadCommand.ExecuteAsync(null);
 
         Assert.IsTrue(page.HasWarning);
-        Assert.Contains(CloudTexts.ConditionalAccessHintScope.Template, page.WarningText);
+        Assert.Contains(CloudTexts.ConditionalAccessHintScopeApp.Template, page.WarningText);
         Assert.AreEqual((false, PageMark.None), (page.HasRows, page.Mark));
     }
 

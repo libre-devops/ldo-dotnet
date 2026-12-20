@@ -1,7 +1,10 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Tests.Runs;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
 
@@ -104,6 +107,46 @@ public sealed class BuilderStepViewModelTests
         Assert.IsFalse(alerts.ShowsOnlyIf);
         Assert.AreEqual((true, false, false), (alerts.FindsRows, signIn.FindsRows, new PlainStepViewModel(StepBlock.Of("jira-check"), "token").FindsRows));
         Assert.IsTrue(new IngestionStepViewModel("tables").FindsRows && new DefenderForCloudStepViewModel("posture").FindsRows);
+    }
+
+    // On a profile that signs in with the Azure CLI, a card says what the sign-in can't reach, with
+    // what to do, and changes as the step does: a hunt in a workspace, or a PIM step for an Azure
+    // role, can run. It is judged by the profile the runbook's Sign in step names.
+    [TestMethod]
+    public void A_card_says_what_the_runbooks_sign_in_cant_reach_and_changes_with_the_step_and_the_profile()
+    {
+        BuilderLists lists = new(profiles: BuilderReads.Profiles(DemoTenant.Profiles), openProfile: DemoTenant.CliProfile.Name);
+        HuntStepViewModel hunt = new("xdr") { Name = "Hunt", Number = 1 };
+        PimStepViewModel pim = new("pim") { Number = 2 };
+        PlainStepViewModel requests = new(StepBlock.Of("approvals"), "requests") { Number = 3 };
+        AlertsStepViewModel alerts = new("alerts") { Number = 4 };
+        foreach (BuilderStepViewModel step in new BuilderStepViewModel[] { hunt, pim, requests, alerts })
+        {
+            step.Use(lists);
+        }
+
+        Assert.AreEqual((AppTexts.ReachCantHunt.Format(), CloudTexts.HuntingHintScope.Format(), true, true), (hunt.ReachNote, hunt.ReachWhy, hunt.HasReachNote, hunt.CantRun));
+        Assert.AreEqual((AppTexts.ReachCant.Format(), CloudTexts.PimHintScopes.Format(), true), (pim.ReachNote, pim.ReachWhy, pim.CantRun));
+        Assert.AreEqual((AppTexts.ReachApprovals.Format(), true, false), (requests.ReachNote, requests.HasReachNote, requests.CantRun));
+        Assert.AreEqual((string.Empty, string.Empty, false, false), (alerts.ReachNote, alerts.ReachWhy, alerts.HasReachNote, alerts.CantRun));
+
+        List<string?> said = [];
+        hunt.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+        hunt.Workspace = DemoTenant.WorkspaceId;
+        pim.Area.ChooseCommand.Execute(pim.Area.Choices[2]);
+
+        Assert.AreEqual((string.Empty, false, false), (hunt.ReachNote, hunt.HasReachNote, hunt.CantRun));
+        Assert.Contains(nameof(BuilderStepViewModel.CantRun), said);
+        Assert.AreEqual((string.Empty, false), (pim.ReachNote, pim.CantRun));
+
+        // Set to the profile with browser sign-in, or one the app doesn't have, nothing is known.
+        requests.RunsOn(DemoTenant.Profile.Name);
+        Assert.AreEqual((string.Empty, false), (requests.ReachNote, requests.HasReachNote));
+        requests.RunsOn(DemoTenant.CliProfile.Name);
+        Assert.AreEqual(AppTexts.ReachApprovals.Format(), requests.ReachNote);
+        requests.RunsOn("contoso-elsewhere");
+        Assert.AreEqual(string.Empty, requests.ReachNote);
+        Assert.AreEqual(string.Empty, new IncidentsStepViewModel("queue").ReachNote, "A step given no lists knows nothing of the sign-in.");
     }
 
     // As a team's file has it: the chips choose what it says once the steps before it are known.

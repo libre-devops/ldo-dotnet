@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -17,7 +18,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// </summary>
 /// <param name="graph">A client for hunting through Microsoft Graph (<see cref="GraphApi.HuntingOptions" />), signed in with ThreatHunting.Read.All.</param>
 /// <param name="clock">Tells the time, to say how long a query took.</param>
-public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHuntRunner
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock, SignInMethod signIn = SignInMethod.AzureCli) : IHuntRunner
 {
     private const string Path = "/v1.0/security/runHuntingQuery";
 
@@ -43,7 +45,7 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
         }
         catch (ApiException error) when (NeedsScopeHint(error))
         {
-            throw new ApiException(error.What, CloudTexts.HuntingHintScope.With(), error)
+            throw new ApiException(error.What, Refusals.ScopeHint(signIn, CloudTexts.HuntingHintScope, CloudTexts.HuntingHintScopeApp).With(), error)
             {
                 Api = error.Api,
                 Status = error.Status,

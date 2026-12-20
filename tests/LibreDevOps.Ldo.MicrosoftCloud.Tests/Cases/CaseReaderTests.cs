@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -114,6 +115,18 @@ public sealed class CaseReaderTests : IDisposable
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => reader.ListAsync(CancellationToken.None));
 
         Assert.AreEqual(("cases.hint.scope", 403), (error.Hint?.Code, error.Status));
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refusal_names_what_its_app_registration_needs()
+    {
+        CaseReader browser = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), "public", SignInMethod.Interactive);
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "Missing role permissions."}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => browser.ListAsync(CancellationToken.None));
+
+        Assert.AreEqual(("cases.hint.scope.app", 403), (error.Hint?.Code, error.Status));
+        Assert.DoesNotContain("Azure CLI", error.Hint!.ToString());
     }
 
     [TestMethod]

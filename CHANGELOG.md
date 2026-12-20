@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Runbooks on a profile that signs in with the Azure CLI say before a run which steps it can't
+  run (a hunt in Defender XDR, incidents, PIM for Entra roles and groups, the PIM roles read) and
+  what to do: a line above Run names them, their boxes in the diagram are marked, and each step's
+  panel says why. The approvals check says it reads Azure role requests only. In My runbooks the
+  step's card, its box in the workflow and the steps to add say the same, judged by the profile
+  the runbook's Sign in step names. Nothing is stopped, and Save never is.
+- A runbook's Sign in step asks for a token for each service its steps use (Microsoft Graph,
+  Azure Resource Manager, Defender for Endpoint, Log Analytics, Key Vault), leaving out steps
+  disabled on this device. A service the Azure CLI needs you to sign in to on its own
+  (`az login --scope`) is found as the run starts, named in the step's failure, and signed in to
+  with Sign in in the header, which stays offered until each such service is. It used to check
+  Azure Resource Manager only, and the step that used the service failed halfway through the run.
+  The step's request panel says how the profile signs in and which services it checks.
+- A refused read or change gives the hint for how its profile signs in: with browser sign-in it
+  names the permission the app registration needs and the role the account needs. It used to say
+  the Azure CLI's token lacked the permission whatever the profile.
+- A step refused after a PIM step in the same run activated a role says the role may not have
+  taken effect yet, before its own hint: try again later with Re-run failed steps.
 - My runbooks: a hunt step can be filled from the library with From library on its card: its
   name, description, query, time range and workspace. Over a query typed, it asks first. Add to
   runbook on the Hunting page now brings a library hunt's name and description too.

@@ -90,7 +90,7 @@ public sealed class PimPlannerTests : IDisposable
         Plan<PimChange> plan = await Session.PimPlans.PlanAsync(Ask(PimAction.Activate, rows, "Owner at sub-contoso-platform-prod", "Security Administrator", "Global Reader"), steps, CancellationToken.None);
 
         Assert.AreEqual("WillChange CannotPlan CannotPlan", string.Join(' ', plan.Rows.Select(row => row.State)));
-        Assert.AreEqual("pim.hint.scopes", plan.Rows[1].Problem?.HintCode);
+        Assert.AreEqual("pim.hint.scopes.entra", plan.Rows[1].Problem?.HintCode);
         Assert.AreEqual(ReadStepState.Failed, steps.Seen[^1].State);
         Assert.AreNotEqual(PlanCheck.Ready, plan.Check(clock));
     }

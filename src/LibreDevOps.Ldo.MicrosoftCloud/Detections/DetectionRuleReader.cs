@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Detections;
@@ -15,7 +16,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Detections;
 /// sign-in never carries unless an admin consents it for the Azure CLI's own app. Only reads.
 /// </summary>
 /// <param name="graph">Graph, for the signed-in person.</param>
-public sealed class DetectionRuleReader(ApiClient graph)
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed class DetectionRuleReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
 {
     private const string Path = "/beta/security/rules/detectionRules";
 
@@ -35,7 +37,7 @@ public sealed class DetectionRuleReader(ApiClient graph)
         }
         catch (ApiException error) when (NeedsScopeHint(error))
         {
-            throw new ApiException(error.What, CloudTexts.DetectionsHintScope.With(), error)
+            throw new ApiException(error.What, Refusals.ScopeHint(signIn, CloudTexts.DetectionsHintScope, CloudTexts.DetectionsHintScopeApp).With(), error)
             {
                 Api = error.Api,
                 Status = error.Status,

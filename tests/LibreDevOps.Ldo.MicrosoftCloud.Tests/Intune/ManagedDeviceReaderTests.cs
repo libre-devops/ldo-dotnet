@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Intune;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -60,5 +61,18 @@ public sealed class ManagedDeviceReaderTests : IDisposable
 
         Assert.AreEqual("intune.hint.scope", error.Hint?.Code);
         Assert.Contains("DeviceManagementManagedDevices.Read.All", error.Hint!.ToString());
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refusal_names_what_its_app_registration_needs()
+    {
+        ManagedDeviceReader browser = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), SignInMethod.Interactive);
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "Application is not authorized to perform this operation."}}""");
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => browser.FindAsync("lt-01", CancellationToken.None));
+
+        Assert.AreEqual("intune.hint.scope.app", error.Hint?.Code);
+        Assert.Contains("DeviceManagementManagedDevices.Read.All", error.Hint!.ToString());
+        Assert.DoesNotContain("Azure CLI", error.Hint!.ToString());
     }
 }

@@ -1,13 +1,15 @@
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Intune;
 
 /// <summary>Reads the devices Intune manages through Graph. It only reads.</summary>
 /// <param name="graph">Microsoft Graph.</param>
-public sealed class ManagedDeviceReader(ApiClient graph)
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed class ManagedDeviceReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
 {
     private const string Path = "/v1.0/deviceManagement/managedDevices";
     private const string NextLink = "@odata.nextLink";
@@ -40,7 +42,7 @@ public sealed class ManagedDeviceReader(ApiClient graph)
         }
         catch (ApiException error) when (Refusals.NeedsScopeHint(error))
         {
-            throw Refusals.Explained(error, CloudTexts.IntuneHintScope.With());
+            throw Refusals.Explained(error, Refusals.ScopeHint(signIn, CloudTexts.IntuneHintScope, CloudTexts.IntuneHintScopeApp).With());
         }
     }
 }

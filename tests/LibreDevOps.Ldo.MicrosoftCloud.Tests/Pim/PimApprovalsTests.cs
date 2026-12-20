@@ -71,6 +71,6 @@ public sealed class PimApprovalsTests
 
         Assert.IsEmpty(read.Requests);
         Assert.AreEqual(403, read.Warning?.Status);
-        Assert.AreEqual("pim.hint.scopes", read.Warning?.HintCode);
+        Assert.AreEqual("pim.hint.scopes.entra", read.Warning?.HintCode);
     }
 }

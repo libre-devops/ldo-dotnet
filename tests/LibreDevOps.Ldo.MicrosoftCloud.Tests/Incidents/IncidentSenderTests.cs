@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -57,6 +58,18 @@ public sealed class IncidentSenderTests : IDisposable
         Assert.AreEqual("PATCH", string.Join(' ', network.Sent.Select(sent => sent.Method)));
         Assert.AreEqual("Failed NotAttempted", string.Join(' ', report.Rows.Select(row => row.Outcome.Result)));
         Assert.AreEqual("incident.hint.write", report.Rows[0].Outcome.Problem!.HintCode);
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refused_change_names_what_its_app_registration_needs()
+    {
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "No."}}""");
+        Plan<IncidentChange> plan = new(IncidentPlanner.Plan(Read, new IncidentAsk { Status = "inProgress" }), clock.GetUtcNow(), default);
+
+        ChangeReport<IncidentChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), new IncidentSender(graph, SignInMethod.Interactive), new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual("incident.hint.write.app", report.Rows[0].Outcome.Problem!.HintCode);
+        Assert.Contains("SecurityIncident.ReadWrite.All", report.Rows[0].Outcome.Problem!.Hint ?? string.Empty);
     }
 
     [TestMethod]

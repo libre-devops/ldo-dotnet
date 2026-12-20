@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
@@ -74,6 +75,19 @@ public sealed class BuilderListsTests : IDisposable
         Assert.AreEqual("contoso-demo-cli contoso-demo", string.Join(' ', missing.Profiles!.Options.Select(option => option.Value)));
         Assert.AreEqual((true, true, false), (every.Profiles.IsKnown, every.Profiles.IsRead, every.Profiles.RefreshCommand.CanExecute(null)));
         Assert.AreEqual((null, null), (new BuilderLists().Profiles, new BuilderLists().OpenProfile));
+        Assert.IsEmpty(network.Asked);
+    }
+
+    // How a profile signs in decides what its sign-in is known not to reach.
+    [TestMethod]
+    public void Each_of_the_apps_profiles_says_how_it_signs_in_and_one_not_among_them_says_nothing()
+    {
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.CliProfile), null, DemoTenant.Profiles);
+
+        Assert.AreEqual(SignInMethod.AzureCli, lists.MethodOf(null));
+        Assert.AreEqual(SignInMethod.Interactive, lists.MethodOf(DemoTenant.Profile.Name));
+        Assert.IsNull(lists.MethodOf("contoso-elsewhere"));
+        Assert.IsNull(new BuilderLists().MethodOf(null));
         Assert.IsEmpty(network.Asked);
     }
 

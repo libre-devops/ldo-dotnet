@@ -141,6 +141,19 @@ public sealed class PimSenderTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow(PimArea.Entra, SignInMethod.AzureCli, "pim.hint.scopes")]
+    [DataRow(PimArea.Groups, SignInMethod.AzureCli, "pim.hint.scopes")]
+    [DataRow(PimArea.Entra, SignInMethod.Interactive, "pim.hint.scopes.entra")]
+    [DataRow(PimArea.Groups, SignInMethod.Interactive, "pim.hint.scopes.groups")]
+    [DataRow(PimArea.Azure, SignInMethod.Interactive, "own")]
+    public void A_refusal_gets_the_hint_for_how_the_profile_signs_in(PimArea area, SignInMethod signIn, string hint)
+    {
+        ApiException forbidden = new(new Phrase(new TextEntry("t", "HTTP 403 Forbidden"), []), new Phrase(new TextEntry("own", "Its own."), [])) { Api = "x", Status = 403 };
+
+        Assert.AreEqual(hint, PimSender.Explained(area, forbidden, signIn).HintCode);
+    }
+
+    [TestMethod]
     public async Task A_server_error_is_not_sent_again()
     {
         network.Answer(HttpStatusCode.ServiceUnavailable, """{"error":{"code":"Busy","message":"later"}}""");

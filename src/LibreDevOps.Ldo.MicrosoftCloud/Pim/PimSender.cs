@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -41,12 +42,14 @@ public sealed class PimSender : IChangeSender<PimChange>
     private readonly ApiClient resourceManager;
     private readonly ApiClient graph;
     private readonly TimeProvider clock;
+    private readonly SignInMethod signIn;
 
-    internal PimSender(ApiClient resourceManager, ApiClient graph, TimeProvider clock)
+    internal PimSender(ApiClient resourceManager, ApiClient graph, TimeProvider clock, SignInMethod signIn = SignInMethod.AzureCli)
     {
         this.resourceManager = resourceManager;
         this.graph = graph;
         this.clock = clock;
+        this.signIn = signIn;
     }
 
     /// <inheritdoc />
@@ -63,7 +66,7 @@ public sealed class PimSender : IChangeSender<PimChange>
         }
         catch (ApiException error) when (error is not AcceptedUnreadException)
         {
-            return new ChangeOutcome(ChangeResult.Failed, null, Explained(change.Role.Area, error));
+            return new ChangeOutcome(ChangeResult.Failed, null, Explained(change.Role.Area, error, signIn));
         }
 
         string status = StatusOf(change.Role.Area, answer.Body);
@@ -87,8 +90,8 @@ public sealed class PimSender : IChangeSender<PimChange>
         return new ChangeOutcome(Waiting.Contains(status) ? ChangeResult.WaitingForApproval : ChangeResult.Changed, status, null);
     }
 
-    /// <summary>Gives a refusal the hint it can be given: a marker's own first, else the area's, else the service's.</summary>
-    internal static Problem Explained(PimArea area, LdoException error)
+    /// <summary>Gives a refusal the hint it can be given: a marker's own first, else the area's for how the profile signs in, else the service's.</summary>
+    internal static Problem Explained(PimArea area, LdoException error, SignInMethod signIn = SignInMethod.AzureCli)
     {
         Problem problem = Problem.From(error);
         string said = problem.ServiceCode + " " + problem.Text;
@@ -100,7 +103,7 @@ public sealed class PimSender : IChangeSender<PimChange>
             }
         }
 
-        return PimReader.AreaHint(area, problem);
+        return PimReader.AreaHint(area, problem, signIn);
     }
 
     private static string StatusOf(PimArea area, JsonElement body)

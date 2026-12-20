@@ -94,7 +94,17 @@ It is the quick way in, and it reaches what Microsoft lets the Azure CLI's own a
 It does not carry the Graph permissions behind Incidents, Hunting in Defender XDR (with Pivot,
 Timeline and the device checks' antivirus versions), Conditional Access, Intune, or PIM for Entra
 roles and for Groups; nor Detections and Cases, unless an admin has consented them for the Azure
-CLI's app. Those say what they were refused for, and the rest still work.
+CLI's app. Those say what they were refused for, and the rest still work. Signing in again doesn't
+add a permission the Azure CLI's own app isn't given: use a profile with browser sign-in. A
+runbook's page names the steps that can't run before a run (see
+[What a profile's sign-in reaches](runbooks.md#what-a-profiles-sign-in-reaches)).
+
+Some services give the Azure CLI a token only once you have signed in for that service on its own:
+the Azure CLI then says to run `az login --scope` for it, as it may for Defender for Endpoint's
+API (`https://api.securitycenter.microsoft.com/.default`). The app finds such a service as a page
+reads it, or as a runbook's Sign in step starts a run, and **Sign in** then runs
+`az login --tenant <tenant id> --scope <service>/.default` for you, one service at a time, until
+each is signed in. The scope is only ever a service's own address followed by `/.default`.
 
 ### A browser sign-in, with an app registration
 

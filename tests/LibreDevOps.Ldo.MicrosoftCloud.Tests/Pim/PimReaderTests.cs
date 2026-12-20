@@ -164,9 +164,9 @@ public sealed class PimReaderTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow(PimArea.Entra)]
-    [DataRow(PimArea.Groups)]
-    public async Task A_graph_area_the_sign_in_lacks_the_permissions_for_says_so_and_has_no_rows(PimArea area)
+    [DataRow(PimArea.Entra, "pim.hint.scopes.entra")]
+    [DataRow(PimArea.Groups, "pim.hint.scopes.groups")]
+    public async Task A_graph_area_the_sign_in_lacks_the_permissions_for_says_so_and_has_no_rows(PimArea area, string hint)
     {
         PimFixture.Queue(network, "F1");
 
@@ -175,6 +175,20 @@ public sealed class PimReaderTests : IDisposable
         Assert.IsEmpty(read.Roles);
         Assert.AreEqual(403, read.Warning?.Status);
         Assert.Contains("PermissionScopeNotGranted", read.Warning?.Text ?? string.Empty);
+        Assert.AreEqual(hint, read.Warning?.HintCode);
+    }
+
+    // The Azure CLI's token never carries Graph's PIM permissions: the way past is a browser profile.
+    [TestMethod]
+    [DataRow(PimArea.Entra)]
+    [DataRow(PimArea.Groups)]
+    public async Task On_an_azure_cli_profile_a_graph_area_refused_says_its_token_lacks_the_permissions(PimArea area)
+    {
+        PimFixture.Queue(network, "F1");
+        PimReader cli = sessions.For(Contoso with { Name = "contoso-cli", Auth = SignInMethod.AzureCli, ClientId = null }).Pim;
+
+        AreaRead read = await cli.ReadAreaAsync(area, CancellationToken.None);
+
         Assert.AreEqual("pim.hint.scopes", read.Warning?.HintCode);
     }
 
@@ -186,7 +200,7 @@ public sealed class PimReaderTests : IDisposable
         AreaRead read = await reader.ReadAreaAsync(PimArea.Azure, CancellationToken.None);
 
         Assert.AreEqual(403, read.Warning?.Status);
-        Assert.AreNotEqual("pim.hint.scopes", read.Warning?.HintCode);
+        Assert.IsFalse((read.Warning?.HintCode ?? string.Empty).StartsWith("pim.hint.scopes", StringComparison.Ordinal));
     }
 
     [TestMethod]

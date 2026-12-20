@@ -76,6 +76,9 @@ public static partial class CloudTexts
     /// <summary>Reading Intune refused for want of a permission or a licence.</summary>
     public static readonly TextEntry IntuneHintScope = new("intune.hint.scope", "Reading Intune devices requires DeviceManagementManagedDevices.Read.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it. The tenant also needs an Intune licence.");
 
+    /// <summary>Reading Intune refused for want of a permission or a licence, on a profile that signs in as its own app registration.</summary>
+    public static readonly TextEntry IntuneHintScopeApp = new("intune.hint.scope.app", "Reading Intune devices requires DeviceManagementManagedDevices.Read.All. Add it to the profile's app registration and grant admin consent. The account also needs an Intune role that can read devices, and the tenant an Intune licence.");
+
     /// <summary>Nothing looks wrong with a device.</summary>
     public static readonly TextEntry DeviceNoteFine = new("device.note.fine", "No issues found in Defender, Entra or Intune.");
 
@@ -315,4 +318,7 @@ public static partial class CloudTexts
 
     /// <summary>A refusal to list custom detection rules.</summary>
     public static readonly TextEntry DetectionsHintScope = new("detections.hint.scope", "Reading custom detection rules requires CustomDetection.Read.All. Azure CLI tokens include it only if an admin has consented to it for the Azure CLI app. Otherwise, use a profile with browser sign-in and an app registration that has it.");
+
+    /// <summary>A refusal to list custom detection rules, on a profile that signs in as its own app registration.</summary>
+    public static readonly TextEntry DetectionsHintScopeApp = new("detections.hint.scope.app", "Reading custom detection rules requires CustomDetection.Read.All. Add it to the profile's app registration and grant admin consent. The account also needs a Defender XDR role that can see the rules.");
 }

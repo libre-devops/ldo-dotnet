@@ -1,4 +1,6 @@
+using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
@@ -14,6 +16,12 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
 
     /// <summary>Whether it runs on the profile's Jira site: a check of its API token, a comment or a new issue.</summary>
     public bool NeedsJira => Kind is "jira-check" or "jira" or "jira-issue";
+
+    /// <summary>What a profile that signs in with the Azure CLI is known not to reach of it, said when the runbook runs on one; empty when nothing is known.</summary>
+    public string AzureCliNote => StepReach.OfBlock(Kind, SignInMethod.AzureCli) ?? string.Empty;
+
+    /// <summary>Whether it has something to say on a profile that signs in with the Azure CLI.</summary>
+    public bool HasAzureCliNote => AzureCliNote.Length > 0;
 
     /// <summary>Every kind, in the order a runbook usually takes them.</summary>
     public static IReadOnlyList<StepBlock> All { get; } =

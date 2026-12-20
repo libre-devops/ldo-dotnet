@@ -24,9 +24,10 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
 {
     /// <summary>Builds a runbook.</summary>
     /// <param name="settings">The runbook as the file writes it.</param>
+    /// <param name="turnedOff">Gives the ids of the steps turned off on this device as a run starts, whose services its Sign in step leaves alone; none when null.</param>
     /// <returns>The runbook.</returns>
     /// <exception cref="ConfigException">It records in Jira and there is no Atlassian profile.</exception>
-    public Runbook Build(RunbookSettings settings)
+    public Runbook Build(RunbookSettings settings, Func<IReadOnlySet<string>>? turnedOff = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
@@ -35,7 +36,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         List<RunbookStep> steps = [];
         foreach (StepSettings step in settings.Steps)
         {
-            steps.Add(Step(step, settings, inputs, steps));
+            steps.Add(Step(step, settings, inputs, steps, turnedOff));
         }
 
         Dictionary<string, StepCondition> onlyIf = [];
@@ -49,12 +50,13 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf, inputs) { Starting = session.SignIn.ForgetNeedsPerson };
     }
 
-    private RunbookStep Step(StepSettings step, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built)
+    private RunbookStep Step(StepSettings step, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built, Func<IReadOnlySet<string>>? turnedOff)
     {
         StepBasics basics = step.Basics;
         return step switch
         {
-            SignInStepSettings signIn => new SignInStep(basics.Id, Named(basics, AppTexts.StepSignInName.With()), Meant(basics, AppTexts.StepSignInPurpose.With()), session, signIn.Profile),
+            // It asks for a token for each service the steps on will use, so one that needs the person is found first.
+            SignInStepSettings signIn => new SignInStep(basics.Id, Named(basics, AppTexts.StepSignInName.With()), Meant(basics, AppTexts.StepSignInPurpose.With()), session, signIn.Profile, () => StepReach.ServicesOf(runbook, session.Profile, turnedOff?.Invoke())),
             PimStepSettings pim => new PimActivateStep(
                 basics.Id,
                 Named(basics, AppTexts.StepPimName.With(new TextValue("role", pim.Role.Role))),

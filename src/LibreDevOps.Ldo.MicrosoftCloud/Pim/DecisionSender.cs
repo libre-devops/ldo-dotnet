@@ -3,6 +3,7 @@ using System.Text.Json;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -15,11 +16,13 @@ public sealed class DecisionSender : IChangeSender<DecisionChange>
 {
     private readonly ApiClient resourceManager;
     private readonly ApiClient graph;
+    private readonly SignInMethod signIn;
 
-    internal DecisionSender(ApiClient resourceManager, ApiClient graph)
+    internal DecisionSender(ApiClient resourceManager, ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
     {
         this.resourceManager = resourceManager;
         this.graph = graph;
+        this.signIn = signIn;
     }
 
     /// <inheritdoc />
@@ -48,7 +51,7 @@ public sealed class DecisionSender : IChangeSender<DecisionChange>
         {
             Problem problem = error.Status == 409
                 ? Problem.From(error) with { Hint = CloudTexts.DecisionConflictHint.With().ToString(), HintCode = CloudTexts.DecisionConflictHint.Id }
-                : PimReader.AreaHint(change.Request.Key.Area, Problem.From(error));
+                : PimReader.AreaHint(change.Request.Key.Area, Problem.From(error), signIn);
             return new ChangeOutcome(ChangeResult.Failed, null, problem);
         }
 

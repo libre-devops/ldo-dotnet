@@ -51,7 +51,7 @@ public sealed class DemoDeviceRecordsTests : IDisposable
         IReadOnlyList<ManagedDevice> laptop = await intune.FindAsync("lt-con-0087.contoso.example", CancellationToken.None);
         IReadOnlyList<ManagedDevice> missing = await intune.FindAsync("lt-con-0200", CancellationToken.None);
         network.DeviceRecords.RefusesIntune = true;
-        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => intune.FindAsync("lt-con-0142", CancellationToken.None));
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => sessions.For(DemoTenant.CliProfile).ManagedDevices.FindAsync("lt-con-0142", CancellationToken.None));
 
         Assert.AreEqual(("noncompliant", "jordan.blake@contoso.example"), (laptop.Single().Compliance, laptop.Single().User));
         Assert.AreEqual("compliant", missing.Single().Compliance, "a laptop in Intune that Defender does not have");

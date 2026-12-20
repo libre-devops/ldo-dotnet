@@ -812,10 +812,13 @@
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Width="28" Height="28" Background="{DynamicResource Bg.Base}" CornerRadius="6">
                       <Path HorizontalAlignment="Center" Style="{StaticResource KindMark}" />
                     </Border>
+                    <!-- A step the runbook's sign-in can't run, as its card says -->
+                    <Path Grid.Column="2" AutomationProperties.AutomationId="BuilderWorkflowReach" Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" ToolTip="{Binding ReachNote}" Visibility="{Binding CantRun, Converter={StaticResource Show.WhenTrue}}" />
                     <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
                       <TextBlock MaxHeight="{DynamicResource Height.34}" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" LineHeight="{DynamicResource Line.17}" Style="{StaticResource Text.Body}" TextWrapping="Wrap">
                         <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
@@ -1061,6 +1064,8 @@
                               <TextBlock AutomationProperties.AutomationId="BuilderOnlyIfLine" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Caption}" Text="{Binding OnlyIfSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlyIfSummary}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
                               <!-- What is kept in it that the profile does not have, said whether the card is open or not -->
                               <TextBlock AutomationProperties.AutomationId="BuilderStepWarning" Style="{StaticResource Reason}" Text="{Binding Warning}" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}" />
+                              <!-- What the runbook's sign-in is known not to reach of it, and what to do: Save is never stopped -->
+                              <TextBlock AutomationProperties.AutomationId="BuilderStepReach" Style="{StaticResource Reason}" Text="{Binding ReachNote}" ToolTip="{Binding ReachWhy}" Visibility="{Binding HasReachNote, Converter={StaticResource Show.WhenTrue}}" />
                               <!-- What it will wait for once saved, where that is not what the runbook had -->
                               <TextBlock AutomationProperties.AutomationId="BuilderStepWaits" Style="{StaticResource Reason}" Text="{Binding WaitsNote}" Visibility="{Binding HasWaitsNote, Converter={StaticResource Show.WhenTrue}}" />
                             </StackPanel>
@@ -1213,6 +1218,23 @@
                                 <MultiDataTrigger.Conditions>
                                   <Condition Binding="{Binding NeedsJira}" Value="True" />
                                   <Condition Binding="{Binding DataContext.LacksJira, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                              </MultiDataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                      <!-- A step the Azure CLI's sign-in can't reach all of, when the runbook runs on a profile that signs in with it -->
+                      <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderBlockAzureCli" Text="{Binding AzureCliNote}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource Reason}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                  <Condition Binding="{Binding HasAzureCliNote}" Value="True" />
+                                  <Condition Binding="{Binding DataContext.SignsInWithAzureCli, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
                                 </MultiDataTrigger.Conditions>
                                 <Setter Property="Visibility" Value="Visible" />
                               </MultiDataTrigger>

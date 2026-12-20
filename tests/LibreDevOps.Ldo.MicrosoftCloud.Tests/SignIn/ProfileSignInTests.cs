@@ -59,6 +59,32 @@ public sealed class ProfileSignInTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_check_given_more_services_asks_for_each_once_after_the_profiles_own()
+    {
+        SignInStatus status = await sessions.For(Cli).SignIn.CheckAsync([Cloud.GraphScope, Cloud.ResourceManagerScope, Cloud.DefenderScope!], CancellationToken.None);
+
+        Assert.AreEqual(SignInState.SignedIn, status.State);
+        Assert.AreEqual($"{Cloud.ResourceManagerScope} {Cloud.GraphScope} {Cloud.DefenderScope}", string.Join(' ', credential.Scopes));
+    }
+
+    // az login --scope signs the Azure CLI in to one service: a service its sign-in has no token for
+    // yet is listed, so the person's Sign in goes there, and nothing is signed in to by the check.
+    [TestMethod]
+    public async Task A_service_the_azure_cli_has_no_token_for_is_listed_for_the_person_and_its_sign_in_goes_there()
+    {
+        ProfileSignIn signIn = sessions.For(Cli).SignIn;
+        credential.FailFor = scope => scope == Cloud.DefenderScope ? NeedsPerson(scope, null) : null;
+
+        SignInStatus status = await signIn.CheckAsync([Cloud.GraphScope, Cloud.DefenderScope!], CancellationToken.None);
+        Assert.IsEmpty(credential.SignIns);
+        SignInStatus after = await signIn.SignInAsync(null, CancellationToken.None);
+
+        Assert.AreEqual((SignInState.SignedOut, Cloud.DefenderScope), (status.State, string.Join(' ', status.NeedsPerson)));
+        Assert.AreEqual(Cloud.DefenderScope, string.Join(' ', credential.SignIns));
+        Assert.AreEqual(SignInState.SignedIn, after.State);
+    }
+
+    [TestMethod]
     public async Task A_profile_nobody_has_signed_in_to_is_signed_out_and_lists_what_needs_the_person()
     {
         credential.FailFor = scope => NeedsPerson(scope, entraCode: null);

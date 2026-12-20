@@ -3,6 +3,7 @@ using System.Text.Json;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Entra;
@@ -40,7 +41,8 @@ public sealed record PolicyNames(IReadOnlyDictionary<string, string> Names, IRea
 /// only reads. Names once read are kept, so choosing another policy reads only what is new.
 /// </summary>
 /// <param name="graph">Microsoft Graph.</param>
-public sealed class ConditionalAccessReader(ApiClient graph)
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed class ConditionalAccessReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
 {
     private const string Policies = "/v1.0/identity/conditionalAccess/policies";
     private const string Locations = "/v1.0/identity/conditionalAccess/namedLocations";
@@ -69,7 +71,7 @@ public sealed class ConditionalAccessReader(ApiClient graph)
         }
         catch (ApiException error) when (Refusals.NeedsScopeHint(error))
         {
-            throw Refusals.Explained(error, CloudTexts.ConditionalAccessHintScope.With());
+            throw Refusals.Explained(error, Refusals.ScopeHint(signIn, CloudTexts.ConditionalAccessHintScope, CloudTexts.ConditionalAccessHintScopeApp).With());
         }
     }
 

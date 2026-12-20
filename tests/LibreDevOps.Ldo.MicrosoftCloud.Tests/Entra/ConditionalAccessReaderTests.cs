@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Entra;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
@@ -113,6 +114,18 @@ public sealed class ConditionalAccessReaderTests : IDisposable
         ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => reader.PoliciesAsync(CancellationToken.None));
 
         Assert.AreEqual(CloudTexts.ConditionalAccessHintScope.Id, refused.Hint?.Code);
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refusal_names_what_its_app_registration_needs()
+    {
+        ConditionalAccessReader browser = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), SignInMethod.Interactive);
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Authorization_RequestDenied", "message": "Insufficient privileges."}}""");
+
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => browser.PoliciesAsync(CancellationToken.None));
+
+        Assert.AreEqual(CloudTexts.ConditionalAccessHintScopeApp.Id, refused.Hint?.Code);
+        Assert.DoesNotContain("Azure CLI", refused.Hint!.ToString());
     }
 
     [TestMethod]

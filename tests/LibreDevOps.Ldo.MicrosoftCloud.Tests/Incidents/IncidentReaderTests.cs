@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -80,6 +81,19 @@ public sealed class IncidentReaderTests : IDisposable
 
         Assert.AreEqual(("incident.hint.scope", 403), (missing.Hint?.Code, missing.Status));
         Assert.AreNotEqual("incident.hint.scope", disabled.Hint?.Code);
+    }
+
+    [TestMethod]
+    public async Task On_a_profile_with_browser_sign_in_a_refusal_names_what_its_app_registration_needs()
+    {
+        IncidentReader browser = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), SignInMethod.Interactive);
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "Missing role permissions on the request."}}""");
+
+        ApiException missing = await Assert.ThrowsExactlyAsync<ApiException>(() => browser.ReadAsync("7", CancellationToken.None));
+
+        Assert.AreEqual("incident.hint.scope.app", missing.Hint?.Code);
+        Assert.Contains("SecurityIncident.Read.All", missing.Hint!.ToString());
+        Assert.DoesNotContain("Azure CLI", missing.Hint!.ToString());
     }
 
     [TestMethod]

@@ -13,6 +13,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
@@ -304,6 +305,9 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether the profile has no Jira site, so the Jira steps to add say where to add one.</summary>
     public bool LacksJira => lists is { HasJira: false };
+
+    /// <summary>Whether the profile the runbook runs on signs in with the Azure CLI, so the steps to add say what it can't reach.</summary>
+    public bool SignsInWithAzureCli => lists?.MethodOf(RunsOn()) == SignInMethod.AzureCli;
 
     /// <summary>Whether a step dragged over the runbook would go at its end.</summary>
     [ObservableProperty]
@@ -1232,6 +1236,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             step.RunsOn(profile);
         }
+
+        OnPropertyChanged(nameof(SignsInWithAzureCli));
 
         // Each hunt's query is checked with what the runbook asks for declared before it.
         string[] asked = [.. Inputs.Select(input => input.Input.Name)];

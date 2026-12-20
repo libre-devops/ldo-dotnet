@@ -59,6 +59,19 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
     /// <summary>The scope a token for Defender for Endpoint asks for, or null where the cloud has none.</summary>
     public string? DefenderScope => Defender is null ? null : Scope(Defender);
 
+    /// <summary>The scope a token for a service is asked for in this cloud.</summary>
+    /// <param name="service">The service.</param>
+    /// <returns>The scope, or null where the cloud has no such service: Defender for Endpoint in the China cloud.</returns>
+    public string? ScopeOf(CloudService service) => service switch
+    {
+        CloudService.ResourceManager => ResourceManagerScope,
+        CloudService.Graph => GraphScope,
+        CloudService.DefenderForEndpoint => DefenderScope,
+        CloudService.LogAnalytics => LogAnalyticsScope,
+        CloudService.KeyVault => KeyVaultScope,
+        _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Not a service the app asks a token for."),
+    };
+
     /// <summary>Finds a cloud by its name, ignoring case and white space around it.</summary>
     /// <param name="name">The name.</param>
     /// <returns>The cloud.</returns>

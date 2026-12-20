@@ -44,6 +44,18 @@ public sealed class CloudTests
     }
 
     [TestMethod]
+    [DataRow("public", "https://management.azure.com/.default https://graph.microsoft.com/.default https://api.securitycenter.microsoft.com/.default https://api.loganalytics.io/.default https://vault.azure.net/.default")]
+    [DataRow("usgov", "https://management.usgovcloudapi.net/.default https://graph.microsoft.us/.default https://api-gov.securitycenter.microsoft.us/.default https://api.loganalytics.us/.default https://vault.usgovcloudapi.net/.default")]
+    [DataRow("china", "https://management.chinacloudapi.cn/.default https://microsoftgraph.chinacloudapi.cn/.default - https://api.loganalytics.azure.cn/.default https://vault.azure.cn/.default")]
+    public void Each_service_has_the_scope_its_token_is_asked_for_and_none_where_the_cloud_has_no_such_service(string name, string scopes)
+    {
+        Cloud cloud = Cloud.Parse(name);
+
+        Assert.AreEqual(scopes, string.Join(' ', Enum.GetValues<CloudService>().Select(service => cloud.ScopeOf(service) ?? "-")));
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => cloud.ScopeOf((CloudService)99));
+    }
+
+    [TestMethod]
     public void An_unknown_cloud_is_refused_with_the_names_that_work()
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));

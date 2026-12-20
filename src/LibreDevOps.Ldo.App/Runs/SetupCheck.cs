@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Network;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -35,7 +36,8 @@ public static class SetupCheck
         [
             // The way out is tried first and on its own: when it fails, the steps after say why too.
             new NetworkStep("network", AppTexts.SetupNetworkName.With(), AppTexts.SetupNetworkPurpose.With(), [], session),
-            new SignInStep("sign-in", AppTexts.StepSignInName.With(), AppTexts.SetupSignInPurpose.With(), session),
+            // Its PIM read asks Resource Manager and Graph, and its hunt Graph.
+            new SignInStep("sign-in", AppTexts.StepSignInName.With(), AppTexts.SetupSignInPurpose.With(), session, services: () => [CloudService.ResourceManager, CloudService.Graph]),
             new PimReadStep("pim", AppTexts.StepPimReadName.With(), AppTexts.StepPimReadPurpose.With(), ["sign-in"], session),
             new HuntStep("hunting", AppTexts.SetupHuntName.With(), AppTexts.SetupHuntPurpose.With(), Query, session.Hunts, ["sign-in"]),
         ];

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -18,11 +19,13 @@ public sealed class DecisionPlanner
 
     private readonly ApprovalSteps steps;
     private readonly TimeProvider clock;
+    private readonly SignInMethod signIn;
 
-    internal DecisionPlanner(ApprovalSteps steps, TimeProvider clock)
+    internal DecisionPlanner(ApprovalSteps steps, TimeProvider clock, SignInMethod signIn = SignInMethod.AzureCli)
     {
         this.steps = steps;
         this.clock = clock;
+        this.signIn = signIn;
     }
 
     /// <summary>What is wrong with a reason, or null when it can be used.</summary>
@@ -82,7 +85,7 @@ public sealed class DecisionPlanner
         }
         catch (LdoException error)
         {
-            return row with { Problem = PimReader.AreaHint(request.Key.Area, Problem.From(error)) };
+            return row with { Problem = PimReader.AreaHint(request.Key.Area, Problem.From(error), signIn) };
         }
 
         if (read is null)

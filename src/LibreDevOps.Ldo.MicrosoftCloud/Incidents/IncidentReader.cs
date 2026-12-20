@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -13,7 +14,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 /// Each incident comes with its alerts.
 /// </summary>
 /// <param name="graph">Graph, for the signed-in person.</param>
-public sealed class IncidentReader(ApiClient graph)
+/// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
+public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
 {
     /// <summary>The most incidents Graph gives on one page.</summary>
     public const int PageSize = 50;
@@ -123,8 +125,8 @@ public sealed class IncidentReader(ApiClient graph)
         && error.Hint?.Code is not "http.hint.suspended"
         && !GraphApi.Hints.ContainsKey(error.ServiceCode ?? string.Empty);
 
-    private static ApiException Explained(ApiException error) =>
-        new(error.What, CloudTexts.IncidentHintScope.With(), error)
+    private ApiException Explained(ApiException error) =>
+        new(error.What, Refusals.ScopeHint(signIn, CloudTexts.IncidentHintScope, CloudTexts.IncidentHintScopeApp).With(), error)
         {
             Api = error.Api,
             Status = error.Status,

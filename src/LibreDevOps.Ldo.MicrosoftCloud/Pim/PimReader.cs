@@ -1,5 +1,7 @@
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -16,8 +18,9 @@ public sealed class PimReader
     private readonly PimPolicies policies;
     private readonly Requesters requesters;
     private readonly TimeProvider clock;
+    private readonly SignInMethod signIn;
 
-    internal PimReader(ApiClient resourceManager, ApiClient graph, TimeProvider clock)
+    internal PimReader(ApiClient resourceManager, ApiClient graph, TimeProvider clock, SignInMethod signIn = SignInMethod.AzureCli)
     {
         azure = new AzureRoles(resourceManager);
         entra = new EntraRoles(graph);
@@ -25,6 +28,7 @@ public sealed class PimReader
         policies = new PimPolicies(resourceManager, graph);
         requesters = new Requesters(graph);
         this.clock = clock;
+        this.signIn = signIn;
     }
 
     /// <summary>Reads one area: its roles joined into one row each, and its requests.</summary>
@@ -92,10 +96,14 @@ public sealed class PimReader
     }
 
     // PIM's own hint comes first where it says more than the service's error does.
-    private static Problem Warning(PimArea area, LdoException error) => AreaHint(area, Problem.From(error));
+    private Problem Warning(PimArea area, LdoException error) => AreaHint(area, Problem.From(error), signIn);
 
-    /// <summary>Puts PIM's hint for an area on a problem, where it says more than the service's own: a licence, or Graph's PIM permissions.</summary>
-    internal static Problem AreaHint(PimArea area, Problem problem)
+    /// <summary>
+    /// Puts PIM's hint for an area on a problem, where it says more than the service's own: a
+    /// licence, or Graph's PIM permissions, which the Azure CLI's token never carries and a
+    /// profile's own app registration is given.
+    /// </summary>
+    internal static Problem AreaHint(PimArea area, Problem problem, SignInMethod signIn)
     {
         string said = problem.Text + " " + problem.ServiceCode;
         if (said.Contains("AadPremiumLicenseRequired", StringComparison.Ordinal) || said.Contains("TenantNotOnboarded", StringComparison.Ordinal))
@@ -104,8 +112,9 @@ public sealed class PimReader
         }
 
         bool graphArea = area is PimArea.Entra or PimArea.Groups;
+        TextEntry hint = Refusals.ScopeHint(signIn, CloudTexts.PimHintScopes, area == PimArea.Groups ? CloudTexts.PimHintScopesGroups : CloudTexts.PimHintScopesEntra);
         return graphArea && (problem.Status == 403 || said.Contains("PermissionScopeNotGranted", StringComparison.Ordinal))
-            ? problem with { Hint = CloudTexts.PimHintScopes.With().ToString(), HintCode = CloudTexts.PimHintScopes.Id }
+            ? problem with { Hint = hint.With().ToString(), HintCode = hint.Id }
             : problem;
     }
 }

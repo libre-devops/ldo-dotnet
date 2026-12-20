@@ -234,6 +234,25 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
 
     partial void OnIsOffChanged(bool value) => OnPropertyChanged(nameof(TurnText));
 
+    /// <summary>What the profile's sign-in is known not to reach of the step, said before a run; null when nothing is known. It changes nothing about a run.</summary>
+    public StepReach? Reach { get; internal set; }
+
+    /// <summary>Whether its panel says what the sign-in can't reach.</summary>
+    public bool HasReach => Reach is not null;
+
+    /// <summary>Whether the sign-in can't run it at all, rather than reading less: its box in the diagram is marked.</summary>
+    public bool CantRun => Reach?.CantRun == true;
+
+    /// <summary>What its panel and its box say the sign-in can't reach; empty when nothing is known.</summary>
+    public string ReachText => Reach?.RunLine ?? string.Empty;
+
+    /// <summary>Why: what the step's reader says when this sign-in is refused; empty when nothing is known.</summary>
+    public string ReachWhy => Reach?.Why ?? string.Empty;
+
+    /// <summary>Puts what to do about a role activated earlier in the run before the step's own hint: a refusal straight after an activation may be the role not having taken effect yet.</summary>
+    /// <param name="said">The words.</param>
+    internal void AfterActivation(string said) => Hint = Hint.Length > 0 ? $"{said} {Hint}" : said;
+
     /// <summary>Shows where the step now stands.</summary>
     /// <param name="report">The runner's report.</param>
     public void Apply(StepReport report)

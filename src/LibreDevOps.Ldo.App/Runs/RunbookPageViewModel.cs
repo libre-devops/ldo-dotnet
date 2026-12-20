@@ -5,10 +5,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -41,6 +43,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     // When the run the steps show began: a run again of what was left over adds to it.
     private DateTimeOffset firstStarted;
     private TimeSpan took;
+
+    // The roles a PIM step activated in the run the steps show, re-runs included.
+    private readonly List<string> activated = [];
 
     /// <summary>Makes the page for a runbook.</summary>
     /// <param name="runbook">The runbook.</param>
@@ -133,6 +138,44 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         : runbook.Steps.Any(step => step.Changes && !Steps.Single(shown => shown.Id == step.Id).IsOff)
             ? AppTexts.ShiftWaitsForChanges.Format()
             : null;
+
+    /// <summary>
+    /// What the open profile's sign-in is known not to reach, by step id: each such step says so in
+    /// its panel, and the page names those it can't run before a run. Nothing is stopped, and a run
+    /// goes as it would without it. Given as the page is made.
+    /// </summary>
+    public IReadOnlyDictionary<string, StepReach> Reach
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+            foreach (RunbookStepViewModel step in Steps)
+            {
+                step.Reach = value.GetValueOrDefault(step.Id);
+
+                // A step turned off no longer needs saying.
+                step.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(RunbookStepViewModel.IsOff))
+                    {
+                        Reached();
+                    }
+                };
+            }
+
+            Reached();
+        }
+    } = new Dictionary<string, StepReach>();
+
+    /// <summary>The line beside Run naming the steps left on that the open profile's sign-in can't run, with what to do; empty when there are none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReach))]
+    public partial string ReachText { get; private set; } = string.Empty;
+
+    /// <summary>Whether the page names steps the sign-in can't run.</summary>
+    public bool HasReach => ReachText.Length > 0;
 
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
@@ -311,10 +354,11 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             step.Reset();
         }
 
-        // A run of what was left over adds to the time the first run took.
+        // A run of what was left over adds to the time the first run took, and to the roles it activated.
         if (keep.Count == 0)
         {
             took = TimeSpan.Zero;
+            activated.Clear();
         }
 
         IsRunning = true;
@@ -402,9 +446,38 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private void Show(StepReport report)
     {
         Steps.First(step => step.Id == report.StepId).Apply(report);
+        Fresh(report);
         Progress++;
         Summarise();
         RunAgainCommand.NotifyCanExecuteChanged();
+    }
+
+    // A role a PIM step sent for, not one already active, can take a while to reach a service: a
+    // step refused after it is told so before its own hint, with no time promised. Jira's
+    // refusals have nothing to do with it, nor has a step the sign-in can't run at all.
+    private void Fresh(StepReport report)
+    {
+        if (report is { State: StepState.Succeeded, Outcome.Summary: { } summary } && summary.Code == CloudTexts.StepPimActivated.Id)
+        {
+            activated.Add(summary.Values.FirstOrDefault(value => value.Name == "role").Value?.ToString() ?? string.Empty);
+        }
+        else if (report is { State: StepState.Failed, Error: ApiException { Status: 403 } refused } && refused.Api != JiraApi.Name && activated.Count > 0
+            && Steps.First(step => step.Id == report.StepId) is { CantRun: false } step)
+        {
+            string[] roles = [.. activated.Where(role => role.Length > 0).Distinct(StringComparer.Ordinal)];
+            step.AfterActivation(AppTexts.ReachFresh.FormatCount(roles.Length, new TextValue("roles", Listed(roles))));
+        }
+    }
+
+    private static string Listed(string[] names) => names.Length < 2
+        ? string.Concat(names)
+        : AppTexts.BuilderListAnd.Format(new TextValue("rest", string.Join(", ", names[..^1])), new TextValue("last", names[^1]));
+
+    // The steps left on that the sign-in can't run: a step turned off is passed over by a run.
+    private void Reached()
+    {
+        string[] cant = [.. Steps.Where(step => step.CantRun && !step.IsOff).Select(step => step.Name)];
+        ReachText = cant.Length > 0 ? AppTexts.ReachRun.FormatCount(cant.Length, new TextValue("steps", Listed(cant))) : string.Empty;
     }
 
     // A step's table, tab-separated, which pastes as a table into a spreadsheet, a Jira comment or a ticket.

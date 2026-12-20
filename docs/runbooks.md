@@ -224,6 +224,47 @@ changed. **Enable** undoes it, and after a run, a step turned back on is left ov
 has a failed or cancelled step, **Re-run failed steps** runs it with them. The run's summary and
 the runs kept say how many steps were turned off, and when every step was, that no steps ran.
 
+## What a profile's sign-in reaches
+
+A profile that signs in with the Azure CLI reaches less than one with browser sign-in and an app
+registration (see [Profiles](profiles.md#the-azure-clis-sign-in)). A runbook's page says so before
+a run: a line above **Run** names the steps the open profile's sign-in can't run, with what to do
+(open a profile with browser sign-in, or select the step, then **Disable on this device**), their
+boxes in the diagram are marked, and a step's panel says why, in the words its reader gives when
+it is refused. Nothing is stopped: Run runs every step, and the service decides. In My runbooks
+each step's card and its box in the workflow say the same, judged by the profile the runbook's
+Sign in step names, and so do the steps to add; they never stop Save.
+
+| kind | Azure CLI sign-in | browser sign-in |
+|---|---|---|
+| `pim`, `area` `azure` | runs | runs, with Azure Service Management |
+| `pim`, `area` `entra` or `groups` | can't run: the Azure CLI's token doesn't carry PIM's Graph permissions | runs, with the permissions in [Profiles](profiles.md#a-browser-sign-in-with-an-app-registration) |
+| `pim-read` | can't run: it reads Entra roles and groups too, and fails when an area can't be read | runs |
+| `hunt`, without a `workspace` | can't run: hunting in Defender XDR needs `ThreatHunting.Read.All`; select a workspace, or use browser sign-in | runs, with `ThreatHunting.Read.All` |
+| `hunt`, in a `workspace` | runs | runs, with Log Analytics API |
+| `incidents` | can't run: reading incidents needs `SecurityIncident.Read.All` | runs, with `SecurityIncident.Read.All` |
+| `approvals` | reads Azure role requests only; Entra roles and groups are said not to be read | runs |
+| `alerts`, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
+| `jira`, `jira-check`, `jira-issue` | the Atlassian profile's API token, whatever the Microsoft sign-in | the same |
+
+Nothing is said for a profile with browser sign-in: what it reaches is what its app registration
+was given, which the app learns only by asking. A step refused still says, in its panel, which
+permission and which role it needs, for the way its profile signs in.
+
+A runbook's Sign in step asks for a token for each service its steps use (Microsoft Graph, Azure
+Resource Manager, Defender for Endpoint, Log Analytics, Key Vault), without you, as the run
+starts; a step disabled on this device asks for nothing. Its request panel lists them. When the
+Azure CLI can't give one without you, as it may for Defender for Endpoint until you run
+`az login --scope https://api.securitycenter.microsoft.com/.default`, the step fails naming the
+service, and the steps after it wait. **Sign in** in the header runs that `az login`, with
+`--scope` for the service, one service at a time; then select **Re-run failed steps**. A run never
+starts `az login` itself. A service the tenant doesn't have, or one that can't be reached for a
+reason a sign-in can't change, is left to the step that uses it.
+
+A role a `pim` step activated can take a while to reach every service. A step refused (403) later
+in the same run says so before its own hint: try again later with **Re-run failed steps**. No time
+is promised, and nothing else changes.
+
 ## Only if
 
 A step can run only when a step before it ended a certain way: hunt deeper only if the alerts

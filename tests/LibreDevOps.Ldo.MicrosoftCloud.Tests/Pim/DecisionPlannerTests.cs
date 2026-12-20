@@ -96,7 +96,7 @@ public sealed class DecisionPlannerTests : IDisposable
         Plan<DecisionChange> noId = await planner.PlanAsync([entra with { Id = "not-a-guid" }], PimDecision.Approve, "Fine", CancellationToken.None);
 
         Assert.AreEqual((PlannedState.LeftAlone, "This request isn't pending your approval."), (notMine.Rows[0].State, notMine.Rows[0].Problem?.Text));
-        Assert.AreEqual((PlannedState.CannotPlan, 403, "pim.hint.scopes"), (refused.Rows[0].State, refused.Rows[0].Problem?.Status, refused.Rows[0].Problem?.HintCode));
+        Assert.AreEqual((PlannedState.CannotPlan, 403, "pim.hint.scopes.entra"), (refused.Rows[0].State, refused.Rows[0].Problem?.Status, refused.Rows[0].Problem?.HintCode));
         Assert.AreEqual((PlannedState.CannotPlan, "Couldn't find an approval for this request."), (noId.Rows[0].State, noId.Rows[0].Problem?.Text));
         Assert.AreEqual(PlanCheck.HasProblems, refused.Check(clock));
         Assert.AreEqual(2, fake.Sent.Count);

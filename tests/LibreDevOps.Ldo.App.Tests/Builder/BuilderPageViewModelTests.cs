@@ -3,10 +3,12 @@ using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Tests.Runs;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.Testing.Runbooks;
 
@@ -454,6 +456,31 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(new BuilderPageViewModel(own, Team, shelf, Copy, lists: new BuilderLists(workspaces: _ => Task.FromResult(new PickRead([])))).LacksJira);
         Assert.IsFalse(new BuilderPageViewModel(own, Team, shelf, Copy, lists: new BuilderLists(issueTypes: (_, _) => Task.FromResult(new PickRead([])))).LacksJira);
         Assert.IsFalse(Page().LacksJira);
+    }
+
+    // What the sign-in can't reach is said, never a reason not to save: the service decides when it runs.
+    [TestMethod]
+    public void On_a_profile_that_signs_in_with_the_azure_cli_the_steps_say_what_it_cant_reach_and_save_is_never_stopped()
+    {
+        BuilderLists lists = new(profiles: BuilderReads.Profiles(DemoTenant.Profiles), openProfile: DemoTenant.CliProfile.Name);
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, lists: lists) { DraftName = "Morning queue" };
+        List<string?> said = [];
+        page.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+        Assert.IsTrue(page.SignsInWithAzureCli);
+
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("incidents"));
+
+        Assert.AreEqual((true, AppTexts.ReachCant.Format()), (page.Steps[1].CantRun, page.Steps[1].ReachNote));
+        Assert.AreEqual((string.Empty, true), (page.ProblemText, page.SaveCommand.CanExecute(null)));
+        page.SaveCommand.Execute(null);
+        Assert.IsInstanceOfType<IncidentsStepSettings>(own.Read().Runbooks.Single().Steps[1]);
+
+        // Set to the profile with browser sign-in, the steps to add and the card say nothing.
+        ((SignInStepViewModel)page.Steps[0]).Profile = DemoTenant.Profile.Name;
+        Assert.AreEqual((false, string.Empty), (page.SignsInWithAzureCli, page.Steps[1].ReachNote));
+        Assert.Contains(nameof(BuilderPageViewModel.SignsInWithAzureCli), said);
+        Assert.IsFalse(Page().SignsInWithAzureCli, "Without the app's profiles, nothing is known.");
     }
 
     [TestMethod]

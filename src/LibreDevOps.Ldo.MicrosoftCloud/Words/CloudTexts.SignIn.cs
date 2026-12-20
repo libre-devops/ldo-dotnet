@@ -122,6 +122,27 @@ public static partial class CloudTexts
     /// <summary>A runbook step's label for the tenant.</summary>
     public static readonly TextEntry StepTenant = new("step.tenant", "tenant", kind: TextKind.Label);
 
+    /// <summary>A runbook step's label for how the profile signs in.</summary>
+    public static readonly TextEntry StepSignInMethod = new("step.sign.in.method", "sign-in", kind: TextKind.Label);
+
+    /// <summary>How a profile signs in: the Azure CLI's own sign-in.</summary>
+    public static readonly TextEntry StepSignInCli = new("step.sign.in.cli", "Azure CLI");
+
+    /// <summary>How a profile signs in: in a browser, as an app registration of the team's own.</summary>
+    public static readonly TextEntry StepSignInBrowser = new("step.sign.in.browser", "Browser, with an app registration");
+
+    /// <summary>A runbook step's label for the services a token is checked for.</summary>
+    public static readonly TextEntry StepSignInServices = new("step.sign.in.services", "services", kind: TextKind.Label);
+
+    /// <summary>
+    /// The sign-in step, when a service the runbook's steps use needs the person to sign in to it:
+    /// the profile's own sign-in may be fine, as Entra ID gives a token for one service at a time.
+    /// </summary>
+    public static readonly TextEntry StepSignInService = new("step.sign.in.service", "Not signed in to {services}.");
+
+    /// <summary>The last of several services named in a sentence.</summary>
+    public static readonly TextEntry StepSignInServicesAnd = new("step.sign.in.services.and", "{rest} and {last}");
+
     /// <summary>A runbook step's label for who is signed in.</summary>
     public static readonly TextEntry StepAccount = new("step.account", "account", kind: TextKind.Label);
 

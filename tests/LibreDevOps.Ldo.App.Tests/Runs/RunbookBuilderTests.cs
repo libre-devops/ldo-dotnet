@@ -132,6 +132,22 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual(("devices", string.Empty), (runbook.Steps[1].Name.ToString(), runbook.Purpose.ToString()));
     }
 
+    // Its Sign in step asks for a token for each service the steps use, so one that needs the
+    // person is found as a run starts; a step turned off on this device by then asks for nothing.
+    [TestMethod]
+    public void A_runbooks_sign_in_checks_each_service_the_steps_left_on_use()
+    {
+        RunbookSettings settings = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"alerts","kind":"alerts","after":["sign-in"]},{"id":"tables","kind":"ingestion","after":["sign-in"]}]}}""")).Single();
+        HashSet<string> off = [];
+        Runbook runbook = new RunbookBuilder(sessions.For(DemoTenant.CliProfile with { Workspace = DemoTenant.Profile.Workspace }), null, clock).Build(settings, () => off);
+
+        Assert.AreEqual("Azure Resource Manager, Defender for Endpoint, Log Analytics", Services(runbook));
+        off.Add("alerts");
+        Assert.AreEqual("Azure Resource Manager, Log Analytics", Services(runbook));
+        Assert.AreEqual("Microsoft Graph, Azure Resource Manager, Defender for Endpoint, Log Analytics", Services(new RunbookBuilder(sessions.For(DemoTenant.Profile), null, clock).Build(settings)));
+        Assert.IsEmpty(network.Asked);
+    }
+
     [TestMethod]
     public async Task With_no_atlassian_profile_a_jira_step_stands_in_passing_needing_a_look_and_the_rest_still_runs()
     {
@@ -417,6 +433,9 @@ public sealed class RunbookBuilderTests : IDisposable
 
     private Runbook Build(string runbooks, AtlassianSession? atlassian) =>
         new RunbookBuilder(sessions.For(DemoTenant.Profile), atlassian, clock).Build(RunbookSettings.AllFrom(RunbookSettingsTests.File(runbooks)).Single());
+
+    // The services its Sign in step says it checks.
+    private static string Services(Runbook runbook) => runbook.Steps[0].Plan.Single(fact => fact.Label.Code == "step.sign.in.services").Value;
 
     // The engine works on the thread pool, so the made-up clock moves a little at a time and waits
     // for the work to catch up.
