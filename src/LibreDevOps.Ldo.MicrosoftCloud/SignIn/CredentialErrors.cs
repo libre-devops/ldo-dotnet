@@ -13,7 +13,12 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 internal static class CredentialErrors
 {
     /// <summary>Turns a failure of the Azure CLI's credential into one of the app's errors.</summary>
-    public static LdoException FromCli(Exception error, TenantProfile profile, string scope, TimeSpan limit)
+    /// <param name="error">What Azure.Identity threw.</param>
+    /// <param name="profile">The profile.</param>
+    /// <param name="scope">The scope asked for.</param>
+    /// <param name="limit">The longest az was given.</param>
+    /// <param name="canSignInHere">Whether the app can run az login for the person, so the way out is its own Sign in.</param>
+    public static LdoException FromCli(Exception error, TenantProfile profile, string scope, TimeSpan limit, bool canSignInHere = false)
     {
         TextValue tenant = new("tenant", profile.TenantId);
         string message = TextOf(error);
@@ -30,18 +35,37 @@ internal static class CredentialErrors
         Phrase? reason = Lapses.Reason(message) ?? (error is CredentialUnavailableException ? CloudTexts.LapseExpired.With() : null);
         if (reason is not null)
         {
-            return new SignInNeededException(CloudTexts.SignInCliLapsed.With(tenant, new TextValue("reason", reason)), CloudTexts.SignInCliLapsedHint.With(tenant))
+            Phrase hint = canSignInHere ? CloudTexts.SignInCliLapsedHereHint.With() : CloudTexts.SignInCliLapsedHint.With(tenant);
+            return new SignInNeededException(CloudTexts.SignInCliLapsed.With(tenant, new TextValue("reason", reason)), hint)
             {
                 TenantId = profile.TenantId,
                 Scope = scope,
                 EntraCode = Lapses.Codes(message).FirstOrDefault(),
-                CanSignInHere = false,
+                CanSignInHere = canSignInHere,
             };
         }
 
         string code = Lapses.Codes(message).FirstOrDefault() ?? error.GetType().Name;
         return new AuthException(CloudTexts.SignInCliFailed.With(tenant, new TextValue("code", code)));
     }
+
+    /// <summary>
+    /// Turns a run of az login that did not sign the person in into one of the app's errors. What az
+    /// wrote is searched for Entra ID's code and for a reason the app knows, and is never shown.
+    /// </summary>
+    /// <param name="result">How az ended.</param>
+    /// <param name="profile">The profile.</param>
+    /// <param name="limit">The longest the person was given.</param>
+    public static LdoException FromCliSignIn(CliSignInResult result, TenantProfile profile, TimeSpan limit) => result.End switch
+    {
+        CliSignInEnd.NotInstalled => new ConfigException(CloudTexts.SignInCliMissing.With(), CloudTexts.SignInCliMissingHint.With()),
+        CliSignInEnd.TimedOut => new AuthException(CloudTexts.SignInTimeout.With(new TextValue("minutes", limit.TotalMinutes)), CloudTexts.SignInTimeoutHint.With()),
+        CliSignInEnd.SignedIn or CliSignInEnd.Failed or _ => new AuthException(
+            CloudTexts.SignInCliLoginFailed.With(
+                new TextValue("tenant", profile.TenantId),
+                new TextValue("code", Lapses.Codes(result.Said).FirstOrDefault() ?? CloudTexts.SignInCliExit.Format(new TextValue("code", result.ExitCode)))),
+            CloudTexts.SignInCliLoginFailedHint.With(new TextValue("tenant", profile.TenantId))),
+    };
 
     /// <summary>Turns a failure of the browser credential into one of the app's errors.</summary>
     public static LdoException FromInteractive(Exception error, TenantProfile profile, string scope, TimeSpan limit)

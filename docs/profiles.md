@@ -66,9 +66,24 @@ that says so, and confirm what it shows it will send.
 
 ### The Azure CLI's sign-in
 
-`"auth": "azure-cli"`, the default, uses the sign-in of the `az` on Windows: run
-`az login --tenant <tenant id>` in a Windows terminal. An `az` inside WSL is another program with
-a sign-in of its own, which the app never sees.
+`"auth": "azure-cli"`, the default, uses the sign-in of the `az` on Windows. **Sign in**, in the
+header, runs `az login --tenant <tenant id>` for you: the Azure CLI opens your browser, you sign
+in there, and the app checks the sign-in again. The app never sees your password, and never reads
+the Azure CLI's own token store: it asks `az` for a token as it needs one. **Cancel**, beside it
+while it waits, gives the sign-in up, and so do five minutes without an answer and closing the
+app; each way the `az` it started is ended. As when you run the command yourself, the Azure CLI's
+default subscription may become one of that tenant's.
+
+Signing in from a Windows terminal with the same command works as well: select the profile in the
+header to have the sign-in checked again. An `az` inside WSL is another program with a sign-in of
+its own, which the app never sees.
+
+For that one run the app sets three of the Azure CLI's settings, and none that the Azure CLI
+keeps: the sign-in is in the browser (Windows' own account picker needs a window to sit over, and
+the run has none), nothing is asked about subscriptions, and what it prints has no colour codes.
+What the Azure CLI prints is never shown, since it can name accounts: only Entra's error code is
+taken from it, so a sign-in that fails says "Azure CLI sign-in to tenant ... failed (AADSTS50076)"
+and how to see the Azure CLI's own message.
 
 It is the quick way in, and it reaches what Microsoft lets the Azure CLI's own app ask for:
 

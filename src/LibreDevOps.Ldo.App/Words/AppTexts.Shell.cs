@@ -65,6 +65,12 @@ public static partial class AppTexts
     /// <summary>The button that signs in.</summary>
     public static readonly TextEntry ShellSignInAction = new("shell.signin.action", "Sign in");
 
+    /// <summary>The button that stops waiting for a sign-in the person has not finished.</summary>
+    public static readonly TextEntry ShellSignInCancel = new("shell.signin.cancel", "Cancel");
+
+    /// <summary>What that button is, for a screen reader.</summary>
+    public static readonly TextEntry ShellSignInCancelName = new("shell.signin.cancel.name", "Cancel sign-in");
+
     /// <summary>The name a screen reader gives the button that closes a note in the corner.</summary>
     public static readonly TextEntry ToastClose = new("toast.close", "Close notification");
 

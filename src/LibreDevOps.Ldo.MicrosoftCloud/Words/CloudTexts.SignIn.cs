@@ -35,6 +35,18 @@ public static partial class CloudTexts
     /// <summary>A profile that signs in with the Azure CLI cannot sign in from the app.</summary>
     public static readonly TextEntry SignInCliNotHere = new("sign.in.cli.not.here", "Profile {name} uses Azure CLI sign-in. Run az login --tenant {tenant}, then try again.");
 
+    /// <summary>What to do about a lapsed Azure CLI sign-in, where the app can run az login itself.</summary>
+    public static readonly TextEntry SignInCliLapsedHereHint = new("sign.in.cli.lapsed.here.hint", "Select Sign in to sign in again.");
+
+    /// <summary>az login ended without signing the person in.</summary>
+    public static readonly TextEntry SignInCliLoginFailed = new("sign.in.cli.login.failed", "Azure CLI sign-in to tenant {tenant} failed ({code}).");
+
+    /// <summary>What to do about an az login that failed.</summary>
+    public static readonly TextEntry SignInCliLoginFailedHint = new("sign.in.cli.login.failed.hint", "Select Sign in to try again. To see the Azure CLI's own message, run az login --tenant {tenant} in a terminal.");
+
+    /// <summary>az's exit code, where Entra ID gave no code of its own.</summary>
+    public static readonly TextEntry SignInCliExit = new("sign.in.cli.exit", "exit code {code}");
+
     /// <summary>A person has to sign in in a browser.</summary>
     public static readonly TextEntry SignInNeeded = new("sign.in.needed", "Sign in to tenant {tenant} to continue.");
 

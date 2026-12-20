@@ -9,7 +9,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 /// <param name="records">Where browser profiles' sign-in records are kept.</param>
 /// <param name="options">The time limits.</param>
 /// <param name="clock">Tells the time.</param>
-public sealed class AzureIdentityCredentials(SignInRecords records, SignInOptions options, TimeProvider clock) : ICredentialFactory
+/// <param name="cli">Runs the Azure CLI's own sign-in when the person asks; null where the app cannot, and then says how to do it by hand.</param>
+public sealed class AzureIdentityCredentials(SignInRecords records, SignInOptions options, TimeProvider clock, ICliSignIn? cli = null) : ICredentialFactory
 {
     /// <inheritdoc />
     /// <exception cref="ConfigException">A browser profile names no app.</exception>
@@ -18,7 +19,7 @@ public sealed class AzureIdentityCredentials(SignInRecords records, SignInOption
         ArgumentNullException.ThrowIfNull(profile);
         return profile.Auth switch
         {
-            SignInMethod.AzureCli => new AzureCliProfileCredential(profile, options),
+            SignInMethod.AzureCli => new AzureCliProfileCredential(profile, options, cli),
             SignInMethod.Interactive when string.IsNullOrWhiteSpace(profile.ClientId) =>
                 throw new ConfigException(CloudTexts.SignInNoClient.With(new TextValue("name", profile.Name)), CloudTexts.SignInNoClientHint.With()),
             SignInMethod.Interactive => new InteractiveProfileCredential(profile, records, options, clock),

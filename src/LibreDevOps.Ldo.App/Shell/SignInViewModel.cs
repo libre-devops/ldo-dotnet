@@ -76,6 +76,10 @@ public sealed partial class SignInViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SignInCommand))]
     public partial bool CanSignIn { get; private set; }
 
+    /// <summary>Whether the person is signing in at the moment: in their browser, where the app waits for them, and can be told to stop waiting.</summary>
+    [ObservableProperty]
+    public partial bool IsSigningIn { get; private set; }
+
     /// <summary>Tone and words for a sign-in state.</summary>
     /// <param name="state">The state.</param>
     /// <returns>Its tone and words.</returns>
@@ -98,7 +102,10 @@ public sealed partial class SignInViewModel : ObservableObject
         Tone = tone;
         Text = status.Who is { } who ? who.Name ?? who.ObjectId : words;
         Detail = DetailOf(status);
-        CanSignIn = status.State is SignInState.SignedOut or SignInState.Lapsed;
+
+        // A sign-in that failed can be tried again: one given up on in the browser ends as failed.
+        CanSignIn = status.State is SignInState.SignedOut or SignInState.Lapsed or SignInState.Failed;
+        IsSigningIn = status.State == SignInState.SigningIn;
     }
 
     private static string DetailOf(SignInStatus status) => status switch
@@ -122,7 +129,7 @@ public sealed partial class SignInViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanSignIn))]
+    [RelayCommand(CanExecute = nameof(CanSignIn), IncludeCancelCommand = true)]
     private async Task SignInAsync(CancellationToken cancellationToken)
     {
         using RootSpan command = Spans.StartRoot("sign in");

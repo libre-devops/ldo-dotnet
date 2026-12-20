@@ -27,6 +27,50 @@ public sealed class CredentialErrorsTests
     }
 
     [TestMethod]
+    public void Where_the_app_can_run_az_login_a_lapsed_azure_cli_sign_in_says_to_sign_in_here()
+    {
+        SignInNeededException error = AsNeeded(CredentialErrors.FromCli(
+            new CredentialUnavailableException("Please run 'az login' to set up account"), Profile, Scope, CliLimit, canSignInHere: true));
+
+        Assert.AreEqual(("sign.in.cli.lapsed", "sign.in.cli.lapsed.here.hint"), (error.Code, error.Hint?.Code));
+        Assert.IsTrue(error.CanSignInHere);
+    }
+
+    [TestMethod]
+    public void An_az_login_that_entra_refused_keeps_entras_code_and_nothing_else_az_said()
+    {
+        CliSignInResult result = new(CliSignInEnd.Failed, 1, "ERROR: AADSTS50076: Due to a configuration change made by your administrator, you must use multi-factor authentication. Trace ID: made-up");
+
+        LdoException error = CredentialErrors.FromCliSignIn(result, Profile, BrowserLimit);
+
+        Assert.IsInstanceOfType<AuthException>(error);
+        Assert.AreEqual("sign.in.cli.login.failed", error.Code);
+        Assert.AreEqual($"Azure CLI sign-in to tenant {Tenant} failed (AADSTS50076).", error.Message);
+        Assert.Contains($"az login --tenant {Tenant}", error.Hint?.ToString() ?? string.Empty);
+        Assert.DoesNotContain("Trace ID", error.Message + error.Hint, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void An_az_login_that_failed_with_no_code_of_entras_gives_azs_exit_code()
+    {
+        LdoException error = CredentialErrors.FromCliSignIn(new CliSignInResult(CliSignInEnd.Failed, 2, "ERROR: no such thing"), Profile, BrowserLimit);
+
+        Assert.AreEqual($"Azure CLI sign-in to tenant {Tenant} failed (exit code 2).", error.Message);
+    }
+
+    [TestMethod]
+    public void An_az_login_not_finished_in_time_and_no_az_at_all_say_so()
+    {
+        LdoException late = CredentialErrors.FromCliSignIn(new CliSignInResult(CliSignInEnd.TimedOut, 0, string.Empty), Profile, BrowserLimit);
+        LdoException none = CredentialErrors.FromCliSignIn(new CliSignInResult(CliSignInEnd.NotInstalled, 0, string.Empty), Profile, BrowserLimit);
+
+        Assert.AreEqual(("sign.in.timeout", "Sign-in timed out after 5 minutes."), (late.Code, late.Message));
+        Assert.IsInstanceOfType<AuthException>(late);
+        Assert.AreEqual("sign.in.cli.missing", none.Code);
+        Assert.IsInstanceOfType<ConfigException>(none);
+    }
+
+    [TestMethod]
     public void No_azure_cli_sign_in_is_a_sign_in_the_person_does_in_a_terminal()
     {
         SignInNeededException error = AsNeeded(CredentialErrors.FromCli(new CredentialUnavailableException("Please run 'az login' to set up account"), Profile, Scope, CliLimit));

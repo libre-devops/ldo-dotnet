@@ -202,6 +202,7 @@
             </Border>
           </Button>
           <Button Margin="0,0,8,0" Command="{Binding SignIn.SignInCommand}" Content="{m:Text shell.signin.action}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.CanSignIn, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          <Button Margin="0,0,8,0" AutomationProperties.AutomationId="SignInCancel" AutomationProperties.Name="{m:Text shell.signin.cancel.name}" Command="{Binding SignIn.SignInCancelCommand}" Content="{m:Text shell.signin.cancel}" Style="{StaticResource Button.Quiet}" Visibility="{Binding SignIn.IsSigningIn, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
           <Button x:Name="ProfileButton" AutomationProperties.Name="{m:Text shell.profile}" Command="{Binding OpenProfilesCommand}" Cursor="Hand" ToolTip="{Binding SignIn.Detail}" Visibility="{Binding HasSignIn, Converter={StaticResource Show.WhenTrue}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">

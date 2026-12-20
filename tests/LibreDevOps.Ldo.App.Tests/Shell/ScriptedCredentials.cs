@@ -31,6 +31,9 @@ internal sealed class ScriptedCredentials(TimeProvider clock, string me, TokenAn
 
     public int SignIns { get; private set; }
 
+    /// <summary>When set, a sign-in waits for it as it waits for a person in a browser, and ends when it is cancelled.</summary>
+    public TaskCompletionSource? Waits { get; set; }
+
     public IProfileCredential Create(TenantProfile profile) => new Credential(this, new DemoCredentials(clock, me).Create(profile), profile.TenantId);
 
     private sealed class Credential(ScriptedCredentials script, IProfileCredential fine, string tenant) : IProfileCredential
@@ -44,11 +47,15 @@ internal sealed class ScriptedCredentials(TimeProvider clock, string me, TokenAn
             _ => throw new InvalidOperationException(script.Answer.ToString()),
         };
 
-        public Task SignInAsync(string scope, CancellationToken cancellationToken)
+        public async Task SignInAsync(string scope, CancellationToken cancellationToken)
         {
+            if (script.Waits is { } waits)
+            {
+                await waits.Task.WaitAsync(cancellationToken);
+            }
+
             script.SignIns++;
             script.Answer = TokenAnswer.Fine;
-            return Task.CompletedTask;
         }
 
         public Task SignOutAsync(CancellationToken cancellationToken)

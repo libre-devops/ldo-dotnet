@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Sign in, in the header, now signs in a profile that uses the Azure CLI: it runs
+  `az login --tenant` for the profile's tenant, the Azure CLI opens your browser, and the app
+  checks the sign-in again when it ends. It used to say to run the command in a terminal and do
+  nothing. Cancel, beside it while it waits, gives the sign-in up, as does five minutes without
+  an answer. A sign-in that fails says so with Entra's error code, and Sign in stays there to
+  try again. The app never shows what the Azure CLI prints, and never reads its token store.
 - Filters: pressing the chip already chosen leaves it chosen on every page. On 16 pages (the
   time range on Incidents, Alerts and Hunting, the status and severity rows and others) it
   looked unchosen while its filter still applied. A screen reader's Toggle on a chip now chooses

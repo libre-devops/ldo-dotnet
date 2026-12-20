@@ -65,6 +65,11 @@ or more.
 - **Only two sign-in methods**: `azure-cli` and `interactive`. A profile set to one of the
   CLI's others (`device-code`, `client-secret`, `workload-identity`, `managed-identity`) is
   refused with a line saying so, rather than opened and failing at its first call.
+- **The app runs the Azure CLI's sign-in for you.** The CLI tells you to run `az login` and stops.
+  The app's Sign in button runs `az login --tenant` for the profile's tenant (with
+  `--allow-no-subscriptions`), in the browser, for at most five minutes, and ends the `az` it
+  started when you cancel. It never shows what `az` prints: only Entra's error code. A person at
+  a window has no terminal beside it to be sent to.
 
 ## Jira
 

@@ -38,6 +38,7 @@ using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Files;
 using LibreDevOps.Ldo.Desktop.Secrets;
+using LibreDevOps.Ldo.Desktop.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -95,6 +96,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private readonly IDisposable? network;
     private readonly ProbeTransport? probes;
     private readonly ProfileSessions? sessions;
+
+    // Runs the Azure CLI's sign-in when the person asks: an az still waiting ends with the app.
+    private readonly AzCliSignIn? cliSignIn;
 
     // Made before anything can send a request, so the diagnostics page sees every one.
     private readonly DiagnosticsRecorder? recorder;
@@ -188,12 +192,14 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         ProbeTransport probe = new();
         probes = probe;
         string userAgent = $"ldo-dotnet/{Version}";
+        AzCliSignIn cli = new(clock);
+        cliSignIn = cli;
         sessions = new ProfileSessions(new EngineParts
         {
             Clock = clock,
             Transport = transport,
             Probe = probe,
-            Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock),
+            Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock, cli),
             UserAgent = userAgent,
         });
         atlassian = settings.Atlassian.Default is { } site
@@ -443,6 +449,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         shift?.Dispose();
         // What is waiting goes first, before the parts its spans came from.
         export?.Dispose();
+        cliSignIn?.Dispose();
         sessions?.Dispose();
         network?.Dispose();
         probes?.Dispose();

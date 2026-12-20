@@ -73,16 +73,39 @@ public sealed class SignInViewModelTests : IDisposable
         Assert.IsFalse(signIn.SignInCommand.CanExecute(null));
     }
 
+    // A sign-in given up on in the browser ends as failed, so the button is there to try again.
     [TestMethod]
-    public async Task A_sign_in_that_cannot_work_says_so_and_offers_no_sign_in()
+    public async Task A_sign_in_that_failed_says_so_and_can_be_tried_again()
     {
         credentials.Answer = TokenAnswer.Broken;
         SignInViewModel signIn = new(Session, DemoTenant.ProfileName);
 
         await signIn.CheckCommand.ExecuteAsync(null);
 
-        Assert.AreEqual((SignInState.Failed, SignInTone.Bad, "can't sign in", false), (signIn.State, signIn.Tone, signIn.Text, signIn.CanSignIn));
+        Assert.AreEqual((SignInState.Failed, SignInTone.Bad, "can't sign in", true), (signIn.State, signIn.Tone, signIn.Text, signIn.CanSignIn));
         Assert.AreEqual("Sign in to tenant nowhere to continue.", signIn.Detail);
+        Assert.IsTrue(signIn.SignInCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public async Task While_the_person_signs_in_the_wait_can_be_cancelled_and_the_sign_in_is_as_it_was()
+    {
+        credentials.Answer = TokenAnswer.NeedsPerson;
+        credentials.Waits = new TaskCompletionSource();
+        SignInViewModel signIn = new(Session, DemoTenant.ProfileName);
+        await signIn.CheckCommand.ExecuteAsync(null);
+        Assert.IsFalse(signIn.IsSigningIn);
+
+        Task signingIn = signIn.SignInCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((SignInState.SigningIn, true, false), (signIn.State, signIn.IsSigningIn, signIn.CanSignIn));
+        Assert.IsTrue(signIn.SignInCancelCommand.CanExecute(null));
+
+        signIn.SignInCancelCommand.Execute(null);
+        await signingIn;
+
+        Assert.AreEqual((SignInState.SignedOut, false, true), (signIn.State, signIn.IsSigningIn, signIn.CanSignIn));
+        Assert.AreEqual(TokenAnswer.NeedsPerson, credentials.Answer);
     }
 
     [TestMethod]

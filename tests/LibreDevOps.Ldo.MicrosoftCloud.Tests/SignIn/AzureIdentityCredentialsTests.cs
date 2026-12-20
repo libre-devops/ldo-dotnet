@@ -30,6 +30,53 @@ public sealed class AzureIdentityCredentialsTests
     }
 
     [TestMethod]
+    public async Task Given_the_means_an_azure_cli_profile_signs_in_by_running_az_login_for_its_tenant()
+    {
+        TenantProfile profile = new("contoso", Tenant, SignInMethod.AzureCli, Cloud.Public);
+        ScriptedCliSignIn cli = new(new CliSignInResult(CliSignInEnd.SignedIn, 0, string.Empty));
+        IProfileCredential credential = new AzureIdentityCredentials(records, SignInOptions.Default, new FakeTimeProvider(), cli).Create(profile);
+
+        // az's own sign-in is for Resource Manager, so that scope is not named; another one is.
+        await credential.SignInAsync(Cloud.Public.ResourceManagerScope, CancellationToken.None);
+        await credential.SignInAsync(Cloud.Public.GraphScope, CancellationToken.None);
+
+        List<(string Tenant, string? Scope, TimeSpan Limit)> asked =
+        [
+            (Tenant, null, SignInOptions.Default.InteractiveLimit),
+            (Tenant, Cloud.Public.GraphScope, SignInOptions.Default.InteractiveLimit),
+        ];
+        CollectionAssert.AreEqual(asked, cli.Runs);
+    }
+
+    [TestMethod]
+    [DataRow(CliSignInEnd.NotInstalled, 0, "", "sign.in.cli.missing", "sign.in.cli.missing.hint")]
+    [DataRow(CliSignInEnd.TimedOut, 0, "", "sign.in.timeout", "sign.in.timeout.hint")]
+    [DataRow(CliSignInEnd.Failed, 1, "ERROR: something az said", "sign.in.cli.login.failed", "sign.in.cli.login.failed.hint")]
+    public async Task An_az_login_that_does_not_sign_in_is_an_error_that_says_what_to_do(CliSignInEnd end, int exit, string said, string code, string hint)
+    {
+        TenantProfile profile = new("contoso", Tenant, SignInMethod.AzureCli, Cloud.Public);
+        ScriptedCliSignIn cli = new(new CliSignInResult(end, exit, said));
+        IProfileCredential credential = new AzureIdentityCredentials(records, SignInOptions.Default, new FakeTimeProvider(), cli).Create(profile);
+
+        LdoException error = await Assert.ThrowsAsync<LdoException>(() => credential.SignInAsync(Cloud.Public.ResourceManagerScope, CancellationToken.None));
+
+        Assert.AreEqual((code, hint), (error.Code, error.Hint?.Code));
+        Assert.DoesNotContain("something az said", error.Message + error.Hint, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task A_person_who_gives_up_on_az_login_is_a_cancel_and_not_an_error()
+    {
+        TenantProfile profile = new("contoso", Tenant, SignInMethod.AzureCli, Cloud.Public);
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+        ScriptedCliSignIn cli = new(new CliSignInResult(CliSignInEnd.SignedIn, 0, string.Empty));
+        IProfileCredential credential = new AzureIdentityCredentials(records, SignInOptions.Default, new FakeTimeProvider(), cli).Create(profile);
+
+        _ = await Assert.ThrowsAsync<OperationCanceledException>(() => credential.SignInAsync(Cloud.Public.ResourceManagerScope, stop.Token));
+    }
+
+    [TestMethod]
     [DataRow(null)]
     [DataRow(" ")]
     public void A_browser_profile_must_name_its_app(string? client)
@@ -75,6 +122,19 @@ public sealed class AzureIdentityCredentialsTests
         await factory.Create(profile).SignOutAsync(CancellationToken.None);
 
         Assert.IsNull(await records.LoadAsync("contoso", CancellationToken.None));
+    }
+
+    // Stands in for az login: it gives the end it was told to, and keeps what it was asked.
+    private sealed class ScriptedCliSignIn(CliSignInResult result) : ICliSignIn
+    {
+        public List<(string Tenant, string? Scope, TimeSpan Limit)> Runs { get; } = [];
+
+        public Task<CliSignInResult> RunAsync(string tenantId, string? scope, TimeSpan limit, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Runs.Add((tenantId, scope, limit));
+            return Task.FromResult(result);
+        }
     }
 
     private InteractiveProfileCredential Browser(TenantProfile profile)
