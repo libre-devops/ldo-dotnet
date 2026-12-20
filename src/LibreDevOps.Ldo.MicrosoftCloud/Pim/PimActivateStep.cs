@@ -258,11 +258,12 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
     // A request as it would go: its method and address, then its body laid out a field to a line. Its
     // values are the ones sent, written as they read: the wire's escapes (a reason's apostrophe as
     // \u0027) are for a web page, and this is shown in the app and a report's block of code, never in one.
+    // Its lines end as the first line does on every system: Windows' own ending would split it unevenly.
     private static string Request(RequestPreview request)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (JsonDocument body = JsonDocument.Parse(request.Json))
-        using (Utf8JsonWriter json = new(buffer, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        using (Utf8JsonWriter json = new(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
             body.WriteTo(json);
         }
