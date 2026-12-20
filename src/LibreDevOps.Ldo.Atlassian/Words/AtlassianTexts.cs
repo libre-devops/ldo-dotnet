@@ -56,8 +56,26 @@ public static class AtlassianTexts
     /// <summary>A record's line for one check.</summary>
     public static readonly TextEntry RecordCheck = new("jira.record.check", "{name}: {summary}");
 
-    /// <summary>A record's line for a check that has no results: it was turned off, or its run condition wasn't met.</summary>
+    /// <summary>A record's line for a check that has no results, when what became of it isn't known.</summary>
     public static readonly TextEntry RecordNotRun = new("jira.record.not.run", "{name}: not run.");
+
+    /// <summary>A record's line for a check that read only part of what it should, before its summary.</summary>
+    public static readonly TextEntry RecordPartial = new("jira.record.partial", "{name}: partial results. {summary}");
+
+    /// <summary>A record's line for a check that failed, with the reason as the run page gives it.</summary>
+    public static readonly TextEntry RecordFailed = new("jira.record.failed", "{name}: failed. {problem}");
+
+    /// <summary>A record's line for a check that was cancelled.</summary>
+    public static readonly TextEntry RecordCancelled = new("jira.record.cancelled", "{name}: cancelled.");
+
+    /// <summary>A record's line for a check that was skipped.</summary>
+    public static readonly TextEntry RecordSkipped = new("jira.record.skipped", "{name}: skipped because an earlier step didn't succeed.");
+
+    /// <summary>A record's line for a check the person turned off on their device.</summary>
+    public static readonly TextEntry RecordTurnedOff = new("jira.record.turned.off", "{name}: disabled on this device.");
+
+    /// <summary>A record's line for a check whose own run condition wasn't met.</summary>
+    public static readonly TextEntry RecordNotNeeded = new("jira.record.not.needed", "{name}: condition not met.");
 
     /// <summary>A check's rows that aren't listed: past the first few, or past the room the record has.</summary>
     public static readonly TextEntry RecordMore = new("jira.record.more", "and {count} more");
@@ -78,10 +96,10 @@ public static class AtlassianTexts
     public static readonly TextEntry StepAdds = new("step.jira.adds", "action", kind: TextKind.Label);
 
     /// <summary>What the record step adds.</summary>
-    public static readonly TextEntry StepAddsComment = new("step.jira.adds.comment", "add comment with results (skipped if already added)");
+    public static readonly TextEntry StepAddsComment = new("step.jira.adds.comment", "add comment with results");
 
     /// <summary>What the record step adds when the check results are left out.</summary>
-    public static readonly TextEntry StepAddsCommentOnly = new("step.jira.adds.comment.only", "add comment (skipped if already added)");
+    public static readonly TextEntry StepAddsCommentOnly = new("step.jira.adds.comment.only", "add comment");
 
     /// <summary>Label: the comment's first line, as written.</summary>
     public static readonly TextEntry StepComment = new("step.jira.comment", "comment", kind: TextKind.Label);
@@ -92,8 +110,23 @@ public static class AtlassianTexts
     /// <summary>The record was added.</summary>
     public static readonly TextEntry StepRecorded = new("step.jira.recorded", "Added comment to {issue}. Checks: {checks}. Findings: {findings}.");
 
-    /// <summary>The issue had the record already.</summary>
-    public static readonly TextEntry StepAlready = new("step.jira.already", "{issue} already has this comment, so none was added. Checks: {checks}. Findings: {findings}.");
+    /// <summary>The record was added by the previous attempt, whose answer was lost, so it wasn't sent again.</summary>
+    public static readonly TextEntry StepRecordedEarlier = new("step.jira.recorded.earlier", "Added comment to {issue} on the previous attempt. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>The comment was added, without the check results.</summary>
+    public static readonly TextEntry StepRecordedOnly = new("step.jira.recorded.only", "Added comment to {issue}.");
+
+    /// <summary>The comment was added by the previous attempt, without the check results.</summary>
+    public static readonly TextEntry StepRecordedEarlierOnly = new("step.jira.recorded.earlier.only", "Added comment to {issue} on the previous attempt.");
+
+    /// <summary>The checks a summary counts when not all of them ran: so many of so many.</summary>
+    public static readonly TextEntry StepChecksSome = new("step.jira.checks.some", "{ran} of {checks}");
+
+    /// <summary>A record's summary when one check it records didn't succeed.</summary>
+    public static readonly TextEntry StepNotSucceededOne = new("step.jira.not.succeeded.one", "{said} 1 check didn't succeed.");
+
+    /// <summary>A record's summary when more than one check it records didn't succeed.</summary>
+    public static readonly TextEntry StepNotSucceededMany = new("step.jira.not.succeeded.many", "{said} {count} checks didn't succeed.");
 
     /// <summary>The comment was not taken.</summary>
     public static readonly TextEntry StepRefused = new("step.jira.refused", "Couldn't add comment to {issue}: {problem}");
@@ -142,6 +175,15 @@ public static class AtlassianTexts
 
     /// <summary>The issue raised before is still open.</summary>
     public static readonly TextEntry StepRaisedOpen = new("step.jira.raised.open", "{issue} is still open, so no new issue was created. Checks: {checks}. Findings: {findings}.");
+
+    /// <summary>The issue was raised, without the check results.</summary>
+    public static readonly TextEntry StepRaisedOnly = new("step.jira.raised.only", "Created {issue} in {project}.");
+
+    /// <summary>The issue was raised today already, without the check results.</summary>
+    public static readonly TextEntry StepRaisedAlreadyOnly = new("step.jira.raised.already.only", "{issue} was already created for this today, so no new issue was created.");
+
+    /// <summary>The issue raised before is still open, without the check results.</summary>
+    public static readonly TextEntry StepRaisedOpenOnly = new("step.jira.raised.open.only", "{issue} is still open, so no new issue was created.");
 
     /// <summary>The issue was not taken.</summary>
     public static readonly TextEntry StepRaiseRefused = new("step.jira.raise.refused", "Couldn't create issue in {project}: {problem}");

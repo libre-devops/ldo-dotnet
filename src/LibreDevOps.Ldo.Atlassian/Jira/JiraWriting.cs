@@ -34,16 +34,16 @@ public static class JiraWriting
     /// <param name="heading">The results' first line, before the day: the runbook's name.</param>
     /// <param name="day">The day, as yyyy-MM-dd.</param>
     /// <param name="checks">The checks it tells of, in order.</param>
-    /// <param name="earlier">What each check gave, by its id.</param>
+    /// <param name="ended">What became of each check, by its id.</param>
     /// <returns>The text, the count of rows, and the count of checks that ran.</returns>
-    internal static (string Text, int Findings, int Ran) Compose(string own, bool results, string heading, string day, IReadOnlyList<RunbookStep> checks, IReadOnlyDictionary<string, StepOutcome> earlier)
+    internal static (string Text, int Findings, int Ran) Compose(string own, bool results, string heading, string day, IReadOnlyList<RunbookStep> checks, IReadOnlyDictionary<string, StepReport> ended)
     {
         ArgumentNullException.ThrowIfNull(own);
 
         // A placeholder filled with a long value can take the text past what was written.
         string mine = Shorten.To(string.Join('\n', AdfText.Lines(own)), LongestText);
         int room = JiraFindings.Longest - (mine.Length > 0 ? mine.Length + 1 : 0);
-        (string said, int findings, int ran) = JiraFindings.Of(heading, day, checks, earlier, room);
+        (string said, int findings, int ran) = JiraFindings.Of(heading, day, checks, ended, room);
         string text = !results ? mine
             : mine.Length > 0 ? $"{mine}\n{said}"
             : said;

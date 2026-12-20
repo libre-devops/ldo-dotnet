@@ -28,7 +28,7 @@ public sealed class JiraRecordStepTests : IDisposable
 
         Assert.AreEqual((StepKind.Record, "updates admins", true), (step.Kind, string.Join(' ', step.DependsOn), step.Changes));
         Assert.AreEqual(
-            "site=contoso.atlassian.net issue=OPS-7 action=add comment with results (skipped if already added)",
+            "site=contoso.atlassian.net issue=OPS-7 action=add comment with results",
             string.Join(' ', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
     }
 
@@ -40,7 +40,7 @@ public sealed class JiraRecordStepTests : IDisposable
         JiraRecordStep blank = Step(Record("OPS-7") with { Comment = " \n " });
 
         Assert.AreEqual(
-            "site=contoso.atlassian.net|issue=OPS-7|action=add comment (skipped if already added)|comment=Morning checks for {device}.",
+            "site=contoso.atlassian.net|issue=OPS-7|action=add comment|comment=Morning checks for {device}.",
             string.Join('|', step.Plan.Select(fact => $"{fact.Label}={fact.Value}")));
         Assert.HasCount(3, blank.Plan);
     }
@@ -64,16 +64,84 @@ public sealed class JiraRecordStepTests : IDisposable
             (text, findings, ran));
     }
 
+    // Without the results it records no check: its summary counts none, and it waits for every
+    // check as any step does, so a check that fails skips it.
     [TestMethod]
-    public async Task Without_the_results_the_comment_is_what_was_written_and_the_counts_are_still_given()
+    public async Task Without_the_results_the_comment_is_what_was_written_and_its_summary_counts_nothing()
     {
         network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+        JiraRecordStep step = Step(Record("OPS-7") with { Comment = "Handover done.", Results = false });
+
+        StepOutcome outcome = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("Added comment to OPS-7.", false, false), (outcome.Summary.ToString(), outcome.NeedsAttention, step.Records));
+        using JsonDocument sent = JsonDocument.Parse(Written());
+        Assert.AreEqual("Handover done.", AdfText.Text(sent.RootElement));
+        Assert.IsTrue(Step("OPS-7").Records);
+    }
+
+    [TestMethod]
+    public async Task Without_the_results_a_comment_that_is_there_already_is_added_again()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":1,"comments":[{"id":"10042","body":{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"Handover done."}]}]}}]}""")
+            .Answer(HttpStatusCode.Created, """{"id":"10043"}""");
 
         StepOutcome outcome = await Step(Record("OPS-7") with { Comment = "Handover done.", Results = false }).RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual("Added comment to OPS-7. Checks: 2. Findings: 1.", outcome.Summary.ToString());
+        Assert.AreEqual(("step.jira.recorded.only", "Added comment to OPS-7."), (outcome.Summary.Code, outcome.Summary.ToString()));
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    // One check fails: the other's findings still reach Jira, with a line for the one that failed
+    // saying why in the app's own words, and the step ends with a warning that says how many.
+    [TestMethod]
+    public async Task A_check_that_failed_is_recorded_with_its_reason_and_the_step_ends_with_a_warning()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        StepReport report = await RunAsync(Step("OPS-7"), new Broken("admins", new InvalidOperationException("token-like-text")), CancellationToken.None);
+
+        Assert.AreEqual((StepState.Succeeded, true), (report.State, report.Outcome!.NeedsAttention));
+        Assert.AreEqual(("step.jira.not.succeeded.one", "Added comment to OPS-7. Checks: 1 of 2. Findings: 1. 1 check didn't succeed."), (report.Outcome.Summary.Code, report.Outcome.Summary.ToString()));
         using JsonDocument sent = JsonDocument.Parse(Written());
-        Assert.AreEqual("Handover done.", AdfText.Text(sent.RootElement));
+        string text = AdfText.Text(sent.RootElement);
+        Assert.AreEqual(
+            "Windows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\n- DeviceName: pc-01\nNew local administrators: failed. Unexpected error (InvalidOperationException).\nChecks: 1 of 2. Findings: 1.",
+            text);
+        Assert.DoesNotContain("token-like-text", text);
+    }
+
+    [TestMethod]
+    public async Task Checks_that_did_not_succeed_are_counted_in_the_steps_summary()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+        Check other = new("other", "Other check");
+        JiraRecordStep step = Step(new JiraRecord("OPS-7", "Windows 11 daily checks", [Updates, Admins, other]));
+        StepReport[] waited =
+        [
+            new("updates", StepState.Succeeded, Earlier()["updates"], null, TimeSpan.Zero),
+            new("admins", StepState.Failed, null, new TimeoutException(), TimeSpan.Zero),
+            new("other", StepState.Skipped, null, null, TimeSpan.Zero),
+        ];
+
+        StepOutcome outcome = await step.RecordAsync(waited, CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.not.succeeded.many", "Added comment to OPS-7. Checks: 1 of 3. Findings: 1. 2 checks didn't succeed.", true), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+    }
+
+    // Turned off, or not needed by a condition of its own, a check is said in the record and isn't
+    // counted, and leaves no warning.
+    [TestMethod]
+    public async Task A_check_turned_off_or_not_needed_is_said_and_leaves_no_warning()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+        StepReport[] waited = [new("updates", StepState.TurnedOff, null, null, TimeSpan.Zero), new("admins", StepState.NotNeeded, null, null, TimeSpan.Zero)];
+
+        StepOutcome outcome = await Step("OPS-7").RecordAsync(waited, CancellationToken.None);
+
+        Assert.AreEqual(("Added comment to OPS-7. Checks: 0 of 2. Findings: 0.", false), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        using JsonDocument sent = JsonDocument.Parse(Written());
+        Assert.AreEqual("Windows 11 daily checks, 2026-12-16\nDevices behind on updates: disabled on this device.\nNew local administrators: condition not met.\nChecks: 0 of 2. Findings: 0.", AdfText.Text(sent.RootElement));
     }
 
     [TestMethod]
@@ -122,22 +190,93 @@ public sealed class JiraRecordStepTests : IDisposable
 
         StepOutcome outcome = await Step("OPS-7").RunAsync(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) }, CancellationToken.None);
 
-        Assert.AreEqual("Added comment to OPS-7. Checks: 1. Findings: 0.", outcome.Summary.ToString());
+        Assert.AreEqual("Added comment to OPS-7. Checks: 1 of 2. Findings: 0.", outcome.Summary.ToString());
     }
 
+    // Each run is an event of its own: a second run the same day, with the same findings, adds its
+    // comment too, though the issue has one that says exactly the same.
     [TestMethod]
-    public async Task The_record_is_added_once_and_a_second_run_the_same_day_leaves_it_alone()
+    public async Task Each_run_adds_its_comment_even_when_the_issue_has_the_same_one_already()
     {
+        JiraRecordStep step = Step("OPS-7");
         network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
-        StepOutcome first = await Step("OPS-7").RunAsync(Earlier(), CancellationToken.None);
+        StepOutcome first = await step.RunAsync(Earlier(), CancellationToken.None);
         string written = Written();
-        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""");
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""").Answer(HttpStatusCode.Created, """{"id":"10043"}""");
 
-        StepOutcome second = await Step("OPS-7").RunAsync(Earlier(), CancellationToken.None);
+        StepOutcome second = await step.RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual("Added comment to OPS-7. Checks: 2. Findings: 1.", first.Summary.ToString());
-        Assert.AreEqual("step.jira.already", second.Summary.Code);
+        Assert.AreEqual("Added comment to OPS-7. Checks: 2. Findings: 1.|Added comment to OPS-7. Checks: 2. Findings: 1.", $"{first.Summary}|{second.Summary}");
         Assert.AreEqual("issue=OPS-7 link=https://contoso.atlassian.net/browse/OPS-7", string.Join(' ', second.Facts.Select(fact => $"{fact.Label}={fact.Value}")));
+        string[] posted = [.. network.Sent.Where(sent => sent.Method == "POST").Select(sent => sent.BodyText!)];
+        Assert.AreEqual((2, posted[0]), (posted.Length, posted[1]));
+    }
+
+    // No answer, or a server error, leaves it unknown whether Jira took the comment. The re-run reads
+    // the issue: one more comment that says it than before means Jira took it, so it isn't sent again.
+    [TestMethod]
+    [DataRow(false, DisplayName = "no answer")]
+    [DataRow(true, DisplayName = "a server error")]
+    public async Task A_comment_jira_took_without_a_clear_answer_is_not_sent_again_on_a_re_run(bool serverError)
+    {
+        JiraRecordStep step = Step("OPS-7");
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10040","body":{{Paragraph("Earlier note.")}}}]}""");
+        Unanswered(serverError);
+        ApiException first = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(Earlier(), CancellationToken.None));
+        string written = Written();
+        network.Answer(HttpStatusCode.OK, $$"""{"total":2,"comments":[{"id":"10040","body":{{Paragraph("Earlier note.")}}},{"id":"10042","body":{{written}}}]}""");
+
+        StepOutcome again = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.refused", serverError ? 500 : null), (first.Code, first.Status));
+        Assert.AreEqual(("step.jira.recorded.earlier", "Added comment to OPS-7 on the previous attempt. Checks: 2. Findings: 1.", false), (again.Summary.Code, again.Summary.ToString(), again.NeedsAttention));
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+        Assert.AreEqual(0, network.Left);
+    }
+
+    // The issue reads as it did before the try that got no clear answer: Jira didn't take it, and it is sent.
+    [TestMethod]
+    [DataRow(false, DisplayName = "no answer")]
+    [DataRow(true, DisplayName = "a server error")]
+    public async Task A_comment_jira_did_not_take_without_a_clear_answer_is_sent_on_a_re_run(bool serverError)
+    {
+        JiraRecordStep step = Step("OPS-7");
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        Unanswered(serverError);
+        _ = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(Earlier(), CancellationToken.None));
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        StepOutcome again = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.recorded", "Added comment to OPS-7. Checks: 2. Findings: 1."), (again.Summary.Code, again.Summary.ToString()));
+        Assert.AreEqual(2, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    // A clear refusal says Jira didn't take it: the next try sends, whatever the issue holds by then.
+    [TestMethod]
+    public async Task A_comment_jira_refused_is_sent_on_a_re_run()
+    {
+        JiraRecordStep step = Step("OPS-7");
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Forbidden, """{"errorMessages":["You do not have permission to comment on this issue."]}""");
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(Earlier(), CancellationToken.None));
+        string written = Written();
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10041","body":{{written}}}]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        StepOutcome again = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual((403, "step.jira.recorded"), (refused.Status, again.Summary.Code));
+        Assert.AreEqual(2, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    // Jira answered that it took the comment, but its answer couldn't be read: the comment was added.
+    [TestMethod]
+    public async Task A_comment_whose_answer_could_not_be_read_was_added_and_the_step_succeeds()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, "not json");
+
+        StepReport report = await RunAsync(Step("OPS-7"), CancellationToken.None);
+
+        Assert.AreEqual((StepState.Succeeded, "Added comment to OPS-7. Checks: 2. Findings: 1."), (report.State, report.Outcome?.Summary.ToString()));
         Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
     }
 
@@ -194,15 +333,23 @@ public sealed class JiraRecordStepTests : IDisposable
         using CancellationTokenSource stop = new();
         await stop.CancelAsync();
 
-        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), [], stop.Token));
+        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), new JiraSaid(true, [], new Dictionary<string, StepReport>(), 0, 0), stop.Token));
 
         Assert.AreEqual(stop.Token, cancelled.CancellationToken);
     }
 
     [TestMethod]
-    public void A_comment_whose_answer_was_lost_fails_the_step_as_it_did()
+    public void A_comment_taken_whose_answer_was_lost_ends_the_step_as_added()
     {
-        ApiException refused = Assert.ThrowsExactly<ApiException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.AcceptedAnswerUnread, null, null), [], CancellationToken.None));
+        StepOutcome outcome = Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.AcceptedAnswerUnread, null, null), new JiraSaid(true, [], new Dictionary<string, StepReport>(), 0, 0), CancellationToken.None);
+
+        Assert.AreEqual(("step.jira.recorded", false), (outcome.Summary.Code, outcome.NeedsAttention));
+    }
+
+    [TestMethod]
+    public void A_comment_not_attempted_fails_the_step()
+    {
+        ApiException refused = Assert.ThrowsExactly<ApiException>(() => Step("OPS-7").Ended(new ChangeOutcome(ChangeResult.NotAttempted, null, null), new JiraSaid(true, [], new Dictionary<string, StepReport>(), 0, 0), CancellationToken.None));
 
         Assert.AreEqual(("step.jira.refused", "Jira"), (refused.Code, refused.Api));
     }
@@ -228,6 +375,15 @@ public sealed class JiraRecordStepTests : IDisposable
         return reports.Single(report => report.StepId == step.Id);
     }
 
+    // Runs the step as a run does, with the updates check finished already and one that fails in the run.
+    private async Task<StepReport> RunAsync(JiraRecordStep step, Broken failing, CancellationToken cancellationToken)
+    {
+        Runbook runbook = new("daily", Words("Daily checks"), Words("Checks devices."), [Updates, failing, step]);
+        StepReport[] kept = [new("updates", StepState.Succeeded, Earlier()["updates"], null, TimeSpan.Zero)];
+        IReadOnlyList<StepReport> reports = await new RunbookRunner(clock).RunAsync(runbook, kept, _ => { }, cancellationToken);
+        return reports.Single(report => report.StepId == step.Id);
+    }
+
     private static JiraRecord Record(string issue) => new(issue, "Windows 11 daily checks", [Updates, Admins]);
 
     private static Dictionary<string, StepOutcome> Earlier() => new()
@@ -246,9 +402,33 @@ public sealed class JiraRecordStepTests : IDisposable
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
 
+    // A comment's body as Jira gives it: one paragraph.
+    private static string Paragraph(string text) =>
+        $$"""{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"{{text}}"}]}]}""";
+
+    // The comment is sent, and the answer is lost: no answer at all, or a server error.
+    private void Unanswered(bool serverError)
+    {
+        if (serverError)
+        {
+            _ = network.Answer(HttpStatusCode.InternalServerError, """{"errorMessages":["Internal server error"]}""");
+        }
+        else
+        {
+            _ = network.Fail(HttpRequestError.ConnectionError);
+        }
+    }
+
     private sealed class Check(string id, string name) : RunbookStep(id, StepKind.Query, Words(name), Words("A check."), [])
     {
         public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+    }
+
+    // A check that fails when it runs.
+    private sealed class Broken(string id, Exception error) : RunbookStep(id, StepKind.Query, Words(id), Words("A check."), [])
+    {
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            Task.FromException<StepOutcome>(error);
     }
 }

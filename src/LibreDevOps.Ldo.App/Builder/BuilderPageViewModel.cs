@@ -659,8 +659,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     }
 
     // A copy straight after the step: a new id, the same settings, its name marked as a copy's, and
-    // what it runs only if kept where it still asks about a step before it. A hunt keeps the
-    // columns it is given by steps before it.
+    // what it runs only if kept where every step it asks about is before it (a condition on every
+    // check before it reads the same there). A hunt keeps the columns it is given by steps before it.
     [RelayCommand(CanExecute = nameof(CanDuplicate))]
     private void Duplicate(BuilderStepViewModel? step)
     {
@@ -676,7 +676,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             Id = StepOrder.IdFor(step.Id, Ids(), step.Kind),
             Name = AppTexts.BuilderCopyName.Format(new TextValue("name", step.Title)),
-            OnlyIf = settings.Basics.OnlyIf is { } onlyIf && before.Contains(onlyIf.StepId) ? onlyIf : null,
+            OnlyIf = settings.Basics.OnlyIf is { } onlyIf && onlyIf.StepIds.All(before.Contains) ? onlyIf : null,
         };
         if (settings is HuntStepSettings hunt)
         {
@@ -1381,7 +1381,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         for (int place = 0; place < Steps.Count; place++)
         {
-            if (Steps[place].HasOnlyIf && Steps.Take(place).All(step => step.Id != Steps[place].OnlyIfStep))
+            // Each step a run condition names is before it. Checks before it asks about one at least,
+            // but on a record, which with none has nothing to report on, as the next problem says.
+            BuilderStepViewModel asking = Steps[place];
+            bool gone = asking.OnlyIfAsked.Any(id => Steps.Take(place).All(step => step.Id != id));
+            if (gone || (asking.HasOnlyIf && asking.OnlyIfAsked.Count == 0 && !asking.IsRecord))
             {
                 return AppTexts.BuilderProblemOnlyIf.Format(new TextValue("number", place + 1));
             }

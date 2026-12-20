@@ -9,9 +9,15 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 
 /// <summary>
 /// A runbook's record: the person's own comment and what its checks found, added to one issue as a
-/// comment. It follows the change rules: the issue's comments are read first, and a comment that
-/// says the same already (the same text, the same day, the same findings) is left alone, so running
-/// it again changes nothing.
+/// comment each time the runbook runs, whatever comments the issue has already, since each run is
+/// an event of its own and a day with nothing new is worth recording too. It follows the change
+/// rules: the issue's comments are read first, and the comment is sent once, never again on a
+/// timeout. A try that got no clear answer from Jira (none at all, or a server error) is
+/// remembered, so the next try with the same text, as Re-run failed steps makes it, reads whether
+/// Jira took it: the issue holds one more comment that says it. Then it isn't sent again, and the
+/// record is never added twice for one run. With the check results it runs once any check
+/// succeeded, and a check that failed has a line saying so and why; with only the person's own text
+/// it records no check, so it waits for every check, as any step does.
 /// </summary>
 public sealed class JiraRecordStep : RunbookStep
 {
@@ -26,6 +32,11 @@ public sealed class JiraRecordStep : RunbookStep
     private readonly AtlassianSession session;
     private readonly TimeProvider clock;
     private readonly RunInputs inputs;
+    private readonly Lock gate = new();
+
+    // The last comment sent without a clear answer from Jira, with how many of the issue's comments
+    // said exactly that before it was sent; null when every try had a clear answer.
+    private (string Text, int Existing)? unanswered;
 
     /// <summary>Makes the step.</summary>
     /// <param name="id">The step's id in its runbook.</param>
@@ -55,6 +66,9 @@ public sealed class JiraRecordStep : RunbookStep
     public override bool Changes => true;
 
     /// <inheritdoc />
+    public override bool Records => results;
+
+    /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan =>
     [
         new(AtlassianTexts.StepSite.With(), session.Profile.Site.Host),
@@ -66,49 +80,98 @@ public sealed class JiraRecordStep : RunbookStep
     ];
 
     /// <inheritdoc />
-    public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(earlier);
-        cancellationToken.ThrowIfCancellationRequested();
-        (string text, int findings, int ran) = Record(earlier);
-        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, text, cancellationToken).ConfigureAwait(false);
-        TextValue[] values = [new("issue", issue), new("findings", findings), new("checks", ran)];
-        if (plan.Rows[0].State == PlannedState.AsAskedAlready)
-        {
-            return Outcome(AtlassianTexts.StepAlready.With(values));
-        }
+    public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+        CommentAsync(JiraFindings.Succeeded(earlier), cancellationToken);
 
-        ChangeReport<JiraCommentChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.Comments, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
-        return Ended(report.Rows[0].Outcome, values, cancellationToken);
-    }
+    /// <inheritdoc />
+    public override Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        CommentAsync(JiraSaid.Ended(waited), cancellationToken);
 
     /// <summary>The comment, the person's text above what the checks gave; how many rows they found between them, and how many of them ran.</summary>
     /// <param name="earlier">What each check gave, by its id.</param>
     /// <returns>The comment and the counts.</returns>
-    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepOutcome> earlier)
+    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepOutcome> earlier) => Record(JiraFindings.Succeeded(earlier));
+
+    /// <summary>The comment, the person's text above what became of the checks; how many rows they found between them, and how many of them ran.</summary>
+    /// <param name="ended">What became of each check, by its id.</param>
+    /// <returns>The comment and the counts.</returns>
+    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepReport> ended)
     {
         string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         string own = comment is null ? string.Empty : RunText.Fill(comment, RunText.Values(heading, day, inputs));
-        return JiraWriting.Compose(own, results, heading, day, checks, earlier);
+        return JiraWriting.Compose(own, results, heading, day, checks, ended);
     }
 
     /// <summary>
     /// What the step gives once the change runner is done with the comment. What became of the comment
     /// decides, not the token: a comment that was added stays added, even when the run was cancelled
-    /// while it was being sent.
+    /// while it was being sent, and one Jira took but whose answer couldn't be read was added too.
     /// </summary>
     /// <param name="outcome">What became of the comment.</param>
-    /// <param name="values">The issue and the counts, for the summary.</param>
+    /// <param name="said">What the summary says: the counts, and how many checks didn't succeed.</param>
     /// <param name="cancellationToken">The run's token, for a comment the runner stopped before sending it.</param>
-    /// <returns>The step's outcome.</returns>
+    /// <returns>The step's outcome: a warning when a check it records didn't succeed.</returns>
     /// <exception cref="OperationCanceledException">The run was cancelled before the comment was sent: nothing was.</exception>
-    /// <exception cref="ApiException">The site refused the comment, or its answer couldn't be read.</exception>
-    internal StepOutcome Ended(ChangeOutcome outcome, TextValue[] values, CancellationToken cancellationToken) => outcome.Result switch
+    /// <exception cref="ApiException">The site refused the comment, or gave no answer.</exception>
+    internal StepOutcome Ended(ChangeOutcome outcome, JiraSaid said, CancellationToken cancellationToken) => outcome.Result switch
     {
-        ChangeResult.Changed => Outcome(AtlassianTexts.StepRecorded.With(values)),
+        ChangeResult.Changed or ChangeResult.AcceptedAnswerUnread => Outcome(said.Of(AtlassianTexts.StepRecorded, AtlassianTexts.StepRecordedOnly, new TextValue("issue", issue)), said.Missing > 0),
         ChangeResult.Stopped => throw new OperationCanceledException(cancellationToken),
-        ChangeResult.Failed or ChangeResult.AcceptedAnswerUnread or ChangeResult.WaitingForApproval or ChangeResult.NotAttempted or _ => throw Refused(outcome.Problem),
+        ChangeResult.Failed or ChangeResult.WaitingForApproval or ChangeResult.NotAttempted or _ => throw Refused(outcome.Problem),
     };
+
+    // The comment is added every time, whatever the issue holds, but never twice for one try: when
+    // the last try with this text got no clear answer and the issue now holds more comments that say
+    // it than it did before that try, Jira took it, and it isn't sent again.
+    private async Task<StepOutcome> CommentAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        (string text, int findings, int ran) = Record(ended);
+        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, text, repeat: true, cancellationToken).ConfigureAwait(false);
+        JiraCommentChange row = plan.Rows[0];
+        JiraSaid said = new(results, checks, ended, findings, ran);
+        if (Took(row))
+        {
+            return Outcome(said.Of(AtlassianTexts.StepRecordedEarlier, AtlassianTexts.StepRecordedEarlierOnly, new TextValue("issue", issue)), said.Missing > 0);
+        }
+
+        ChangeReport<JiraCommentChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.Comments, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
+        ChangeOutcome outcome = report.Rows[0].Outcome;
+        Remember(row, outcome);
+        return Ended(outcome, said, cancellationToken);
+    }
+
+    // Whether Jira took the last try, which got no clear answer: this is its text, and the issue holds
+    // more comments that say it than it did before that try. Taken, the try is done with.
+    private bool Took(JiraCommentChange row)
+    {
+        lock (gate)
+        {
+            bool took = unanswered is { } earlier && string.Equals(earlier.Text, row.Text, StringComparison.Ordinal) && row.Existing > earlier.Existing;
+            if (took)
+            {
+                unanswered = null;
+            }
+
+            return took;
+        }
+    }
+
+    // A try that got no clear answer (no answer at all, or a server error) is remembered with what the
+    // issue held before it; a clear answer, taken or refused, forgets it, so the next try is sent. A
+    // try stopped before it was sent tells nothing new.
+    private void Remember(JiraCommentChange row, ChangeOutcome outcome)
+    {
+        lock (gate)
+        {
+            unanswered = outcome.Result switch
+            {
+                ChangeResult.Failed when outcome.Problem?.Status is null or >= 500 => (row.Text, row.Existing),
+                ChangeResult.Changed or ChangeResult.AcceptedAnswerUnread or ChangeResult.Failed => null,
+                ChangeResult.Stopped or ChangeResult.NotAttempted or ChangeResult.WaitingForApproval or _ => unanswered,
+            };
+        }
+    }
 
     private static string[] Ids(JiraRecord record)
     {
@@ -116,12 +179,13 @@ public sealed class JiraRecordStep : RunbookStep
         return [.. record.Checks.Select(check => check.Id)];
     }
 
-    private StepOutcome Outcome(Phrase summary) => new(
+    private StepOutcome Outcome(Phrase summary, bool warns) => new(
         summary,
         [
             new StepFact(AtlassianTexts.StepIssue.With(), issue),
             new StepFact(AtlassianTexts.StepLink.With(), $"https://{session.Profile.Site.Host}/browse/{issue}"),
-        ]);
+        ],
+        NeedsAttention: warns);
 
     private ApiException Refused(Problem? problem)
     {

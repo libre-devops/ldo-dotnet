@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 
@@ -41,6 +42,67 @@ public sealed class JiraFindingsTests
         Assert.AreEqual(
             "Look into a device, 2026-12-17\nMissing fixes: 2 rows\n- DeviceName: pc-01; Missing: 3\n- DeviceName: pc-02; Missing: 1\nStale devices: not run.\nRecent events: No rows\nChecks: 2 of 3. Findings: 2.",
             text);
+    }
+
+    // A line a check, in order, for what became of each. A failure is told in the app's own words for
+    // it, on one line: never an exception's own text. Only the checks that succeeded are counted,
+    // and the rows of one that read only in part are listed under a line that says so.
+    [TestMethod]
+    public void Each_check_says_what_became_of_it_and_only_those_that_succeeded_are_counted()
+    {
+        RunbookStep[] checks =
+        [
+            new Check("fixes", "Missing fixes"), new Check("partial", "Sign-ins"), new Check("broken", "Process events"), new Check("refused", "Alerts"),
+            new Check("stopped", "Incidents"), new Check("skipped", "Devices"), new Check("off", "Expiry"), new Check("quiet", "Approvals"), new Check("missing", "Posture"),
+        ];
+        Dictionary<string, StepReport> ended = new()
+        {
+            ["fixes"] = Ended("fixes", StepState.Succeeded, new StepOutcome(Words("1 row"), [], new StepTable(["DeviceName"], [["pc-01"]]))),
+            ["partial"] = Ended("partial", StepState.Succeeded, new StepOutcome(Words("2 rows"), [], new StepTable(["User"], [["avery"], ["sam"]]), Incomplete: true)),
+            ["broken"] = Ended("broken", StepState.Failed, error: new InvalidOperationException("secret-value\nat Some.Method()")),
+            ["refused"] = Ended("refused", StepState.Failed, error: new ApiException(Words("The service refused\nthe request (403).")) { Api = "Jira" }),
+            ["stopped"] = Ended("stopped", StepState.Stopped),
+            ["skipped"] = Ended("skipped", StepState.Skipped),
+            ["off"] = Ended("off", StepState.TurnedOff),
+            ["quiet"] = Ended("quiet", StepState.NotNeeded),
+        };
+
+        (string text, int findings, int ran) = JiraFindings.Of("Daily checks", "2026-12-17", checks, ended);
+
+        Assert.AreEqual((3, 2), (findings, ran));
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "Daily checks, 2026-12-17",
+                "Missing fixes: 1 row",
+                "- DeviceName: pc-01",
+                "Sign-ins: partial results. 2 rows",
+                "- User: avery",
+                "- User: sam",
+                "Process events: failed. Unexpected error (InvalidOperationException).",
+                "Alerts: failed. The service refused the request (403).",
+                "Incidents: cancelled.",
+                "Devices: skipped because an earlier step didn't succeed.",
+                "Expiry: disabled on this device.",
+                "Approvals: condition not met.",
+                "Posture: not run.",
+                "Checks: 2 of 9. Findings: 3."),
+            text);
+        Assert.DoesNotContain("secret-value", text);
+    }
+
+    // What the checks gave, as reports of each that succeeded: the record says the same either way.
+    [TestMethod]
+    public void What_the_checks_gave_is_what_became_of_those_that_succeeded()
+    {
+        RunbookStep[] checks = [new Check("fixes", "Missing fixes"), new Check("events", "Recent events")];
+        Dictionary<string, StepOutcome> earlier = new() { ["fixes"] = new StepOutcome(Words("No rows"), [], null) };
+
+        IReadOnlyDictionary<string, StepReport> ended = JiraFindings.Succeeded(earlier);
+
+        Assert.AreEqual("fixes:Succeeded", string.Join(' ', ended.Values.Select(report => $"{report.StepId}:{report.State}")));
+        Assert.AreSame(earlier["fixes"], ended["fixes"].Outcome);
+        Assert.AreEqual(JiraFindings.Of("Daily", "2026-12-17", checks, earlier), JiraFindings.Of("Daily", "2026-12-17", checks, ended));
     }
 
     [TestMethod]
@@ -124,7 +186,11 @@ public sealed class JiraFindingsTests
     {
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of(null!, "d", [], new Dictionary<string, StepOutcome>()));
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of("t", "d", null!, new Dictionary<string, StepOutcome>()));
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of("t", "d", [], null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of("t", "d", [], (IReadOnlyDictionary<string, StepOutcome>)null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of("t", "d", [], (IReadOnlyDictionary<string, StepReport>)null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of(null!, "d", [], new Dictionary<string, StepReport>()));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Of("t", "d", null!, new Dictionary<string, StepReport>()));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraFindings.Succeeded(null!));
     }
 
     // A check's results: rows of three columns, each value far longer than a record keeps.
@@ -138,6 +204,8 @@ public sealed class JiraFindingsTests
         lines.Skip(Array.FindIndex(lines, line => line.StartsWith(name + ":", StringComparison.Ordinal)) + 1).TakeWhile(line => line.StartsWith("- ", StringComparison.Ordinal)).Count();
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
+
+    private static StepReport Ended(string id, StepState state, StepOutcome? outcome = null, Exception? error = null) => new(id, state, outcome, error, TimeSpan.Zero);
 
     private sealed class Check(string id, string name) : RunbookStep(id, StepKind.Query, Words(name), Words("A check."), [])
     {

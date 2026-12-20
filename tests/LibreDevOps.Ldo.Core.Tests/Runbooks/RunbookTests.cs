@@ -62,6 +62,23 @@ public sealed class RunbookTests
         Assert.AreEqual(new StepCondition("alerts", StepTest.NeedsLook), book.OnlyIf("deep"));
         Assert.IsNull(book.OnlyIf("alerts"));
         Assert.IsNull(FakeStep.Book(FakeStep.Passing("a")).OnlyIf("a"));
+        Assert.AreEqual(("alerts", string.Empty), (string.Join(' ', book.Asked(book.Steps[1])), string.Join(' ', book.Asked(book.Steps[0]))));
+    }
+
+    // Several steps, named or not: one that names none asks about every step it waits for, in order.
+    [TestMethod]
+    public void A_condition_may_ask_about_several_steps_it_waits_for_or_about_every_one()
+    {
+        RunbookStep[] steps = [FakeStep.Passing("incidents"), FakeStep.Passing("alerts"), FakeStep.Passing("deep", "incidents", "alerts"), FakeStep.Passing("raise", "alerts", "incidents", "deep")];
+        Runbook book = new("b", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, steps, new Dictionary<string, StepCondition>
+        {
+            ["deep"] = new(["alerts", "incidents"], StepTest.FoundSome),
+            ["raise"] = new([], StepTest.NeedsLook),
+        });
+
+        Assert.AreEqual("alerts incidents", string.Join(' ', book.Asked(steps[2])));
+        Assert.AreEqual("alerts incidents deep", string.Join(' ', book.Asked(steps[3])));
+        Assert.AreEqual((false, true), (book.OnlyIf("deep")!.AsksWaits, book.OnlyIf("raise")!.AsksWaits));
     }
 
     [TestMethod]
@@ -77,6 +94,23 @@ public sealed class RunbookTests
             new Dictionary<string, StepCondition> { [step] = new(asks, StepTest.FoundSome) }));
 
         Assert.AreEqual("onlyIf", error.ParamName);
+        StringAssert.Contains(error.Message, step == "deep" ? asks : step, StringComparison.Ordinal);
+    }
+
+    // One of several it does not wait for; every step it waits for when it waits for none.
+    [TestMethod]
+    [DataRow("alerts other", DisplayName = "one of several it does not wait for")]
+    [DataRow("", DisplayName = "every step it waits for, when it waits for none")]
+    public void A_condition_on_several_steps_one_not_waited_for_or_on_the_waits_of_a_step_with_none_is_refused(string asks)
+    {
+        ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() => new Runbook(
+            "b",
+            FakeStep.Outcome("b").Summary,
+            FakeStep.Outcome("b").Summary,
+            [FakeStep.Passing("alerts"), FakeStep.Passing("other"), FakeStep.Passing("deep", "alerts"), FakeStep.Passing("lone")],
+            new Dictionary<string, StepCondition> { [asks.Length == 0 ? "lone" : "deep"] = new(asks.Split(' ', StringSplitOptions.RemoveEmptyEntries), StepTest.NeedsLook) }));
+
+        Assert.AreEqual("onlyIf", error.ParamName);
     }
 
     private static string Shape(Runbook runbook) =>
@@ -85,4 +119,26 @@ public sealed class RunbookTests
     [TestMethod]
     public void A_step_changes_nothing_unless_it_says_it_does() =>
         Assert.IsFalse(FakeStep.Passing("a").Changes);
+
+    [TestMethod]
+    public void A_step_records_nothing_unless_it_says_it_does() =>
+        Assert.IsFalse(FakeStep.Passing("a").Records);
+
+    // Unless a step says otherwise, a record is given what the steps that succeeded gave, as a run is.
+    [TestMethod]
+    public async Task A_step_told_what_became_of_its_waits_is_given_what_those_that_succeeded_gave()
+    {
+        FakeStep step = FakeStep.Passing("record", "a", "b", "c");
+        StepReport[] waited =
+        [
+            new("a", StepState.Succeeded, FakeStep.Outcome("a"), null, TimeSpan.Zero),
+            new("b", StepState.Failed, null, new InvalidOperationException("Boom"), TimeSpan.Zero),
+            new("c", StepState.TurnedOff, null, null, TimeSpan.Zero),
+        ];
+
+        StepOutcome outcome = await step.RecordAsync(waited, CancellationToken.None);
+
+        Assert.AreEqual(("test.step.done", "a"), (outcome.Summary.Code, string.Join(' ', step.Given!.Keys)));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => step.RecordAsync(null!, CancellationToken.None));
+    }
 }

@@ -230,15 +230,63 @@ public sealed class JiraIssueStepTests : IDisposable
         Assert.AreEqual("pc-01 needs updates.\nRaised by Look into a device on 2026-12-16.\nLook into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: No rows\nChecks: 2. Findings: 1.", Description());
     }
 
+    // Without the results it records no check: its summary counts none, and it waits for every
+    // check as any step does, so a check that fails skips it.
     [TestMethod]
-    public async Task Without_the_results_the_description_is_the_written_text_and_the_counts_are_still_given()
+    public async Task Without_the_results_the_description_is_the_written_text_and_its_summary_counts_nothing()
     {
         network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+        JiraIssueStep step = Step(raise: Raise("soc") with { Description = "Review the device.", Results = false });
 
-        StepOutcome outcome = await Step(raise: Raise("soc") with { Description = "Review the device.", Results = false }).RunAsync(Earlier(), CancellationToken.None);
+        StepOutcome outcome = await step.RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 2. Findings: 1.", outcome.Summary.ToString());
+        Assert.AreEqual(("Created SOC-1052 in SOC.", false, false), (outcome.Summary.ToString(), outcome.NeedsAttention, step.Records));
         Assert.AreEqual("Review the device.", Description());
+        Assert.IsTrue(Step().Records);
+    }
+
+    [TestMethod]
+    [DataRow(JiraOnce.PerDay, "step.jira.raised.already.only", "SOC-1040 was already created for this today, so no new issue was created.")]
+    [DataRow(JiraOnce.WhileOpen, "step.jira.raised.open.only", "SOC-1040 is still open, so no new issue was created.")]
+    public async Task Without_the_results_an_issue_there_already_is_said_without_counts(JiraOnce once, string code, string said)
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, There(once));
+
+        StepOutcome outcome = await Step(raise: Raise("soc") with { Results = false, Once = once }).RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual((code, said), (outcome.Summary.Code, outcome.Summary.ToString()));
+    }
+
+    // One check fails: the issue is still raised with what the other found, a line for the one that
+    // failed saying why in the app's own words, and the step ends with a warning that says how many.
+    [TestMethod]
+    public async Task A_check_that_failed_is_told_in_the_issue_with_its_reason_and_the_step_ends_with_a_warning()
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+        JiraIssueStep step = Step();
+        Runbook runbook = new("daily", Words("Daily checks"), Words("Checks devices."), [Fixes, new Broken("events"), step]);
+        StepReport[] kept = [new("fixes", StepState.Succeeded, Earlier()["fixes"], null, TimeSpan.Zero)];
+
+        StepReport report = (await new RunbookRunner(clock).RunAsync(runbook, kept, _ => { }, CancellationToken.None))[^1];
+
+        Assert.AreEqual((StepState.Succeeded, true), (report.State, report.Outcome!.NeedsAttention));
+        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.", report.Outcome.Summary.ToString());
+        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: failed. The operation timed out.\nChecks: 1 of 2. Findings: 1.", Description());
+    }
+
+    // Already raised, or still open, it is said the same way, warning when a check didn't succeed.
+    [TestMethod]
+    [DataRow(JiraOnce.PerDay, "SOC-1040 was already created for this today, so no new issue was created. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.")]
+    [DataRow(JiraOnce.WhileOpen, "SOC-1040 is still open, so no new issue was created. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.")]
+    public async Task An_issue_there_already_says_how_many_checks_did_not_succeed(JiraOnce once, string said)
+    {
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, There(once));
+        StepReport[] waited = [new("fixes", StepState.Succeeded, Earlier()["fixes"], null, TimeSpan.Zero), new("events", StepState.Skipped, null, null, TimeSpan.Zero)];
+
+        StepOutcome outcome = await Step(raise: Raise("soc") with { Once = once }).RecordAsync(waited, CancellationToken.None);
+
+        Assert.AreEqual((said, true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(0, network.Sent.Count(sent => sent.Method == "POST"));
     }
 
     [TestMethod]
@@ -351,7 +399,7 @@ public sealed class JiraIssueStepTests : IDisposable
         using CancellationTokenSource stop = new();
         await stop.CancelAsync();
 
-        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step().Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), [], stop.Token));
+        OperationCanceledException cancelled = Assert.ThrowsExactly<OperationCanceledException>(() => Step().Ended(new ChangeOutcome(ChangeResult.Stopped, null, null), new JiraSaid(true, [], new Dictionary<string, StepReport>(), 0, 0), stop.Token));
 
         Assert.AreEqual(stop.Token, cancelled.CancellationToken);
     }
@@ -363,7 +411,7 @@ public sealed class JiraIssueStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome> { ["events"] = Earlier()["events"] }, CancellationToken.None);
 
-        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 1. Findings: 0.", outcome.Summary.ToString());
+        Assert.AreEqual("Created SOC-1052 in SOC. Checks: 1 of 2. Findings: 0.", outcome.Summary.ToString());
         Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: not run.\nRecent events: No rows\nChecks: 1 of 2. Findings: 0.", Description());
     }
 
@@ -397,6 +445,11 @@ public sealed class JiraIssueStepTests : IDisposable
         ["events"] = new StepOutcome(Words("No rows"), [], null),
     };
 
+    // The search's answer when the issue is there already: raised today, or open, whose summary has no day.
+    private static string There(JiraOnce once) => once == JiraOnce.PerDay
+        ? """{"issues":[{"key":"SOC-1040","fields":{"summary":"Look into a device, 2026-12-16","status":{"statusCategory":{"key":"new"}}}}],"isLast":true}"""
+        : """{"issues":[{"key":"SOC-1040","fields":{"summary":"Look into a device","status":{"statusCategory":{"key":"new"}}}}],"isLast":true}""";
+
     private string Sent(string field)
     {
         using JsonDocument sent = JsonDocument.Parse(network.Sent.Single(sent => sent.Method == "POST").BodyText!);
@@ -415,5 +468,12 @@ public sealed class JiraIssueStepTests : IDisposable
     {
         public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+    }
+
+    // A check that times out when it runs.
+    private sealed class Broken(string id) : RunbookStep(id, StepKind.Query, Words(id), Words("A check."), [])
+    {
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            Task.FromException<StepOutcome>(new TaskCanceledException());
     }
 }

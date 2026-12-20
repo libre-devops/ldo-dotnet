@@ -7,4 +7,7 @@ public sealed record JiraCommentChange : PlannedChange
 {
     /// <summary>The comment, as it is sent and compared: its lines with something in them, each trimmed.</summary>
     public required string Text { get; init; }
+
+    /// <summary>How many of the issue's comments said exactly this when the plan read them.</summary>
+    public int Existing { get; init; }
 }

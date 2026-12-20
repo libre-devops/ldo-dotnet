@@ -90,10 +90,10 @@ public static partial class AppTexts
     public static readonly TextEntry StepJiraName = new("runbook.step.jira.name", "Add Jira comment");
 
     /// <summary>A Jira step's own purpose.</summary>
-    public static readonly TextEntry StepJiraPurpose = new("runbook.step.jira.purpose", "Adds the results of earlier steps to {issue} as a comment, unless an identical comment exists.");
+    public static readonly TextEntry StepJiraPurpose = new("runbook.step.jira.purpose", "Adds the results of earlier steps to {issue} as a comment.");
 
     /// <summary>A Jira step's own purpose, when the results are left out of its comment.</summary>
-    public static readonly TextEntry StepJiraPurposeOnly = new("runbook.step.jira.purpose.only", "Adds a comment to {issue}, unless an identical comment exists.");
+    public static readonly TextEntry StepJiraPurposeOnly = new("runbook.step.jira.purpose.only", "Adds a comment to {issue}.");
 
     /// <summary>The name of a step that raises a Jira issue.</summary>
     public static readonly TextEntry StepJiraIssueName = new("runbook.step.jira.issue.name", "Create Jira issue");

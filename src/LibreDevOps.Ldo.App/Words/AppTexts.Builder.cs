@@ -143,7 +143,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderOnlyIf = new("builder.only.if", "Run condition", kind: TextKind.Label);
 
     /// <summary>What the Only if row is for.</summary>
-    public static readonly TextEntry BuilderOnlyIfTip = new("builder.only.if.tip", "Runs this step only when an earlier step has the selected result, otherwise it's skipped as Condition not met.");
+    public static readonly TextEntry BuilderOnlyIfTip = new("builder.only.if.tip", "Runs this step only when earlier steps have the selected result; otherwise it's skipped as Condition not met.");
 
     /// <summary>The label of the row that gives a hunt columns of earlier steps.</summary>
     public static readonly TextEntry BuilderUses = new("builder.uses", "Columns from earlier steps", kind: TextKind.Label);
@@ -217,6 +217,12 @@ public static partial class AppTexts
     /// <summary>The chip for a step before it, by its number and name.</summary>
     public static readonly TextEntry BuilderOnlyIfStep = new("builder.only.if.step", "{number}. {step}");
 
+    /// <summary>The chip for every hunt and check before the step, as the runbook stands when saved.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecks = new("builder.only.if.checks", "Checks before it");
+
+    /// <summary>The chip for several steps a team's file names together, by their numbers, such as Steps 2 and 4.</summary>
+    public static readonly TextEntry BuilderOnlyIfSteps = new("builder.only.if.steps", "Steps {numbers}");
+
     /// <summary>The chip: only if that step found some.</summary>
     public static readonly TextEntry BuilderOnlyIfFoundSome = new("builder.only.if.found.some", "Has results");
 
@@ -235,11 +241,38 @@ public static partial class AppTexts
     /// <summary>The step a run condition asks about, by its number and name, in the card's line.</summary>
     public static readonly TextEntry BuilderOnlyIfAsked = new("builder.only.if.asked", "step {number} ({step})");
 
+    /// <summary>The steps a run condition asks about, by their numbers, such as steps 2 and 4.</summary>
+    public static readonly TextEntry BuilderOnlyIfStepsAsked = new("builder.only.if.steps.asked", "steps {numbers}");
+
+    /// <summary>A condition on every check before the step, in the card's line: any found rows.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksFoundSome = new("builder.only.if.checks.found.some", "a check before it has results");
+
+    /// <summary>A condition on every check before the step, in the card's line: none found rows, and each gave a full answer.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksFoundNone = new("builder.only.if.checks.found.none", "no check before it has results");
+
+    /// <summary>A condition on every check before the step, in the card's line: any has a warning.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksNeedsLook = new("builder.only.if.checks.needs.look", "a check before it has a warning");
+
+    /// <summary>A condition on every check before the step, in the card's line: each succeeded without a warning.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksLooksFine = new("builder.only.if.checks.looks.fine", "every check before it passed");
+
     /// <summary>A step's box in the workflow, saying what it runs only if, such as If step 2 has results.</summary>
     public static readonly TextEntry BuilderOnlyIfShort = new("builder.only.if.short", "If {condition}");
 
     /// <summary>The step a run condition asks about, by its number alone, in a step's box in the workflow.</summary>
     public static readonly TextEntry BuilderOnlyIfStepNumber = new("builder.only.if.step.number", "step {number}");
+
+    /// <summary>A condition on every check before the step, in its box in the workflow: any found rows.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksShortFoundSome = new("builder.only.if.checks.short.found.some", "a check has results");
+
+    /// <summary>A condition on every check before the step, in its box in the workflow: none found rows.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksShortFoundNone = new("builder.only.if.checks.short.found.none", "no check has results");
+
+    /// <summary>A condition on every check before the step, in its box in the workflow: any has a warning.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksShortNeedsLook = new("builder.only.if.checks.short.needs.look", "a check has a warning");
+
+    /// <summary>A condition on every check before the step, in its box in the workflow: each passed.</summary>
+    public static readonly TextEntry BuilderOnlyIfChecksShortLooksFine = new("builder.only.if.checks.short.looks.fine", "every check passed");
 
     /// <summary>The label for how far ahead an expiry step looks.</summary>
     public static readonly TextEntry BuilderWithin = new("builder.within", "Expires within", kind: TextKind.Label);
@@ -338,13 +371,13 @@ public static partial class AppTexts
     public static readonly TextEntry BlockJiraName = new("block.jira.name", "Add Jira comment");
 
     /// <summary>What a Jira record step does.</summary>
-    public static readonly TextEntry BlockJiraPurpose = new("block.jira.purpose", "Adds the results of earlier checks to an issue as a comment.");
+    public static readonly TextEntry BlockJiraPurpose = new("block.jira.purpose", "Adds the results of earlier checks to an issue as a comment. A check that fails is listed with the reason.");
 
     /// <summary>The name of the block that raises a Jira issue.</summary>
     public static readonly TextEntry BlockJiraIssueName = new("block.jira.issue.name", "Create Jira issue");
 
     /// <summary>What the block that raises a Jira issue does.</summary>
-    public static readonly TextEntry BlockJiraIssuePurpose = new("block.jira.issue.purpose", "Creates an issue with the results of earlier checks, at most once a day.");
+    public static readonly TextEntry BlockJiraIssuePurpose = new("block.jira.issue.purpose", "Creates an issue with the results of earlier checks, at most once a day. A check that fails is listed with the reason.");
 
     /// <summary>A step's name label.</summary>
     public static readonly TextEntry BuilderStepName = new("builder.step.name", "Step name", kind: TextKind.Label);
@@ -591,6 +624,9 @@ public static partial class AppTexts
 
     /// <summary>The label of the choice of whether the check results go in.</summary>
     public static readonly TextEntry BuilderResults = new("builder.results", "Check results", kind: TextKind.Label);
+
+    /// <summary>What the choice of whether the check results go in does, and what a check that fails does to the step.</summary>
+    public static readonly TextEntry BuilderResultsTip = new("builder.results.tip", "Includes what each earlier check found and lists a check that fails with the reason; without results, a failed check skips this step.");
 
     /// <summary>The check results go in.</summary>
     public static readonly TextEntry BuilderResultsInclude = new("builder.results.include", "Include");

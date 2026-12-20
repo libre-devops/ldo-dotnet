@@ -153,7 +153,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         Phrase purpose = Meant(basics, (record.Results ? AppTexts.StepJiraPurpose : AppTexts.StepJiraPurposeOnly).With(new TextValue("issue", record.Issue)));
         if (jira is null)
         {
-            return new NoSiteStep(basics.Id, name, purpose, basics.After);
+            return new NoSiteStep(basics.Id, name, purpose, basics.After, record.Results);
         }
 
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];
@@ -176,7 +176,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         Phrase purpose = Meant(basics, meant.With(new TextValue("project", raise.Project), new TextValue("type", raise.Type)));
         if (jira is null)
         {
-            return new NoSiteStep(basics.Id, name, purpose, basics.After);
+            return new NoSiteStep(basics.Id, name, purpose, basics.After, raise.Results);
         }
 
         RunbookStep[] checks = [.. basics.After.Select(id => built.First(step => step.Id == id))];

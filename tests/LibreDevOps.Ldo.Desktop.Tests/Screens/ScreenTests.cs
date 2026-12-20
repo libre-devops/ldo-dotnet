@@ -1042,7 +1042,7 @@ public sealed class ScreenTests
         HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
         hunt.Name = "Sweep the quiet devices";
         hunt.Query = "DeviceInfo\n| where Timestamp > ago(1d)\n| summarize arg_max(Timestamp, *) by DeviceId";
-        hunt.OnlyIfSteps.ChooseCommand.Execute(hunt.OnlyIfSteps.Choices[1]);
+        hunt.OnlyIfSteps.ChooseCommand.Execute(hunt.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
         hunt.OnlyIfTests.ChooseCommand.Execute(hunt.OnlyIfTests.Choices.Single(choice => choice.Value == "none"));
         Assert.AreEqual(string.Empty, builder.ProblemText);
         builder.ChooseCommand.Execute(approvals);
@@ -1060,6 +1060,88 @@ public sealed class ScreenTests
         Assert.AreEqual("Condition not met: runs only if Alerts has no results. Later steps ran as normal.", quiet.SelectedStep.Summary);
         AssertDrawn(building);
         AssertDrawn(run);
+    });
+
+    // A new Create Jira issue step runs only if a check before it has a warning. A hunt that fails
+    // doesn't lose the record: the comment and the issue still go to Jira with what the alerts
+    // check found, the hunt listed with the reason, and each step warns that a check didn't succeed.
+    [TestMethod]
+    public void A_check_that_fails_is_recorded_in_jira_with_the_rest_and_the_record_warns() => UiThreadHost.Run(() =>
+    {
+        // Answers come at once, so the issue type's lists are read as the step goes in.
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning sweep";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Status.ChooseCommand.Execute(alerts.Status.Choices.Single(choice => choice.Value == "any"));
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+
+        // In a workspace the made-up tenant doesn't have, so the hunt fails saying so.
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = "Agents not reporting";
+        hunt.Query = "Heartbeat\n| summarize Last = max(TimeGenerated) by Computer\n| where Last < ago(1d)";
+        hunt.Workspace = "law-contoso-archive";
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+        ((JiraRecordStepViewModel)builder.Selected!).Issue = "SOC-1047";
+        builder.AddCommand.Execute(StepBlock.Of("jira-issue"));
+        JiraIssueStepViewModel raise = (JiraIssueStepViewModel)builder.Selected!;
+        raise.Project = "soc";
+        raise.IssueSummary = "Morning sweep findings";
+        UiThreadHost.Until(() => raise.PriorityField.List is { IsRead: true } && raise.AssigneeField.List is { IsRead: true });
+
+        ShellView view = new() { DataContext = app.Shell };
+        Picture building = Picture.Of(view, Width, 1700, "builder-only-if-checks");
+        BuilderView page = Find<BuilderView>(view);
+
+        Assert.AreEqual((string.Empty, "Runs only if a check before it has a warning"), (builder.ProblemText, raise.OnlyIfSummary));
+        Assert.IsTrue(Descendants(page).OfType<RadioButton>().Any(chip => AutomationProperties.GetName(chip) == "Run condition: Checks before it" && chip.IsChecked == true));
+        AssertDrawn(building);
+
+        builder.SaveCommand.Execute(null);
+
+        // The note that it was saved would cover the step's panel.
+        foreach (ToastViewModel note in app.Shell.Toasts.Items.ToArray())
+        {
+            note.CloseCommand.Execute(null);
+        }
+
+        RunbookPageViewModel sweep = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(each => each.Id == "runs/morning-sweep");
+        app.Shell.CurrentPage = sweep;
+        sweep.RunCommand.Execute(null);
+        PassUntil(clock, sweep, "Succeeded Succeeded Failed Succeeded Succeeded");
+        UiThreadHost.Until(() => sweep.History.Count == 1);
+        sweep.SelectedStep = sweep.Steps[3];
+        Picture recorded = Draw(app.Shell, "runs-record-failed-check");
+
+        Assert.AreEqual("any of 2 checks has a warning", sweep.Steps[4].OnlyIfText);
+        foreach (RunbookStepViewModel record in sweep.Steps.Skip(3))
+        {
+            Assert.IsTrue(record.NeedsAttention, record.Summary);
+            Assert.Contains(" Checks: 1 of 2. Findings: ", record.Summary);
+            Assert.EndsWith(" 1 check didn't succeed.", record.Summary);
+        }
+
+        Assert.StartsWith("Added comment to SOC-1047.", sweep.Steps[3].Summary);
+        AssertDrawn(recorded);
+
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Draw(app.Shell, "light-runs-record-failed-check"));
+            app.Shell.CurrentPage = builder;
+            AssertLight(Picture.Of(new ShellView { DataContext = app.Shell }, Width, 1700, "light-builder-only-if-checks"));
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
     });
 
     // A runbook that asks for a device: the field says what is wrong as it is typed, Run waits for
@@ -2275,6 +2357,7 @@ public sealed class ScreenTests
         raise.IssueDescription = "Review the alerts below and assign an owner.\nRaised by {runbook}.";
         raise.Labels = "alerts weekly";
         raise.OnlyIfSteps.ChooseCommand.Execute(raise.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        raise.OnlyIfTests.ChooseCommand.Execute(raise.OnlyIfTests.Choices.Single(choice => choice.Value == "some"));
         UiThreadHost.Until(() => raise.PriorityField.List is { IsRead: true } && raise.AssigneeField.List is { IsRead: true });
         raise.PriorityField.Chosen = raise.PriorityField.Choices.Single(choice => choice.Text == "High");
         raise.AssigneeField.Chosen = raise.AssigneeField.Choices.Single(choice => choice.Text == "Sam Patel");

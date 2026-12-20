@@ -98,8 +98,10 @@ public sealed class SavedDemoRunbookTests : IDisposable
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
 
+    // Each run is an event of its own: run again the same day, with the same findings, the runbook
+    // adds its record again.
     [TestMethod]
-    public async Task The_whole_runbook_run_again_the_same_day_leaves_the_record_alone()
+    public async Task The_whole_runbook_run_again_the_same_day_adds_its_record_again()
     {
         Runbook runbook = Saved;
         IReadOnlyList<StepReport> first = await RunAsync(runbook, []);
@@ -107,8 +109,9 @@ public sealed class SavedDemoRunbookTests : IDisposable
 
         IReadOnlyList<StepReport> again = await RunAsync(runbook, []);
 
-        Assert.AreEqual("step.jira.already", again[6].Outcome?.Summary.Code);
-        Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
+        Assert.AreEqual("step.jira.recorded", again[6].Outcome?.Summary.Code);
+        IReadOnlyList<string> comments = network.Jira.CommentsOn(DemoJiraSite.ChecksIssue);
+        Assert.AreEqual((2, comments[0]), (comments.Count, comments[1]));
     }
 
     // The engine works on the thread pool, so the made-up clock moves a little at a time and waits

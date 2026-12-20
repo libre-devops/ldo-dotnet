@@ -5,11 +5,13 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 
 /// <summary>Runs a runbook: stage by stage, the steps of a stage side by side.</summary>
 /// <remarks>
-/// A step that fails stops only the steps that depend on it, which are skipped. A step whose Only
-/// if is not met is not needed, and the steps after it run as if it had done its part. Everything else
-/// runs, and what succeeded is kept, so a second run does only what did not finish. Each run is
-/// a trace of its own, and each step a span under it saying how it ended, named by their ids, on
-/// the source <see cref="SourceName" />.
+/// A step that fails stops only the steps that depend on it, which are skipped; a step that records
+/// what it waits for runs once any of them succeeded, and is told what became of the rest. A step
+/// whose run condition is not met is not needed, and the steps after it run as if it had done its
+/// part. Everything else runs, and what succeeded is kept, so a second run does only what did not
+/// finish, and records again what a step that now succeeded found. Each run is a trace of its own,
+/// and each step a span under it saying how it ended, named by their ids, on the source
+/// <see cref="SourceName" />.
 /// </remarks>
 /// <param name="clock">Tells the time, for how long each step took.</param>
 public sealed class RunbookRunner(TimeProvider clock)
@@ -34,7 +36,10 @@ public sealed class RunbookRunner(TimeProvider clock)
 
     /// <summary>Runs every step that has not already succeeded and is not turned off, once the runbook has done what it does as each run starts.</summary>
     /// <param name="runbook">The runbook.</param>
-    /// <param name="kept">The reports of an earlier run. Steps that succeeded in it are not run again.</param>
+    /// <param name="kept">
+    /// The reports of an earlier run. Steps that succeeded in it are not run again, but for a step
+    /// that records what it waits for, which runs again when one of those succeeds in this run.
+    /// </param>
     /// <param name="onChange">Told each time a step starts, finishes, is skipped or is turned off, on whichever thread that happens.</param>
     /// <param name="turnedOff">The ids of the steps the person turned off: they are not run, and the steps after them run as if they had done their part.</param>
     /// <param name="cancellationToken">Stops the run: what is running is told to stop, nothing more starts, and what finished is kept.</param>
@@ -57,6 +62,8 @@ public sealed class RunbookRunner(TimeProvider clock)
             done[report.StepId] = report;
         }
 
+        // The steps that succeeded in this run, so a record kept from an earlier one takes in what they found.
+        HashSet<string> succeeded = new(StringComparer.Ordinal);
         using (Spans.StartRoot(runbook.Id))
         {
             foreach (IReadOnlyList<RunbookStep> stage in runbook.Stages)
@@ -67,35 +74,37 @@ public sealed class RunbookRunner(TimeProvider clock)
                 }
 
                 List<Task<StepReport>> started = [];
-                foreach (RunbookStep step in stage.Where(step => !done.ContainsKey(step.Id)))
+                foreach (RunbookStep step in stage)
                 {
-                    if (turnedOff.Contains(step.Id))
+                    // A step kept from an earlier run is not run again, but for a record of a step that
+                    // succeeded in this one, so what that step found reaches the record. A record that
+                    // would not run now keeps what it did then.
+                    bool again = done.ContainsKey(step.Id);
+                    if (again && !(step.Records && step.DependsOn.Any(succeeded.Contains)))
                     {
-                        StepReport off = new(step.Id, StepState.TurnedOff, null, null, TimeSpan.Zero);
-                        done[step.Id] = off;
-                        onChange(off);
+                        continue;
                     }
-                    else if (!step.DependsOn.All(id => done[id].State is StepState.Succeeded or StepState.TurnedOff or StepState.NotNeeded))
+
+                    StepState? state = Passed(runbook, step, done, turnedOff);
+                    if (state is null)
                     {
-                        StepReport skipped = new(step.Id, StepState.Skipped, null, null, TimeSpan.Zero);
-                        done[step.Id] = skipped;
-                        onChange(skipped);
+                        started.Add(RunOneAsync(step, done, onChange, cancellationToken));
                     }
-                    else if (runbook.OnlyIf(step.Id) is { } condition && !condition.MetBy(done[condition.StepId].Outcome))
+                    else if (!again)
                     {
-                        StepReport passed = new(step.Id, StepState.NotNeeded, null, null, TimeSpan.Zero);
+                        StepReport passed = new(step.Id, state.Value, null, null, TimeSpan.Zero);
                         done[step.Id] = passed;
                         onChange(passed);
-                    }
-                    else
-                    {
-                        started.Add(RunOneAsync(step, Inputs(step, done), onChange, cancellationToken));
                     }
                 }
 
                 foreach (StepReport report in await Task.WhenAll(started).ConfigureAwait(false))
                 {
                     done[report.StepId] = report;
+                    if (report.State == StepState.Succeeded)
+                    {
+                        _ = succeeded.Add(report.StepId);
+                    }
                 }
             }
         }
@@ -103,30 +112,42 @@ public sealed class RunbookRunner(TimeProvider clock)
         return [.. runbook.Steps.Select(step => done.TryGetValue(step.Id, out StepReport? report) ? report : new StepReport(step.Id, StepState.Waiting, null, null, TimeSpan.Zero))];
     }
 
-    private static Dictionary<string, StepOutcome> Inputs(RunbookStep step, Dictionary<string, StepReport> done)
+    // Why a step does not run, or null when it runs: it is turned off; a step it waits for did not do
+    // its part (for a record, none of them succeeded); or its run condition is not met.
+    private static StepState? Passed(Runbook runbook, RunbookStep step, Dictionary<string, StepReport> done, IReadOnlySet<string> turnedOff)
     {
-        Dictionary<string, StepOutcome> inputs = [];
-        foreach (string id in step.DependsOn.Where(id => done[id].Outcome is not null))
+        if (turnedOff.Contains(step.Id))
         {
-            inputs[id] = done[id].Outcome!;
+            return StepState.TurnedOff;
         }
 
-        return inputs;
+        bool ready = step.DependsOn.All(id => done[id].State is StepState.Succeeded or StepState.TurnedOff or StepState.NotNeeded)
+            || (step.Records && step.DependsOn.Any(id => done[id].State == StepState.Succeeded));
+        if (!ready)
+        {
+            return StepState.Skipped;
+        }
+
+        return runbook.OnlyIf(step.Id) is { } condition && !condition.MetBy(condition.Asks(step.DependsOn).Select(id => done[id]))
+            ? StepState.NotNeeded
+            : null;
     }
 
     private async Task<StepReport> RunOneAsync(
         RunbookStep step,
-        Dictionary<string, StepOutcome> inputs,
+        Dictionary<string, StepReport> done,
         Action<StepReport> onChange,
         CancellationToken cancellationToken)
     {
+        // What it is given is taken now, before the next stage adds to what is done.
+        StepReport[] waited = [.. step.DependsOn.Select(id => done[id])];
         onChange(new StepReport(step.Id, StepState.Running, null, null, TimeSpan.Zero));
         long started = clock.GetTimestamp();
         using Activity? span = Spans.Start(step.Id);
         StepReport report;
         try
         {
-            StepOutcome outcome = await step.RunAsync(inputs, cancellationToken).ConfigureAwait(false);
+            StepOutcome outcome = await (step.Records ? step.RecordAsync(waited, cancellationToken) : step.RunAsync(Inputs(waited), cancellationToken)).ConfigureAwait(false);
             SpanTags.Ended(span, "succeeded");
             report = new StepReport(step.Id, StepState.Succeeded, outcome, null, clock.GetElapsedTime(started));
         }
@@ -149,6 +170,18 @@ public sealed class RunbookRunner(TimeProvider clock)
 
         onChange(report);
         return report;
+    }
+
+    // What each step it waits for gave: those that did not succeed gave nothing.
+    private static Dictionary<string, StepOutcome> Inputs(StepReport[] waited)
+    {
+        Dictionary<string, StepOutcome> inputs = [];
+        foreach (StepReport report in waited.Where(report => report.Outcome is not null))
+        {
+            inputs[report.StepId] = report.Outcome!;
+        }
+
+        return inputs;
     }
 
     private static string Measured(StepState state)

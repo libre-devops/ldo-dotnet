@@ -8,7 +8,7 @@ namespace LibreDevOps.Ldo.Atlassian.Tests.Jira;
 public sealed class JiraWritingTests
 {
     private static readonly RunbookStep[] Checks = [new Check("fixes", "Missing fixes")];
-    private static readonly Dictionary<string, StepOutcome> Earlier = new() { ["fixes"] = new StepOutcome(Words("1 row"), [], new StepTable(["DeviceName"], [["pc-01"]])) };
+    private static readonly IReadOnlyDictionary<string, StepReport> Earlier = JiraFindings.Succeeded(new Dictionary<string, StepOutcome> { ["fixes"] = new StepOutcome(Words("1 row"), [], new StepTable(["DeviceName"], [["pc-01"]])) });
 
     [TestMethod]
     [DataRow("Investigate pc-01", true)]

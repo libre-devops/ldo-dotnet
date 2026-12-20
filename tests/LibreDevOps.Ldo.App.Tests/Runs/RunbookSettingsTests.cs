@@ -212,6 +212,15 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","found":"some","when":"now"}}]}}""", "runbooks.d.steps[1].only_if.when.", DisplayName = "only if with a key it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":"a"}]}}""", "runbooks.d.steps[1].only_if", DisplayName = "only if that is not a table")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"sign-in","only_if":{"step":"a","needs_look":true}}]}}""", "runbooks.d.steps[1].only_if.", DisplayName = "a sign-in only if")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"c","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"step":"a","steps":["a","c"],"found":"some"}}]}}""", "runbooks.d.steps[2].only_if.steps must be left out when step is given.", DisplayName = "only if step and steps")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"steps":["a"],"found":"some"}}]}}""", "runbooks.d.steps[1].only_if.steps must be a list of two or more different steps.", DisplayName = "only if steps of one")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"steps":["a","a"],"found":"some"}}]}}""", "runbooks.d.steps[1].only_if.steps must be a list of two or more different steps.", DisplayName = "only if steps naming one twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"steps":"a","found":"some"}}]}}""", "runbooks.d.steps[1].only_if.steps must be a list of text.", DisplayName = "only if steps not a list")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"steps":["a","c"],"found":"some"}},{"id":"c","kind":"alerts"}]}}""", "runbooks.d.steps[1].only_if.steps: c isn't an earlier step.", DisplayName = "only if steps naming a later step")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","only_if":{"needs_look":true}}]}}""", "runbooks.d.steps[1].only_if is missing step.", DisplayName = "only if naming no step on a step that waits for none")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"p","kind":"pim-read"},{"id":"b","kind":"hunt","query":"T","only_if":{"steps":["a","p"],"found":"some"}}]}}""", "runbooks.d.steps[2].only_if.found must be used only on steps that list rows: hunts and checks.", DisplayName = "only if several found some, one listing no rows")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"s","kind":"sign-in"},{"id":"a","kind":"alerts","after":["s"]},{"id":"b","kind":"jira","issue":"OPS-1","after":["s","a"],"only_if":{"found":"some"}}]}}""", "runbooks.d.steps[2].only_if.found must be used only on steps that list rows: hunts and checks.", DisplayName = "only if what it waits for found some, a sign-in among them")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"s","kind":"sign-in"},{"id":"b","kind":"jira","issue":"OPS-1","after":["s"],"only_if":{"found":"none"}}]}}""", "runbooks.d.steps[1].only_if.found must be used only on a step that lists rows: a hunt or a check.", DisplayName = "only if what it waits for found none, a sign-in alone")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","use":[{"step":"b","column":"Device","as":"x"}]},{"id":"b","kind":"alerts"}]}}""", "runbooks.d.steps[0].use[0].step: b isn't an earlier step.", DisplayName = "use a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Role","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].step must be a step that lists rows", DisplayName = "use a step that lists no rows")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"Host","as":"x"}]}]}}""", "runbooks.d.steps[1].use[0].column must be one of a's columns: Id, Severity, Status, Title, Device, Category, Incident, Created.", DisplayName = "use a column a check does not have")]
@@ -275,11 +284,33 @@ public sealed class RunbookSettingsTests
               {"id":"fine","kind":"jira-check","only_if":{"step":"quiet","needs_look":false}}]}}
             """)).Single();
 
-        Assert.AreEqual("alerts:FoundSome alerts:FoundNone deep:NeedsLook quiet:LooksFine", string.Join(' ', runbook.Steps.Skip(1).Select(step => $"{step.Basics.OnlyIf!.StepId}:{step.Basics.OnlyIf.Test}")));
+        Assert.AreEqual("alerts:FoundSome alerts:FoundNone deep:NeedsLook quiet:LooksFine", string.Join(' ', runbook.Steps.Skip(1).Select(step => $"{string.Join(',', step.Basics.OnlyIf!.StepIds)}:{step.Basics.OnlyIf.Test}")));
         Assert.IsNull(runbook.Steps[0].Basics.OnlyIf);
         Assert.AreEqual("|alerts|alerts|alerts,deep|quiet", string.Join('|', runbook.Steps.Select(step => string.Join(',', step.Basics.After))));
         Assert.IsTrue(RunbookSettings.FindsRows(runbook.Steps[0]));
         Assert.IsFalse(RunbookSettings.FindsRows(runbook.Steps[2]));
+    }
+
+    // Only if any of several steps, or of every step it waits for: a step waits for each it names,
+    // and one that names none asks about all it waits for.
+    [TestMethod]
+    public void A_step_runs_only_if_several_steps_or_every_step_it_waits_for_ended_a_certain_way()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"queue","kind":"incidents"},
+              {"id":"roles","kind":"pim-read"},
+              {"id":"deep","kind":"hunt","query":"T","only_if":{"steps":["alerts","queue"],"found":"some"}},
+              {"id":"look","kind":"approvals","after":["roles"],"only_if":{"steps":["queue","roles"],"needs_look":true}},
+              {"id":"note","kind":"jira","issue":"OPS-1","after":["alerts","queue"],"only_if":{"needs_look":true}},
+              {"id":"raise","kind":"jira-issue","project":"SOC","after":["alerts","queue","deep"],"only_if":{"found":"none"}}]}}
+            """)).Single();
+
+        Assert.AreEqual(
+            "alerts,queue:FoundSome queue,roles:NeedsLook :NeedsLook :FoundNone",
+            string.Join(' ', runbook.Steps.Skip(3).Select(step => $"{string.Join(',', step.Basics.OnlyIf!.StepIds)}:{step.Basics.OnlyIf.Test}")));
+        Assert.AreEqual("alerts,queue|roles,queue|alerts,queue|alerts,queue,deep", string.Join('|', runbook.Steps.Skip(3).Select(step => string.Join(',', step.Basics.After))));
     }
 
     // A device and an IP address, the second optional, read and written back in order.

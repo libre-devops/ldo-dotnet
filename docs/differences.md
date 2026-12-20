@@ -82,8 +82,10 @@ or more.
 - **There is no profile from the environment** (`JIRA_INSTANCE` and `JIRA_EMAIL`): the app reads
   only its settings file.
 - **The runbook's record is a comment written for it**, a line for each check and its rows, rather
-  than text a person passes to `ldo jira comment`. Like the CLI, it reads the issue's comments
-  first and leaves alone a comment that says the same already.
+  than text a person passes to `ldo jira comment`. Unlike the CLI, which leaves alone a comment
+  that says the same already, a runbook adds its comment every time it runs, since each run is an
+  event of its own; it reads the issue's comments first only so that Re-run failed steps never adds
+  one twice when Jira gave no clear answer to the first try.
 - **A runbook can raise an issue** (`jira-issue`), which the CLI has no command for. It reads the
   project's kinds of issue and the issues it raised there first, and leaves alone one with the same
   summary (the runbook, what it was given at Run, the day), so a run again the same day raises

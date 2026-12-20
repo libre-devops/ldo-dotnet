@@ -12,7 +12,9 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 /// as a new issue in a project, once a day or only while none is open. Its summary tells one run's
 /// issue from another's (what the runbook was given at Run, and the day), so running it again finds
 /// the issue it raised and raises nothing; a run for another device raises another. To raise one
-/// only when something was found, give it only_if.
+/// only when something was found, give it only_if. With the check results it runs once any check
+/// succeeded, and a check that failed has a line saying so and why; with only the person's own text
+/// it waits for every check, as any step does.
 /// </summary>
 public sealed class JiraIssueStep : RunbookStep
 {
@@ -52,6 +54,9 @@ public sealed class JiraIssueStep : RunbookStep
     public override bool Changes => true;
 
     /// <inheritdoc />
+    public override bool Records => raise.Results;
+
+    /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan
     {
         get
@@ -88,32 +93,12 @@ public sealed class JiraIssueStep : RunbookStep
     }
 
     /// <inheritdoc />
-    public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(earlier);
-        cancellationToken.ThrowIfCancellationRequested();
-        string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        string own = raise.Description is { } description ? RunText.Fill(description, RunText.Values(raise.Title, day, inputs)) : string.Empty;
-        (string text, int findings, int ran) = JiraWriting.Compose(own, raise.Results, raise.Title, day, raise.Checks, earlier);
-        JiraNewIssue asked = new(raise.Project, raise.Type, SummaryFor(day), text, raise.Labels)
-        {
-            Priority = raise.Priority,
-            Assignee = raise.Assignee,
-            AssigneeName = raise.AssigneeName,
-            Once = raise.Once,
-        };
-        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, cancellationToken).ConfigureAwait(false);
-        JiraIssueChange row = plan.Rows[0];
-        TextValue[] counts = [new("project", raise.Project), new("findings", findings), new("checks", ran)];
-        if (row.State == PlannedState.AsAskedAlready)
-        {
-            TextEntry left = raise.Once == JiraOnce.WhileOpen ? AtlassianTexts.StepRaisedOpen : AtlassianTexts.StepRaisedAlready;
-            return Outcome(left.With([new("issue", row.Name), .. counts]), row.Name);
-        }
+    public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+        RaiseAsync(JiraFindings.Succeeded(earlier), cancellationToken);
 
-        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
-        return Ended(report.Rows[0].Outcome, counts, cancellationToken);
-    }
+    /// <inheritdoc />
+    public override Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken) =>
+        RaiseAsync(JiraSaid.Ended(waited), cancellationToken);
 
     /// <summary>
     /// A new issue's summary, as it is sent:
@@ -198,17 +183,45 @@ public sealed class JiraIssueStep : RunbookStep
     /// while it was being sent, and its key is kept.
     /// </summary>
     /// <param name="outcome">What became of the issue.</param>
-    /// <param name="counts">The project and the counts, for the summary.</param>
+    /// <param name="said">What the summary says: the counts, and how many checks didn't succeed.</param>
     /// <param name="cancellationToken">The run's token, for an issue the runner stopped before sending it.</param>
-    /// <returns>The step's outcome, with the issue's key.</returns>
+    /// <returns>The step's outcome, with the issue's key: a warning when a check it records didn't succeed.</returns>
     /// <exception cref="OperationCanceledException">The run was cancelled before the issue was sent: nothing was.</exception>
     /// <exception cref="ApiException">The site refused the issue, or didn't give its key.</exception>
-    internal StepOutcome Ended(ChangeOutcome outcome, TextValue[] counts, CancellationToken cancellationToken) => outcome switch
+    internal StepOutcome Ended(ChangeOutcome outcome, JiraSaid said, CancellationToken cancellationToken) => outcome switch
     {
-        { Result: ChangeResult.Changed, ServiceStatus: { } key } => Outcome(AtlassianTexts.StepRaised.With([new("issue", key), .. counts]), key),
+        { Result: ChangeResult.Changed, ServiceStatus: { } key } => Outcome(said.Of(AtlassianTexts.StepRaised, AtlassianTexts.StepRaisedOnly, new("issue", key), new("project", raise.Project)), key, said.Missing > 0),
         { Result: ChangeResult.Stopped } => throw new OperationCanceledException(cancellationToken),
         _ => throw Refused(outcome.Problem),
     };
+
+    private async Task<StepOutcome> RaiseAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string own = raise.Description is { } description ? RunText.Fill(description, RunText.Values(raise.Title, day, inputs)) : string.Empty;
+        (string text, int findings, int ran) = JiraWriting.Compose(own, raise.Results, raise.Title, day, raise.Checks, ended);
+        JiraNewIssue asked = new(raise.Project, raise.Type, SummaryFor(day), text, raise.Labels)
+        {
+            Priority = raise.Priority,
+            Assignee = raise.Assignee,
+            AssigneeName = raise.AssigneeName,
+            Once = raise.Once,
+        };
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, cancellationToken).ConfigureAwait(false);
+        JiraIssueChange row = plan.Rows[0];
+        JiraSaid said = new(raise.Results, raise.Checks, ended, findings, ran);
+        if (row.State == PlannedState.AsAskedAlready)
+        {
+            (TextEntry counted, TextEntry plain) = raise.Once == JiraOnce.WhileOpen
+                ? (AtlassianTexts.StepRaisedOpen, AtlassianTexts.StepRaisedOpenOnly)
+                : (AtlassianTexts.StepRaisedAlready, AtlassianTexts.StepRaisedAlreadyOnly);
+            return Outcome(said.Of(counted, plain, new("issue", row.Name), new("project", raise.Project)), row.Name, said.Missing > 0);
+        }
+
+        ChangeReport<JiraIssueChange> report = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), cancellationToken).ConfigureAwait(false);
+        return Ended(report.Rows[0].Outcome, said, cancellationToken);
+    }
 
     // The summary as its text says, with what was given at Run when there is any, and the day when dated.
     private static string Summary(string title, string given, string day, bool dated) => (given.Length > 0, dated) switch
@@ -238,12 +251,13 @@ public sealed class JiraIssueStep : RunbookStep
         return [.. raise.Checks.Select(check => check.Id)];
     }
 
-    private StepOutcome Outcome(Phrase summary, string issue) => new(
+    private StepOutcome Outcome(Phrase summary, string issue, bool warns) => new(
         summary,
         [
             new StepFact(AtlassianTexts.StepIssue.With(), issue),
             new StepFact(AtlassianTexts.StepLink.With(), $"https://{session.Profile.Site.Host}/browse/{issue}"),
-        ]);
+        ],
+        NeedsAttention: warns);
 
     private ApiException Refused(Problem? problem)
     {

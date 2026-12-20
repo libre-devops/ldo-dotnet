@@ -74,6 +74,20 @@ public sealed class JiraCommentsTests : IDisposable
 
         Assert.AreEqual(("OPS-7", "OPS-7", PlannedState.AsAskedAlready, 0), (same.Rows[0].Key, same.Rows[0].Name, same.Rows[0].State, same.ToChange));
         Assert.AreEqual((PlannedState.WillChange, "Checked\nOne finding", 1), (other.Rows[0].State, other.Rows[0].Text, other.ToChange));
+        Assert.AreEqual((1, 0), (same.Rows[0].Existing, other.Rows[0].Existing));
+    }
+
+    // A runbook adds its record every time it runs: planned to repeat, a comment that says the same
+    // already will be added again, and the row counts the comments that say it.
+    [TestMethod]
+    public async Task Planned_to_repeat_a_comment_that_says_the_same_already_will_be_added_and_they_are_counted()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        network.Answer(HttpStatusCode.OK, $$"""{"total":3,"comments":[{"id":"1","body":{{Said}}}, {"id":"2","body":{"type":"doc","version":1,"content":[]} }, {"id":"3","body":{{Said}}}]}""");
+
+        Plan<JiraCommentChange> again = await session.Comments.PlanAsync("OPS-7", "Checked\nAll fine", repeat: true, CancellationToken.None);
+
+        Assert.AreEqual((PlannedState.WillChange, 2, 1), (again.Rows[0].State, again.Rows[0].Existing, again.ToChange));
     }
 
     [TestMethod]

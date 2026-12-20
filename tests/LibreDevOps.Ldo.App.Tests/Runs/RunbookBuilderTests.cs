@@ -157,6 +157,7 @@ public sealed class RunbookBuilderTests : IDisposable
         NoSiteStep standIn = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[3]);
         Assert.IsInstanceOfType<NoSiteStep>(check.Steps[0]);
         Assert.AreEqual(("jira", StepKind.Record, "updates"), (standIn.Id, standIn.Kind, standIn.DependsOn.Single()));
+        Assert.AreEqual((true, false), (standIn.Records, check.Steps[0].Records), "It records its checks as the step it stands in for would.");
         Assert.AreEqual(("site", "not configured on this device"), (standIn.Plan[0].Label.ToString(), standIn.Plan[0].Value));
         StepOutcome outcome = await standIn.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
         Assert.AreEqual(("step.no.site", true), (outcome.Summary.Code, outcome.NeedsAttention));
@@ -307,8 +308,8 @@ public sealed class RunbookBuilderTests : IDisposable
             """;
         Runbook runbook = Build(Runbooks, jira);
 
-        Assert.AreEqual("Adds a comment to SOC-1050, unless an identical comment exists.", runbook.Steps[1].Purpose.ToString());
-        Assert.AreEqual("Adds the results of earlier steps to SOC-1050 as a comment, unless an identical comment exists.", runbook.Steps[2].Purpose.ToString());
+        Assert.AreEqual("Adds a comment to SOC-1050.", runbook.Steps[1].Purpose.ToString());
+        Assert.AreEqual("Adds the results of earlier steps to SOC-1050 as a comment.", runbook.Steps[2].Purpose.ToString());
         IReadOnlyList<StepReport> reports = await RunAsync(runbook, []);
 
         Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)), string.Join(" | ", reports.Select(report => report.Error?.ToString())));
@@ -323,7 +324,11 @@ public sealed class RunbookBuilderTests : IDisposable
         Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"a","kind":"alerts","after":["sign-in"]},{"id":"raise","kind":"jira-issue","after":["a"],"project":"SOC","type":"Bug","name":"File it"}]}}""", null);
 
         NoSiteStep standIn = Assert.IsInstanceOfType<NoSiteStep>(runbook.Steps[2]);
-        Assert.AreEqual(("raise", "File it", "a"), (standIn.Id, standIn.Name.ToString(), standIn.DependsOn.Single()));
+        Assert.AreEqual(("raise", "File it", "a", true), (standIn.Id, standIn.Name.ToString(), standIn.DependsOn.Single(), standIn.Records));
+
+        // Without the results the step records no check, and nor does its stand-in.
+        Runbook plain = Build("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts"},{"id":"raise","kind":"jira-issue","after":["a"],"project":"SOC","results":false},{"id":"note","kind":"jira","after":["a"],"issue":"OPS-1","results":false,"comment":"Checked."}]}}""", null);
+        Assert.AreEqual("False False", string.Join(' ', plain.Steps.Skip(1).Select(step => step.Records)));
     }
 
     [TestMethod]

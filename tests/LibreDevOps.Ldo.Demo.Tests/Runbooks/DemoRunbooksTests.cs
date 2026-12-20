@@ -32,12 +32,12 @@ public sealed class DemoRunbooksTests
 
         Assert.AreEqual("[{\"as\":\"device\",\"kind\":\"device\"}]", runbook["inputs"]!.ToJsonString());
         Assert.AreEqual("sign-in:sign-in fixes:hunt<sign-in processes:hunt<sign-in events:hunt<sign-in raise:jira-issue<fixes,processes,events", string.Join(' ', steps.Select(step => $"{step!["id"]}:{step["kind"]}{After(step)}")));
-        Assert.AreEqual("""{"step":"fixes","found":"some"}""", steps[4]!["only_if"]!.ToJsonString());
+        Assert.AreEqual("""{"found":"some"}""", steps[4]!["only_if"]!.ToJsonString());
         Assert.AreEqual("SOC", steps[4]!["project"]!.GetValue<string>());
 
         // Its issue has a summary and a description of its own that name the device, a priority and an assignee.
         Assert.AreEqual(
-            """{"summary":"Missing security updates on {device}","description":["{device} is missing security updates.","Review the results below, then update or isolate the device."],"priority":"High","assignee":"712020:aaaaaaaa-0000-0000-0000-0000000000a2","assignee_name":"Sam Patel"}""",
+            """{"summary":"Review hunt results for {device}","description":["The hunts found results for {device}.","Review the results below, then update or isolate the device."],"priority":"High","assignee":"712020:aaaaaaaa-0000-0000-0000-0000000000a2","assignee_name":"Sam Patel"}""",
             new JsonObject { ["summary"] = steps[4]!["summary"]!.DeepClone(), ["description"] = steps[4]!["description"]!.DeepClone(), ["priority"] = steps[4]!["priority"]!.DeepClone(), ["assignee"] = steps[4]!["assignee"]!.DeepClone(), ["assignee_name"] = steps[4]!["assignee_name"]!.DeepClone() }.ToJsonString());
         foreach (JsonNode? hunt in steps.Skip(1).Take(3))
         {

@@ -23,7 +23,7 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <param name="Purpose">Why it is there, or null for its kind's own words.</param>
 /// <param name="After">The steps it waits for, each listed before it.</param>
 /// <param name="Place">Where it is in the file, such as runbooks.daily.steps[2], for a problem to name.</param>
-/// <param name="OnlyIf">What it runs only if, such as only if the alerts check found some; null when it always runs. The step it asks about is one of those it waits for.</param>
+/// <param name="OnlyIf">What it runs only if, such as only if the alerts check found some; null when it always runs. The steps it asks about are among those it waits for: when it names none, it asks about all of them.</param>
 public sealed record StepBasics(string Id, string? Name, string? Purpose, IReadOnlyList<string> After, string Place, StepCondition? OnlyIf = null);
 
 /// <summary>A step as the settings file writes it.</summary>
@@ -183,7 +183,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
-    private static readonly string[] OnlyIfKeys = ["step", "found", "needs_look"];
+    private static readonly string[] OnlyIfKeys = ["step", "steps", "found", "needs_look"];
     private static readonly string[] UseKeys = ["step", "column", "as"];
     private static readonly string[] InputKeys = ["as", "kind", "optional"];
     private const int MostInputs = 5;
@@ -338,28 +338,45 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.after"), new TextValue("id", earlier)), CoreTexts.SettingsFixHint.With());
         }
 
-        StepCondition? onlyIf = table.Table("only_if") is { } condition ? OnlyIf(condition, before) : null;
+        StepCondition? onlyIf = table.Table("only_if") is { } condition ? OnlyIf(condition, before, after) : null;
 
-        // A step waits for the step it runs only if, whether or not after names it.
-        if (onlyIf is not null && !after.Contains(onlyIf.StepId, StringComparer.Ordinal))
+        // A step waits for the steps it runs only if, whether or not after names them.
+        if (onlyIf is not null)
         {
-            after = [.. after, onlyIf.StepId];
+            IReadOnlyList<string> named = after;
+            after = [.. named, .. onlyIf.StepIds.Where(id => !named.Contains(id, StringComparer.Ordinal))];
         }
 
         return new StepBasics(id, table.Text("name"), table.Text("purpose"), after, table.Name, onlyIf);
     }
 
-    // Only if a step before it found some or none (only a step that lists rows finds any), or
-    // needs a look or not: {"step": "alerts", "found": "some"} or {"step": "alerts", "needs_look": true}.
-    private static StepCondition OnlyIf(SettingsTable table, List<StepSettings> before)
+    // Only if steps before it found some or none (only a step that lists rows finds any), or
+    // need a look or not. It asks about one step, several, or every step it waits for:
+    // {"step": "alerts", "found": "some"}, {"steps": ["alerts", "incidents"], "needs_look": true},
+    // or {"found": "some"}.
+    private static StepCondition OnlyIf(SettingsTable table, List<StepSettings> before, IReadOnlyList<string> after)
     {
         table.AllowOnly(OnlyIfKeys);
-        string step = table.Required("step");
-        if (before.FirstOrDefault(earlier => earlier.Basics.Id == step) is not { } asked)
+        string? one = table.Text("step");
+        IReadOnlyList<string>? several = table.TextList("steps");
+        if (one is not null && several is not null)
         {
-            throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.step"), new TextValue("id", step)), CoreTexts.SettingsFixHint.With());
+            throw table.Wrong("steps", "left out when step is given");
         }
 
+        if (several is not null && (several.Count < 2 || several.Distinct(StringComparer.Ordinal).Count() < several.Count))
+        {
+            throw table.Wrong("steps", "a list of two or more different steps");
+        }
+
+        IReadOnlyList<string> named = one is null ? several ?? [] : [one];
+        foreach (string id in named.Where(id => before.All(earlier => earlier.Basics.Id != id)))
+        {
+            throw new ConfigException(AppTexts.SettingsStepAfter.With(new TextValue("key", $"{table.Name}.{(one is null ? "steps" : "step")}"), new TextValue("id", id)), CoreTexts.SettingsFixHint.With());
+        }
+
+        // Naming none, it asks about every step it waits for; waiting for none, it has to name one.
+        IReadOnlyList<string> asked = named.Count > 0 ? named : after.Count > 0 ? after : [table.Required("step")];
         string? found = table.OneOf("found", Founds);
         bool? look = table.Flag("needs_look");
         if ((found is null) == (look is null))
@@ -367,9 +384,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw table.Wrong("found", "some or none, or needs_look in its place, true or false: one of the two");
         }
 
-        if (found is not null && !FindsRows(asked))
+        if (found is not null && !asked.All(id => FindsRows(before.First(earlier => earlier.Basics.Id == id))))
         {
-            throw table.Wrong("found", "used only on a step that lists rows: a hunt or a check");
+            throw table.Wrong("found", asked.Count == 1 ? "used only on a step that lists rows: a hunt or a check" : "used only on steps that list rows: hunts and checks");
         }
 
         StepTest test = (found, look) switch
@@ -379,7 +396,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             (_, true) => StepTest.NeedsLook,
             _ => StepTest.LooksFine,
         };
-        return new StepCondition(step, test);
+        return new StepCondition(named, test);
     }
 
     /// <summary>Whether a step lists rows, so that what it runs only if may ask whether it found some.</summary>

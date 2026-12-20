@@ -13,11 +13,15 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <param name="name">The step's name.</param>
 /// <param name="purpose">What the step is for.</param>
 /// <param name="dependsOn">The ids of the steps it comes after.</param>
-public sealed class NoSiteStep(string id, Phrase name, Phrase purpose, IReadOnlyList<string> dependsOn)
+/// <param name="records">Whether the step it stands in for records its checks, and so runs once any of them succeeded, as that step would.</param>
+public sealed class NoSiteStep(string id, Phrase name, Phrase purpose, IReadOnlyList<string> dependsOn, bool records = false)
     : RunbookStep(id, StepKind.Record, name, purpose, dependsOn)
 {
     /// <inheritdoc />
     public override IReadOnlyList<StepFact> Plan { get; } = [new StepFact(AppTexts.StepNoSiteLabel.With(), AppTexts.StepNoSiteValue.Format())];
+
+    /// <inheritdoc />
+    public override bool Records => records;
 
     /// <inheritdoc />
     public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>

@@ -275,6 +275,24 @@ public static partial class AppTexts
     /// <summary>A condition: the step asked about found nothing to look at.</summary>
     public static readonly TextEntry RunsOnlyIfLooksFine = new("runs.only.if.looks.fine", "{step} passed");
 
+    /// <summary>A condition over several steps: any of them found rows.</summary>
+    public static readonly TextEntry RunsOnlyIfAnyFoundSome = new("runs.only.if.any.found.some", "any of {steps} has results");
+
+    /// <summary>A condition over several steps: none of them found rows, and each gave a full answer.</summary>
+    public static readonly TextEntry RunsOnlyIfAllFoundNone = new("runs.only.if.all.found.none", "none of {steps} has results");
+
+    /// <summary>A condition over several steps: any of them found something to look at.</summary>
+    public static readonly TextEntry RunsOnlyIfAnyNeedsLook = new("runs.only.if.any.needs.look", "any of {steps} has a warning");
+
+    /// <summary>A condition over several steps: each of them succeeded with nothing to look at.</summary>
+    public static readonly TextEntry RunsOnlyIfAllLookFine = new("runs.only.if.all.looks.fine", "each of {steps} passed");
+
+    /// <summary>The checks a condition over several steps asks about, counted.</summary>
+    public static readonly TextEntry RunsOnlyIfChecks = new("runs.only.if.checks", "{count} checks");
+
+    /// <summary>The steps a condition over several steps asks about, counted, when they aren't all checks.</summary>
+    public static readonly TextEntry RunsOnlyIfSteps = new("runs.only.if.steps", "{count} steps");
+
     /// <summary>The summary's clause for steps not needed.</summary>
     public static readonly TextEntry RunsSummaryNotNeeded = new("runs.summary.not.needed", "{count} skipped (condition not met).");
 

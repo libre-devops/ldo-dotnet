@@ -48,13 +48,13 @@ public static class DemoTexts
     public static readonly TextEntry DeviceRaiseName = new("demo.device.raise.name", "Create issue for device");
 
     /// <summary>What the device runbook's step that raises an issue is for.</summary>
-    public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "If the device is missing security updates, creates a Task in the SOC project with the hunt results for follow-up.");
+    public static readonly TextEntry DeviceRaisePurpose = new("demo.device.raise.purpose", "If any of the hunts has results, creates a Task in the SOC project with the results for follow-up. A hunt that fails is listed with the reason.");
 
     /// <summary>The summary of the issue the device runbook raises: its place is the runbook's own placeholder.</summary>
-    public static readonly TextEntry DeviceRaiseSummary = new("demo.device.raise.summary", "Missing security updates on {device}");
+    public static readonly TextEntry DeviceRaiseSummary = new("demo.device.raise.summary", "Review hunt results for {device}");
 
     /// <summary>The first line of its description.</summary>
-    public static readonly TextEntry DeviceRaiseDescription = new("demo.device.raise.description", "{device} is missing security updates.");
+    public static readonly TextEntry DeviceRaiseDescription = new("demo.device.raise.description", "The hunts found results for {device}.");
 
     /// <summary>The second line of its description.</summary>
     public static readonly TextEntry DeviceRaiseNext = new("demo.device.raise.next", "Review the results below, then update or isolate the device.");
@@ -114,7 +114,7 @@ public static class DemoTexts
     public static readonly TextEntry JiraName = new("demo.jira.name", "Add Jira comment");
 
     /// <summary>What the record step is for.</summary>
-    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds the results of the four checks as a comment on the checks issue, unless an identical comment already exists.");
+    public static readonly TextEntry JiraPurpose = new("demo.jira.purpose", "Adds the results of the four checks as a comment on the checks issue.");
 
     /// <summary>A made-up team hunt's name.</summary>
     public static readonly TextEntry LogonsName = new("demo.logons.name", "Accounts signing in to many devices");

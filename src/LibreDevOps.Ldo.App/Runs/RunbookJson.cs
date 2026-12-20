@@ -125,10 +125,19 @@ public static class RunbookJson
         json.WriteEndObject();
     }
 
+    // One step as step, several as steps, and every step it waits for as neither.
     private static void OnlyIf(Utf8JsonWriter json, StepCondition condition)
     {
         json.WriteStartObject("only_if");
-        json.WriteString("step", condition.StepId);
+        if (condition.StepIds.Count == 1)
+        {
+            json.WriteString("step", condition.StepIds[0]);
+        }
+        else if (condition.StepIds.Count > 1)
+        {
+            Lines(json, "steps", condition.StepIds);
+        }
+
         switch (condition.Test)
         {
             case StepTest.FoundSome:

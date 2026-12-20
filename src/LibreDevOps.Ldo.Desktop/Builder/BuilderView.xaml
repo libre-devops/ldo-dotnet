@@ -599,7 +599,7 @@
             <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" />
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" ToolTip="{m:Text builder.results.tip}" />
           <ContentControl Grid.Column="1" Content="{Binding Results}" Focusable="False" />
         </Grid>
       </StackPanel>
@@ -651,7 +651,7 @@
             <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" />
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.results}" ToolTip="{m:Text builder.results.tip}" />
           <ContentControl Grid.Column="1" Content="{Binding Results}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">

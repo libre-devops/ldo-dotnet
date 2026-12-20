@@ -242,6 +242,62 @@ public sealed class RunbookPageViewModelTests : IDisposable
     public void A_condition_is_said_in_words_naming_its_step(StepTest test, string said) =>
         Assert.AreEqual(said, RunbookPageViewModel.ConditionWords(test, "Check alerts"));
 
+    // Of several steps, each test in words that are true of all of them.
+    [TestMethod]
+    [DataRow(StepTest.FoundSome, "any of 4 checks has results")]
+    [DataRow(StepTest.FoundNone, "none of 4 checks has results")]
+    [DataRow(StepTest.NeedsLook, "any of 4 checks has a warning")]
+    [DataRow(StepTest.LooksFine, "each of 4 checks passed")]
+    public void A_condition_on_several_steps_is_said_in_words_counting_them(StepTest test, string said) =>
+        Assert.AreEqual(said, RunbookPageViewModel.SeveralWords(test, "4 checks"));
+
+    // Several steps are counted, as checks when each is one; a condition that names none asks about
+    // what the step waits for, and of one step names it.
+    [TestMethod]
+    public void A_condition_on_several_steps_is_said_by_how_many_it_asks_about()
+    {
+        Runbook book = new(
+            "book",
+            FakeStep.Outcome("b").Summary,
+            FakeStep.Outcome("b").Summary,
+            [FakeStep.Passing("alerts"), FakeStep.Passing("queue"), new Gate("pim"), FakeStep.Passing("raise", "alerts", "queue"), FakeStep.Passing("deep", "alerts", "queue"), FakeStep.Passing("look", "queue", "pim"), FakeStep.Passing("one", "alerts")],
+            new Dictionary<string, StepCondition>
+            {
+                ["raise"] = new([], StepTest.NeedsLook),
+                ["deep"] = new(["alerts", "queue"], StepTest.FoundNone),
+                ["look"] = new(["queue", "pim"], StepTest.LooksFine),
+                ["one"] = new([], StepTest.FoundSome),
+            });
+
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+
+        Assert.AreEqual(
+            "raise:any of 2 checks has a warning|deep:none of 2 checks has results|look:each of 2 steps passed|one:Step alerts has results",
+            string.Join('|', page.Steps.Where(step => step.OnlyIfText.Length > 0).Select(step => $"{step.Id}:{step.OnlyIfText}")));
+    }
+
+    // One check fails: the record of the checks still runs and ends with a warning, which the run
+    // and its history show. Re-run once the check succeeds, the record is made again, without one.
+    [TestMethod]
+    public async Task A_record_made_while_a_check_failed_warns_and_is_made_again_on_a_re_run()
+    {
+        int tries = 0;
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        Recorder record = new("record", "fine", "flaky");
+        RunbookPageViewModel page = Page(FakeStep.Passing("fine"), flaky, record);
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("Succeeded Failed Succeeded", string.Join(' ', page.Steps.Select(step => step.State)));
+        Assert.AreEqual((true, true), (page.Steps[2].NeedsAttention, page.History[0].HasLook));
+        Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+
+        await page.RunAgainCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(("Succeeded Succeeded Succeeded", 2), (string.Join(' ', page.Steps.Select(step => step.State)), record.Runs));
+        Assert.IsFalse(page.Steps[2].NeedsAttention);
+    }
+
     [TestMethod]
     public void Steps_turned_off_before_start_show_so_and_one_that_cannot_be_kept_says_so()
     {
@@ -784,6 +840,30 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
     // A service's refusal, with the hint a reader gives a browser sign-in's.
     private static ApiException Refused(string api, int status) => new(CloudTexts.HuntingEmpty.With(), CloudTexts.HuntingHintScopeApp.With()) { Api = api, Status = status };
+
+    // A step that is not a check: a role, say.
+    private sealed class Gate(string id) : RunbookStep(id, StepKind.Elevate, FakeStep.Outcome(id).Summary, FakeStep.Outcome(id).Summary, [])
+    {
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            Task.FromResult(FakeStep.Outcome(Id));
+    }
+
+    // A step that records the checks it waits for, as a Jira step does: with a warning when one of them didn't succeed.
+    private sealed class Recorder(string id, params string[] dependsOn) : RunbookStep(id, StepKind.Record, FakeStep.Outcome(id).Summary, FakeStep.Outcome(id).Summary, dependsOn)
+    {
+        public int Runs { get; private set; }
+
+        public override bool Records => true;
+
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public override Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken)
+        {
+            Runs++;
+            return Task.FromResult(new StepOutcome(FakeStep.Outcome(Id).Summary, [], NeedsAttention: waited.Any(report => report.State != StepState.Succeeded)));
+        }
+    }
 
     // Stands in for a UI thread's context: counts what is posted to it, and runs it at once.
     private sealed class CountingContext : SynchronizationContext

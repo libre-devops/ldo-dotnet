@@ -74,6 +74,30 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }
 
+    // A condition on one step is written with step, on several with steps, and on every step it
+    // waits for with neither; each reads back as it was.
+    [TestMethod]
+    public void A_condition_is_written_as_it_names_its_steps_and_reads_back_the_same()
+    {
+        RunbookSettings read = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"queue","kind":"incidents"},
+              {"id":"deep","kind":"hunt","query":"T","only_if":{"step":"alerts","found":"some"}},
+              {"id":"wide","kind":"hunt","query":"T","only_if":{"steps":["alerts","queue"],"needs_look":true}},
+              {"id":"note","kind":"jira","issue":"OPS-1","after":["alerts","queue"],"only_if":{"found":"none"}}]}}
+            """)).Single();
+
+        string written = RunbookJson.Write([read]).ReplaceLineEndings("\n");
+        RunbookSettings again = RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json")).Single();
+
+        Assert.Contains("\"only_if\": {\n            \"step\": \"alerts\",\n            \"found\": \"some\"\n          }", written);
+        Assert.Contains("\"only_if\": {\n            \"steps\": [\n              \"alerts\",\n              \"queue\"\n            ],\n            \"needs_look\": true\n          }", written);
+        Assert.Contains("\"only_if\": {\n            \"found\": \"none\"\n          }", written);
+        Assert.AreEqual(written, RunbookJson.Write([again]).ReplaceLineEndings("\n"));
+        Assert.IsTrue(read.Steps.Select(step => step.Basics.OnlyIf).SequenceEqual(again.Steps.Select(step => step.Basics.OnlyIf)));
+    }
+
     // A role's ticket information is written after its duration, and only when the step has it.
     [TestMethod]
     public void A_pim_steps_ticket_information_is_written_and_read_back()

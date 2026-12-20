@@ -237,6 +237,169 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual(0, deep.Runs);
     }
 
+    // Raise only if any check found rows, hunt on only if none did: over every step each waits for,
+    // or the steps one names, and a check turned off is left out of the count.
+    [TestMethod]
+    [DataRow("some none", "", "Succeeded Succeeded Succeeded Succeeded NotNeeded", DisplayName = "one check found rows")]
+    [DataRow("none none", "", "Succeeded Succeeded Succeeded NotNeeded Succeeded", DisplayName = "neither found rows")]
+    [DataRow("some none", "incidents", "TurnedOff Succeeded Succeeded NotNeeded Succeeded", DisplayName = "the check that found rows turned off")]
+    public async Task A_condition_over_several_steps_asks_about_every_one_and_leaves_out_one_turned_off(string found, string off, string states)
+    {
+        string[] finds = found.Split(' ');
+        FakeStep incidents = Finding("incidents", finds[0] == "some");
+        FakeStep alerts = Finding("alerts", finds[1] == "some");
+        FakeStep pim = FakeStep.Passing("pim");
+        FakeStep raise = FakeStep.Passing("raise", "incidents", "alerts");
+        FakeStep deeper = FakeStep.Passing("deeper", "pim", "incidents", "alerts");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [incidents, alerts, pim, raise, deeper], new Dictionary<string, StepCondition>
+        {
+            ["raise"] = new([], StepTest.FoundSome),
+            ["deeper"] = new(["incidents", "alerts"], StepTest.FoundNone),
+        });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, new HashSet<string>(off.Split(' ', StringSplitOptions.RemoveEmptyEntries)), CancellationToken.None);
+
+        Assert.AreEqual(states, string.Join(' ', reports.Select(report => report.State)));
+    }
+
+    // One hunt fails: the record still runs, told what became of each check, and the step after a
+    // failed check that is not a record is skipped as before.
+    [TestMethod]
+    public async Task A_record_runs_when_one_check_failed_and_is_told_what_became_of_every_check_in_order()
+    {
+        InvalidOperationException boom = new("boom");
+        Recorder record = new("record", "fixes", "broken", "quiet", "off");
+        FakeStep after = FakeStep.Passing("after", "fixes", "broken");
+        FakeStep quiet = FakeStep.Passing("quiet", "fixes");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("fixes"), FakeStep.Failing("broken", boom), FakeStep.Passing("off"), quiet, record, after], new Dictionary<string, StepCondition>
+        {
+            ["quiet"] = new("fixes", StepTest.NeedsLook),
+        });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, new HashSet<string>(["off"]), CancellationToken.None);
+
+        Assert.AreEqual("Succeeded Failed TurnedOff NotNeeded Succeeded Skipped", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual("fixes:Succeeded broken:Failed quiet:NotNeeded off:TurnedOff", string.Join(' ', record.Told!.Select(report => $"{report.StepId}:{report.State}")));
+        Assert.AreSame(boom, record.Told![1].Error);
+        Assert.AreSame(reports[0].Outcome, record.Told[0].Outcome);
+        Assert.AreEqual(0, after.Runs);
+    }
+
+    // With nothing to record a record is skipped, as any step is when what it waits for failed.
+    [TestMethod]
+    public async Task A_record_all_of_whose_checks_failed_or_were_skipped_is_skipped()
+    {
+        Recorder record = new("record", "broken", "behind");
+        Runbook book = FakeStep.Book(FakeStep.Failing("pim", new TimeoutException()), FakeStep.Failing("broken", new FormatException("bad")), FakeStep.Passing("behind", "pim"), record);
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, CancellationToken.None);
+
+        Assert.AreEqual("Failed Failed Skipped Skipped", string.Join(' ', reports.Select(report => report.State)));
+        Assert.AreEqual(0, record.Runs);
+    }
+
+    // As any step: one whose checks were all turned off, or not needed, runs, and says so.
+    [TestMethod]
+    public async Task A_record_whose_checks_were_all_turned_off_or_not_needed_runs_as_any_step_does()
+    {
+        Recorder record = new("record", "off", "quiet");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("off"), FakeStep.Passing("fixes"), FakeStep.Passing("quiet", "fixes"), record], new Dictionary<string, StepCondition>
+        {
+            ["quiet"] = new("fixes", StepTest.NeedsLook),
+        });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, new HashSet<string>(["off"]), CancellationToken.None);
+
+        Assert.AreEqual(("TurnedOff Succeeded NotNeeded Succeeded", 1), (string.Join(' ', reports.Select(report => report.State)), record.Runs));
+        Assert.AreEqual("off:TurnedOff quiet:NotNeeded", string.Join(' ', record.Told!.Select(report => $"{report.StepId}:{report.State}")));
+    }
+
+    // Raise only if any check has a warning: a check that failed is left out of "any", so the
+    // record runs on what the others found; found none needs every check's answer, so it doesn't.
+    [TestMethod]
+    [DataRow(StepTest.NeedsLook, true, "Succeeded Failed Succeeded", DisplayName = "a warning beside a failure")]
+    [DataRow(StepTest.NeedsLook, false, "Succeeded Failed NotNeeded", DisplayName = "no warning beside a failure")]
+    [DataRow(StepTest.FoundNone, false, "Succeeded Failed NotNeeded", DisplayName = "found none beside a failure")]
+    public async Task A_records_own_condition_is_asked_of_the_checks_that_ran(StepTest test, bool look, string states)
+    {
+        FakeStep alerts = new("alerts", [], (_, _) => Task.FromResult(new StepOutcome(FakeStep.Outcome("alerts").Summary, [], new StepTable(["Id"], []), NeedsAttention: look)));
+        Recorder record = new("record", "alerts", "broken");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [alerts, FakeStep.Failing("broken", new FormatException("bad")), record], new Dictionary<string, StepCondition> { ["record"] = new([], test) });
+
+        IReadOnlyList<StepReport> reports = await Runner().RunAsync(book, [], _ => { }, CancellationToken.None);
+
+        Assert.AreEqual(states, string.Join(' ', reports.Select(report => report.State)));
+    }
+
+    // Re-run failed steps: the check that failed now succeeds, and the record kept from the first run
+    // records again with what it found and what the kept check gave. Failing again, nothing new is
+    // found, and the record is kept as it was.
+    [TestMethod]
+    public async Task A_record_kept_from_a_run_records_again_when_a_check_it_records_succeeds_on_a_run_again()
+    {
+        int tries = 0;
+        FakeStep fixes = FakeStep.Passing("fixes");
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries <= 2 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        Recorder record = new("record", "fixes", "flaky");
+        Runbook book = FakeStep.Book(fixes, flaky, record);
+        RunbookRunner runner = Runner();
+
+        IReadOnlyList<StepReport> first = await runner.RunAsync(book, [], _ => { }, CancellationToken.None);
+        List<string> told = [];
+        IReadOnlyList<StepReport> second = await runner.RunAsync(book, first, report => told.Add($"{report.StepId}:{report.State}"), CancellationToken.None);
+        Assert.AreEqual(("Succeeded Failed Succeeded", 1), (string.Join(' ', first.Select(report => report.State)), record.Runs));
+        Assert.AreEqual(("Succeeded Failed Succeeded", "flaky:Running flaky:Failed", 1), (string.Join(' ', second.Select(report => report.State)), string.Join(' ', told), record.Runs));
+        Assert.AreSame(first[2], second[2]);
+
+        IReadOnlyList<StepReport> third = await runner.RunAsync(book, second, _ => { }, CancellationToken.None);
+
+        Assert.AreEqual(("Succeeded Succeeded Succeeded", 2, 1), (string.Join(' ', third.Select(report => report.State)), record.Runs, fixes.Runs));
+        Assert.AreEqual("fixes:Succeeded flaky:Succeeded", string.Join(' ', record.Told!.Select(report => $"{report.StepId}:{report.State}")));
+        Assert.AreSame(first[0], record.Told![0]);
+        Assert.AreNotSame(first[2], third[2]);
+    }
+
+    // A record kept from a run that would not run now (turned off, or its condition no longer met)
+    // keeps what it did then: what it wrote is still there.
+    [TestMethod]
+    [DataRow(true, DisplayName = "turned off since")]
+    [DataRow(false, DisplayName = "condition no longer met")]
+    public async Task A_record_kept_from_a_run_that_would_not_run_now_keeps_what_it_did_then(bool off)
+    {
+        int tries = 0;
+        FakeStep alerts = new("alerts", [], (_, _) => Task.FromResult(new StepOutcome(FakeStep.Outcome("alerts").Summary, [], null, NeedsAttention: true)));
+        FakeStep flaky = new("flaky", [], (_, _) => ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky")));
+        Recorder record = new("record", "alerts", "flaky");
+        Runbook book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [alerts, flaky, record], new Dictionary<string, StepCondition> { ["record"] = new([], StepTest.NeedsLook) });
+        RunbookRunner runner = Runner();
+        IReadOnlyList<StepReport> first = await runner.RunAsync(book, [], _ => { }, CancellationToken.None);
+
+        // Run again with the alerts kept no more: they are read again and pass, and so does the flaky check.
+        StepReport[] kept = off ? [.. first] : [first[1], first[2]];
+        string[] turnedOff = off ? ["record"] : [];
+        book = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [FakeStep.Passing("alerts"), flaky, record], new Dictionary<string, StepCondition> { ["record"] = new([], StepTest.NeedsLook) });
+        IReadOnlyList<StepReport> second = await runner.RunAsync(book, kept, _ => { }, new HashSet<string>(turnedOff), CancellationToken.None);
+
+        Assert.AreEqual(("Succeeded", 1), (first[2].State.ToString(), record.Runs));
+        Assert.AreSame(first[2], second[2]);
+        Assert.AreEqual(StepState.Succeeded, second[1].State);
+    }
+
+    // Stopped part way, a run starts nothing more: a record after a check that was stopped never runs.
+    [TestMethod]
+    public async Task A_run_stopped_while_a_check_runs_never_starts_the_record()
+    {
+        FakeTimeProvider clock = new();
+        using CancellationTokenSource stop = new();
+        Recorder record = new("record", "quick", "slow");
+        Task<IReadOnlyList<StepReport>> run = new RunbookRunner(clock).RunAsync(FakeStep.Book(FakeStep.Passing("quick"), Slow("slow", clock, 5), record), [], _ => { }, stop.Token);
+
+        await stop.CancelAsync();
+        IReadOnlyList<StepReport> reports = await run;
+
+        Assert.AreEqual(("Succeeded Stopped Waiting", 0), (string.Join(' ', reports.Select(report => report.State)), record.Runs));
+    }
+
     [TestMethod]
     public async Task A_step_run_again_is_still_given_what_a_kept_step_gave()
     {
@@ -291,4 +454,29 @@ public sealed class RunbookRunnerTests
         await Task.Delay(TimeSpan.FromSeconds(seconds), clock, stop);
         return FakeStep.Outcome(id);
     });
+
+    // A check that lists a row, or none.
+    private static FakeStep Finding(string id, bool some) =>
+        new(id, [], (_, _) => Task.FromResult(new StepOutcome(FakeStep.Outcome(id).Summary, [], new StepTable(["Id"], some ? [["1"]] : []))));
+
+    // A step that records what it waits for, as a Jira step does, and remembers what it was told.
+    private sealed class Recorder(string id, params string[] dependsOn)
+        : RunbookStep(id, StepKind.Record, FakeStep.Outcome(id).Summary, FakeStep.Outcome(id).Summary, dependsOn)
+    {
+        public int Runs { get; private set; }
+
+        public IReadOnlyList<StepReport>? Told { get; private set; }
+
+        public override bool Records => true;
+
+        public override Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public override Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken)
+        {
+            Runs++;
+            Told = waited;
+            return Task.FromResult(FakeStep.Outcome(Id));
+        }
+    }
 }

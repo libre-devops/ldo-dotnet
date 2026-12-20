@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Runbooks: Add Jira comment adds its comment every time the runbook runs. It used to add none
+  when the issue had the same comment already, as a second run on the same day with the same
+  findings did. Re-run failed steps still never adds a comment twice: when Jira may have taken
+  the first try, the issue is read first. A comment Jira took but whose answer couldn't be read
+  no longer fails the step.
+- Runbooks: one check that fails no longer loses the Jira record. An Add Jira comment or Create
+  Jira issue step with the check results runs once any check it records succeeded, with a line
+  for each check saying what became of it (failed, with the reason; cancelled; skipped; disabled;
+  condition not met; or partial results), and ends with a warning that says how many checks
+  didn't succeed. Re-run failed steps makes the comment again with the check that now succeeds.
+  A step without the check results waits for every check, as before, and its summary no longer
+  ends "Checks: 0. Findings: 0.". Until now one failed hunt skipped the record.
+- Runbooks: a run condition can ask about several steps (`steps`), or about every step the step
+  waits for (no `step`), such as a Jira issue raised only if any check before it has a warning.
+  "No results" and "Passed" over several steps are met only when each of them answered in full.
+  The builder's Run condition offers **Checks before it** once two hunts or checks are before a
+  step, and a new Create Jira issue step starts on it with Warning, so a clean day raises nothing.
+  The demo's Device investigation raises its issue when any of its three hunts found something.
 - Runbooks on a profile that signs in with the Azure CLI say before a run which steps it can't
   run (a hunt in Defender XDR, incidents, PIM for Entra roles and groups, the PIM roles read) and
   what to do: a line above Run names them, their boxes in the diagram are marked, and each step's

@@ -678,7 +678,8 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             : AppTexts.RunsSummaryNotToday.Format(new TextValue("when", last.WhenText), done, count);
     }
 
-    // What a step runs only if, in words, naming the step it asks about as the runbook names it.
+    // What a step runs only if, in words: naming the step it asks about as the runbook names it, or
+    // counting the steps when it asks about several.
     private static string? OnlyIfWords(Runbook runbook, RunbookStep step)
     {
         if (runbook.OnlyIf(step.Id) is not { } condition)
@@ -686,7 +687,14 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             return null;
         }
 
-        return ConditionWords(condition.Test, runbook.Steps.First(each => each.Id == condition.StepId).Name.ToString());
+        RunbookStep[] asked = [.. runbook.Asked(step).Select(id => runbook.Steps.First(each => each.Id == id))];
+        if (asked.Length == 1)
+        {
+            return ConditionWords(condition.Test, asked[0].Name.ToString());
+        }
+
+        TextEntry counted = asked.All(each => each.Kind is StepKind.Query or StepKind.Posture) ? AppTexts.RunsOnlyIfChecks : AppTexts.RunsOnlyIfSteps;
+        return SeveralWords(condition.Test, counted.Format(new TextValue("count", asked.Length)));
     }
 
     /// <summary>What a step runs only if, in words, such as Check alerts found some.</summary>
@@ -702,6 +710,22 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             StepTest.FoundNone => AppTexts.RunsOnlyIfFoundNone.Format(asked),
             StepTest.NeedsLook => AppTexts.RunsOnlyIfNeedsLook.Format(asked),
             StepTest.LooksFine or _ => AppTexts.RunsOnlyIfLooksFine.Format(asked),
+        };
+    }
+
+    /// <summary>What a step runs only if when it asks about several steps, in words, such as any of 4 checks has a warning.</summary>
+    /// <param name="test">What it asks.</param>
+    /// <param name="steps">The steps it asks about, together: 4 checks, steps 2 and 4.</param>
+    /// <returns>The words.</returns>
+    public static string SeveralWords(StepTest test, string steps)
+    {
+        TextValue asked = new("steps", steps);
+        return test switch
+        {
+            StepTest.FoundSome => AppTexts.RunsOnlyIfAnyFoundSome.Format(asked),
+            StepTest.FoundNone => AppTexts.RunsOnlyIfAllFoundNone.Format(asked),
+            StepTest.NeedsLook => AppTexts.RunsOnlyIfAnyNeedsLook.Format(asked),
+            StepTest.LooksFine or _ => AppTexts.RunsOnlyIfAllLookFine.Format(asked),
         };
     }
 }

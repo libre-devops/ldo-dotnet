@@ -40,7 +40,7 @@ A runbook has a `name`, an optional `purpose`, optional `inputs` (what it asks f
 [Asking for something at Run](#asking-for-something-at-run)), and its `steps` in order. Every step has an `id`
 and a `kind`, and may have a `name` and a `purpose` (each kind has its own words otherwise), and
 `after`: the steps it waits for, which must come before it. Steps that wait for the same ones
-run side by side. Any step but a sign-in may also have `only_if`, to run only when a step before it
+run side by side. Any step but a sign-in may also have `only_if`, to run only when steps before it
 ended a certain way (see [Only if](#only-if)).
 
 | kind      | keys                                                         | what it does |
@@ -74,11 +74,28 @@ so the steps after it run, but it is marked amber with "Warning", its summary sa
 found against what it expected, and that summary is what the `jira` step records. The run's
 summary counts the steps to look at.
 
-The `jira` step follows the rules every change in the app follows: it reads the issue's comments
-first, and a comment that says the same already (the same text, the same day, the same findings) is left alone,
-so running a runbook again changes nothing. The comment is sent once, never again on a timeout.
-A check that did not run (it was turned off, or its `only_if` said no) has a line saying so, and
-the totals say how many ran. The comment is kept to a length Jira takes: a value over 300
+The `jira` step adds its comment every time the runbook runs, whatever comments the issue has
+already, so the issue shows every run, a second run the same day with the same findings included.
+It follows the rules every change in the app follows: it reads the issue's comments first, and the
+comment is sent once, never again on a timeout. **Re-run failed steps** never adds it twice: when
+Jira gave no clear answer to the first try (none at all, or a server error), the re-run reads the
+issue first, and a comment that says the same and wasn't there before is that try, so nothing more
+is sent and the step says the comment was added on the previous attempt. A comment Jira took whose
+answer couldn't be read counts as added.
+
+One check that fails does not lose the record. The step runs once any check it records has
+succeeded, and each check has a line saying what became of it: what it found; "partial results"
+before what it found, for one that could read only part of what it should; "failed" and the
+reason, as the run page words it (never a token); "cancelled"; "skipped because an earlier step
+didn't succeed"; "disabled on this device"; or "condition not met". The totals count the checks
+that succeeded ("Checks: 2 of 3. Findings: 4."). A record made while a check failed, was cancelled
+or was skipped ends with a warning, and its summary says how many: "Added comment to OPS-123.
+Checks: 2 of 3. Findings: 4. 1 check didn't succeed." When no check it records succeeded, it is
+skipped, as any step is. **Re-run failed steps** makes the record again once a check it records
+succeeds: a `jira` step adds a new comment with every check's lines, the first left as it was.
+With `"results": false` the step records no check: it runs only once every step it waits for
+succeeded (or was turned off, or not needed), as any step does, and its summary says what it did
+without counting checks. The comment is kept to a length Jira takes: a value over 300
 characters is cut and ends "...", and rows there is no room for are counted, not listed. A run
 cancelled while the comment was being sent keeps it, since Jira took it; cancelled before, nothing
 is sent and the step shows as cancelled.
@@ -94,10 +111,10 @@ something to be followed up:
 
 ```json
 { "id": "raise", "kind": "jira-issue", "after": ["fixes", "processes", "events"],
-  "only_if": { "step": "fixes", "found": "some" },
+  "only_if": { "found": "some" },
   "project": "SOC", "type": "Task",
-  "summary": "Missing security updates on {device}",
-  "description": ["{device} is missing security updates.", "Review the results below, then update or isolate the device."],
+  "summary": "Review hunt results for {device}",
+  "description": ["The hunts found results for {device}.", "Review the results below, then update or isolate the device."],
   "priority": "High",
   "assignee": "712020:aaaaaaaa-0000-0000-0000-0000000000a2", "assignee_name": "Sam Patel",
   "labels": ["device-review"] }
@@ -114,8 +131,11 @@ day is never cut, since it is what tells one day's issue from the next.
 
 Its description is the `description` written, its placeholders filled in, and under it what the
 steps it waits for found, as the `jira` step's comment has it: a line for each, the first 20 rows of
-each table, and the totals. `"results": false` leaves the results out, and with no `description`
-either the issue has none. It gets the label `ldo-runbook` as well as its own.
+each table, and the totals. As with a comment, a check that fails is listed with the reason, the
+issue is still raised with what the others found, and the step ends with a warning.
+`"results": false` leaves the results out, and with no `description` either the issue has none;
+such a step waits for every check, as any step does. It gets the label `ldo-runbook` as well as its
+own.
 
 `once` says when a new issue is raised. `day`, the default, raises one a day: an issue with the
 same summary raised by the app today is left alone, open or done. `open` raises one only while
@@ -137,13 +157,16 @@ labels, has no priority of the name given or none at all, takes no assignee or d
 one is given, or requires a description, a priority or an assignee the step leaves out. Then it
 reads the issues with `ldo-runbook` in the project, and one with the same summary is left alone, as
 `once` says, and the step names it. The issue is sent once, never again on a timeout: when Jira did
-not answer, run the step again, and it finds the issue if Jira made it. To raise one only when
-something was found, give the step `only_if` (see [Only if](#only-if)); without it, an issue is
-raised every day the runbook runs.
+not answer, run the step again, and it finds the issue if Jira made it: **Re-run failed steps**
+after a check failed finds today's issue too, and leaves it as it was, so what the check found on
+the re-run isn't added to it. To raise one only when something was found, give the step `only_if`
+naming no step, which asks about every check it waits for: `{ "found": "some" }`, or
+`{ "needs_look": true }` for any check with a warning (see [Only if](#only-if)). The builder starts a
+new step on the second. Without it, an issue is raised every day the runbook runs.
 
-The made-up tenant's "Device investigation" ends with one: it raises a Task in SOC when the device is
-missing fixes, with a summary and a description of its own, a priority of High and Sam Patel as the
-assignee. Its SOC project's Incident type requires a team, which a runbook can't set, so a step that
+The made-up tenant's "Device investigation" ends with one: it raises a Task in SOC when any of its
+three hunts found something, with a summary and a description of its own, a priority of High and
+Sam Patel as the assignee. Its SOC project's Incident type requires a team, which a runbook can't set, so a step that
 picks it shows the message.
 
 ## A Jira step's own text
@@ -267,31 +290,47 @@ is promised, and nothing else changes.
 
 ## Only if
 
-A step can run only when a step before it ended a certain way: hunt deeper only if the alerts
-check found some, or note in Jira only if the hunt ended with a warning.
+A step can run only when steps before it ended a certain way: hunt deeper only if the alerts
+check found some, or raise a Jira issue only if any check found something.
 
 ```json
 { "id": "deep", "kind": "hunt", "after": ["sign-in"], "only_if": { "step": "alerts", "found": "some" },
   "query": "AlertEvidence | where Timestamp > ago(1d)" }
 ```
 
-`only_if` names the `step` it asks about, which must come before it, and one of:
+`only_if` names the steps it asks about, each of which must come before it, in one of three ways:
 
-- `"found": "some"` or `"found": "none"`: whether that step's table has any rows. Only a step that
+- `"step": "alerts"`: one step.
+- `"steps": ["incidents", "alerts"]`: two or more.
+- neither: every step it waits for, its `after`. On a `jira` or `jira-issue` step, whose `after` is
+  the checks it records, `"only_if": { "needs_look": true }` runs it only if any of them ended with
+  a warning.
+
+And it asks one of:
+
+- `"found": "some"` or `"found": "none"`: whether the steps' tables have any rows. Only a step that
   lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
   `approvals`, `ingestion` or `defender-for-cloud` check. A step that could not read everything
   never found none, since what it could not read may hold rows: an area, a vault or a subscription
   it could not read, an alerts check that stopped at 1,000, partial results from Log Analytics, or
   no subscription to read. Its summary says so, and it ends with a warning.
-- `"needs_look": true` or `false`: whether that step ended with a warning. Any step can be
+- `"needs_look": true` or `false`: whether the steps ended with a warning. Any step can be
   asked this.
 
-The step waits for the step it asks about, whether `after` names it or not. When the answer is
+Of several steps, `"found": "some"` and `"needs_look": true` say yes when any of them found rows or
+ended with a warning. `"found": "none"` and `"needs_look": false` say yes only when none did and
+each of them gave an answer: one that failed, was cancelled, was skipped or read only part of what
+it should makes them say no, since what it would have found isn't known. A step turned off, or not
+needed by a condition of its own, is left out; with none left, the answer is no.
+
+The step waits for the steps it asks about, whether `after` names them or not. When the answer is
 no, the step shows **Condition not met**, greyed, and says what it runs only if: nothing is sent, and the
 steps after it run as if it had done its part, as they do for a step turned off. A step it asks
 about that did not run (it failed, was skipped or turned off) never says yes. What a step runs
-only if is shown first under "what it sends" on its panel, and the run's summary and the runs kept
-say how many steps were not needed. A re-run skips them again, since the condition has not changed.
+only if is shown first under "what it sends" on its panel, naming the step it asks about or
+counting several ("Runs only if any of 4 checks has a warning"), and the run's summary and the runs
+kept say how many steps were not needed. A re-run skips them again, since the condition has not
+changed.
 
 ## Giving a hunt what a step before it found
 
@@ -524,11 +563,19 @@ own on the **My runbooks** page, without writing anything:
   step, then the column (chips for a check, typed for a hunt, whose columns are its query's), and
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to
   change if you like; the query is checked with it. The cross takes it out.
-- Under a step opened, **Run condition** lists **Always** and each step before it but the sign-in:
-  choose one, then what it should have ended with (**Has results**, **No results**, **Warning**
-  or **Passed**; the first two only for a step that lists rows). The step's card says what it
-  runs only if, such as "Runs only if step 2 (Check alerts) has results". A step moved above the
-  one it asks about keeps the choice, and the runbook says so until you choose another, or Always.
+- Under a step opened, **Run condition** lists **Always**, **Checks before it** once two steps
+  that list rows are before the step, and each step before it but the sign-in: choose one, then
+  what it should have ended with (**Has results**, **No results**, **Warning** or **Passed**; the
+  first two only for steps that list rows). **Checks before it** asks about every hunt and every
+  check that lists rows before the step, as the runbook stands when saved, so one added above it
+  later is included. The step's card
+  says what it runs only if, such as "Runs only if step 2 (Check alerts) has results" or "Runs only
+  if a check before it has a warning". A new **Create Jira issue** step starts on **Checks before
+  it** with **Warning**, so a day with nothing to look at raises nothing; a new **Add Jira comment**
+  step starts on **Always**, since a clean day is worth recording. Steps a file names together that
+  aren't every check before the step keep a choice of their own, such as **Steps 2 and 4**, so
+  opening and saving the file doesn't change it. A step moved above one it asks about keeps the
+  choice, and the runbook says so until you choose another, or Always.
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record

@@ -9,8 +9,9 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 
 /// <summary>
 /// Adding a comment to an issue, under the change rules: the issue's comments are read first, and a
-/// comment that says exactly this already is left alone, since a comment cannot be taken back. It
-/// is sent once, never again on a timeout.
+/// comment that says exactly this already is left alone, since a comment cannot be taken back, unless
+/// the plan is to add it whatever the issue holds, as a runbook adds its record each time it runs.
+/// It is sent once, never again on a timeout.
 /// </summary>
 public sealed class JiraComments : IChangeSender<JiraCommentChange>
 {
@@ -49,17 +50,32 @@ public sealed class JiraComments : IChangeSender<JiraCommentChange>
     /// <param name="text">The comment.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The plan.</returns>
-    public async Task<Plan<JiraCommentChange>> PlanAsync(string issueKey, string text, CancellationToken cancellationToken)
+    public Task<Plan<JiraCommentChange>> PlanAsync(string issueKey, string text, CancellationToken cancellationToken) =>
+        PlanAsync(issueKey, text, repeat: false, cancellationToken);
+
+    /// <summary>
+    /// Plans a comment on an issue: one row, saying how many of the issue's comments say exactly this
+    /// already. Such a comment is left alone, unless <paramref name="repeat" /> asks for it to be added
+    /// again, as a runbook's record is each time the runbook runs.
+    /// </summary>
+    /// <param name="issueKey">The issue's key.</param>
+    /// <param name="text">The comment.</param>
+    /// <param name="repeat">Whether the comment is added even when the issue has one that says exactly this.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The plan.</returns>
+    public async Task<Plan<JiraCommentChange>> PlanAsync(string issueKey, string text, bool repeat, CancellationToken cancellationToken)
     {
         string key = IssueKeys.Require(issueKey);
         string comment = Clean(text);
         IReadOnlyList<string> said = await jira.CommentsAsync(key, cancellationToken).ConfigureAwait(false);
+        int existing = said.Count(each => string.Equals(each, comment, StringComparison.Ordinal));
         JiraCommentChange row = new()
         {
             Key = key,
             Name = key,
-            State = said.Contains(comment, StringComparer.Ordinal) ? PlannedState.AsAskedAlready : PlannedState.WillChange,
+            State = existing > 0 && !repeat ? PlannedState.AsAskedAlready : PlannedState.WillChange,
             Text = comment,
+            Existing = existing,
         };
         return new Plan<JiraCommentChange>([row], clock.GetUtcNow(), Activity.Current?.Context ?? default);
     }

@@ -38,9 +38,38 @@ public abstract class RunbookStep(string id, StepKind kind, Phrase name, Phrase 
     /// </summary>
     public virtual bool Changes => false;
 
+    /// <summary>
+    /// Whether it records what the steps it waits for found, as a Jira comment or a new issue does.
+    /// Such a step runs once any of them succeeded, not only once every one did their part, so one
+    /// check that failed doesn't lose what the others found; it is told what became of each, by
+    /// <see cref="RecordAsync" />. False unless a step says otherwise.
+    /// </summary>
+    public virtual bool Records => false;
+
     /// <summary>Does the step's work.</summary>
     /// <param name="earlier">What each step this one depends on gave, by its id.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>What happened. A step that cannot do its work throws.</returns>
     public abstract Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Does the work of a step that <see cref="Records" /> what the steps it waits for found, told
+    /// what became of each: what it gave, or that it failed and why, was cancelled, was skipped, was
+    /// turned off, or was not needed. Unless a step says otherwise, it is given what those that
+    /// succeeded gave, as <see cref="RunAsync" /> is.
+    /// </summary>
+    /// <param name="waited">What became of each step it waits for, in the order it waits for them.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>What happened. A step that cannot do its work throws.</returns>
+    public virtual Task<StepOutcome> RecordAsync(IReadOnlyList<StepReport> waited, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(waited);
+        Dictionary<string, StepOutcome> earlier = [];
+        foreach (StepReport report in waited.Where(report => report.State == StepState.Succeeded && report.Outcome is not null))
+        {
+            earlier[report.StepId] = report.Outcome!;
+        }
+
+        return RunAsync(earlier, cancellationToken);
+    }
 }

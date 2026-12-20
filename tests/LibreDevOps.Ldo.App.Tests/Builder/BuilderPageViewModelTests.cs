@@ -224,6 +224,53 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual((string.Empty, false), (page.ProblemText, deep.ShowsOnlyIf));
     }
 
+    // Checks before it, on a step other than a record, asks about one check at least: moved above
+    // every check, the runbook says so until another is chosen. Written, it names each check.
+    [TestMethod]
+    public void A_step_set_to_run_only_if_the_checks_before_it_is_saved_naming_them_and_moved_above_them_says_so()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Chain";
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("approvals"));
+        BuilderStepViewModel approvals = page.Selected!;
+
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices.Single(choice => choice.Text == "Checks before it"));
+
+        Assert.AreEqual((string.Empty, "If a check has results"), (page.ProblemText, approvals.OnlyIfShort));
+        Assert.Contains("\"only_if\": {\n            \"steps\": [\n              \"alerts\",\n              \"incidents\"\n            ],\n            \"found\": \"some\"\n          }", page.CodeText.ReplaceLineEndings("\n"));
+        Assert.AreEqual("alerts incidents", Waits(page, "approvals"));
+
+        page.UpCommand.Execute(approvals);
+        page.UpCommand.Execute(approvals);
+
+        Assert.AreEqual("Step 1: the run condition refers to a step that's no longer before it. Choose another step, or Always.", page.ProblemText);
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices[0]);
+        Assert.AreEqual(string.Empty, page.ProblemText);
+    }
+
+    // Steps a team's file names together each have to be before the step: one taken out, the
+    // runbook says so.
+    [TestMethod]
+    public void A_step_named_with_others_in_a_run_condition_and_taken_out_is_a_problem()
+    {
+        own.Keep(RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"mine":{"name":"Mine","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"queue","kind":"incidents"},
+              {"id":"devices","kind":"devices"},
+              {"id":"deep","kind":"hunt","name":"Deep","query":"T","only_if":{"steps":["alerts","devices"],"found":"some"}}]}}
+            """)));
+        BuilderPageViewModel page = Page();
+        page.OpenCommand.Execute(page.Mine.Single());
+        Assert.AreEqual((string.Empty, false), (page.ProblemText, page.IsDirty));
+
+        page.RemoveCommand.Execute(page.Steps[2]);
+
+        Assert.AreEqual("Step 3: the run condition refers to a step that's no longer before it. Choose another step, or Always.", page.ProblemText);
+    }
+
     // The workflow is drawn from what a save writes, so it is the order the saved runbook runs in.
     [TestMethod]
     public void The_workflow_is_the_order_the_runbook_runs_in_once_saved()

@@ -151,13 +151,13 @@ public static class DemoRunbooks
             Hunt("fixes", DemoTexts.DeviceFixesName, DemoTexts.DeviceFixesPurpose, DeviceFixesQuery, "7d", null, "sign-in"),
             Hunt("processes", DemoTexts.DeviceProcessesName, DemoTexts.DeviceProcessesPurpose, DeviceProcessesQuery, "24h", null, "sign-in"),
             Hunt("events", DemoTexts.DeviceEventsName, DemoTexts.DeviceEventsPurpose, DeviceEventsQuery, "24h", null, "sign-in"),
-            RaiseWhenMissingFixes()),
+            RaiseWhenFound()),
     };
 
-    // Raises an issue in the SOC project with what the hunts found, but only when the device is
-    // missing fixes: a summary and a description of its own that name the device, a priority, and
-    // someone to give it to.
-    private static JsonObject RaiseWhenMissingFixes()
+    // Raises an issue in the SOC project with what the hunts found, but only when any of them found
+    // something (a run condition on every step it waits for): a summary and a description of its
+    // own that name the device, a priority, and someone to give it to.
+    private static JsonObject RaiseWhenFound()
     {
         TextValue device = new("device", RunText.Placeholder("device"));
         JsonObject step = With(
@@ -168,7 +168,7 @@ public static class DemoRunbooks
         step["priority"] = "High";
         step["assignee"] = DemoJiraPeople.SamId;
         step["assignee_name"] = DemoJiraPeople.WithId(DemoJiraPeople.SamId)!.Name;
-        step["only_if"] = new JsonObject { ["step"] = "fixes", ["found"] = "some" };
+        step["only_if"] = new JsonObject { ["found"] = "some" };
         step["labels"] = new JsonArray("device-review");
         return step;
     }

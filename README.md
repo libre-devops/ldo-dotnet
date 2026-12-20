@@ -117,7 +117,8 @@ and adding a comment to a Jira issue, from a runbook or with a hunt's results) a
 same rules:
 
 - it reads everything first and plans, row by row, what it would change, leaving alone what is
-  already as asked, so a second run changes nothing;
+  already as asked, so a second run changes nothing, apart from a runbook's Jira comment, which
+  each run adds;
 - on the PIM, Approvals and Hunting pages nothing is sent until you have seen the plan and confirmed it,
   and a plan more than five minutes old is read again; in a runbook, the team wrote the steps
   down beforehand, and pressing Run is the go-ahead;

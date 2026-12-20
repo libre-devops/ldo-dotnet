@@ -12,9 +12,9 @@ public sealed class Runbook
     /// <param name="name">The runbook's name, as a person reads it.</param>
     /// <param name="purpose">What the runbook is for.</param>
     /// <param name="steps">The steps. Each may depend only on steps listed before it.</param>
-    /// <param name="onlyIf">What a step runs only if, by its id; a step not named always runs. The step a condition asks about must be one it waits for.</param>
+    /// <param name="onlyIf">What a step runs only if, by its id; a step not named always runs. Each step a condition asks about must be one it waits for, and one that names none asks about what its step waits for.</param>
     /// <param name="inputs">What it asks for when it is run, shared with the steps that read it; nothing when not given.</param>
-    /// <exception cref="ArgumentException">Two steps share an id, a step depends on one that is not before it, or a condition asks about a step its step does not wait for.</exception>
+    /// <exception cref="ArgumentException">Two steps share an id, a step depends on one that is not before it, or a condition asks about a step its step does not wait for, or about the steps of one that waits for none.</exception>
     public Runbook(string id, Phrase name, Phrase purpose, IReadOnlyList<RunbookStep> steps, IReadOnlyDictionary<string, StepCondition>? onlyIf = null, RunInputs? inputs = null)
     {
         Inputs = inputs ?? RunInputs.None;
@@ -25,10 +25,20 @@ public sealed class Runbook
         conditions = onlyIf ?? new Dictionary<string, StepCondition>();
         foreach ((string stepId, StepCondition condition) in conditions)
         {
-            // What a step runs only if is known only once the step it asks about has run.
-            if (steps.FirstOrDefault(step => step.Id == stepId) is not { } step || !step.DependsOn.Contains(condition.StepId, StringComparer.Ordinal))
+            // What a step runs only if is known only once the steps it asks about have run.
+            if (steps.FirstOrDefault(each => each.Id == stepId) is not { } step)
             {
-                throw new ArgumentException($"The step {stepId} runs only if {condition.StepId}, which it does not wait for.", nameof(onlyIf));
+                throw new ArgumentException($"There is no step {stepId} to run only if.", nameof(onlyIf));
+            }
+
+            if (condition.StepIds.FirstOrDefault(asked => !step.DependsOn.Contains(asked, StringComparer.Ordinal)) is { } unwaited)
+            {
+                throw new ArgumentException($"The step {stepId} runs only if {unwaited}, which it does not wait for.", nameof(onlyIf));
+            }
+
+            if (condition.AsksWaits && step.DependsOn.Count == 0)
+            {
+                throw new ArgumentException($"The step {stepId} runs only if the steps it waits for, and it waits for none.", nameof(onlyIf));
             }
         }
 
@@ -91,4 +101,13 @@ public sealed class Runbook
     /// <param name="stepId">The step's id.</param>
     /// <returns>Its condition, or null when it always runs.</returns>
     public StepCondition? OnlyIf(string stepId) => conditions.GetValueOrDefault(stepId);
+
+    /// <summary>The steps a step's condition asks about, in order: those it names, or every step it waits for.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>The ids, or none when it always runs.</returns>
+    public IReadOnlyList<string> Asked(RunbookStep step)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        return OnlyIf(step.Id)?.Asks(step.DependsOn) ?? [];
+    }
 }
