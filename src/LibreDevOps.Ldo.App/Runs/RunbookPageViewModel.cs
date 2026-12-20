@@ -152,16 +152,16 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     public bool HasInputs => Inputs.Count > 0;
 
     /// <summary>
-    /// Why it waits for a person to press Run at the start of a shift, or null when it may run by
+    /// Why it waits for a person to press Run when its schedule comes, or null when it may run by
     /// itself: it asks for something at Run, a step left on asks for their answer as it runs (a
     /// manual check), or a step left on changes something.
     /// </summary>
     public string? WaitsForPerson => HasInputs
-        ? AppTexts.ShiftWaitsForInputs.Format()
+        ? AppTexts.ScheduleWaitsForInputs.Format()
         : runbook.Steps.Any(step => step.AsksPerson && !Steps.Single(shown => shown.Id == step.Id).IsOff)
-            ? AppTexts.ShiftWaitsForManual.Format()
+            ? AppTexts.ScheduleWaitsForManual.Format()
             : runbook.Steps.Any(step => step.Changes && !Steps.Single(shown => shown.Id == step.Id).IsOff)
-                ? AppTexts.ShiftWaitsForChanges.Format()
+                ? AppTexts.ScheduleWaitsForChanges.Format()
                 : null;
 
     /// <summary>

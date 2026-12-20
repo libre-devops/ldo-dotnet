@@ -1,6 +1,7 @@
 <UserControl x:Class="LibreDevOps.Ldo.Desktop.Settings.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:LibreDevOps.Ldo.App.Settings;assembly=LibreDevOps.Ldo.App"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
              xmlns:settings="clr-namespace:LibreDevOps.Ldo.Desktop.Settings"
@@ -16,6 +17,78 @@
         <TextBlock Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Mono}" Text="{Binding Keys}" />
         <TextBlock Grid.Column="1" Style="{StaticResource Text.Body}" Text="{Binding What}" TextWrapping="Wrap" />
       </Grid>
+    </DataTemplate>
+
+    <!-- A schedule's form, for a new one or in a schedule's place: the runbook, the time, the days, what will happen, then Add or Save. Esc closes it. Drawn only where there is a form -->
+    <DataTemplate DataType="{x:Type app:ScheduleEditorViewModel}">
+      <Border Padding="14,12" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6">
+        <Border.InputBindings>
+          <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+        </Border.InputBindings>
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Heading}" />
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Margin="0,5,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Soft}" Text="{m:Text settings.schedules.runbook}" />
+            <ItemsControl Grid.Column="1" AutomationProperties.AutomationId="ShiftRunbooks" AutomationProperties.Name="{m:Text settings.schedules.runbook}" Focusable="False" ItemsSource="{Binding Runbooks}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <parts:Chip Margin="0,0,6,6" AutomationProperties.AutomationId="ShiftRunbook" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseRunbookCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+          <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Margin="0,7,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Soft}" Text="{m:Text settings.schedules.at}" />
+            <TextBox Grid.Column="1" VerticalAlignment="Top" AutomationProperties.AutomationId="ShiftAt" AutomationProperties.HelpText="{m:Text settings.schedules.at.hint}" AutomationProperties.Name="{m:Text settings.schedules.at}" Width="{DynamicResource Width.96}" Style="{StaticResource Input.Line}" Tag="{m:Text settings.schedules.at.hint}" Text="{Binding AtText, UpdateSourceTrigger=PropertyChanged}">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+            <TextBlock Grid.Column="2" Margin="10,8,0,0" VerticalAlignment="Top" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TimeProblem}" TextWrapping="Wrap" Visibility="{Binding HasTimeProblem, Converter={StaticResource Show.WhenTrue}}" />
+          </Grid>
+          <Grid Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Column.96}" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Margin="0,5,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Soft}" Text="{m:Text settings.schedules.days}" />
+            <StackPanel Grid.Column="1">
+              <ItemsControl AutomationProperties.AutomationId="ScheduleDays" AutomationProperties.Name="{m:Text settings.schedules.days}" Focusable="False" ItemsSource="{Binding Days}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <parts:Chip Margin="0,0,6,6" AutomationProperties.AutomationId="ScheduleDay" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ToggleDayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DaysProblem}" TextWrapping="Wrap" Visibility="{Binding HasDaysProblem, Converter={StaticResource Show.WhenTrue}}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Margin="0,10,0,0" AutomationProperties.AutomationId="ShiftExplained" Style="{StaticResource Text.Body}" Text="{Binding Explained}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <Button AutomationProperties.AutomationId="ScheduleSave" Command="{Binding SaveCommand}" Content="{Binding SaveText}" Style="{StaticResource Button.Primary}" />
+            <Button Margin="10,0,0,0" AutomationProperties.AutomationId="ScheduleCancel" Command="{Binding CancelCommand}" Content="{m:Text settings.schedules.cancel}" Style="{StaticResource Button.Quiet}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </DataTemplate>
   </UserControl.Resources>
   <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
@@ -168,42 +241,54 @@
         </StackPanel>
       </Border>
 
-      <!-- The runbook run, or offered, at the start of a shift: only while the app is open -->
-      <StackPanel Visibility="{Binding HasShift, Converter={StaticResource Show.WhenTrue}}">
-        <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.shift}" />
+      <!-- The runbooks run, or offered, at a time on the days chosen: only while the app is open. A form adds one, or opens in one's place to change it -->
+      <StackPanel Visibility="{Binding HasSchedules, Converter={StaticResource Show.WhenTrue}}">
+        <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.schedules}" />
         <Border Style="{StaticResource Card}">
-          <StackPanel Margin="18,14" DataContext="{Binding Shift}">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{DynamicResource Column.96}" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Margin="0,5,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.shift.runbook}" />
-              <ItemsControl Grid.Column="1" AutomationProperties.AutomationId="ShiftRunbooks" AutomationProperties.Name="{m:Text settings.shift.runbook}" Focusable="False" ItemsSource="{Binding Runbooks.Choices}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <parts:Chip Margin="0,0,6,6" AutomationProperties.AutomationId="ShiftRunbook" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.Runbooks.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Grid>
-            <Grid Margin="0,6,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{DynamicResource Column.96}" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Margin="0,7,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.shift.at}" />
-              <TextBox Grid.Column="1" AutomationProperties.AutomationId="ShiftAt" AutomationProperties.HelpText="{m:Text settings.shift.at.hint}" AutomationProperties.Name="{m:Text settings.shift.at}" Width="{DynamicResource Width.96}" Style="{StaticResource Input.Line}" Tag="{m:Text settings.shift.at.hint}" Text="{Binding AtText, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBlock Grid.Column="2" Margin="10,7,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
-            </Grid>
-            <TextBlock Margin="0,10,0,0" AutomationProperties.AutomationId="ShiftExplained" Style="{StaticResource Text.Body}" Text="{Binding Explained}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,6,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.shift.note}" TextWrapping="Wrap" />
+          <StackPanel Margin="18,14" DataContext="{Binding Schedules}">
+            <TextBlock Margin="0,0,0,10" AutomationProperties.AutomationId="SchedulesNone" Style="{StaticResource Text.Soft}" Text="{m:Text settings.schedules.none}" Visibility="{Binding HasNone, Converter={StaticResource Show.WhenTrue}}" />
+            <ItemsControl AutomationProperties.AutomationId="Schedules" AutomationProperties.Name="{m:Text settings.schedules}" Focusable="False" ItemsSource="{Binding Rows}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Margin="0,0,0,12" Padding="0,0,0,12" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                      <Grid Visibility="{Binding IsShowing, Converter={StaticResource Show.WhenTrue}}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="{DynamicResource Column.64}" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Top" FontWeight="SemiBold" Style="{StaticResource Text.Mono}" Text="{Binding AtText}" />
+                        <StackPanel Grid.Column="1">
+                          <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding DaysText}" TextWrapping="Wrap" />
+                          <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="ScheduleSaid" Text="{Binding Said}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                              <Style BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsGone}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Danger.Text}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Top" Orientation="Horizontal">
+                          <Button AutomationProperties.AutomationId="ScheduleEdit" AutomationProperties.Name="{Binding EditSpoken}" Click="OnScheduleFormOpening" Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text settings.schedules.edit}" Style="{StaticResource Button.Row}" />
+                          <Button Margin="6,0,0,0" AutomationProperties.AutomationId="ScheduleRemove" AutomationProperties.Name="{Binding RemoveSpoken}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{m:Text settings.schedules.remove}" Style="{StaticResource Button.Row}" />
+                        </StackPanel>
+                      </Grid>
+                      <ContentControl Content="{Binding Editor}" Focusable="False" IsVisibleChanged="OnScheduleFormShown" Visibility="{Binding IsEditing, Converter={StaticResource Show.WhenTrue}}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ContentControl Content="{Binding Adding}" Focusable="False" IsVisibleChanged="OnScheduleFormShown" Visibility="{Binding IsAdding, Converter={StaticResource Show.WhenTrue}}" />
+            <Button x:Name="AddSchedule" HorizontalAlignment="Left" AutomationProperties.AutomationId="ScheduleAdd" Click="OnScheduleFormOpening" Command="{Binding AddCommand}" Content="{m:Text settings.schedules.add}" Style="{StaticResource Button.Quiet}" Visibility="{Binding ShowsAdd, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock Margin="0,12,0,0" AutomationProperties.AutomationId="SchedulesZone" Style="{StaticResource Text.Soft}" Text="{Binding ZoneText}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,6,0,0" Style="{StaticResource Text.Soft}" Text="{m:Text settings.schedules.note}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
       </StackPanel>

@@ -33,7 +33,7 @@ public sealed class ToastsViewModelTests
     public void A_note_asking_something_of_the_person_stays_until_it_is_closed_and_is_no_failure()
     {
         ToastsViewModel toasts = new(clock);
-        toasts.Show(new ToastEventArgs("Shift start: Morning is ready.", stays: true));
+        toasts.Show(new ToastEventArgs("Scheduled runbook: Morning is ready.", stays: true));
 
         clock.Advance(TimeSpan.FromMinutes(10));
 

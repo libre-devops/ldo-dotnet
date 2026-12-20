@@ -470,21 +470,21 @@ public static partial class AppTexts
     /// <summary>Said when a step is turned back on.</summary>
     public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} enabled.");
 
-    /// <summary>Why a runbook waits for a person at the start of a shift: it changes something.</summary>
-    public static readonly TextEntry ShiftWaitsForChanges = new("runs.shift.waits.changes", "makes changes (PIM activation, Jira comment or issue)");
+    /// <summary>Why a scheduled runbook waits for a person to select Run: it changes something.</summary>
+    public static readonly TextEntry ScheduleWaitsForChanges = new("runs.schedule.waits.changes", "makes changes (PIM activation, Jira comment or issue)");
 
-    /// <summary>Why a runbook waits for a person at the start of a shift: it asks for something.</summary>
-    public static readonly TextEntry ShiftWaitsForInputs = new("runs.shift.waits.inputs", "requires inputs");
+    /// <summary>Why a scheduled runbook waits for a person to select Run: it asks for something.</summary>
+    public static readonly TextEntry ScheduleWaitsForInputs = new("runs.schedule.waits.inputs", "requires inputs");
 
-    /// <summary>Why a runbook waits for a person at the start of a shift: a step left on asks for their answer.</summary>
-    public static readonly TextEntry ShiftWaitsForManual = new("runs.shift.waits.manual", "includes manual checks");
+    /// <summary>Why a scheduled runbook waits for a person to select Run: a step left on asks for their answer.</summary>
+    public static readonly TextEntry ScheduleWaitsForManual = new("runs.schedule.waits.manual", "includes manual checks");
 
-    /// <summary>The note when the shift start's runbook runs by itself.</summary>
-    public static readonly TextEntry ShiftRunning = new("runs.shift.running", "Shift start: running {name}.");
+    /// <summary>The note when a scheduled runbook runs by itself.</summary>
+    public static readonly TextEntry ScheduleRunning = new("runs.schedule.running", "Scheduled runbook: running {name}.");
 
-    /// <summary>The note when the shift start's runbook waits for the person.</summary>
-    public static readonly TextEntry ShiftReady = new("runs.shift.ready", "Shift start: {name} is ready. It {why}, so select Run on its page to start it.");
+    /// <summary>The note when a scheduled runbook waits for the person.</summary>
+    public static readonly TextEntry ScheduleReady = new("runs.schedule.ready", "Scheduled runbook: {name} is ready. It {why}, so select Run on its page to start it.");
 
-    /// <summary>The note when the shift start's runbook is gone.</summary>
-    public static readonly TextEntry ShiftGone = new("runs.shift.gone", "Shift start: the selected runbook no longer exists. Choose another in Settings.");
+    /// <summary>The note when a scheduled runbook is gone, naming it by its id.</summary>
+    public static readonly TextEntry ScheduleGone = new("runs.schedule.gone", "Couldn't run scheduled runbook {runbook}: it was deleted or renamed. Edit or remove its schedule in Settings.");
 }

@@ -113,8 +113,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private readonly HuntLibrary huntLibrary = HuntLibrary.Empty;
     private readonly TimeProvider? clock;
 
-    // Runs or offers a runbook at the start of a shift, once the app has started; none on the welcome page.
-    private readonly ShiftStartWatch? shift;
+    // Runs or offers the scheduled runbooks, once the app has started; none on the welcome page.
+    private readonly ScheduleWatch? schedules;
     private readonly bool isDemo;
     private readonly Dictionary<string, (ShellViewModel Shell, PimPageViewModel Pim)> opened = new(StringComparer.Ordinal);
     private readonly Func<string?>? reload;
@@ -167,10 +167,10 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         huntLibrary = new HuntLibrary([.. DemoRunbooks.Hunts.Select(hunt => new HuntEntry(hunt.Id, hunt.Name, hunt.Purpose, hunt.Query, hunt.Runbook, hunt.Window))]);
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
 
-        // The demo's zoom, its time zone and its shift start last as long as it does. A shift starts
+        // The demo's zoom, its time zone and its schedules last as long as it does. A schedule runs
         // by this computer's time, whatever zone times are shown in.
-        shift = new ShiftStartWatch(clock, ShiftStart.Off, _ => { }, RunbookPage, Say);
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new ShiftStartViewModel(shift, RunbookPages), new TimesViewModel(shown));
+        schedules = new ScheduleWatch(clock, [], _ => { }, RunbookPage, Say);
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new SchedulesViewModel(schedules, RunbookPages), new TimesViewModel(shown));
         Open(DemoTenant.Profile);
     }
 
@@ -219,8 +219,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), session.Profile, folders, shown, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
-        shift = new ShiftStartWatch(clock, ShiftStartFile.Read(folders.ShiftStartFile), kept => _ = ShiftStartFile.Keep(folders.ShiftStartFile, kept), RunbookPage, Say);
-        Settings = SettingsPage(folders, looks, new ShiftStartViewModel(shift, RunbookPages), shown);
+        schedules = new ScheduleWatch(clock, ScheduleFile.Read(folders.SchedulesFile, folders.ShiftStartFile), kept => _ = ScheduleFile.Keep(folders.SchedulesFile, kept), RunbookPage, Say);
+        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown);
         Open(profile);
     }
 
@@ -267,7 +267,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Started = true;
         Jira?.CheckCommand.Execute(null);
         StartProfile();
-        shift?.Start();
+        schedules?.Start();
     }
 
     /// <summary>
@@ -318,7 +318,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     public void Retire()
     {
         StopWatching();
-        shift?.Dispose();
+        schedules?.Dispose();
         export?.Dispose();
         export = null;
         recorder?.Dispose();
@@ -449,7 +449,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     public void Dispose()
     {
         StopWatching();
-        shift?.Dispose();
+        schedules?.Dispose();
         // What is waiting goes first, before the parts its spans came from.
         export?.Dispose();
         cliSignIn?.Dispose();
@@ -476,7 +476,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // A runbook page by its id, in the frame on show.
     private RunbookPageViewModel? RunbookPage(string id) => RunbookPages().FirstOrDefault(page => page.Id == id);
 
-    // The runbooks a shift can start with: the team's and the person's own, not the setup check.
+    // The runbooks a schedule can run: the team's and the person's own, not the setup check.
     // There is no frame yet while the app is put together, when Settings is made.
     private IReadOnlyList<RunbookPageViewModel> RunbookPages() =>
         [.. Shell?.Pages.OfType<RunbookPageViewModel>().Where(page => page.Id != RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId)) ?? []];
@@ -537,7 +537,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     // The look read from the person's own file, and kept there whenever a part of it changes; the
     // time zone too, where there are pages to show times on.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, ShiftStartViewModel? shift = null, ShownClock? shown = null)
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null)
     {
         LookKeeper keeper = looks ?? new(folders.LookFile);
         Look look = keeper.Current;
@@ -546,7 +546,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
         TimesViewModel? times = shown is null ? null : new TimesViewModel(shown, choice => _ = keeper.Change(kept => kept with { Times = choice }));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), shift, times);
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times);
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.

@@ -15,7 +15,7 @@ public static partial class AppTexts
     public static readonly TextEntry SettingsTitle = new("settings.title", "Settings");
 
     /// <summary>What the Settings page holds.</summary>
-    public static readonly TextEntry SettingsIntro = new("settings.intro", "Appearance, keyboard shortcuts, shift start and app information. Changes apply immediately and are saved.");
+    public static readonly TextEntry SettingsIntro = new("settings.intro", "Appearance, keyboard shortcuts, scheduled runbooks and app information. Changes apply immediately and are saved.");
 
     /// <summary>The heading over how the app looks.</summary>
     public static readonly TextEntry SettingsLook = new("settings.look", "appearance", kind: TextKind.Label);
@@ -59,7 +59,7 @@ public static partial class AppTexts
     /// <summary>What the choice of time zone does.</summary>
     public static readonly TextEntry SettingsTimesAbout = new(
         "settings.times.about",
-        "Local time uses this device's time zone: {zone}. Pages, runbook tables and hunting results show times in the selected zone; a page updates on its next refresh. Run reports and copied or saved tables always use UTC, as the service returns them. Jira records are dated in the selected zone. Shift start always uses local time.");
+        "Local time uses this device's time zone: {zone}. Pages, runbook tables and hunting results show times in the selected zone; a page updates on its next refresh. Run reports and copied or saved tables always use UTC, as the service returns them. Jira records are dated in the selected zone. Scheduled runbooks always use local time.");
 
     /// <summary>Said while Windows' contrast theme is on, when neither choice makes a difference.</summary>
     public static readonly TextEntry SettingsThemeContrast = new("settings.theme.contrast", "A Windows contrast theme is on, so the app uses its colours. These settings apply when it's off.");
@@ -220,42 +220,147 @@ public static partial class AppTexts
     /// <summary>A shortcut: closing and clearing.</summary>
     public static readonly TextEntry KeysEscape = new("keys.escape", "Close the command palette or profile picker");
 
-    /// <summary>The heading of the shift start's part of Settings.</summary>
-    public static readonly TextEntry ShiftHeading = new("settings.shift", "shift start", kind: TextKind.Label);
+    /// <summary>The heading of the scheduled runbooks' part of Settings.</summary>
+    public static readonly TextEntry SchedulesHeading = new("settings.schedules", "scheduled runbooks", kind: TextKind.Label);
 
-    /// <summary>The label of the runbook run at the start of a shift.</summary>
-    public static readonly TextEntry ShiftRunbook = new("settings.shift.runbook", "Runbook", kind: TextKind.Label);
+    /// <summary>Said in place of the list when there are no schedules.</summary>
+    public static readonly TextEntry SchedulesNone = new("settings.schedules.none", "No scheduled runbooks.");
 
-    /// <summary>The label of the time a shift starts.</summary>
-    public static readonly TextEntry ShiftAt = new("settings.shift.at", "Start time", kind: TextKind.Label);
+    /// <summary>The button that opens the form for a new schedule.</summary>
+    public static readonly TextEntry SchedulesAdd = new("settings.schedules.add", "Add schedule...");
+
+    /// <summary>The button that opens a schedule's form in its place in the list.</summary>
+    public static readonly TextEntry SchedulesEdit = new("settings.schedules.edit", "Edit...");
+
+    /// <summary>The button that removes a schedule.</summary>
+    public static readonly TextEntry SchedulesRemove = new("settings.schedules.remove", "Remove");
+
+    /// <summary>What a screen reader says for a schedule's Edit button, so each row's sounds its own.</summary>
+    public static readonly TextEntry SchedulesEditSpoken = new("settings.schedules.edit.spoken", "Edit schedule: {name}, {at}, {days}");
+
+    /// <summary>What a screen reader says for a schedule's Remove button.</summary>
+    public static readonly TextEntry SchedulesRemoveSpoken = new("settings.schedules.remove.spoken", "Remove schedule: {name}, {at}, {days}");
+
+    /// <summary>What a screen reader says for a line of the list.</summary>
+    public static readonly TextEntry SchedulesRowSpoken = new("settings.schedules.row.spoken", "{name}, {at}, {days}");
+
+    /// <summary>A schedule whose runbook runs by itself, with when it next runs.</summary>
+    public static readonly TextEntry SchedulesRuns = new("settings.schedules.runs", "It's read-only, so it runs automatically. Next run: {next}.");
+
+    /// <summary>A schedule whose runbook waits for the person, with why and when it is next offered.</summary>
+    public static readonly TextEntry SchedulesOffered = new("settings.schedules.offered", "It {why}, so a notification prompts you to run it. Next run: {next}.");
+
+    /// <summary>A schedule whose runbook is not among those the app has now.</summary>
+    public static readonly TextEntry SchedulesGone = new("settings.schedules.gone", "Runbook not found: it was deleted or renamed, so this schedule doesn't run. Edit it to select another runbook, or remove it.");
+
+    /// <summary>The form's heading for a new schedule.</summary>
+    public static readonly TextEntry SchedulesAdding = new("settings.schedules.adding", "Add schedule");
+
+    /// <summary>The form's heading for a schedule being changed.</summary>
+    public static readonly TextEntry SchedulesEditing = new("settings.schedules.editing", "Edit schedule");
+
+    /// <summary>The label of the runbook a schedule runs.</summary>
+    public static readonly TextEntry SchedulesRunbook = new("settings.schedules.runbook", "Runbook", kind: TextKind.Label);
+
+    /// <summary>The label of the time a schedule runs at.</summary>
+    public static readonly TextEntry SchedulesAt = new("settings.schedules.at", "Time", kind: TextKind.Label);
 
     /// <summary>An example of a time of day.</summary>
-    public static readonly TextEntry ShiftAtHint = new("settings.shift.at.hint", "08:00");
+    public static readonly TextEntry SchedulesAtHint = new("settings.schedules.at.hint", "08:00");
 
-    /// <summary>The chip for no runbook at the start of a shift.</summary>
-    public static readonly TextEntry ShiftOff = new("settings.shift.off", "Off");
+    /// <summary>The label of the days a schedule runs on.</summary>
+    public static readonly TextEntry SchedulesDays = new("settings.schedules.days", "Days", kind: TextKind.Label);
 
     /// <summary>A time typed that is not one.</summary>
-    public static readonly TextEntry ShiftAtBad = new("settings.shift.at.bad", "Enter a time, such as 08:00.");
+    public static readonly TextEntry SchedulesAtBad = new("settings.schedules.at.bad", "Enter a time, such as 08:00.");
 
-    /// <summary>What the shift start does when it is off.</summary>
-    public static readonly TextEntry ShiftExplainOff = new("settings.shift.explain.off", "Off. Select a runbook to run at the start of each shift.");
+    /// <summary>No day chosen.</summary>
+    public static readonly TextEntry SchedulesDaysNone = new("settings.schedules.days.none", "Select at least one day.");
 
-    /// <summary>What the shift start does for a runbook that only reads.</summary>
-    public static readonly TextEntry ShiftExplainRuns = new("settings.shift.explain.runs", "{name} is read-only, so it runs automatically once a day from {at}. Next run: {next}.");
+    /// <summary>The form's button that adds the schedule.</summary>
+    public static readonly TextEntry SchedulesFormAdd = new("settings.schedules.save.new", "Add");
 
-    /// <summary>What the shift start does for a runbook that waits for a person.</summary>
-    public static readonly TextEntry ShiftExplainOffered = new("settings.shift.explain.offered", "{name} {why}, so from {at} a notification prompts you to run it once a day. Next run: {next}.");
+    /// <summary>The form's button that keeps a schedule's changes.</summary>
+    public static readonly TextEntry SchedulesFormSave = new("settings.schedules.save", "Save");
 
-    /// <summary>The shift start's runbook is not among those the app has now.</summary>
-    public static readonly TextEntry ShiftExplainGone = new("settings.shift.explain.gone", "The selected runbook no longer exists. Choose another, or Off.");
+    /// <summary>The form's button that closes it, changing nothing.</summary>
+    public static readonly TextEntry SchedulesFormCancel = new("settings.schedules.cancel", "Cancel");
 
-    /// <summary>The next shift start, today.</summary>
-    public static readonly TextEntry ShiftNextToday = new("settings.shift.next.today", "today at {at}");
+    /// <summary>The form before a runbook is chosen.</summary>
+    public static readonly TextEntry SchedulesExplainNone = new("settings.schedules.explain.none", "Select a runbook.");
 
-    /// <summary>The next shift start, tomorrow.</summary>
-    public static readonly TextEntry ShiftNextTomorrow = new("settings.shift.next.tomorrow", "tomorrow at {at}");
+    /// <summary>What the form's schedule does for a runbook that only reads.</summary>
+    public static readonly TextEntry SchedulesExplainRuns = new("settings.schedules.explain.runs", "{name} is read-only, so it runs automatically. Next run: {next}.");
 
-    /// <summary>What the shift start needs.</summary>
-    public static readonly TextEntry ShiftNote = new("settings.shift.note", "Shift start works only while the app is open on this device; if the app opens after the start time, it runs then. It isn't a scheduled task, and a sign-in step never signs you in automatically.");
+    /// <summary>What the form's schedule does for a runbook that waits for the person.</summary>
+    public static readonly TextEntry SchedulesExplainOffered = new("settings.schedules.explain.offered", "{name} {why}, so a notification prompts you to run it. Next run: {next}.");
+
+    /// <summary>The form's runbook is not among those the app has now.</summary>
+    public static readonly TextEntry SchedulesExplainGone = new("settings.schedules.explain.gone", "Runbook not found: it was deleted or renamed. Select another runbook.");
+
+    /// <summary>The next run, today.</summary>
+    public static readonly TextEntry SchedulesNextToday = new("settings.schedules.next.today", "today at {at}");
+
+    /// <summary>The next run, tomorrow.</summary>
+    public static readonly TextEntry SchedulesNextTomorrow = new("settings.schedules.next.tomorrow", "tomorrow at {at}");
+
+    /// <summary>The next run, later this week.</summary>
+    public static readonly TextEntry SchedulesNextDay = new("settings.schedules.next.day", "{day} at {at}");
+
+    /// <summary>The next run, a week from today.</summary>
+    public static readonly TextEntry SchedulesNextWeek = new("settings.schedules.next.week", "next {day} at {at}");
+
+    /// <summary>A schedule's days when it runs on all seven.</summary>
+    public static readonly TextEntry SchedulesEveryDay = new("settings.schedules.every.day", "Every day");
+
+    /// <summary>Three days or more in a row, such as Mon to Fri.</summary>
+    public static readonly TextEntry SchedulesDayRange = new("settings.schedules.day.range", "{first} to {last}");
+
+    /// <summary>Monday, short, as its chip says.</summary>
+    public static readonly TextEntry SchedulesMon = new("settings.schedules.mon", "Mon");
+
+    /// <summary>Tuesday, short.</summary>
+    public static readonly TextEntry SchedulesTue = new("settings.schedules.tue", "Tue");
+
+    /// <summary>Wednesday, short.</summary>
+    public static readonly TextEntry SchedulesWed = new("settings.schedules.wed", "Wed");
+
+    /// <summary>Thursday, short.</summary>
+    public static readonly TextEntry SchedulesThu = new("settings.schedules.thu", "Thu");
+
+    /// <summary>Friday, short.</summary>
+    public static readonly TextEntry SchedulesFri = new("settings.schedules.fri", "Fri");
+
+    /// <summary>Saturday, short.</summary>
+    public static readonly TextEntry SchedulesSat = new("settings.schedules.sat", "Sat");
+
+    /// <summary>Sunday, short.</summary>
+    public static readonly TextEntry SchedulesSun = new("settings.schedules.sun", "Sun");
+
+    /// <summary>Monday, as a screen reader says its chip and the next run names it.</summary>
+    public static readonly TextEntry SchedulesMonday = new("settings.schedules.monday", "Monday");
+
+    /// <summary>Tuesday.</summary>
+    public static readonly TextEntry SchedulesTuesday = new("settings.schedules.tuesday", "Tuesday");
+
+    /// <summary>Wednesday.</summary>
+    public static readonly TextEntry SchedulesWednesday = new("settings.schedules.wednesday", "Wednesday");
+
+    /// <summary>Thursday.</summary>
+    public static readonly TextEntry SchedulesThursday = new("settings.schedules.thursday", "Thursday");
+
+    /// <summary>Friday.</summary>
+    public static readonly TextEntry SchedulesFriday = new("settings.schedules.friday", "Friday");
+
+    /// <summary>Saturday.</summary>
+    public static readonly TextEntry SchedulesSaturday = new("settings.schedules.saturday", "Saturday");
+
+    /// <summary>Sunday.</summary>
+    public static readonly TextEntry SchedulesSunday = new("settings.schedules.sunday", "Sunday");
+
+    /// <summary>Which time zone the schedules' times and days are in, naming this device's: the choice under Times does not change it.</summary>
+    public static readonly TextEntry SchedulesZone = new("settings.schedules.zone", "Schedules use this device's time zone: {zone}.");
+
+    /// <summary>What the schedules need.</summary>
+    public static readonly TextEntry SchedulesNote = new("settings.schedules.note", "Schedules run only while the app is open on this device; they aren't Windows scheduled tasks. If the app opens after a schedule's time, it runs then. A sign-in step never signs you in automatically.");
 }

@@ -4,12 +4,12 @@
 
 - Runbooks: Preview, beside Run, runs every read of a runbook and shows what each change would
   send without sending it: the PIM request, the Jira comment, or the Jira issue with its fields and
-  description. A preview is never kept in the run history, never counts as a shift start's run and
-  offers no Re-run failed steps, and its report says at the top that it was a preview.
+  description. A preview is never kept in the run history, never counts as a scheduled runbook's run
+  and offers no Re-run failed steps, and its report says at the top that it was a preview.
 - Runbooks: a Manual check step for a check made by hand, such as reading the phishing mailbox.
   It shows its instructions and an optional link, and waits for Done, Found something (with a
   note) or Skip while the other steps run. Its answer goes in the run report and the Jira record,
-  run conditions and Checks before it count it, and a runbook with one is offered at shift start,
+  run conditions and Checks before it count it, and a runbook with one is offered by its schedule,
   never run by itself. Steps now start as soon as the steps they wait for end, so a long step holds
   up only the steps after it.
 - Runbooks: an incidents check's table has Devices, Users and Updated columns, and a hunt after it
@@ -18,6 +18,13 @@
   created or last updated, and from the service sources chosen; the builder's card has chips for
   each (`owner`, `window: any`, `by` and `sources` in the file). A runbook written before reads as
   it did.
+- Settings: shift start is now scheduled runbooks, a list of schedules, each a runbook, a time and
+  the days of the week it runs on (Monday to Friday for a new one). Add schedule... asks for the
+  three and says what will happen; Edit... changes a schedule in its place and Remove takes it
+  out. Schedules due together run one after the other. A schedule keeps its runbook when you rename
+  the runbook in the builder, and one whose runbook was deleted says so and never runs. The shift
+  start you had is the first schedule, on every day as before; it's kept in `schedules.json`, and
+  `shift-start.json` is left as it was.
 
 ## 0.4.1
 

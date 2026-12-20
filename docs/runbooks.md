@@ -286,7 +286,7 @@ counted as run, and is no warning. A step can run only if it ended with a warnin
 (`needs_look`, see [Only if](#only-if)): Found something is a warning, and a check skipped is
 left out, as a step not needed is. Checks before it counts it.
 
-A runbook with a manual check is never run by itself at shift start (see [Shift start](#shift-start)).
+A runbook with a manual check is never run by itself on a schedule (see [Scheduled runbooks](#scheduled-runbooks)).
 The step's span covers the wait, from when it asks to your answer (see
 [Telemetry](telemetry.md#what-a-span-holds)).
 
@@ -815,8 +815,8 @@ with what each change would send.
 
 A preview is never kept in the runs kept, never counts as today's run, and offers no **Re-run
 failed steps**: after one, **Run** starts from the first step. **Cancel preview** stops it. A
-shift start never previews: when its time comes during a preview, it runs or offers the runbook
-once the preview ends.
+[schedule](#scheduled-runbooks) never previews: when its time comes during a preview of its
+runbook, it runs or offers the runbook once the preview ends.
 
 ## Stopping a run
 
@@ -827,27 +827,51 @@ say so, and **Re-run failed steps** runs them and whatever had not started. Only
 does this: a request that times out inside a step fails that step, and the steps that do not need
 it carry on. It also ends the wait of a manual check, which Re-run failed steps asks again.
 
-## Shift start
+## Scheduled runbooks
 
-Settings has a **shift start**: a runbook, or Off, and a time of day, 08:00 until you type
-another. From that time, once a day, while the app is open on this computer:
+Settings has **scheduled runbooks**: a list of schedules, each a runbook, a time of day and the
+days of the week it runs on. **Add schedule...** opens a form: pick the runbook from your runbooks
+(the team's and your own), type the time (08:00 until you type another) and turn days on or off
+(Monday to Friday until you change them). The form says what will happen and when it next runs
+before you add it. **Edit...** opens the same form in the schedule's place, and **Remove** takes
+it out. The list is in the order of the times.
+
+From its time, on each of its days, while the app is open on this computer, a schedule does its
+runbook once:
 
 - A runbook that only reads (hunts, checks of incidents, alerts, devices, expiry, approvals,
   tables, Defender for Cloud, and reading your PIM roles) runs by itself, and a note in the corner
   says so.
 - A runbook that changes something (a PIM step that activates a role, a Jira record or a raised
-  issue), asks for something at Run, or includes a manual check is never run by itself. A note offers it and stays until you
-  close it; its Open button shows the runbook's page, and it runs when you press Run there. A step that changes something which you have
-  turned off on the page does not count.
+  issue), asks for something at Run, or includes a manual check is never run by itself. A note
+  offers it and stays until you close it; its Open button shows the runbook's page, and it runs
+  when you press Run there. A step that changes something which you have turned off on the page
+  does not count.
 
 Opened later than the time, the app does it at once; left open, it does it when the time comes. A
-day done is kept, so opening the app again that day does nothing more. Choosing a runbook, or a
-time, already past today starts tomorrow, so a choice never runs anything there and then.
+day the app is not open is not made up later, so a schedule for one day of the week waits for the
+next week. A day done is kept, so opening the app again that day does nothing more, and neither
+does changing a schedule that has run that day. A schedule added or changed after its time today
+starts on its next day, so a choice never runs anything there and then.
 
-It is not a scheduled task: nothing happens while the app is closed. The run's sign-in step never
-signs you in by itself, so a sign-in that has run out stops the run where it would stop a run you
-started, and says so. The choice is kept in `shift-start.json` in the app's local folder, on this
-computer only; the demo keeps it in memory.
+Schedules due at the same time run one after the other, in the order of their times; a runbook
+already running is left to finish and not started again, and a runbook in two schedules due at
+once runs once. A schedule follows its runbook by the runbook's id, so renaming a runbook in the
+builder keeps its schedules. A schedule whose runbook is gone (deleted, or its id changed in the
+settings file) says so in its line and never runs: when its time comes, a note says so and stays
+until you close it. Edit it to pick another runbook, or remove it.
+
+Times and days are this computer's own, whatever zone Times shows times in: a shift starts by
+the clock on the wall, so a schedule at 08:00 runs at 08:00 local time, summer and winter. The
+section names this computer's zone.
+
+It is not a Windows scheduled task: nothing happens while the app is closed. The run's sign-in
+step never signs you in by itself, so a sign-in that has run out stops the run where it would stop
+a run you started, and says so. The schedules are kept in `schedules.json` in the app's local
+folder, on this computer only; the demo keeps them in memory. The single shift start of version
+0.4.1 and earlier, kept in `shift-start.json` there, is read as the first schedule, on every day
+of the week as it ran then, until the list is first changed or a schedule has run; the app never
+writes or deletes that file, so going back to 0.4.1 finds it as it was.
 
 ## Notes in the corner
 
@@ -856,8 +880,8 @@ went, and so does each role a PIM request was sent for. A note goes after six se
 while the pointer or the keyboard is on it; a note about a failure stays until you close it. At
 most three show. Each says what the page it came from also says, so closing one loses nothing.
 
-A note about a page has an **Open** button that shows it: the run that ended, the runbook a shift
-start ran or offers, the runbook just saved in the builder, or PIM for a role about to end. A note
+A note about a page has an **Open** button that shows it: the run that ended, the runbook a
+schedule ran or offers, the runbook just saved in the builder, or PIM for a role about to end. A note
 about something that can be undone, a step taken out in the builder, has an **Undo** button too,
 which is off once it can no longer be undone.
 

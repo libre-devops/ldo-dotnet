@@ -533,14 +533,14 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual((StepState.Succeeded, "Done"), (page.Steps[0].State, page.Steps[0].StatusLine));
     }
 
-    // At shift start a runbook with a manual check left on is offered, never run by itself.
+    // On a schedule a runbook with a manual check left on is offered, never run by itself.
     [TestMethod]
-    public void A_runbook_with_a_manual_check_left_on_waits_for_the_person_at_shift_start()
+    public void A_runbook_with_a_manual_check_left_on_waits_for_the_person_on_a_schedule()
     {
         RunbookPageViewModel page = Page(FakeStep.Passing("a"), Check("mailbox", "a"));
         RunbookPageViewModel off = new(FakeStep.Book(FakeStep.Passing("a"), Check("mailbox", "a")), new RunbookRunner(clock), clock, history, new HashSet<string>(["mailbox"], StringComparer.Ordinal));
 
-        Assert.AreEqual(AppTexts.ShiftWaitsForManual.Format(), page.WaitsForPerson);
+        Assert.AreEqual(AppTexts.ScheduleWaitsForManual.Format(), page.WaitsForPerson);
         Assert.IsNull(off.WaitsForPerson);
         Assert.IsNull(Page(FakeStep.Passing("a")).WaitsForPerson);
     }

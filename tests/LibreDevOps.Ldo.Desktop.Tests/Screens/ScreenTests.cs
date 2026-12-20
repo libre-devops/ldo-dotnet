@@ -1016,7 +1016,7 @@ public sealed class ScreenTests
         app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
         RunbookPageViewModel review = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/mailbox-review");
         app.Shell.CurrentPage = review;
-        Assert.AreEqual(AppTexts.ShiftWaitsForManual.Format(), review.WaitsForPerson);
+        Assert.AreEqual(AppTexts.ScheduleWaitsForManual.Format(), review.WaitsForPerson);
         review.RunCommand.Execute(null);
         PassUntil(clock, review, "Succeeded Running Succeeded");
         RunbookStepViewModel asking = review.Steps[1];
@@ -2803,40 +2803,79 @@ public sealed class ScreenTests
         Assert.IsTrue(File.Exists(picture.Path));
     });
 
-    // Chosen on the Settings page; the next morning, a runbook that changes things is offered in a
-    // note that stays, and not run.
+    // Set on the Settings page: a line for each schedule, in the order of their times, and the form
+    // that adds one, at the usual width, the narrowest, in the light theme and at a text size of
+    // 150%. The next morning, a runbook that changes things is offered in a note that stays, and not run.
     [TestMethod]
-    public void The_shift_start_is_chosen_in_settings_and_a_runbook_that_changes_things_is_offered_in_a_note() => UiThreadHost.Run(() =>
+    public void Scheduled_runbooks_are_set_in_settings_and_one_that_changes_things_is_offered_in_a_note() => UiThreadHost.Run(() =>
     {
         FakeTimeProvider clock = Clock();
         using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
         app.Shell.CurrentPage = app.Settings;
-        ShiftStartViewModel shift = app.Settings.Shift!;
-        shift.Runbooks.ChooseCommand.Execute(shift.Runbooks.Choices.Single(choice => choice.Text == "Windows 11 daily checks"));
-        shift.AtText = "07:30";
-        ShellView view = new() { DataContext = app.Shell };
-        view.Measure(new Size(Width, Height));
-        view.Arrange(new Rect(0, 0, Width, Height));
-        view.UpdateLayout();
-        TextBox at = Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "ShiftAt");
-        at.BringIntoView(new Rect(0, 0, at.ActualWidth, Height - 200));
+        SchedulesViewModel schedules = app.Settings.Schedules!;
+        AddSchedule(schedules, "Friday handover", "16:00", ScheduleDays.Friday);
+        AddSchedule(schedules, "Windows 11 daily checks", "07:30", ScheduleDays.Weekdays);
+        schedules.AddCommand.Execute(null);
+        ScheduleEditorViewModel form = schedules.Adding!;
+        form.ChooseRunbookCommand.Execute(form.Runbooks.Single(chip => chip.Text == "Device investigation"));
+        form.AtText = "12:00";
 
-        Picture settings = Picture.Of(view, Width, Height, "settings-shift");
+        (Picture picture, ShellView view) = SchedulesInSight(app.Shell, Width, Height, "settings-schedules");
 
-        Assert.AreEqual("Windows 11 daily checks makes changes (PIM activation, Jira comment or issue), so from 07:30 a notification prompts you to run it once a day. Next run: tomorrow at 07:30.", shift.Explained);
-        app.Start();
+        Assert.AreEqual("Windows 11 daily checks, 07:30, Mon to Fri|Friday handover, 16:00, Fri", string.Join('|', schedules.Rows));
+        Assert.AreEqual("It makes changes (PIM activation, Jira comment or issue), so a notification prompts you to run it. Next run: tomorrow at 07:30.", schedules.Rows[0].Said);
+        Assert.AreEqual("It includes manual checks, so a notification prompts you to run it. Next run: Friday at 16:00.", schedules.Rows[1].Said);
+        Assert.AreEqual("Device investigation requires inputs, so a notification prompts you to run it. Next run: today at 12:00.", form.Explained);
+        // What the UI tests reach for, each drawn.
+        string[] reached = ["ScheduleEdit", "ScheduleRemove", "ShiftRunbooks", "ShiftRunbook", "ShiftAt", "ScheduleDay", "ShiftExplained", "ScheduleSave", "ScheduleCancel", "SchedulesZone"];
+        foreach (string id in reached)
+        {
+            Assert.IsTrue(Descendants(view).Any(element => AutomationProperties.GetAutomationId(element) == id && IsShown(element)), id);
+        }
+
+        AssertDrawn(picture);
+        AssertDrawnAt(SchedulesInSight(app.Shell, 960, Height, "settings-schedules-960").Picture, 960);
+        AssertLight(Light(app, () => SchedulesInSight(app.Shell, Width, Height, "light-settings-schedules").Picture));
+        TextViewModel text = app.Settings.Appearance.Text;
+        try
+        {
+            using Appearance larger = new(Application.Current.Resources, new DarkWindows());
+            larger.Follow(app.Settings.Appearance);
+            text.TextFont = text.TextFonts.FirstOrDefault(font => font.Family == "Verdana") ?? text.TextFonts[0];
+            for (int step = 0; step < 5; step++)
+            {
+                text.LargerCommand.Execute(null);
+            }
+
+            Assert.AreEqual(150, text.Size);
+            AssertDrawn(SchedulesInSight(app.Shell, Width, TallHeight, "text-150-settings-schedules").Picture);
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark, at 100%, the note's Settings page included.
+            text.AsWindowsCommand.Execute(null);
+            text.TextFont = text.TextFonts[0];
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+
+        form.CancelCommand.Execute(null);
         UiThreadHost.Advance(clock, TimeSpan.FromHours(22.5));
-        UiThreadHost.Until(() => app.Shell.Toasts.Items.Any(note => note.Text.StartsWith("Shift start", StringComparison.Ordinal)));
-        Picture note = Draw(app.Shell, "shift-note");
+        UiThreadHost.Until(() => app.Shell.Toasts.Items.Any(note => note.Text.StartsWith("Scheduled runbook", StringComparison.Ordinal)));
+        Picture offered = Draw(app.Shell, "schedule-note");
 
         RunbookPageViewModel daily = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DailyChecksId));
         Assert.AreEqual((false, false), (daily.IsRunning, daily.HasRun));
-        ToastViewModel offer = app.Shell.Toasts.Items.Single(item => item.Text.StartsWith("Shift start", StringComparison.Ordinal));
+        ToastViewModel offer = app.Shell.Toasts.Items.Single(item => item.Text.StartsWith("Scheduled runbook", StringComparison.Ordinal));
+        Assert.AreEqual("Scheduled runbook: Windows 11 daily checks is ready. It makes changes (PIM activation, Jira comment or issue), so select Run on its page to start it.", offer.Text);
         Assert.AreEqual((true, true), (offer.Stays, offer.CanOpen));
-        Assert.IsTrue(File.Exists(settings.Path));
-        AssertDrawn(note);
+        AssertDrawn(offered);
         offer.OpenCommand.Execute(null);
         Assert.AreSame(daily, app.Shell.CurrentPage);
+
+        // The views drawn above follow the page to the runbook: they bind to it now, while the app is
+        // here. Left for later, the bindings were made as the test process ended, and WPF threw.
+        UiThreadHost.Settle();
     });
 
     [TestMethod]
@@ -3255,6 +3294,35 @@ public sealed class ScreenTests
         editor.ScrollToVerticalOffset(above.TranslatePoint(new Point(0, 0), (UIElement)editor.Content).Y - 8);
         view.UpdateLayout();
         return (Picture.Of(view, width, Height, name), view);
+    }
+
+    // The Settings page drawn with its scheduled runbooks scrolled up into sight, from their heading.
+    private static (Picture Picture, ShellView View) SchedulesInSight(ShellViewModel shell, int width, int height, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(width, height));
+        view.Arrange(new Rect(0, 0, width, height));
+        view.UpdateLayout();
+        ItemsControl list = Find<ItemsControl>(view, each => AutomationProperties.GetAutomationId(each) == "Schedules");
+        ScrollViewer page = Ancestor<ScrollViewer>(list);
+        page.ScrollToVerticalOffset(list.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 72);
+        view.UpdateLayout();
+        return (Picture.Of(view, width, height, name), view);
+    }
+
+    // A schedule added as a person adds one: the runbook's chip, the time typed, and the days turned on or off.
+    private static void AddSchedule(SchedulesViewModel schedules, string runbook, string at, ScheduleDays days)
+    {
+        schedules.AddCommand.Execute(null);
+        ScheduleEditorViewModel form = schedules.Adding!;
+        form.ChooseRunbookCommand.Execute(form.Runbooks.Single(chip => chip.Text == runbook));
+        form.AtText = at;
+        foreach (ScheduleDayViewModel day in form.Days.Where(day => day.IsOn != ((days & day.Day) != ScheduleDays.None)).ToList())
+        {
+            form.ToggleDayCommand.Execute(day);
+        }
+
+        form.SaveCommand.Execute(null);
     }
 
     // A picture at the window's usual width, or at the narrowest it may be, where the page's own

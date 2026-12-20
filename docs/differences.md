@@ -146,9 +146,10 @@ or more.
 - **A step can run only if an earlier one found something.** `only_if` chains a runbook's steps
   (hunt deeper only if the alerts check found some), which a shell script around the CLI would do
   with its own `if`. A step not needed sends nothing and lets the rest run.
-- **A shift start runs a runbook while the app is open** (Settings): one that only reads runs by
-  itself once a day from a time of day, and one that changes something is only offered in a note.
-  The CLI is run by something else, such as cron, and has nothing like it.
+- **Scheduled runbooks run while the app is open** (Settings): each schedule is a runbook, a time
+  of day and days of the week. One that only reads runs by itself once on each of its days from its
+  time, and one that changes something is only offered in a note. The CLI is run by something
+  else, such as cron, and has nothing like it.
 
 ## Cases
 

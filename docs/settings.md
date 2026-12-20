@@ -50,9 +50,9 @@ applies at once to a runbook's tables; a page shows it from its next read. A PIM
 says UTC after it, so it is never in doubt. What leaves the app keeps the time as the
 service gave it, in UTC with its `Z`: a runbook's report, a table copied or saved as CSV, a value
 a hunt's filter takes, and what is sent to Jira. The day a Jira record, a raised issue's summary
-and Hunting's Add Jira comment are dated is today in the zone chosen. The shift start's time is
-always this computer's, since it is the time your shift starts. The demo starts on As Windows and
-keeps nothing.
+and Hunting's Add Jira comment are dated is today in the zone chosen. A scheduled runbook's time
+and days are always this computer's, since they are when your shift starts. The demo starts on As
+Windows and keeps nothing.
 
 ## Code colours
 

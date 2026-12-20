@@ -70,20 +70,23 @@ public sealed class SettingsPageViewModelTests
     }
 
     [TestMethod]
-    public void The_shift_start_shows_when_there_is_one_and_offers_the_runbooks_there_are_as_the_page_is_shown()
+    public void The_scheduled_runbooks_show_when_there_are_some_and_offer_the_runbooks_there_are_as_the_page_is_shown()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 17, 7, 0, 0, TimeSpan.Zero));
         using RunHistory history = new(null);
-        using ShiftStartWatch watch = new(clock, ShiftStart.Off, _ => { }, _ => null, _ => { });
         List<RunbookPageViewModel> pages = [];
-        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true, shift: new ShiftStartViewModel(watch, () => pages));
+        using ScheduleWatch watch = new(clock, [new Schedule("book", new TimeOnly(8, 0), ScheduleDays.Weekdays)], _ => { }, id => pages.FirstOrDefault(page => page.Id == id), _ => { });
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true, schedules: new SchedulesViewModel(watch, () => pages));
+        page.Schedules!.AddCommand.Execute(null);
         pages.Add(new RunbookPageViewModel(FakeStep.Book(FakeStep.Passing("a")), new RunbookRunner(clock), clock, history));
 
         page.IsShown = true;
 
-        Assert.IsTrue(page.HasShift);
-        Assert.AreEqual("Off|A runbook for tests", string.Join('|', page.Shift!.Runbooks.Choices.Select(choice => choice.Text)));
+        Assert.IsTrue(page.HasSchedules);
+        Assert.AreEqual(("A runbook for tests", false), (page.Schedules.Rows.Single().Name, page.Schedules.Rows.Single().IsGone));
+        Assert.AreEqual("A runbook for tests", string.Join('|', page.Schedules.Adding!.Runbooks.Select(choice => choice.Text)));
+        SpokenLines.AssertEachSaysWhatItIs(page);
         page.IsShown = false;
-        Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasShift);
+        Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasSchedules);
     }
 }

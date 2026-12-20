@@ -23,9 +23,9 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <param name="copy">Puts text on the clipboard, saying whether it could.</param>
     /// <param name="appearance">The theme and the code's colours; Windows' own and the app's when null.</param>
     /// <param name="kql">The switch for Microsoft's KQL parser; off, and with no licence to show, when null.</param>
-    /// <param name="shift">The shift start; the part is not shown when null.</param>
+    /// <param name="schedules">The scheduled runbooks; the part is not shown when null.</param>
     /// <param name="times">The time zone times are shown in; the choice is not shown when null.</param>
-    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null, ShiftStartViewModel? shift = null, TimesViewModel? times = null)
+    public SettingsPageViewModel(ZoomViewModel zoom, string version, string? settingsFile, Func<string, bool> copy, AppearanceViewModel? appearance = null, KqlParserViewModel? kql = null, SchedulesViewModel? schedules = null, TimesViewModel? times = null)
         : base("settings", AppTexts.SettingsName.Format())
     {
         Zoom = zoom ?? throw new ArgumentNullException(nameof(zoom));
@@ -35,7 +35,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         VersionText = AppTexts.SettingsVersion.Format(new TextValue("version", version));
         RuntimeText = AppTexts.SettingsRuntime.Format(new TextValue("runtime", RuntimeInformation.FrameworkDescription), new TextValue("os", RuntimeInformation.OSDescription));
         SettingsFileText = settingsFile ?? AppTexts.SettingsFileNone.Format();
-        Shift = shift;
+        Schedules = schedules;
         Times = times;
 
         // The runbooks offered are those there are when the page is shown.
@@ -43,16 +43,16 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         {
             if (changed.PropertyName == nameof(IsShown) && IsShown)
             {
-                Shift?.Refresh();
+                Schedules?.Refresh();
             }
         };
     }
 
-    /// <summary>The shift start, or null when there is none to set.</summary>
-    public ShiftStartViewModel? Shift { get; }
+    /// <summary>The scheduled runbooks, or null when there are none to set.</summary>
+    public SchedulesViewModel? Schedules { get; }
 
-    /// <summary>Whether the shift start's part shows.</summary>
-    public bool HasShift => Shift is not null;
+    /// <summary>Whether the scheduled runbooks' part shows.</summary>
+    public bool HasSchedules => Schedules is not null;
 
     /// <summary>The time zone times are shown in, or null where there is no choice to make.</summary>
     public TimesViewModel? Times { get; }
