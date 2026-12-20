@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Runbooks: a runbook of one step says "1 step succeeded" in its summary and run history, not
+  "All 1 steps succeeded", and "0 of 1 step succeeded" when it fails.
+
 ## 0.3.0
 
 - Runbooks: a step's table is the Hunting page's results table: columns as wide as their values,

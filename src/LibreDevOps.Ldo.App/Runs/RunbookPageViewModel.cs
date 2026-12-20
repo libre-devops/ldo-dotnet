@@ -665,7 +665,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
             int notNeeded = Steps.Count(step => step.State == StepState.NotNeeded);
 
             // A step turned off or not needed is not one to do: the counts are of the steps that run.
-            SummaryText = AppTexts.RunsSummaryRunning.Format(new TextValue("done", Steps.Count(step => step.State == StepState.Succeeded)), new TextValue("count", Steps.Count - off - notNeeded));
+            SummaryText = AppTexts.RunsSummaryRunning.FormatCount(Steps.Count - off - notNeeded, new TextValue("done", Steps.Count(step => step.State == StepState.Succeeded)));
         }
         else if (reports.Count == 0)
         {
@@ -690,10 +690,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         if (done + off + notNeeded < reports.Count)
         {
             TextValue doneValue = new("done", done);
-            TextValue count = new("count", reports.Count - off - notNeeded);
+            int count = reports.Count - off - notNeeded;
             return reports.Any(report => report.State is StepState.Stopped or StepState.Waiting)
-                ? AppTexts.RunsSummaryHalted.Format(doneValue, count)
-                : AppTexts.RunsSummaryStopped.Format(doneValue, count);
+                ? AppTexts.RunsSummaryHalted.FormatCount(count, doneValue)
+                : AppTexts.RunsSummaryStopped.FormatCount(count, doneValue);
         }
 
         int looks = reports.Count(report => report.State == StepState.Succeeded && report.Outcome?.NeedsAttention == true);
@@ -701,8 +701,8 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         string summary = done == 0
             ? AppTexts.RunsSummaryNoneRan.Format()
             : looks > 0
-                ? AppTexts.RunsSummaryDoneLook.Format(new TextValue("count", done), seconds, new TextValue("looks", looks))
-                : AppTexts.RunsSummaryDone.Format(new TextValue("count", done), seconds);
+                ? AppTexts.RunsSummaryDoneLook.FormatCount(done, seconds, new TextValue("looks", looks))
+                : AppTexts.RunsSummaryDone.FormatCount(done, seconds);
         if (off > 0)
         {
             summary += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
@@ -776,10 +776,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
         RunHistoryRowViewModel last = History[0];
         TextValue done = new("done", last.Run.Done);
-        TextValue count = new("count", last.Run.ToRun);
         return last.IsToday
-            ? AppTexts.RunsSummaryToday.Format(new TextValue("time", last.TimeText), done, count)
-            : AppTexts.RunsSummaryNotToday.Format(new TextValue("when", last.WhenText), done, count);
+            ? AppTexts.RunsSummaryToday.FormatCount(last.Run.ToRun, new TextValue("time", last.TimeText), done)
+            : AppTexts.RunsSummaryNotToday.FormatCount(last.Run.ToRun, new TextValue("when", last.WhenText), done);
     }
 
     // What a step runs only if, in words: naming the step it asks about as the runbook names it, or

@@ -35,7 +35,7 @@ public sealed class RunHistoryRowViewModelTests
         ]);
 
         Assert.AreEqual(AppTexts.RunsHistoryFailed.Format(new TextValue("step", "gone"), new TextValue("problem", "Refused.")), row.ProblemText);
-        Assert.AreEqual(AppTexts.RunsHistorySomeDone.Format(new TextValue("done", 1), new TextValue("count", 3)), row.OutcomeText);
+        Assert.AreEqual(AppTexts.RunsHistorySomeDone.FormatCount(3, new TextValue("done", 1)), row.OutcomeText);
         Assert.AreEqual((false, true, string.Empty), (row.AllDone, row.HasFailure, row.AgainText));
     }
 
@@ -60,7 +60,7 @@ public sealed class RunHistoryRowViewModelTests
             new StepRecord("deep", StepState.NotNeeded, null, null, TimeSpan.Zero),
         ]);
 
-        Assert.AreEqual((true, AppTexts.RunsHistoryAllDone.Format(new TextValue("count", 1))), (row.AllDone, row.OutcomeText));
+        Assert.AreEqual((true, AppTexts.RunsHistoryAllDone.FormatCount(1)), (row.AllDone, row.OutcomeText));
         Assert.AreEqual(AppTexts.RunsHistoryOff.Format(new TextValue("off", 1)) + ", " + AppTexts.RunsHistoryNotNeeded.Format(new TextValue("count", 1)), row.OffText);
         Assert.AreEqual(string.Empty, Row(Now, [new StepRecord("alerts", StepState.Succeeded, "None.", null, TimeSpan.Zero)]).OffText);
     }

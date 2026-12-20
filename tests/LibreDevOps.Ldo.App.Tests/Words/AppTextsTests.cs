@@ -33,6 +33,20 @@ public sealed partial class AppTextsTests
     {
         Assert.AreNotEqual(AppTexts.HuntProblemsCount.FormatCount(1), AppTexts.HuntProblemsCount.FormatCount(2));
         Assert.AreNotEqual(AppTexts.HuntResultsCount.FormatCount(1), AppTexts.HuntResultsCount.FormatCount(2));
+
+        // A run of one step reads "1 step succeeded", never "All 1 steps".
+        TextValue[] values = [new("done", 1), new("seconds", 2), new("looks", 1), new("time", "09:00"), new("when", "yesterday")];
+        TextEntry[] steps =
+        [
+            AppTexts.RunsSummaryHalted, AppTexts.RunsSummaryRunning, AppTexts.RunsSummaryDone, AppTexts.RunsSummaryDoneLook, AppTexts.RunsSummaryStopped,
+            AppTexts.RunsSummaryToday, AppTexts.RunsSummaryNotToday, AppTexts.RunsHistoryAllDone, AppTexts.RunsHistorySomeDone,
+        ];
+        foreach (TextEntry entry in steps)
+        {
+            string one = entry.FormatCount(1, values);
+            Assert.IsFalse(one.Contains(" steps", StringComparison.Ordinal) || one.Contains("All ", StringComparison.Ordinal), one);
+            StringAssert.Contains(entry.FormatCount(2, values), " steps ", StringComparison.Ordinal, entry.Id);
+        }
     }
 
     private static IEnumerable<TextEntry> Entries() =>

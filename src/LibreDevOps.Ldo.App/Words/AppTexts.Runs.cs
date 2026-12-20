@@ -81,7 +81,7 @@ public static partial class AppTexts
     public static readonly TextEntry RunsStop = new("runs.stop", "Cancel run");
 
     /// <summary>The run's summary once the person stopped it.</summary>
-    public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Cancelled: {done} of {count} steps succeeded.");
+    public static readonly TextEntry RunsSummaryHalted = new("runs.summary.halted", "Cancelled: {done} of {count} step succeeded.", "Cancelled: {done} of {count} steps succeeded.");
 
     /// <summary>Said after a run's summary when the person stopped it: what to do.</summary>
     public static readonly TextEntry RunsSummaryFinish = new("runs.summary.finish", "Select Re-run failed steps to finish the run; completed steps are kept.");
@@ -183,25 +183,25 @@ public static partial class AppTexts
     public static readonly TextEntry RunsSummaryIdle = new("runs.summary.idle", "Not run yet.");
 
     /// <summary>The run's summary while it runs.</summary>
-    public static readonly TextEntry RunsSummaryRunning = new("runs.summary.running", "Running: {done} of {count} steps complete.");
+    public static readonly TextEntry RunsSummaryRunning = new("runs.summary.running", "Running: {done} of {count} step complete.", "Running: {done} of {count} steps complete.");
 
     /// <summary>The run's summary when every step succeeded.</summary>
-    public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "All {count} steps succeeded in {seconds} s.");
+    public static readonly TextEntry RunsSummaryDone = new("runs.summary.done", "{count} step succeeded in {seconds} s.", "All {count} steps succeeded in {seconds} s.");
 
     /// <summary>The summary once every step has done its part, some finding something to look at.</summary>
-    public static readonly TextEntry RunsSummaryDoneLook = new("runs.summary.done.look", "All {count} steps succeeded in {seconds} s, {looks} with warnings.");
+    public static readonly TextEntry RunsSummaryDoneLook = new("runs.summary.done.look", "{count} step succeeded in {seconds} s, with warnings.", "All {count} steps succeeded in {seconds} s, {looks} with warnings.");
 
     /// <summary>The note in the corner when a run ends while its page is not on show.</summary>
     public static readonly TextEntry RunsToast = new("runs.toast", "{name}: {summary}");
 
     /// <summary>The run's summary when a step did not succeed.</summary>
-    public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} steps succeeded.");
+    public static readonly TextEntry RunsSummaryStopped = new("runs.summary.stopped", "{done} of {count} step succeeded.", "{done} of {count} steps succeeded.");
 
     /// <summary>The run's summary before any run this session, when the last kept run was today.</summary>
-    public static readonly TextEntry RunsSummaryToday = new("runs.summary.today", "Last run today at {time}: {done} of {count} steps succeeded.");
+    public static readonly TextEntry RunsSummaryToday = new("runs.summary.today", "Last run today at {time}: {done} of {count} step succeeded.", "Last run today at {time}: {done} of {count} steps succeeded.");
 
     /// <summary>The run's summary before any run this session, when the last kept run was before today.</summary>
-    public static readonly TextEntry RunsSummaryNotToday = new("runs.summary.earlier", "Not run today. Last run {when}: {done} of {count} steps succeeded.");
+    public static readonly TextEntry RunsSummaryNotToday = new("runs.summary.earlier", "Not run today. Last run {when}: {done} of {count} step succeeded.", "Not run today. Last run {when}: {done} of {count} steps succeeded.");
 
     /// <summary>Heading of the list of kept runs.</summary>
     public static readonly TextEntry RunsHistory = new("runs.history", "run history", kind: TextKind.Label);
@@ -222,10 +222,10 @@ public static partial class AppTexts
     public static readonly TextEntry RunsWhenDate = new("runs.when.date", "{date} {time}");
 
     /// <summary>A kept run in which every step succeeded.</summary>
-    public static readonly TextEntry RunsHistoryAllDone = new("runs.history.done", "All {count} steps succeeded");
+    public static readonly TextEntry RunsHistoryAllDone = new("runs.history.done", "{count} step succeeded", "All {count} steps succeeded");
 
     /// <summary>A kept run in which some step did not succeed.</summary>
-    public static readonly TextEntry RunsHistorySomeDone = new("runs.history.partial", "{done} of {count} steps succeeded");
+    public static readonly TextEntry RunsHistorySomeDone = new("runs.history.partial", "{done} of {count} step succeeded", "{done} of {count} steps succeeded");
 
     /// <summary>A kept run in which every step was disabled or skipped by its condition.</summary>
     public static readonly TextEntry RunsHistoryNoneRan = new("runs.history.none.ran", "No steps ran");

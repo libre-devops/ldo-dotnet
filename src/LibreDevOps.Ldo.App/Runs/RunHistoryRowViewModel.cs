@@ -25,12 +25,11 @@ public sealed class RunHistoryRowViewModel
         WhenText = When(run.Started, clock);
         TimeText = Time(run.Started, clock);
         IsToday = Day(run.Started, clock) == Day(clock.GetUtcNow(), clock);
-        TextValue count = new("count", run.ToRun);
         OutcomeText = run.ToRun == 0
             ? AppTexts.RunsHistoryNoneRan.Format()
             : run.AllDone
-                ? AppTexts.RunsHistoryAllDone.Format(count)
-                : AppTexts.RunsHistorySomeDone.Format(new TextValue("done", run.Done), count);
+                ? AppTexts.RunsHistoryAllDone.FormatCount(run.ToRun)
+                : AppTexts.RunsHistorySomeDone.FormatCount(run.ToRun, new TextValue("done", run.Done));
         OffText = string.Join(
             ", ",
             new[]
