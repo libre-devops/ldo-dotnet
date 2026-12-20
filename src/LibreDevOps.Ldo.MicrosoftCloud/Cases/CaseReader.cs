@@ -31,7 +31,7 @@ public sealed partial class CaseReader(ApiClient graph, string cloud, SignInMeth
     public async Task<IReadOnlyList<SecurityCase>> ListAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<JsonElement> items = await ReadAsync(new ReadRequest(Cases, Cases, Page), cancellationToken).ConfigureAwait(false);
-        return [.. items.Select(SecurityCase.Read).OrderByDescending(each => each.Modified ?? each.Created ?? DateTimeOffset.MinValue)];
+        return [.. items.Select(item => Offered(SecurityCase.Read(item))).OrderByDescending(each => each.Modified ?? each.Created ?? DateTimeOffset.MinValue)];
     }
 
     /// <summary>A case's tasks, those still to do first, then by when they are due.</summary>
@@ -62,6 +62,10 @@ public sealed partial class CaseReader(ApiClient graph, string cloud, SignInMeth
     /// <exception cref="InputException">It is not one.</exception>
     public static string Id(string id) =>
         id is not null && CaseId().IsMatch(id) ? id : throw new InputException(CloudTexts.CaseIdBad.With(new TextValue("id", id ?? string.Empty)));
+
+    // A case's incident page is offered to open only on the Defender portal's own host, as an
+    // incident's is: cases are read in the public cloud alone, so its portal is the one.
+    private static SecurityCase Offered(SecurityCase read) => read with { IncidentUrl = Cloud.Public.InDefenderPortal(read.IncidentUrl) };
 
     private async Task<IReadOnlyList<JsonElement>> ReadAsync(ReadRequest request, CancellationToken cancellationToken)
     {

@@ -69,6 +69,19 @@ public sealed class CaseReaderTests : IDisposable
         Assert.IsNull(phishing.IncidentUrl, "Only an HTTPS address is kept, since it may be opened in a browser.");
     }
 
+    // An address Graph gives is opened in a browser, so only one on the Defender portal's own host is offered.
+    [TestMethod]
+    [DataRow("https://evil.example/incidents/4126", DisplayName = "another host")]
+    [DataRow("https://security.microsoft.com.evil.example/incidents/4126", DisplayName = "a host that starts the same")]
+    public async Task An_incident_address_off_the_defender_portal_is_never_offered(string address)
+    {
+        network.Answer(HttpStatusCode.OK, $$"""{"value": [{{Incident.Replace("https://security.microsoft.com/incidents/4126", address, StringComparison.Ordinal)}}]}""");
+
+        IReadOnlyList<SecurityCase> cases = await reader.ListAsync(CancellationToken.None);
+
+        Assert.IsNull(cases.Single().IncidentUrl);
+    }
+
     [TestMethod]
     public async Task A_cases_tasks_come_still_to_do_first_by_when_due_and_its_activity_newest_first()
     {

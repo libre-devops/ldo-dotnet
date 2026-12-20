@@ -51,7 +51,7 @@ public sealed record CaseSla(string PolicyId, string Name, string Status, DateTi
 /// <param name="Description">What it is about.</param>
 /// <param name="Summary">An incident's case's summary.</param>
 /// <param name="IncidentId">The incident's ID, for an incident's case.</param>
-/// <param name="IncidentUrl">The incident in the Defender portal, when Graph gave one over HTTPS.</param>
+/// <param name="IncidentUrl">The incident in the Defender portal, when Graph gave one over HTTPS; <see cref="CaseReader" /> keeps it only on the portal's own host.</param>
 /// <param name="Classification">An incident's case's classification.</param>
 /// <param name="Determination">An incident's case's determination.</param>
 /// <param name="Due">When it is due.</param>

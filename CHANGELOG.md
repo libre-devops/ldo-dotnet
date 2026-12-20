@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cases: Open in Defender opens a case's incident only when Graph gives its address on the
+  Defender portal, as a runbook's incident rows do. It used to open any https address.
 - Runbooks: the check results an Add Jira comment or a Create Jira issue step sends have a
   heading with the runbook's name and the day, each check's name in bold, and the rows a check
   found as a table with a header row, in place of a line a row. Empty values are empty cells, and
