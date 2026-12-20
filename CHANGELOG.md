@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Jira: a search reads every page Jira gives a token for, up to the number chosen. It could stop
+  after the first page when Jira left `isLast` out of its answer, and show a short list as if it
+  were all there was.
 - Hunting: a query is given four minutes to answer, as Defender takes up to three, where it was
   given up after 30 seconds and sent again, so a slow query could never finish. A query with no
   answer after four minutes fails once, saying to narrow it, and is not sent again; the same goes

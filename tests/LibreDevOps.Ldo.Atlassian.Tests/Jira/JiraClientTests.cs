@@ -176,6 +176,67 @@ public sealed class JiraClientTests : IDisposable
     }
 
     [TestMethod]
+    public async Task A_page_that_gives_a_token_and_does_not_say_it_is_the_last_is_read_on()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-2"}],"nextPageToken":"next"}""");
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-1"}]}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 50, CancellationToken.None);
+
+        Assert.AreEqual("OPS-2 OPS-1", string.Join(' ', found.Issues.Select(issue => issue.Key)));
+        Assert.IsFalse(found.More);
+        Assert.HasCount(2, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_page_with_a_token_that_fills_the_most_asked_for_says_there_are_more_without_asking_again()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-2"},{"key":"OPS-1"}],"nextPageToken":"next"}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 2, CancellationToken.None);
+
+        Assert.AreEqual((2, true), (found.Issues.Count, found.More));
+        Assert.HasCount(1, network.Sent);
+    }
+
+    // Jira said there is more and gave none of it: asking again could go on for ever.
+    [TestMethod]
+    public async Task A_page_that_says_there_is_more_but_gives_no_issues_ends_the_search_saying_there_is_more()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-1"}],"nextPageToken":"next"}""");
+        network.Answer(HttpStatusCode.OK, """{"issues":[],"nextPageToken":"further"}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 50, CancellationToken.None);
+
+        Assert.AreEqual(("OPS-1", true), (string.Join(' ', found.Issues.Select(issue => issue.Key)), found.More));
+        Assert.HasCount(2, network.Sent);
+    }
+
+    // The same token again would give the same page again, and the same issues a second time.
+    [TestMethod]
+    public async Task A_token_given_a_second_time_ends_the_search_saying_there_is_more()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-3"}],"nextPageToken":"same"}""");
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-2"}],"nextPageToken":"same"}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 50, CancellationToken.None);
+
+        Assert.AreEqual(("OPS-3 OPS-2", true), (string.Join(' ', found.Issues.Select(issue => issue.Key)), found.More));
+        Assert.HasCount(2, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_page_that_says_it_is_the_last_ends_the_search_whatever_token_it_gives()
+    {
+        network.Answer(HttpStatusCode.OK, """{"issues":[{"key":"OPS-1"}],"nextPageToken":"next","isLast":true}""");
+
+        JiraSearch found = await Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS", 50, CancellationToken.None);
+
+        Assert.AreEqual((1, false), (found.Issues.Count, found.More));
+        Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
     public async Task A_query_holding_a_control_character_never_reaches_the_site()
     {
         InputException bad = await Assert.ThrowsExactlyAsync<InputException>(() => Sites.Session(network, Sites.WithToken()).Jira.SearchAsync("project = OPS\nAND x", 50, CancellationToken.None));

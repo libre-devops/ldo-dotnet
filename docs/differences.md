@@ -87,6 +87,11 @@ or more.
   given to `--limit`; it says when there are more than it read. A project chosen from the list
   replaces the query with that project's issues not done, where `ldo jira issues` refuses a query
   and `--project` together.
+- **A search reads on while Jira gives a page token.** Atlassian's description of the search
+  makes the token the sign of a further page, and `isLast` an extra that need not be there. The
+  CLI stops at a page that does not say `isLast`, which can cut a list short. To keep a search
+  from going round for ever, a page that says there is more but gives no issues, or gives a token
+  already followed, ends it, and the page says there are more than it read.
 - **A query holding a control character is refused** before it is sent: a query is one line of
   text, and a pasted one with a line break in it is almost always a mistake.
 - **One form instead of `assign`, `transition`, `label` and `comment`.** Any of them can be asked

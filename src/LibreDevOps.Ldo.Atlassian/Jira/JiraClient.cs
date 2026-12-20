@@ -70,6 +70,7 @@ public sealed class JiraClient(ApiClient api)
         ArgumentOutOfRangeException.ThrowIfLessThan(most, 1);
         string query = JiraQueries.Require(jql);
         List<JiraIssue> found = [];
+        HashSet<string> followed = new(StringComparer.Ordinal);
         string token = string.Empty;
         while (true)
         {
@@ -80,10 +81,20 @@ public sealed class JiraClient(ApiClient api)
             }
 
             ApiResponse answer = await api.GetAsync(new ReadRequest(Search, Search, page), cancellationToken).ConfigureAwait(false);
+            int before = found.Count;
             found.AddRange(JsonFields.Items(answer.Body, "issues").Select(Issue));
             token = JsonFields.Text(answer.Body, "nextPageToken");
-            bool further = !(JsonFields.Flag(answer.Body, "isLast") ?? true) && token.Length > 0;
-            if (!further || found.Count >= most)
+
+            // Jira's own description makes the token the sign of a further page (the last page has
+            // none) and isLast an extra that need not be there: a page that gives a token and does
+            // not say it is the last is read on.
+            bool further = token.Length > 0 && !(JsonFields.Flag(answer.Body, "isLast") ?? false);
+
+            // A page that says there is more must move the search on. One that added no issue, or
+            // gave a token already followed, would be asked for again without end: the search
+            // stops there with what it has, and says there is more, as Jira did.
+            bool stuck = further && (found.Count == before || !followed.Add(token));
+            if (!further || stuck || found.Count >= most)
             {
                 return new JiraSearch([.. found.Take(most)], further || found.Count > most);
             }
