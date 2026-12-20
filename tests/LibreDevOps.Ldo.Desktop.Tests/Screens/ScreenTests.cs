@@ -2237,9 +2237,8 @@ public sealed class ScreenTests
     // parts after a hyphen.
     private static IEnumerable<string> Pieces(string words)
     {
-        foreach (string word in words.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (string[] parts in words.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(word => word.Split('-')))
         {
-            string[] parts = word.Split('-');
             for (int index = 0; index < parts.Length; index++)
             {
                 yield return index < parts.Length - 1 ? $"{parts[index]}-" : parts[index];

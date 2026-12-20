@@ -69,7 +69,9 @@ public sealed class FoldingBar : Panel
         bool lastUnder = first > 0 && last > 0 && first + gap + last > bar;
         double room = bar - Beside(first, gap) - Beside(last, gap);
         // With no room at all beside the others, the middle part goes under whatever its least width.
-        bool middleUnder = middle > 0 && (lastUnder || (middle > room && (room <= 0 || room < middleWidth)));
+        bool tight = room <= 0 || room < middleWidth;
+        bool cramped = middle > room && tight;
+        bool middleUnder = middle > 0 && (lastUnder || cramped);
         return (lastUnder, middleUnder);
     }
 
