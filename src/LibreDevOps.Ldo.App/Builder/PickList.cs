@@ -9,7 +9,8 @@ namespace LibreDevOps.Ldo.App.Builder;
 
 /// <summary>
 /// What the profile has of one kind, such as its eligible roles, read once when a step first wants
-/// it and shared by every step that picks from it.
+/// it and shared by every step that picks from it. A list the app knows without asking a service,
+/// such as its own profiles, is made with <see cref="Known" />: it is never read.
 /// </summary>
 public sealed partial class PickList : ObservableObject
 {
@@ -20,8 +21,26 @@ public sealed partial class PickList : ObservableObject
     /// <param name="read">Reads what can be picked.</param>
     public PickList(Func<CancellationToken, Task<PickRead>> read) => this.read = read ?? throw new ArgumentNullException(nameof(read));
 
+    /// <summary>Makes a list the app knows already, so nothing is read and there is nothing to refresh.</summary>
+    /// <param name="options">What can be picked, in order.</param>
+    /// <returns>The list, read.</returns>
+    public static PickList Known(IReadOnlyList<PickOption> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        PickList list = new(_ => Task.FromResult(new PickRead(options))) { IsKnown = true, IsRead = true, reading = Task.CompletedTask };
+        foreach (PickOption option in options)
+        {
+            list.Options.Add(option);
+        }
+
+        return list;
+    }
+
     /// <summary>Said once it has been read again, so each step's choices follow.</summary>
     public event EventHandler? Read;
+
+    /// <summary>Whether the app knows it without asking a service: it is never read, so it offers no refresh.</summary>
+    public bool IsKnown { get; private init; }
 
     /// <summary>What can be picked, as last read.</summary>
     public ObservableCollection<PickOption> Options { get; } = [];
@@ -53,7 +72,7 @@ public sealed partial class PickList : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private Task RefreshAsync() => reading = ReadAsync();
 
-    private bool CanRefresh() => !IsLoading;
+    private bool CanRefresh() => !IsLoading && !IsKnown;
 
     private async Task ReadAsync()
     {

@@ -40,7 +40,7 @@ ended a certain way (see [Only if](#only-if)).
 
 | kind      | keys                                                         | what it does |
 |-----------|--------------------------------------------------------------|--------------|
-| `sign-in` | none (it waits for nothing)                                  | checks the Microsoft profile's sign-in before anything else starts |
+| `sign-in` | optional `profile`: the name of one of the settings file's Microsoft profiles (it waits for nothing) | checks the Microsoft profile's sign-in before anything else starts; with a `profile`, it fails on any other profile before anything is asked of the tenant, so the steps that wait for it do not run |
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
@@ -54,6 +54,13 @@ ended a certain way (see [Only if](#only-if)).
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day (see [Raising a Jira issue](#raising-a-jira-issue)) |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
 | `jira-check` | none                                                      | asks Jira who the kept token reads as, changing nothing, and fails when there is none or it is refused |
+
+A runbook runs on the profile that is open. One made for a single tenant names it on its sign-in:
+`"profile": "contoso-soc"`. Run with another profile open, the sign-in fails saying which profile
+the runbook is for, and every step that waits for it is skipped, so nothing is read or changed in
+the wrong tenant. A step that does not wait for the sign-in still runs, so list the sign-in in
+`after` (the builder always does). Without a `profile` the runbook runs on whichever profile is
+open. The name is compared as written, capitals included.
 
 A hunt that is a check says what it expects: `"expect": "none"` for a query where any row is a
 finding (a new local administrator, a device with protection off), `"expect": "some"` for one
@@ -284,7 +291,7 @@ own on the **My runbooks** page, without writing anything:
 - Drag a step from **Available steps** into the runbook, or choose it to add it after the step
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
   or use its arrows; the cross takes it out.
-- Choose a step to set it up: a PIM step's role, reason and how long; a hunt's name, query,
+- Choose a step to set it up: a sign-in's profile; a PIM step's role, reason and how long; a hunt's name, query,
   workspace, window and what it expects; an incidents or alerts check's window, least severity,
   open (not resolved, for alerts) or all, and what it expects; an expiry check's days ahead and
   whether it reads the enterprise apps too; a Jira record's issue; a raised issue's project, its
@@ -292,6 +299,14 @@ own on the **My runbooks** page, without writing anything:
   would want it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
   30 days and expects none, and an expiry check looks 30 days ahead at the app registrations.
+- A sign-in's **Profile** lists the settings file's Microsoft profiles, each with how it signs in
+  and its tenant or subscription. A new sign-in is set to the profile that is open, so the
+  runbook runs there and nowhere else; pick **Any profile** for one that should run on whichever
+  profile is open. A runbook opened keeps what it was saved with, and a profile this computer
+  does not have stays, marked "Not in the settings file". When the profile picked is not the one
+  open, the card says so: the runbook can be saved, and its sign-in fails until that profile is
+  opened from the header. The lists the other steps pick from (roles, workspaces) are always read
+  from the profile that is open, so open the runbook's own profile to pick from its own.
 - Anything that names something in your tenant or Jira is picked from a list read from the
   profile, never typed: a PIM step's **Role** lists the roles you're eligible for in Entra, PIM
   for Groups and Azure (a group's access or an Azure role keeps its scope, so the runbook

@@ -9,6 +9,7 @@ using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.ResourceManager;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
@@ -34,6 +35,22 @@ public sealed class BuilderReadsTests : IDisposable
     {
         sessions.Dispose();
         network.Dispose();
+    }
+
+    [TestMethod]
+    public void The_apps_profiles_are_listed_by_name_with_how_each_signs_in_and_what_it_points_at()
+    {
+        TenantProfile pinned = new("soc", DemoTenant.TenantId, SignInMethod.AzureCli, Cloud.Public) { SubscriptionId = "cccccccc-0000-0000-0000-000000000001" };
+
+        IReadOnlyList<PickOption> listed = BuilderReads.Profiles([DemoTenant.Profile, pinned]);
+
+        Assert.AreEqual(
+            $"contoso-demo: Interactive, tenant {DemoTenant.TenantId}|soc: Azure CLI, subscription cccccccc-0000-0000-0000-000000000001",
+            string.Join('|', listed.Select(option => $"{option.Value}: {option.Detail}")));
+        Assert.AreEqual(("soc", "soc, Azure CLI, subscription cccccccc-0000-0000-0000-000000000001"), (listed[1].Text, listed[1].ToString()));
+        Assert.AreSame(pinned, listed[1].Item);
+        Assert.IsEmpty(BuilderReads.Profiles([]));
+        Assert.IsEmpty(network.Asked);
     }
 
     [TestMethod]

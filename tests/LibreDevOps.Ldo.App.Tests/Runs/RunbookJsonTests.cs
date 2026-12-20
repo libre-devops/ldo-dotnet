@@ -12,7 +12,7 @@ public sealed class RunbookJsonTests
             "name": "Morning",
             "inputs": [{ "as": "device", "kind": "device" }, { "as": "ip", "kind": "ip", "optional": true }],
             "steps": [
-              { "id": "sign-in", "kind": "sign-in", "name": "Signed in?" },
+              { "id": "sign-in", "kind": "sign-in", "name": "Signed in?", "profile": "contoso-soc" },
               { "id": "pim", "kind": "pim", "after": ["sign-in"], "area": "azure", "role": "Reader", "scope": "/subscriptions/0000", "reason": "Morning" },
               { "id": "roles", "kind": "pim-read", "after": ["pim"] },
               { "id": "queue", "kind": "incidents", "after": ["pim"], "window": "7d", "status": "any", "expect": "some" },
@@ -47,6 +47,8 @@ public sealed class RunbookJsonTests
         Assert.AreEqual("windows-11-daily-checks morning", string.Join(' ', again.Select(runbook => runbook.Id)));
         Assert.AreEqual(read[0].Steps.OfType<HuntStepSettings>().Single().Query, again[0].Steps.OfType<HuntStepSettings>().Single().Query);
         Assert.AreEqual("SOC-1042", again[0].Steps.OfType<JiraStepSettings>().Single().Issue);
+        Assert.AreEqual((null, "contoso-soc"), (again[0].Steps.OfType<SignInStepSettings>().Single().Profile, again[1].Steps.OfType<SignInStepSettings>().Single().Profile));
+        Assert.DoesNotContain("\"profile\"", RunbookJson.Write([again[0]]), "A sign-in set to no profile writes no key.");
     }
 
     [TestMethod]

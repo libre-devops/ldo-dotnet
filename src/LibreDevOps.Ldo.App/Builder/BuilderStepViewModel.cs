@@ -143,6 +143,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         StepBasics basics = step.Basics;
         BuilderStepViewModel made = step switch
         {
+            SignInStepSettings signIn => new SignInStepViewModel(basics.Id, signIn, basics.Purpose),
             PimStepSettings pim => new PimStepViewModel(basics.Id, pim.Role, basics.Name, basics.Purpose),
             HuntStepSettings hunt => new HuntStepViewModel(basics.Id, hunt, basics.Purpose),
             IncidentsStepSettings incidents => new IncidentsStepViewModel(basics.Id, incidents, basics.Purpose),
@@ -168,6 +169,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(block);
         return block.Kind switch
         {
+            "sign-in" => new SignInStepViewModel(id),
             "pim" => new PimStepViewModel(id),
             "hunt" => new HuntStepViewModel(id),
             "incidents" => new IncidentsStepViewModel(id),

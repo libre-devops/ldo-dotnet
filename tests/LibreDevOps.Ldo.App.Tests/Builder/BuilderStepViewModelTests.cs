@@ -12,7 +12,7 @@ public sealed class BuilderStepViewModelTests
     [TestMethod]
     public void A_step_offers_the_steps_before_it_but_a_sign_in_and_runs_only_if_the_one_chosen()
     {
-        PlainStepViewModel signIn = new(StepBlock.Of("sign-in"), "sign-in") { Number = 1 };
+        SignInStepViewModel signIn = new("sign-in") { Number = 1 };
         AlertsStepViewModel alerts = new("alerts") { Number = 2 };
         PlainStepViewModel roles = new(StepBlock.Of("pim-read"), "roles") { Number = 3 };
         HuntStepViewModel deep = new("deep") { Name = "Deep", Number = 4 };
@@ -64,7 +64,7 @@ public sealed class BuilderStepViewModelTests
     [TestMethod]
     public void A_sign_in_never_runs_only_if_and_a_step_with_nothing_before_it_but_a_sign_in_shows_no_row()
     {
-        PlainStepViewModel signIn = new(StepBlock.Of("sign-in"), "sign-in") { Number = 1 };
+        SignInStepViewModel signIn = new("sign-in") { Number = 1 };
         AlertsStepViewModel alerts = new("alerts") { Number = 2 };
 
         signIn.Offer([alerts]);

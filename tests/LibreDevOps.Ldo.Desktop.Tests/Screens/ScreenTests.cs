@@ -302,6 +302,43 @@ public sealed class ScreenTests
         AssertDrawn(saved);
     });
 
+    // The sign-in's card: one setting, its profile, picked from the app's own and already set to
+    // the one that is open. No box to type in, and no refresh: the list is the settings file's.
+    [TestMethod]
+    public void A_sign_in_step_in_the_builder_picks_its_profile_set_to_the_open_one_and_says_when_another_is_picked() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning MDE check";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        SignInStepViewModel signIn = (SignInStepViewModel)builder.Selected!;
+
+        ShellView view = new() { DataContext = app.Shell };
+        Picture open = Picture.Of(view, Width, Height, "builder-sign-in");
+        BuilderView page = Find<BuilderView>(view);
+        ComboBox profile = Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderSignInProfile");
+        TextBlock note = Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderSignInNote");
+
+        Assert.AreEqual("Any profile|contoso-demo|contoso-demo-cli", string.Join('|', profile.Items.Cast<PickOption>().Select(option => option.Text)));
+        Assert.AreEqual(("contoso-demo", "Profile"), (((PickOption)profile.SelectedItem).Text, AutomationProperties.GetName(profile)));
+        Assert.AreEqual(Visibility.Collapsed, Find<Button>(page, button => AutomationProperties.GetAutomationId(button) == "BuilderSignInProfileRefresh").Visibility);
+        Assert.AreEqual(Visibility.Collapsed, note.Visibility);
+        Assert.IsFalse(
+            Descendants(page).OfType<TextBox>().Any(box => AutomationProperties.GetName(box) == AppTexts.BuilderStepName.Format()),
+            "A sign-in's card has no box to type in.");
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[2];
+        ShellView again = new() { DataContext = app.Shell };
+        Picture other = Picture.Of(again, Width, Height, "builder-sign-in-other");
+        TextBlock said = Find<TextBlock>(again, text => AutomationProperties.GetAutomationId(text) == "BuilderSignInNote");
+
+        Assert.AreEqual((Visibility.Visible, "Runs on contoso-demo-cli only. Lists on this page are read from the open profile, contoso-demo."), (said.Visibility, said.Text));
+        Assert.AreEqual("", builder.ProblemText);
+        AssertDrawn(open);
+        AssertDrawn(other);
+    });
+
     // A hunt step's query gets the Hunting page's checks: a mistake is listed under it and stops the save.
     [TestMethod]
     public void A_hunt_step_in_the_builder_lists_what_the_checks_found_in_its_query() => UiThreadHost.Run(() =>

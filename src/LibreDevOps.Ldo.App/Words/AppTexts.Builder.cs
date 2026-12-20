@@ -275,7 +275,7 @@ public static partial class AppTexts
     public static readonly TextEntry BlockJiraIssuePurpose = new("block.jira.issue.purpose", "Creates an issue with the results of earlier checks, at most once a day.");
 
     /// <summary>A step's name label.</summary>
-    public static readonly TextEntry BuilderStepName = new("builder.step.name", "Name", kind: TextKind.Label);
+    public static readonly TextEntry BuilderStepName = new("builder.step.name", "Step name", kind: TextKind.Label);
 
     /// <summary>A step's name hint.</summary>
     public static readonly TextEntry BuilderStepNameHint = new("builder.step.name.hint", "Optional");
@@ -657,4 +657,28 @@ public static partial class AppTexts
 
     /// <summary>Beside an issue kept in the runbook that isn't among the open issues.</summary>
     public static readonly TextEntry BuilderPickIssueMissing = new("builder.pick.issue.missing", "Not in the open issues");
+
+    /// <summary>The profile label on a sign-in step.</summary>
+    public static readonly TextEntry BuilderProfile = new("builder.profile", "Profile", kind: TextKind.Label);
+
+    /// <summary>The profile choice that lets a runbook run on whichever profile is open.</summary>
+    public static readonly TextEntry BuilderPickAnyProfile = new("builder.pick.any.profile", "Any profile");
+
+    /// <summary>What that choice means.</summary>
+    public static readonly TextEntry BuilderPickAnyProfileDetail = new("builder.pick.any.profile.detail", "Runs on the open profile");
+
+    /// <summary>What a profile in the list is: how it signs in, and what it points at.</summary>
+    public static readonly TextEntry BuilderPickProfileDetail = new("builder.pick.profile.detail", "{method}, {target}");
+
+    /// <summary>Beside a profile kept in the runbook that the settings file doesn't have.</summary>
+    public static readonly TextEntry BuilderPickProfileMissing = new("builder.pick.profile.missing", "Not in the settings file");
+
+    /// <summary>Under the profile list when there are none.</summary>
+    public static readonly TextEntry BuilderPickProfilesNone = new("builder.pick.profiles.none", "No profiles in the settings file.");
+
+    /// <summary>A sign-in step's summary, when its runbook is set to one profile.</summary>
+    public static readonly TextEntry BuilderSignInSummary = new("builder.sign.in.summary", "Checks {profile} is signed in before later steps run.");
+
+    /// <summary>Under a sign-in step's profile when it is not the profile that is open.</summary>
+    public static readonly TextEntry BuilderSignInOtherProfile = new("builder.sign.in.other.profile", "Runs on {profile} only. Lists on this page are read from the open profile, {open}.");
 }

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- My runbooks: a Sign in step has a **Profile** list in place of a name box. It lists the settings
+  file's Microsoft profiles and is set to the open one when the step is added, so a runbook made
+  for one tenant runs there and nowhere else: with another profile open, its sign-in fails saying
+  which profile it is for, before anything is asked of the tenant, and the steps that wait for it
+  are skipped. **Any profile** runs on whichever profile is open, as runbooks did before. A
+  runbook written by hand names its profile with a `profile` key on its `sign-in` step. The name
+  box on the other steps is labelled Step name.
 - Jira: a search reads every page Jira gives a token for, up to the number chosen. It could stop
   after the first page when Jira left `isLast` out of its answer, and show a short list as if it
   were all there was.

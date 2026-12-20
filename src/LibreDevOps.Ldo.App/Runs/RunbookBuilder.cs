@@ -52,7 +52,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         StepBasics basics = step.Basics;
         return step switch
         {
-            SignInStepSettings => new SignInStep(basics.Id, Named(basics, AppTexts.StepSignInName.With()), Meant(basics, AppTexts.StepSignInPurpose.With()), session),
+            SignInStepSettings signIn => new SignInStep(basics.Id, Named(basics, AppTexts.StepSignInName.With()), Meant(basics, AppTexts.StepSignInPurpose.With()), session, signIn.Profile),
             PimStepSettings pim => new PimActivateStep(
                 basics.Id,
                 Named(basics, AppTexts.StepPimName.With(new TextValue("role", pim.Role.Role))),

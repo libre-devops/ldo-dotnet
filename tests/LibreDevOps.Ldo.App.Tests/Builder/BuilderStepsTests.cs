@@ -40,7 +40,7 @@ public sealed class BuilderStepsTests
     [TestMethod]
     public void A_hunt_is_given_a_column_of_a_check_before_it_with_chips_and_a_name()
     {
-        PlainStepViewModel signIn = new(StepBlock.Of("sign-in"), "sign-in") { Number = 1 };
+        SignInStepViewModel signIn = new("sign-in") { Number = 1 };
         AlertsStepViewModel alerts = new("alerts") { Number = 2 };
         PlainStepViewModel roles = new(StepBlock.Of("pim-read"), "roles") { Number = 3 };
         HuntStepViewModel deep = new("deep") { Name = "Deep", Number = 4, Checks = new KqlChecks(usesMicrosoft: true), Query = "DeviceProcessEvents\n| where DeviceName in (alerts_Device)" };
@@ -290,6 +290,78 @@ public sealed class BuilderStepsTests
         Assert.AreEqual(("Global Administrator", "Not eligible on this profile"), (gone.RoleField.Chosen!.Text, gone.RoleField.Chosen.Detail));
     }
 
+    // The sign-in's one setting is its profile, picked from the app's own and never typed: a new
+    // step starts on the profile that is open, and Any profile lets the runbook run on whichever is.
+    [TestMethod]
+    public void A_new_sign_in_step_is_set_to_the_open_profile_and_another_or_any_profile_can_be_picked()
+    {
+        using Demo demo = new();
+        SignInStepViewModel signIn = Assert.IsInstanceOfType<SignInStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("sign-in"), "sign-in"));
+        signIn.Number = 1;
+        Assert.AreEqual((string.Empty, "Checks the profile is signed in before later steps run."), (signIn.Profile, signIn.Summary));
+
+        signIn.Use(demo.Lists);
+
+        Assert.AreEqual("Any profile|contoso-demo|contoso-demo-cli", string.Join('|', signIn.ProfileField.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(
+            ("contoso-demo", "contoso-demo", $"Interactive, tenant {DemoTenant.TenantId}"),
+            (signIn.Profile, signIn.ProfileField.Chosen!.Text, signIn.ProfileField.Chosen.Detail));
+        Assert.AreEqual(("Checks contoso-demo is signed in before later steps run.", string.Empty, false), (signIn.Summary, signIn.ProfileNote, signIn.HasProfileNote));
+        Assert.AreEqual((false, string.Empty, false), (signIn.ProfileField.CanRefresh, signIn.ProfileField.StatusText, signIn.ProfileField.HasStatus));
+        Assert.AreEqual(("BuilderSignInProfile", "Profile"), (signIn.ProfileField.AutomationId, signIn.ProfileField.Label));
+        Assert.AreEqual("contoso-demo", ((SignInStepSettings)signIn.ToSettings([], "here")).Profile);
+        Assert.IsNull(signIn.Problem());
+        int changed = 0;
+        signIn.Changed += (_, _) => changed++;
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[2];
+
+        Assert.AreEqual(("contoso-demo-cli", 1), (signIn.Profile, changed));
+        Assert.AreEqual(("Runs on contoso-demo-cli only. Lists on this page are read from the open profile, contoso-demo.", true), (signIn.ProfileNote, signIn.HasProfileNote));
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[0];
+
+        Assert.AreEqual((string.Empty, "Any profile", "Runs on the open profile"), (signIn.Profile, signIn.ProfileField.Chosen!.Text, signIn.ProfileField.Chosen.Detail));
+        Assert.AreEqual(("Checks the profile is signed in before later steps run.", string.Empty), (signIn.Summary, signIn.ProfileNote));
+        Assert.IsNull(((SignInStepSettings)signIn.ToSettings([], "here")).Profile);
+
+        // Given the lists again, a step the person set to any profile is not moved back.
+        signIn.Use(demo.Lists);
+
+        Assert.AreEqual(string.Empty, signIn.Profile);
+    }
+
+    // A runbook opened is shown as it was written: one with no profile is not quietly tied to the
+    // open one, and one made for a profile this computer lacks keeps it, marked.
+    [TestMethod]
+    public void A_sign_in_read_from_a_runbook_keeps_what_it_was_written_with_and_a_profile_the_settings_lack_is_marked()
+    {
+        using Demo demo = new();
+        StepBasics basics = new("sign-in", "Signed in?", "Why", [], "here");
+        SignInStepViewModel any = Assert.IsInstanceOfType<SignInStepViewModel>(BuilderStepViewModel.From(new SignInStepSettings(basics)));
+        SignInStepViewModel elsewhere = Assert.IsInstanceOfType<SignInStepViewModel>(BuilderStepViewModel.From(new SignInStepSettings(basics, "fabrikam")));
+        any.Use(demo.Lists);
+        elsewhere.Use(demo.Lists);
+
+        Assert.AreEqual((string.Empty, "Any profile", "Signed in?", string.Empty), (any.Profile, any.ProfileField.Chosen!.Text, any.Title, any.ProfileNote));
+        Assert.AreEqual(("fabrikam", "fabrikam", "Not in the settings file"), (elsewhere.Profile, elsewhere.ProfileField.Chosen!.Text, elsewhere.ProfileField.Chosen.Detail));
+        Assert.AreEqual("Runs on fabrikam only. Lists on this page are read from the open profile, contoso-demo.", elsewhere.ProfileNote);
+        SignInStepSettings written = (SignInStepSettings)elsewhere.ToSettings([], "here");
+        Assert.AreEqual(("fabrikam", "Signed in?", "Why"), (written.Profile, written.Basics.Name, written.Basics.Purpose));
+    }
+
+    [TestMethod]
+    public void Without_the_apps_profiles_a_new_sign_in_step_is_set_to_any_profile()
+    {
+        SignInStepViewModel signIn = new("sign-in");
+
+        signIn.Use(new BuilderLists());
+
+        Assert.AreEqual((string.Empty, "Any profile", string.Empty), (signIn.Profile, signIn.ProfileField.Chosen!.Text, signIn.ProfileNote));
+        Assert.AreEqual("Sign in to a profile to load this list.", signIn.ProfileField.StatusText);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => signIn.Use(null!));
+    }
+
     [TestMethod]
     public async Task A_hunt_and_an_ingestion_step_pick_a_workspace_with_their_own_default_first()
     {
@@ -357,7 +429,7 @@ public sealed class BuilderStepsTests
             FakeTimeProvider clock = new(PimPages.Morning);
             network = new DemoNetwork(clock, strict: true);
             sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
-            Lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira ? new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)) : null);
+            Lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira ? new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)) : null, DemoTenant.Profiles);
         }
 
         public BuilderLists Lists { get; }

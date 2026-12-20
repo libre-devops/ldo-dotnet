@@ -121,4 +121,10 @@ public static partial class CloudTexts
 
     /// <summary>What to do about it.</summary>
     public static readonly TextEntry StepSignInNotReadyHint = new("step.sign.in.not.ready.hint", "Sign in from the header, then select Re-run from this step.");
+
+    /// <summary>The sign-in step, when its runbook is set to another profile than the one open.</summary>
+    public static readonly TextEntry StepOtherProfile = new("step.other.profile", "This runbook runs on {profile} only. The open profile is {open}.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepOtherProfileHint = new("step.other.profile.hint", "Switch to {profile} from the header, or change the Sign in step's profile on the My runbooks page.");
 }

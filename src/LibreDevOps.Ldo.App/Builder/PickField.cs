@@ -72,12 +72,16 @@ public sealed partial class PickField : ObservableObject
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasList));
+            OnPropertyChanged(nameof(CanRefresh));
             Refresh();
         }
     }
 
     /// <summary>Whether it has a list to pick from.</summary>
     public bool HasList => List is not null;
+
+    /// <summary>Whether its list can be read again: one read from a service, not one the app knows.</summary>
+    public bool CanRefresh => List is { IsKnown: false };
 
     /// <summary>What can be picked: what the app offers, the list, then the value held if the list lacks it.</summary>
     public IReadOnlyList<PickOption> Choices { get; private set; }

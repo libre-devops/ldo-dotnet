@@ -1,16 +1,19 @@
 using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
 /// <summary>
 /// Reads what a runbook's steps can pick from the profile: its eligible PIM roles, its Log
-/// Analytics workspaces, and Jira's projects, issue types and open issues. Each only reads.
+/// Analytics workspaces, and Jira's projects, issue types and open issues. Each only reads. The
+/// profiles themselves are the settings file's, so they are listed without asking anything.
 /// </summary>
 public static class BuilderReads
 {
@@ -18,6 +21,20 @@ public static class BuilderReads
     public const int MostIssues = 50;
 
     private static readonly PimArea[] Areas = [PimArea.Entra, PimArea.Groups, PimArea.Azure];
+
+    /// <summary>The app's profiles as a sign-in step picks them, in the settings file's order.</summary>
+    /// <param name="profiles">The profiles.</param>
+    /// <returns>The profiles, each kept by its name, with how it signs in and what it points at.</returns>
+    public static IReadOnlyList<PickOption> Profiles(IReadOnlyList<TenantProfile> profiles)
+    {
+        ArgumentNullException.ThrowIfNull(profiles);
+        return [.. profiles.Select(profile =>
+        {
+            ProfileChoice choice = ProfileChoice.Of(profile, isCurrent: false);
+            string detail = AppTexts.BuilderPickProfileDetail.Format(new TextValue("method", choice.MethodText), new TextValue("target", choice.TargetText));
+            return new PickOption(profile.Name, profile.Name, detail, profile);
+        })];
+    }
 
     /// <summary>Reads the roles the person is eligible for, in every area.</summary>
     /// <param name="pim">The profile's PIM reader.</param>

@@ -36,6 +36,14 @@ public sealed partial record ProfileSettings(IReadOnlyList<TenantProfile> Profil
     /// <summary>The profile to open: the one named as the default, else the first, else none.</summary>
     public TenantProfile? Default => Profiles.FirstOrDefault(profile => profile.Name == DefaultProfile) ?? (Profiles.Count > 0 ? Profiles[0] : null);
 
+    /// <summary>
+    /// Whether a text could be a profile's name: a letter or digit, then up to 63 letters, digits,
+    /// dots, underscores or hyphens. It says nothing of whether the file has such a profile.
+    /// </summary>
+    /// <param name="name">The text.</param>
+    /// <returns>Whether it could.</returns>
+    public static bool IsName(string? name) => name is not null && NameShape().IsMatch(name);
+
     /// <summary>Reads the profiles from the settings file's top level.</summary>
     /// <param name="file">The settings file's top level.</param>
     /// <returns>The profiles; none when the file has no <c>microsoft</c> table.</returns>

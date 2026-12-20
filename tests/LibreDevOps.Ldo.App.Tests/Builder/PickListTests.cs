@@ -31,6 +31,22 @@ public sealed class PickListTests
         Assert.HasCount(1, list.Options);
     }
 
+    // The app's own profiles are the settings file's: there is no service to ask, so nothing to wait for or refresh.
+    [TestMethod]
+    public async Task A_list_the_app_knows_is_there_from_the_start_and_is_never_read()
+    {
+        PickList list = PickList.Known([new PickOption("soc", "soc", "Azure CLI")]);
+        int told = 0;
+        list.Read += (_, _) => told++;
+
+        await list.WantAsync();
+
+        Assert.AreEqual((true, true, false, "soc"), (list.IsKnown, list.IsRead, list.IsLoading, list.Options.Single().Value));
+        Assert.AreEqual((string.Empty, false, 0), (list.StatusText, list.RefreshCommand.CanExecute(null), told));
+        Assert.IsFalse(new PickList(_ => Task.FromResult(new PickRead([]))).IsKnown);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => PickList.Known(null!));
+    }
+
     [TestMethod]
     public async Task While_it_is_read_it_says_so_and_cannot_be_read_again()
     {

@@ -316,6 +316,29 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.HasCount(1, network.Jira.CommentsOn(DemoJiraSite.ChecksIssue));
     }
 
+    // A runbook set to one profile: on it, it runs; on any other its sign-in fails before anything
+    // is asked, and the steps that wait for it are not run, so the wrong tenant is never read.
+    [TestMethod]
+    public async Task A_runbook_set_to_a_profile_runs_on_it_and_on_another_stops_at_its_sign_in()
+    {
+        const string Written = """
+            {"set":{"name":"Set","steps":[
+              {"id":"sign-in","kind":"sign-in","profile":"PROFILE"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"]}]}}
+            """;
+        Runbook here = Build(Written.Replace("PROFILE", DemoTenant.ProfileName, StringComparison.Ordinal), null);
+        Runbook elsewhere = Build(Written.Replace("PROFILE", "fabrikam", StringComparison.Ordinal), null);
+
+        IReadOnlyList<StepReport> ran = await RunAsync(here, []);
+        int asked = network.Asked.Count;
+        IReadOnlyList<StepReport> stopped = await RunAsync(elsewhere, []);
+
+        Assert.AreEqual("Succeeded Succeeded", string.Join(' ', ran.Select(report => report.State)));
+        Assert.AreEqual("Failed Skipped", string.Join(' ', stopped.Select(report => report.State)));
+        Assert.AreEqual("step.other.profile", Assert.IsInstanceOfType<ConfigException>(stopped[0].Error).Code);
+        Assert.AreEqual(asked, network.Asked.Count, "Nothing was asked of the tenant.");
+    }
+
     [TestMethod]
     public void The_builder_takes_no_null_runbook() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => new RunbookBuilder(sessions.For(DemoTenant.Profile), jira, clock).Build(null!));

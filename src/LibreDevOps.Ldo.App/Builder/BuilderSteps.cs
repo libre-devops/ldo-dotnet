@@ -14,7 +14,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
-/// <summary>A step with nothing to set up but its name: a sign-in, a read of the roles, a Jira check.</summary>
+/// <summary>A step with nothing to set up but its name: a read of the roles, an approvals check, a Jira check.</summary>
 /// <param name="block">Its kind.</param>
 /// <param name="id">Its id.</param>
 /// <param name="name">Its own name, or null.</param>
@@ -28,11 +28,92 @@ public sealed class PlainStepViewModel(StepBlock block, string id, string? name 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) => Kind switch
     {
-        "sign-in" => new SignInStepSettings(basics),
         "pim-read" => new PimReadStepSettings(basics),
         "approvals" => new ApprovalsStepSettings(basics),
         _ => new JiraCheckStepSettings(basics),
     };
+}
+
+/// <summary>
+/// The step that checks the sign-in before the rest run. Its one setting is the profile the
+/// runbook runs on, picked from the app's own profiles and never typed: a new step is set to the
+/// profile that is open, and Any profile lets the runbook run on whichever is.
+/// </summary>
+public sealed partial class SignInStepViewModel : BuilderStepViewModel
+{
+    // Whether it was added in the builder and has not yet been told the open profile: only then
+    // does it take it. One read from a runbook keeps what was written, a profile or none.
+    private bool isNew;
+
+    // The profile the builder is open on, once the lists are given.
+    private string? open;
+
+    /// <summary>Makes the step.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="signIn">The step as written, or null for a new step.</param>
+    /// <param name="purpose">What it is for, as written, or null.</param>
+    public SignInStepViewModel(string id, SignInStepSettings? signIn = null, string? purpose = null)
+        : base(StepBlock.Of("sign-in"), id, signIn?.Basics.Name, purpose)
+    {
+        isNew = signIn is null;
+        Profile = signIn?.Profile ?? string.Empty;
+        ProfileField = new PickField(
+            "BuilderSignInProfile",
+            AppTexts.BuilderProfile.Format(),
+            [new PickOption(string.Empty, AppTexts.BuilderPickAnyProfile.Format(), AppTexts.BuilderPickAnyProfileDetail.Format())],
+            option => string.Equals(option.Value, Profile, StringComparison.Ordinal),
+            () => Profile,
+            option => Profile = option.Value,
+            new PickWords(AppTexts.BuilderPickProfileMissing, AppTexts.BuilderPickProfilesNone, AppTexts.BuilderPickNoProfile));
+    }
+
+    /// <summary>The profile, picked from the app's own: Any profile first.</summary>
+    public PickField ProfileField { get; }
+
+    /// <summary>The name of the one profile the runbook runs on; empty for whichever is open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProfileNote), nameof(HasProfileNote))]
+    public partial string Profile { get; set; }
+
+    /// <summary>What to say under the profile when the runbook is set to another than the one open: it won't run here.</summary>
+    public string ProfileNote => Profile.Length > 0 && open is { Length: > 0 } here && !string.Equals(Profile, here, StringComparison.Ordinal)
+        ? AppTexts.BuilderSignInOtherProfile.Format(new TextValue("profile", Profile), new TextValue("open", here))
+        : string.Empty;
+
+    /// <summary>Whether there is anything to say under the profile.</summary>
+    public bool HasProfileNote => ProfileNote.Length > 0;
+
+    /// <inheritdoc />
+    public override string Summary => Profile.Length > 0
+        ? AppTexts.BuilderSignInSummary.Format(new TextValue("profile", Profile))
+        : Block.Purpose;
+
+    /// <inheritdoc />
+    protected override StepSettings Settings(StepBasics basics) => new SignInStepSettings(basics, Profile.Length > 0 ? Profile : null);
+
+    /// <inheritdoc />
+    public override void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        open = lists.OpenProfile;
+
+        // A step just added starts on the profile that is open, as a person would pick it.
+        if (isNew && Profile.Length == 0 && open is { Length: > 0 } here)
+        {
+            Profile = here;
+        }
+
+        isNew = false;
+        ProfileField.List = lists.Profiles;
+        OnPropertyChanged(nameof(ProfileNote));
+        OnPropertyChanged(nameof(HasProfileNote));
+    }
+
+    partial void OnProfileChanged(string value)
+    {
+        Touch();
+        ProfileField?.Refresh();
+    }
 }
 
 /// <summary>A step that activates one of the person's PIM roles.</summary>

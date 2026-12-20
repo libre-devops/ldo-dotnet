@@ -56,6 +56,33 @@ public sealed class SignInStepTests : IDisposable
         Assert.IsEmpty(credential.SignIns);
     }
 
+    // Nothing is asked of the sign-in, so nothing can be read or changed in a tenant the runbook was not made for.
+    [TestMethod]
+    public async Task A_runbook_set_to_another_profile_fails_before_the_sign_in_is_looked_at_and_says_which()
+    {
+        SignInStep step = new("sign-in", CloudTexts.StepAccount.With(), CloudTexts.StepAccount.With(), sessions.For(Contoso), "fabrikam");
+
+        ConfigException failed = await Assert.ThrowsExactlyAsync<ConfigException>(() => step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
+
+        Assert.AreEqual(("step.other.profile", "step.other.profile.hint"), (failed.Code, failed.Hint?.Code));
+        Assert.AreEqual("This runbook runs on fabrikam only. The open profile is contoso.", failed.Message);
+        Assert.AreEqual("Switch to fabrikam from the header, or change the Sign in step's profile on the My runbooks page.", failed.Hint?.ToString());
+        Assert.AreEqual((0, 0), (credential.Calls, credential.SignIns.Count));
+        Assert.IsEmpty(network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_runbook_set_to_the_open_profile_signs_in_as_any_other_and_a_name_of_another_case_is_another_profile()
+    {
+        SignInStep same = new("sign-in", CloudTexts.StepAccount.With(), CloudTexts.StepAccount.With(), sessions.For(Contoso), "contoso");
+        SignInStep cased = new("sign-in", CloudTexts.StepAccount.With(), CloudTexts.StepAccount.With(), sessions.For(Contoso), "Contoso");
+
+        StepOutcome outcome = await same.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual("step.signed.in", outcome.Summary.Code);
+        Assert.AreEqual("step.other.profile", (await Assert.ThrowsExactlyAsync<ConfigException>(() => cased.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None))).Code);
+    }
+
     [TestMethod]
     public void The_plan_names_the_profile_and_its_tenant() =>
         Assert.AreEqual($"profile contoso | tenant {FakeCredential.TenantId}", string.Join(" | ", Step.Plan.Select(fact => $"{fact.Label} {fact.Value}")));

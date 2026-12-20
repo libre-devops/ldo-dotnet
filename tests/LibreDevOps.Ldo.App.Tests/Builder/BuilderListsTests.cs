@@ -40,6 +40,21 @@ public sealed class BuilderListsTests : IDisposable
     }
 
     [TestMethod]
+    public void The_apps_profiles_are_known_without_asking_anything_and_the_open_one_is_always_among_them()
+    {
+        BuilderLists alone = BuilderLists.For(sessions.For(DemoTenant.Profile), null);
+        BuilderLists every = BuilderLists.For(sessions.For(DemoTenant.CliProfile), null, DemoTenant.Profiles);
+        BuilderLists missing = BuilderLists.For(sessions.For(DemoTenant.CliProfile), null, [DemoTenant.Profile]);
+
+        Assert.AreEqual(("contoso-demo", "contoso-demo"), (alone.OpenProfile, string.Join(' ', alone.Profiles!.Options.Select(option => option.Value))));
+        Assert.AreEqual(("contoso-demo-cli", "contoso-demo contoso-demo-cli"), (every.OpenProfile, string.Join(' ', every.Profiles!.Options.Select(option => option.Value))));
+        Assert.AreEqual("contoso-demo-cli contoso-demo", string.Join(' ', missing.Profiles!.Options.Select(option => option.Value)));
+        Assert.AreEqual((true, true, false), (every.Profiles.IsKnown, every.Profiles.IsRead, every.Profiles.RefreshCommand.CanExecute(null)));
+        Assert.AreEqual((null, null), (new BuilderLists().Profiles, new BuilderLists().OpenProfile));
+        Assert.IsEmpty(network.Asked);
+    }
+
+    [TestMethod]
     public async Task With_a_jira_site_each_projects_issue_types_are_read_once_and_no_project_has_none()
     {
         AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network));

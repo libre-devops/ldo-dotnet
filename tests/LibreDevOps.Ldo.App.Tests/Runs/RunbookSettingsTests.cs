@@ -102,6 +102,19 @@ public sealed class RunbookSettingsTests
         Assert.AreEqual((30, HuntExpect.Anything), (steps[1].Days, steps[1].Expect));
     }
 
+    // Whether this computer has such a profile is not the file's to say: a runbook made on another still opens.
+    [TestMethod]
+    public void A_sign_in_may_name_the_one_profile_its_runbook_runs_on_and_names_none_unless_it_does()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id": "set", "kind": "sign-in", "profile": "Contoso.prod_2-eu"},
+              {"id": "any", "kind": "sign-in"}]}}
+            """)).Single();
+
+        Assert.AreEqual(("Contoso.prod_2-eu", null), (((SignInStepSettings)runbook.Steps[0]).Profile, ((SignInStepSettings)runbook.Steps[1]).Profile));
+    }
+
     [TestMethod]
     public void A_file_with_no_runbooks_has_none() =>
         Assert.IsEmpty(RunbookSettings.AllFrom(SettingsFile.Parse("{}", "settings.json")));
@@ -110,6 +123,10 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"Daily":{}}""", "Runbook ID Daily isn't valid.", DisplayName = "a runbook's id")]
     [DataRow("""{"setup-check":{}}""", "Runbook ID setup-check is reserved for the built-in Setup check.", DisplayName = "the app's own runbook's id")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read","area":"azure"}]}}""", "runbooks.d.steps[0].area.", DisplayName = "a read step with a key of another kind")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in","profile":"two words"}]}}""", "runbooks.d.steps[0].profile must be a profile's name: letters, digits, dots, underscores and hyphens.", DisplayName = "a profile that could not be a profile's name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in","profile":""}]}}""", "runbooks.d.steps[0].profile must be a profile's name", DisplayName = "a profile of no name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in","profile":7}]}}""", "runbooks.d.steps[0].profile", DisplayName = "a profile that is not text")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim-read","profile":"soc"}]}}""", "runbooks.d.steps[0].profile.", DisplayName = "a profile on a step that is not a sign-in")]
     [DataRow("""{"d":{"steps":[{"id":"a","kind":"sign-in"}]}}""", "Settings file: runbooks.d is missing name.", DisplayName = "no name")]
     [DataRow("""{"d":{"name":"D","owner":"x","steps":[]}}""", "runbooks.d.owner.", DisplayName = "a key it does not know")]
     [DataRow("""{"d":{"name":"D"}}""", "runbooks.d.steps must be a list of one or more steps.", DisplayName = "no steps")]

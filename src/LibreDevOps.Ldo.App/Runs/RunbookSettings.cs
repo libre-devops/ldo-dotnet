@@ -13,6 +13,7 @@ using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 
 namespace LibreDevOps.Ldo.App.Runs;
 
@@ -31,7 +32,8 @@ public abstract record StepSettings(StepBasics Basics);
 
 /// <summary>Signing in to the Microsoft profile.</summary>
 /// <param name="Basics">What every step has.</param>
-public sealed record SignInStepSettings(StepBasics Basics) : StepSettings(Basics);
+/// <param name="Profile">The name of the one profile the runbook runs on: profile in the file; null for whichever profile is open.</param>
+public sealed record SignInStepSettings(StepBasics Basics, string? Profile = null) : StepSettings(Basics);
 
 /// <summary>Activating a PIM role.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -148,7 +150,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
-    private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose"];
+    private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration"];
     private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
@@ -356,10 +358,15 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         return step;
     }
 
+    // A profile is named as the settings file names one. Whether this computer has such a profile
+    // is not asked here: a runbook made on another computer still opens, and its step says so.
     private static SignInStepSettings SignIn(SettingsTable table, StepBasics basics)
     {
         table.AllowOnly(SignInKeys);
-        return new SignInStepSettings(basics);
+        string? profile = table.Text("profile");
+        return profile is null || ProfileSettings.IsName(profile)
+            ? new SignInStepSettings(basics, profile)
+            : throw table.Wrong("profile", "a profile's name: letters, digits, dots, underscores and hyphens");
     }
 
     private static PimStepSettings Pim(SettingsTable table, StepBasics basics)

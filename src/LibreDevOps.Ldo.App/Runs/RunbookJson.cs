@@ -168,6 +168,9 @@ public static class RunbookJson
 
         switch (step)
         {
+            case SignInStepSettings signIn:
+                Optional(json, "profile", signIn.Profile);
+                break;
             case PimStepSettings pim:
                 Pim(json, pim.Role);
                 break;

@@ -767,6 +767,42 @@ public sealed class BuilderPageViewModelTests
         Assert.ThrowsExactly<ArgumentNullException>(() => page.AddHunt(null!, HuntWindow.LastDay, null));
     }
 
+    // The login step: added, it is set to the profile that is open and the JSON says so; opened
+    // again or typed as JSON, it is as written and never moved to the open profile.
+    [TestMethod]
+    public void A_sign_in_added_is_set_to_the_open_profile_and_a_runbook_opened_or_typed_keeps_the_one_it_has()
+    {
+        BuilderLists lists = new(profiles: [new PickOption("soc", "soc", "Azure CLI"), new PickOption("lab", "lab", "Interactive")], openProfile: "soc");
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, lists: lists) { DraftName = "Morning" };
+
+        page.AddCommand.Execute(Block("sign-in"));
+
+        SignInStepViewModel signIn = (SignInStepViewModel)page.Selected!;
+        Assert.AreEqual(("soc", "", true), (signIn.Profile, page.ProblemText, page.SaveCommand.CanExecute(null)));
+        Assert.Contains("\"kind\": \"sign-in\",\n          \"profile\": \"soc\"", page.CodeText.ReplaceLineEndings("\n"));
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[0];
+
+        Assert.DoesNotContain("\"profile\"", page.CodeText);
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[2];
+        page.SaveCommand.Execute(null);
+
+        Assert.AreEqual("lab", ((SignInStepSettings)own.Read().Runbooks.Single().Steps[0]).Profile);
+
+        page.NewCommand.Execute(null);
+        page.OpenCommand.Execute(page.Mine.Single());
+
+        SignInStepViewModel opened = (SignInStepViewModel)page.Steps[0];
+        Assert.AreEqual(("lab", "Runs on lab only. Lists on this page are read from the open profile, soc.", false), (opened.Profile, opened.ProfileNote, page.IsDirty));
+
+        page.CodeText = page.CodeText.Replace("\"profile\": \"lab\"", "\"profile\": \"elsewhere\"", StringComparison.Ordinal);
+
+        SignInStepViewModel typed = (SignInStepViewModel)page.Steps[0];
+        Assert.AreEqual(("elsewhere", "Not in the settings file", ""), (typed.Profile, typed.ProfileField.Chosen!.Detail, page.ProblemText));
+        SpokenLines.AssertEachSaysWhatItIs(page);
+    }
+
     private static StepBlock Block(string kind) => StepBlock.Of(kind);
 
     private static string Ids(BuilderPageViewModel page) => string.Join(' ', page.Steps.Select(step => step.Id));

@@ -135,6 +135,19 @@ public sealed class ProfileSettingsTests
     }
 
     [TestMethod]
+    [DataRow("soc", true)]
+    [DataRow("Contoso.prod_2-eu", true)]
+    [DataRow("0", true)]
+    [DataRow("", false)]
+    [DataRow("-soc", false)]
+    [DataRow("two words", false)]
+    [DataRow("soc\n", false)]
+    [DataRow("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", false, DisplayName = "65 letters")]
+    [DataRow(null, false)]
+    public void A_text_could_be_a_profiles_name_only_in_the_shape_the_file_takes(string? name, bool could) =>
+        Assert.AreEqual(could, ProfileSettings.IsName(name));
+
+    [TestMethod]
     public void Vaults_that_are_not_a_list_of_text_are_refused() =>
         Assert.ThrowsExactly<ConfigException>(() => Read("""{"profiles": {"soc": {"tenant_id": "TENANT", "vaults": "kv-app"}}}"""));
 

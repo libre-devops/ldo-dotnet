@@ -78,6 +78,26 @@ public sealed class PickFieldTests
         Assert.AreEqual("Add a Jira site in Settings to load this list.", field.StatusText);
     }
 
+    [TestMethod]
+    public void On_a_list_the_app_knows_it_offers_no_refresh_and_marks_a_value_the_list_lacks_at_once()
+    {
+        held = "OLD";
+        PickField field = Field([]);
+        Assert.IsFalse(field.CanRefresh, "No list, nothing to refresh.");
+        List<string?> said = [];
+        field.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+
+        field.List = PickList.Known([new PickOption("SOC", "SOC", "Security Operations")]);
+
+        Assert.AreEqual((true, false), (field.HasList, field.CanRefresh));
+        Assert.Contains(nameof(PickField.CanRefresh), said);
+        Assert.AreEqual(("SOC|OLD", "Not found in Jira", string.Empty), (string.Join('|', field.Choices.Select(choice => choice.Value)), field.Chosen!.Detail, field.StatusText));
+
+        field.List = Projects(new PickOption("SOC", "SOC", "Security Operations"));
+
+        Assert.IsTrue(field.CanRefresh, "A list read from a service can be read again.");
+    }
+
     private static PickList Projects(params PickOption[] options) => new(_ => Task.FromResult(new PickRead(options)));
 
     private PickField Field(IReadOnlyList<PickOption> offered) => new(

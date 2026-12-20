@@ -88,7 +88,7 @@
       </ItemsControl>
     </DataTemplate>
 
-    <!-- A setting picked from what the profile has: a role, a workspace, a Jira project or issue -->
+    <!-- A setting picked from what the profile has: a role, a workspace, a Jira project or issue, or from the app's own profiles -->
     <DataTemplate DataType="{x:Type b:PickField}">
       <StackPanel>
         <Grid>
@@ -106,7 +106,7 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}Refresh}" AutomationProperties.HelpText="{m:Text builder.pick.refresh.tip}" Command="{Binding List.RefreshCommand}" Content="{m:Text builder.pick.refresh}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.pick.refresh.tip}" Visibility="{Binding HasList, Converter={StaticResource Show.WhenTrue}}" />
+          <Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}Refresh}" AutomationProperties.HelpText="{m:Text builder.pick.refresh.tip}" Command="{Binding List.RefreshCommand}" Content="{m:Text builder.pick.refresh}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.pick.refresh.tip}" Visibility="{Binding CanRefresh, Converter={StaticResource Show.WhenTrue}}" />
         </Grid>
         <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding StatusText}" TextWrapping="Wrap" Visibility="{Binding HasStatus, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
@@ -125,6 +125,20 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:PlainStepViewModel}">
       <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+    </DataTemplate>
+    <!-- A sign-in has one setting, picked: its profile. No name box, which on a sign-in reads as asking for a user name -->
+    <DataTemplate DataType="{x:Type b:SignInStepViewModel}">
+      <Grid Style="{StaticResource Field}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="{DynamicResource Column.96}" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.profile}" />
+        <StackPanel Grid.Column="1">
+          <ContentControl Content="{Binding ProfileField}" Focusable="False" />
+          <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderSignInNote" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProfileNote}" TextWrapping="Wrap" Visibility="{Binding HasProfileNote, Converter={StaticResource Show.WhenTrue}}" />
+        </StackPanel>
+      </Grid>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:PimStepViewModel}">
       <StackPanel>
