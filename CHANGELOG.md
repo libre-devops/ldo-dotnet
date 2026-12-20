@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - Runbooks: a Note input, several lines of up to 4,000 characters asked for at Run, such as a
   handover. It goes only in a Jira comment, a new issue's description and the run report, as plain
