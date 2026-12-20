@@ -48,6 +48,80 @@ where there is no file (never over one); and opens the app on it. Then run the
 
 No secret goes in the file. The Jira token is asked for on the Jira page and kept by Windows.
 
+## On your own tenant
+
+`just run`, or the app started without `--demo`, opens on the settings file. It needs a Microsoft
+profile to open on: with an Atlassian profile alone it stays on the welcome page.
+
+1. Start the app and fill in the welcome page's form, or write the settings file yourself.
+2. Sign in, one of the two ways below.
+3. For Jira, give the API token on the Jira page (see [Jira](jira.md#the-profile-and-the-token)).
+   It is checked as it is kept, and a token the site refuses is forgotten at once. The app takes
+   no token from the environment.
+4. Run the [setup check](runbooks.md#the-setup-check). It changes nothing, and each step that
+   fails says what is missing.
+
+Opening the app only reads. Nothing in a tenant or a Jira site changes until you choose a button
+that says so, and confirm what it shows it will send.
+
+### The Azure CLI's sign-in
+
+`"auth": "azure-cli"`, the default, uses the sign-in of the `az` on Windows: run
+`az login --tenant <tenant id>` in a Windows terminal. An `az` inside WSL is another program with
+a sign-in of its own, which the app never sees.
+
+It is the quick way in, and it reaches what Microsoft lets the Azure CLI's own app ask for:
+
+- Azure: PIM for Azure roles, Defender for Cloud, a workspace's queries, Key Vault.
+- Defender for Endpoint, through your Defender role: Devices, Alerts, Indicators.
+- The directory: Users and their sign-ins, a device in Entra, Expiry's app registrations.
+
+It does not carry the Graph permissions behind Incidents, Hunting in Defender XDR (with Pivot,
+Timeline and the device checks' antivirus versions), Conditional Access, Intune, or PIM for Entra
+roles and for Groups; nor Detections and Cases, unless an admin has consented them for the Azure
+CLI's app. Those say what they were refused for, and the rest still work.
+
+### A browser sign-in, with an app registration
+
+`"auth": "interactive"` signs in in your browser as an app registration of your own, named by
+the profile's `client_id`. It reaches everything the registration has been given:
+
+1. In the Entra admin centre, under App registrations, make a new registration for this tenant
+   only.
+2. Under Authentication, add the platform **Mobile and desktop applications** with the redirect
+   URI `http://localhost`, and set **Allow public client flows** to Yes. It takes no client
+   secret: the app signs in as you and never holds one.
+3. Under API permissions, add the delegated permissions below, then grant admin consent.
+4. Put its Application (client) ID in the profile:
+
+```json
+{ "tenant_id": "11111111-2222-3333-4444-555555555555", "auth": "interactive",
+  "client_id": "33333333-4444-5555-6666-777777777777" }
+```
+
+Every permission is delegated, so it can do no more than you can: your own roles in Entra,
+Defender and Azure still decide what you see. Leave out what you will not use; a page that lacks
+one says which.
+
+| API | Delegated permission | What uses it |
+|---|---|---|
+| Microsoft Graph | `SecurityIncident.Read.All` | Incidents (`SecurityIncident.ReadWrite.All` to change them) |
+| Microsoft Graph | `ThreatHunting.Read.All` | Hunting in Defender XDR, Pivot, Timeline, the device checks' antivirus versions |
+| Microsoft Graph | `CustomDetection.Read.All` | Detections |
+| Microsoft Graph | `CaseManagement.Read.All` | Cases |
+| Microsoft Graph | `Policy.Read.All` | Conditional Access |
+| Microsoft Graph | `User.Read.All`, `GroupMember.Read.All`, `Directory.Read.All`, `AuditLog.Read.All` | Users, and the names in a Conditional Access policy |
+| Microsoft Graph | `Device.Read.All`, `DeviceManagementManagedDevices.Read.All` | Devices: a device in Entra, and in Intune |
+| Microsoft Graph | `Application.Read.All` | Expiry, and the apps named in a Conditional Access policy |
+| Microsoft Graph | `RoleManagement.Read.Directory`, `RoleAssignmentSchedule.ReadWrite.Directory` | PIM for Entra roles: reading them, and activating or approving |
+| Microsoft Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `RoleManagementPolicy.Read.AzureADGroup` | PIM for Groups: reading them and their policies, and activating or approving |
+| WindowsDefenderATP | `Machine.Read`, `Alert.Read`, `Vulnerability.Read`, `Ti.ReadWrite` | Devices, Alerts, a device's vulnerabilities, Indicators |
+| Azure Service Management | `user_impersonation` | PIM for Azure roles, Defender for Cloud, finding a workspace |
+| Log Analytics API | `Data.Read` | Hunting in a workspace, Stale tables |
+| Azure Key Vault | `user_impersonation` | Expiry, for the profile's `vaults` |
+
+Each page's own guide says what it needs in full, with the roles and licences that go with it.
+
 ## Switching
 
 The app opens on `default_profile`, or on the first profile when none is named. The profile

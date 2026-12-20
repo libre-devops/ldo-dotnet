@@ -67,6 +67,8 @@ edges in a real one.
 | Settings | Zoom, the theme (as Windows, light or dark), the code colours, the fonts and text size, the version, and every key the settings file takes. |
 
 Open it with `--demo` to look round a made-up tenant (Contoso) without signing in to anything.
+On your own tenant it opens on a settings file: [Profiles](docs/profiles.md#on-your-own-tenant)
+says how to make the first one, how to sign in, and what an app registration needs.
 
 ![A runbook of your own after a run: the demo's saved Windows 11 daily checks sign in, activate a role, check four things side by side, then record in Jira](docs/images/runs-recorded.png)
 
@@ -169,8 +171,8 @@ just screens       # draw every page off screen, with no window, and list the pi
 
 ## Docs
 
-- [Profiles](docs/profiles.md): the tenants the app signs in to, the first profile, and
-  switching between them.
+- [Profiles](docs/profiles.md): the tenants the app signs in to, the first profile, running on
+  your own tenant with the permissions an app registration needs, and switching between them.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file or built on the
   My runbooks page, and the Setup check.
 - [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, changing incidents, and
