@@ -85,7 +85,7 @@
         <ItemsControl VerticalAlignment="Center" DockPanel.Dock="Left" Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Shows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseShowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+              <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseShowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

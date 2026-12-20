@@ -35,6 +35,7 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
+using LibreDevOps.Ldo.Desktop.Parts;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.Desktop.Themes;
@@ -1709,6 +1710,44 @@ public sealed class ScreenTests
 
         Assert.AreEqual(states, States(runs));
     }
+
+    // On every page, the chip that is chosen stays chosen when it is pressed again. A plain
+    // ToggleButton unchecked itself, so the chip looked unchosen while its filter still applied.
+    [TestMethod]
+    public void On_every_page_pressing_the_chip_already_chosen_leaves_it_chosen() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        int pressed = 0;
+        List<string> lost = [];
+        foreach (PageViewModel page in app.Shell.Pages)
+        {
+            app.Shell.CurrentPage = page;
+            // Laid out and not drawn: this looks at the chips, and a picture of each page is drawn elsewhere.
+            ShellView view = new() { DataContext = app.Shell };
+            view.Measure(new Size(Width, Height));
+            view.Arrange(new Rect(0, 0, Width, Height));
+            view.UpdateLayout();
+            UiThreadHost.Settle();
+            // A chip that turns something on and off by its command is meant to go off: left out.
+            foreach (Chip chip in Descendants(view).OfType<Chip>().Where(chip => chip.IsChecked == true && chip.IsEnabled && chip.Visibility == Visibility.Visible && !TurnsOff(chip)).ToList())
+            {
+                Press(chip);
+                UiThreadHost.Settle();
+                pressed++;
+                if (chip.IsChecked != true)
+                {
+                    lost.Add($"{page.Name}: {AutomationProperties.GetName(chip)}");
+                }
+            }
+        }
+
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+        Assert.IsGreaterThan(15, pressed, "The demo's pages have a chosen chip on most of them.");
+    });
+
+    // The chips that are switches and not one of a row: a press turns them off again.
+    private static bool TurnsOff(Chip chip) =>
+        chip.GetBindingExpression(ToggleButton.IsCheckedProperty)?.ResolvedSourcePropertyName is "IsOn" or "FailuresOnly";
 
     // The names UI Automation reads, of the elements with an automation id, in the order drawn.
     private static List<string> Named(DependencyObject under, string automationId)

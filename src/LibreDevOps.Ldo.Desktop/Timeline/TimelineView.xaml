@@ -71,7 +71,7 @@
         <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+              <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -90,12 +90,12 @@
         <ItemsControl Focusable="False" ItemsPanel="{StaticResource Wrapped}" ItemsSource="{Binding Kinds}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ToggleKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}">
+              <parts:Chip Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ToggleKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}">
                 <TextBlock>
                   <Run Text="{Binding Text, Mode=OneWay}" />
                   <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding CountText, Mode=OneWay}" />
                 </TextBlock>
-              </ToggleButton>
+              </parts:Chip>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

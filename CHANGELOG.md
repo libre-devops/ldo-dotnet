@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Filters: pressing the chip already chosen leaves it chosen on every page. On 16 pages (the
+  time range on Incidents, Alerts and Hunting, the status and severity rows and others) it
+  looked unchosen while its filter still applied. A screen reader's Toggle on a chip now chooses
+  it, where it changed the look and did nothing.
 - Runbooks: a Jira comment or raised issue is kept to a length Jira takes. A long value in a row
   (an encoded command line, say) is cut at 300 characters and ends "...", and rows there is no
   room for are counted, not listed; a record over Jira's limit used to be refused on every run.

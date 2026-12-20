@@ -187,7 +187,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <ToggleButton Margin="0,0,6,6" AutomationProperties.AutomationId="ShiftRunbook" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.Runbooks.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                    <parts:Chip Margin="0,0,6,6" AutomationProperties.AutomationId="ShiftRunbook" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.Runbooks.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

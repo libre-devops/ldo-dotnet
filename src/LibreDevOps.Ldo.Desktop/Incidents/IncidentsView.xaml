@@ -50,7 +50,7 @@
     </Style>
     <!-- A choice on the change form: one chosen in its row -->
     <DataTemplate x:Key="TriageChip">
-      <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+      <parts:Chip Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
     </DataTemplate>
     <ItemsPanelTemplate x:Key="Chips">
       <WrapPanel />
@@ -92,7 +92,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Tip}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" ToolTip="{Binding Tip}" />
+                <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Tip}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" ToolTip="{Binding Tip}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

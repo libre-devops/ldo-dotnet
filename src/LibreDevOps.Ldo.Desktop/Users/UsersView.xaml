@@ -159,11 +159,11 @@
             <ItemsControl Focusable="False" ItemsPanel="{StaticResource Across}" ItemsSource="{Binding Windows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <ToggleButton Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+                  <parts:Chip Margin="0,0,6,0" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseWindowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ToggleButton Margin="12,0,0,0" AutomationProperties.AutomationId="UsersFailuresOnly" Command="{Binding ToggleFailuresCommand}" Content="{m:Text users.failures.only}" IsChecked="{Binding FailuresOnly, Mode=OneWay}" Style="{StaticResource Chip}" />
+            <parts:Chip Margin="12,0,0,0" AutomationProperties.AutomationId="UsersFailuresOnly" Command="{Binding ToggleFailuresCommand}" Content="{m:Text users.failures.only}" IsChecked="{Binding FailuresOnly, Mode=OneWay}" Style="{StaticResource Chip}" />
           </WrapPanel>
           <Grid Margin="18,4,14,6">
             <Grid.ColumnDefinitions>
