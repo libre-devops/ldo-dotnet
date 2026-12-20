@@ -48,6 +48,7 @@ internal sealed class DemoPimTenant
     private readonly List<Provisioning> provisions = [];
     private int made;
 
+    /// <summary>Makes the tenant, answering from what the specification recorded.</summary>
     /// <param name="replies">What the specification recorded.</param>
     /// <param name="clock">Tells the time.</param>
     /// <param name="provisioning">How long an activation takes to provision; zero for at once.</param>

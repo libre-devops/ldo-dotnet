@@ -65,9 +65,8 @@ public static class JiraFindings
             }
 
             int listed = 0;
-            foreach (IReadOnlyList<string> row in table.Rows.Take(JiraRows.Listed))
+            foreach (string line in table.Rows.Take(JiraRows.Listed).Select(row => JiraRows.Line(table.Columns, row)))
             {
-                string line = JiraRows.Line(table.Columns, row);
                 if (line.Length + 1 > left)
                 {
                     break;

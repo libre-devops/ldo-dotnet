@@ -180,9 +180,8 @@ internal sealed partial class AzCliSignIn(TimeProvider clock, Func<string?>? fin
                 continue;
             }
 
-            foreach (string name in Names)
+            foreach (string candidate in Names.Select(name => Path.Join(folder, name)))
             {
-                string candidate = Path.Join(folder, name);
                 if (exists(candidate))
                 {
                     return candidate;

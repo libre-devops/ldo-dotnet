@@ -264,10 +264,10 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         step.TurnOff(!step.IsOff);
         TextValue name = new("step", step.Name);
         bool kept = keepTurnedOff([.. Steps.Where(each => each.IsOff).Select(each => each.Id)]);
-        string said = !kept
+        string toast = !kept
             ? AppTexts.RunsOffNotKept.Format(name)
             : step.IsOff ? AppTexts.RunsTurnedOff.Format(name) : AppTexts.RunsTurnedOn.Format(name);
-        Toast(new ToastEventArgs(said, !kept));
+        Toast(new ToastEventArgs(toast, !kept));
         RunAgainCommand.NotifyCanExecuteChanged();
     }
 

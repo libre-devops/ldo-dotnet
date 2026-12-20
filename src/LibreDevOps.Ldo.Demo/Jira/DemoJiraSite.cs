@@ -352,7 +352,7 @@ public sealed partial class DemoJiraSite(TimeProvider clock)
         }
 
         if (fields is null || project != "SOC" || IssueTypes.All(type => type.Id != typeId || type.Subtask) || summary.Trim().Length == 0
-            || (fields.ContainsKey("description") && (fields["description"] as JsonObject)?["type"]?.ToString() != "doc"))
+            || (fields.TryGetPropertyValue("description", out JsonNode? description) && (description as JsonObject)?["type"]?.ToString() != "doc"))
         {
             return Invalid("summary", "The issue could not be created as given.");
         }

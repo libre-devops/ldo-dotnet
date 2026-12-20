@@ -44,6 +44,13 @@ public static class Motion
     // How far a breath dims.
     private const double Dimmed = 0.35;
 
+    // The smallest changes that show: a rise under half a pixel moves nothing once layout rounds
+    // it, and opacity is drawn in 256 steps, so a change under one of them is not seen. Values
+    // are compared against these, never for equality, as a double set by a binding may differ in
+    // its last bits.
+    private const double HalfPixel = 0.5;
+    private const double AlphaStep = 1.0 / 255;
+
     // The few timings, named once. A control's change of look is quick, so it never lags the
     // pointer; a page or a panel coming in takes a little longer, still under a fifth of a second.
     private static readonly Duration Fast = new(TimeSpan.FromMilliseconds(100));
@@ -176,7 +183,7 @@ public static class Motion
 
         element.BeginAnimation(UIElement.OpacityProperty, From(0, Base));
         double rise = GetRise(element);
-        if (rise != 0 && Shift(element) is { } shift)
+        if (Math.Abs(rise) >= HalfPixel && Shift(element) is { } shift)
         {
             shift.BeginAnimation(TranslateTransform.YProperty, From(rise, Base));
         }
@@ -196,7 +203,7 @@ public static class Motion
         bool first = e.OldValue is double before && double.IsNaN(before);
         double now = element.Opacity;
         element.Opacity = opacity;
-        element.BeginAnimation(UIElement.OpacityProperty, IsOn && !first && now != opacity ? From(now, Fast) : null);
+        element.BeginAnimation(UIElement.OpacityProperty, IsOn && !first && Math.Abs(now - opacity) >= AlphaStep ? From(now, Fast) : null);
     }
 
     // The first page or step is there as the view opens: only a change of it comes in.
