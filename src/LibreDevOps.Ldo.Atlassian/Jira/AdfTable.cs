@@ -27,7 +27,7 @@ public sealed class AdfTable : AdfBlock
         }
 
         Columns = [.. columns];
-        Rows = [.. rows.Select(row => (IReadOnlyList<string>)[.. row])];
+        Rows = [.. rows.Select(Copied)];
     }
 
     /// <summary>The column names, in order.</summary>
@@ -75,4 +75,7 @@ public sealed class AdfTable : AdfBlock
         json.WriteEndArray();
         json.WriteEndObject();
     }
+
+    // A row as a copy of its own, so the table never changes with the list it was made from.
+    private static IReadOnlyList<string> Copied(IReadOnlyList<string> row) => [.. row];
 }
