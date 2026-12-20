@@ -2,6 +2,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
@@ -15,6 +16,8 @@ public sealed class BuilderLists
 {
     private readonly Func<string, CancellationToken, Task<PickRead>>? issueTypes;
     private readonly Dictionary<string, PickList> types = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Func<Standing, CancellationToken, Task<PickRead>>? policies;
+    private readonly Dictionary<RoleKey, PickList> rolePolicies = [];
 
     /// <summary>Makes the lists from what reads each.</summary>
     /// <param name="roles">Reads the eligible PIM roles; null for none.</param>
@@ -25,6 +28,7 @@ public sealed class BuilderLists
     /// <param name="profiles">The app's own profiles, which a sign-in is set to; null for none.</param>
     /// <param name="openProfile">The name of the profile the builder is open on; null when there is none to name.</param>
     /// <param name="defaultWorkspace">The open profile's own Log Analytics workspace, as its settings name it; null when it has none.</param>
+    /// <param name="policies">Reads a PIM role's policy; null for none.</param>
     public BuilderLists(
         Func<CancellationToken, Task<PickRead>>? roles = null,
         Func<CancellationToken, Task<PickRead>>? workspaces = null,
@@ -33,7 +37,8 @@ public sealed class BuilderLists
         Func<string, CancellationToken, Task<PickRead>>? issueTypes = null,
         IReadOnlyList<PickOption>? profiles = null,
         string? openProfile = null,
-        string? defaultWorkspace = null)
+        string? defaultWorkspace = null,
+        Func<Standing, CancellationToken, Task<PickRead>>? policies = null)
     {
         Roles = roles is null ? null : new PickList(roles);
         Workspaces = workspaces is null ? null : new PickList(workspaces);
@@ -43,6 +48,7 @@ public sealed class BuilderLists
         Profiles = profiles is null ? null : PickList.Known(profiles);
         OpenProfile = openProfile;
         DefaultWorkspace = defaultWorkspace is { Length: > 0 } ? defaultWorkspace : null;
+        this.policies = policies;
     }
 
     /// <summary>The app's own profiles, as the settings file names them: known, so never read.</summary>
@@ -83,7 +89,7 @@ public sealed class BuilderLists
         IReadOnlyList<TenantProfile> all = profiles is null ? [open] : profiles.Any(each => each.Name == open.Name) ? profiles : [open, .. profiles];
         IReadOnlyList<PickOption> listed = BuilderReads.Profiles(all);
         BuilderLists lists = atlassian is null
-            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value)
+            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value, policies: PolicyAsync)
             : new BuilderLists(
                 token => BuilderReads.RolesAsync(session.Pim, token),
                 token => BuilderReads.WorkspacesAsync(session.Workspaces, token),
@@ -92,7 +98,8 @@ public sealed class BuilderLists
                 (project, token) => BuilderReads.IssueTypesAsync(atlassian.Jira, project, token),
                 listed,
                 open.Name,
-                open.Workspace?.Value);
+                open.Workspace?.Value,
+                PolicyAsync);
 
         // A list that could not be read before the person signed in is read again once they have,
         // on the thread the lists were made on: the sign-in says it changed on whichever thread did.
@@ -135,13 +142,19 @@ public sealed class BuilderLists
         }
 
         return lists;
+
+        Task<PickRead> PolicyAsync(Standing role, CancellationToken token) => BuilderReads.RolePolicyAsync(session.Pim, role, token);
     }
 
-    /// <summary>Reads again the profile's lists that a step wanted and that could not be read, or only in part: its roles and workspaces.</summary>
+    /// <summary>Reads again the profile's lists that a step wanted and that could not be read, or only in part: its roles, their policies and its workspaces.</summary>
     public void ReadMicrosoftAgain()
     {
         _ = Roles?.AgainAsync();
         _ = Workspaces?.AgainAsync();
+        foreach (PickList list in rolePolicies.Values)
+        {
+            _ = list.AgainAsync();
+        }
     }
 
     /// <summary>Reads again Jira's lists that a step wanted and that could not be read: its projects, each one's issue types, and its open issues.</summary>
@@ -153,6 +166,26 @@ public sealed class BuilderLists
         {
             _ = list.AgainAsync();
         }
+    }
+
+    /// <summary>What a PIM role's policy asks of an activation, read once for each role: the list's one entry holds its settings.</summary>
+    /// <param name="role">The role, as the roles list read it.</param>
+    /// <returns>The list, or null when the profile has no PIM.</returns>
+    public PickList? RolePolicy(Standing role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        if (policies is null)
+        {
+            return null;
+        }
+
+        if (!rolePolicies.TryGetValue(role.Key, out PickList? list))
+        {
+            list = new PickList(token => policies(role, token));
+            rolePolicies[role.Key] = list;
+        }
+
+        return list;
     }
 
     /// <summary>The issue types a project offers, read once for each project.</summary>

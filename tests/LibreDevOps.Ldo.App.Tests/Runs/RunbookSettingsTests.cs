@@ -26,6 +26,17 @@ public sealed class RunbookSettingsTests
         }
         """;
 
+    // A step for a role whose policy requires a ticket number gives it, as PIM records it.
+    [TestMethod]
+    public void A_pim_step_reads_its_ticket_number_and_system()
+    {
+        const string Ticketed = """{"deploy":{"name":"Deploy","steps":[{"id":"pim","kind":"pim","area":"azure","role":"Contributor","reason":"Deploy","ticket":"OPS-123","ticket_system":"Jira"}]}}""";
+
+        PimStepSettings pim = Assert.IsInstanceOfType<PimStepSettings>(RunbookSettings.AllFrom(File(Ticketed)).Single().Steps.Single());
+
+        Assert.AreEqual(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", null, "OPS-123", "Jira"), pim.Role);
+    }
+
     [TestMethod]
     public void A_runbook_is_read_with_its_steps_in_order_and_each_kinds_own_values()
     {

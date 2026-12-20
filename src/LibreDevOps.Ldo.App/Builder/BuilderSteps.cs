@@ -121,9 +121,23 @@ public sealed partial class SignInStepViewModel : BuilderStepViewModel
     }
 }
 
-/// <summary>A step that activates one of the person's PIM roles.</summary>
+/// <summary>
+/// A step that activates one of the person's PIM roles. Once the role is picked its policy is read,
+/// once for each role: Maximum says how long the role allows, a longer duration can't be chosen, a
+/// role that requires a ticket number asks for one, and one that requires approval says what a run
+/// does then. What PIM would refuse keeps the runbook from being saved.
+/// </summary>
 public sealed partial class PimStepViewModel : BuilderStepViewModel
 {
+    // The role's policy, read from the open profile: a list with one entry, its settings.
+    private readonly PickField policyField;
+
+    // The lists, once given: the role's policy is found in them.
+    private BuilderLists? lists;
+
+    // The name of the role whose policy is followed, as the roles list has it.
+    private string policyRole = string.Empty;
+
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="role">The role as written, or null for a new step.</param>
@@ -148,23 +162,34 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
             ],
             role?.Duration ?? string.Empty,
             AppTexts.BuilderDuration.Format()));
+        DurationChips = [.. Duration.Choices.Select(choice => new DurationChip(choice))];
+        HadTicket = AskRules.Clean(role?.Ticket) is not null || AskRules.Clean(role?.TicketSystem) is not null;
         Role = role?.Role ?? string.Empty;
         Scope = role?.Scope ?? string.Empty;
         Reason = role?.Reason ?? AppTexts.BuilderDefaultReason.Format();
+        Ticket = role?.Ticket ?? string.Empty;
+        TicketSystem = role?.TicketSystem ?? string.Empty;
+        PickWords words = new(AppTexts.BuilderPickRoleMissing, AppTexts.BuilderPickRolesNone, AppTexts.BuilderPickNoProfile, AppTexts.BuilderPickRolePrompt);
         RoleField = Picked(
-            new PickField(
-                "BuilderPimRole",
-                AppTexts.BuilderRole.Format(),
-                [],
-                IsRole,
-                Held,
-                Choose,
-                new PickWords(AppTexts.BuilderPickRoleMissing, AppTexts.BuilderPickRolesNone, AppTexts.BuilderPickNoProfile, AppTexts.BuilderPickRolePrompt))
+            new PickField("BuilderPimRole", AppTexts.BuilderRole.Format(), [], IsRole, Held, Choose, words)
             {
                 // With one eligible role there is nothing else a new step could activate.
                 TakesTheOnlyOne = role is null,
             },
             ofProfile: true);
+        RoleField.ListRead += (_, _) => Follow();
+
+        // Never shown: a field, so that the policy's list is let go of with the step, and is not
+        // followed while the runbook runs on another profile.
+        policyField = Picked(new PickField("BuilderPimPolicy", AppTexts.BuilderRole.Format(), [], _ => false, () => null, _ => { }, words), ofProfile: true, warns: false);
+        policyField.ListRead += (_, _) => Policied();
+        policyField.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PickField.StatusText))
+            {
+                Policied();
+            }
+        };
     }
 
     /// <summary>The role, picked from those the person is eligible for.</summary>
@@ -175,6 +200,9 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
 
     /// <summary>How long to ask for.</summary>
     public ChoiceRow Duration { get; }
+
+    /// <summary>The durations as their chips show them, once the role's policy is read: one it doesn't allow can't be chosen.</summary>
+    public IReadOnlyList<DurationChip> DurationChips { get; }
 
     /// <summary>The role's name, as picked.</summary>
     [ObservableProperty]
@@ -188,42 +216,114 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
     [ObservableProperty]
     public partial string Reason { get; set; }
 
+    /// <summary>The ticket number PIM records with the activation; empty for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsTicket))]
+    public partial string Ticket { get; set; }
+
+    /// <summary>The system the ticket is in; empty for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsTicket))]
+    public partial string TicketSystem { get; set; }
+
+    /// <summary>What the role's policy asks of an activation, once read; null until then, when it couldn't be, or while the runbook runs on another profile.</summary>
+    public PimSettings? Policy { get; private set; }
+
+    /// <summary>Whether the ticket boxes show: the role's policy requires a ticket number, or the step has ticket information.</summary>
+    public bool ShowsTicket => HadTicket || Policy?.RequiresTicket == true || Ticket.Length > 0 || TicketSystem.Length > 0;
+
+    /// <summary>What to say under the role: what a run does at a role that requires approval, what else PIM checks, or that its policy couldn't be read.</summary>
+    public IReadOnlyList<string> Notes { get; private set; } = [];
+
+    /// <summary>Whether there is anything to say under the role.</summary>
+    public bool HasNotes => Notes.Count > 0;
+
+    // Whether the step was read with ticket information: its boxes show whatever the policy says.
+    private bool HadTicket { get; }
+
     /// <inheritdoc />
     public override string Summary => Held() is { } role
         ? AppTexts.BuilderPimSummary.Format(new TextValue("role", role), new TextValue("area", Area.Choices.First(choice => choice.IsChosen).Text))
         : AppTexts.BuilderPimNoRole.Format();
 
     /// <inheritdoc />
-    public override string? Problem() =>
-        Role.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemRole)
-        : Reason.Trim().Length == 0 ? Numbered(AppTexts.BuilderProblemReason)
-        : null;
+    /// <remarks>
+    /// Checked as PIM's own form checks what is asked, then against the role's policy once it is
+    /// read. A policy that couldn't be read stops nothing: the step checks it again when it runs.
+    /// </remarks>
+    public override string? Problem()
+    {
+        if (Role.Trim().Length == 0)
+        {
+            return Numbered(AppTexts.BuilderProblemRole);
+        }
+
+        if (Reason.Trim().Length == 0)
+        {
+            return Numbered(AppTexts.BuilderProblemReason);
+        }
+
+        TextValue number = new("number", Number);
+        if (AskRules.Check(Ask(), PimOptions.Default) is [{ } first, ..])
+        {
+            return AppTexts.BuilderProblemPimAsk.Format(number, new TextValue("problem", first.Problem.Text));
+        }
+
+        if (Policy is not { } policy)
+        {
+            return null;
+        }
+
+        TextValue role = new("role", RoleName());
+        TimeSpan? longest = policy.Longest;
+        TimeSpan? asked = Asked(Duration.Value);
+        return (asked, longest) switch
+        {
+            (_, { } zero) when zero <= TimeSpan.Zero => AppTexts.BuilderProblemPimZero.Format(number, role),
+            (null, null) => AppTexts.BuilderProblemPimNoLongest.Format(number, role),
+            ({ } wanted, { } most) when wanted > most => AppTexts.BuilderProblemPimTooLong.Format(number, role, new TextValue("longest", Words(most))),
+            _ when policy.RequiresTicket && AskRules.Clean(Ticket) is null => AppTexts.BuilderProblemPimTicket.Format(number, role),
+            _ => null,
+        };
+    }
 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics)
     {
-        PimArea area = Area.Value switch
-        {
-            "groups" => PimArea.Groups,
-            "azure" => PimArea.Azure,
-            _ => PimArea.Entra,
-        };
         string? scope = Scope.Trim().Length > 0 ? Scope.Trim() : null;
         string? duration = Duration.Value.Length > 0 ? Duration.Value : null;
-        return new PimStepSettings(basics, new PimStepRole(area, Role.Trim(), scope, Reason.Trim(), duration));
+        return new PimStepSettings(basics, new PimStepRole(AreaOf(Area.Value), Role.Trim(), scope, Reason.Trim(), duration, AskRules.Clean(Ticket), AskRules.Clean(TicketSystem)));
     }
 
     /// <inheritdoc />
     protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
+        this.lists = lists;
         RoleField.List = lists.Roles;
+        Follow();
     }
+
+    /// <inheritdoc />
+    protected override void Moved() => Policied();
+
+    private static PimArea AreaOf(string value) => value switch
+    {
+        "groups" => PimArea.Groups,
+        "azure" => PimArea.Azure,
+        _ => PimArea.Entra,
+    };
+
+    // What PIM's own form checks: the role is not part of it.
+    private PimAsk Ask() => new(PimAction.Activate, [], Reason, Duration.Value.Length > 0 ? Duration.Value : null, Ticket, TicketSystem);
 
     // The role as held, with its scope when it is named by one; null for none.
     private string? Held() => Role.Trim() is not { Length: > 0 } role ? null
         : Scope.Trim() is { Length: > 0 } scope ? AppTexts.BuilderPimHeld.Format(new TextValue("role", role), new TextValue("scope", scope))
         : role;
+
+    // The role as its policy's words name it: as the roles list has it, a group's as "member of" the group.
+    private string RoleName() => policyRole.Length > 0 ? policyRole : Role.Trim();
 
     // Whether a role in the list is the one held: the same area and name, and the scope too when one is held.
     private bool IsRole(PickOption option) =>
@@ -247,19 +347,123 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
         Scope = pick.Scope ?? string.Empty;
     }
 
+    // The role picked, as the roles list read it: its policy is read once, and followed.
+    private void Follow()
+    {
+        if (lists is null || policyField is null)
+        {
+            return;
+        }
+
+        Standing? standing = RoleField.Chosen?.Item is PimPick pick ? pick.Standing : null;
+        policyRole = standing?.Name ?? string.Empty;
+        policyField.List = standing is null ? null : lists.RolePolicy(standing);
+        Policied();
+    }
+
+    // The policy was read, or the role or the profile the runbook runs on changed: the chips, the
+    // notes and the ticket boxes follow, and the runbook looks again at what keeps it from being saved.
+    private void Policied()
+    {
+        if (policyField is null)
+        {
+            return;
+        }
+
+        // A policy read from the open profile is not the one a runbook set to another runs against.
+        PickList? list = IsElsewhere ? null : policyField.List;
+        PimSettings? read = list is { IsRead: true, Options.Count: 1 } ? list.Options[0].Item as PimSettings : null;
+        Policy = read;
+        string unread = read is null && list is { IsLoading: false } ? list.ProblemText : string.Empty;
+        List<string> notes = unread.Length > 0 ? [unread] : [];
+        if (read is { } policy)
+        {
+            TextValue role = new("role", RoleName());
+            if (policy.RequiresApproval)
+            {
+                notes.Add(policy.Approvers.Count > 0
+                    ? AppTexts.BuilderPimApprovalBy.Format(role, new TextValue("approvers", string.Join(", ", policy.Approvers)))
+                    : AppTexts.BuilderPimApproval.Format(role));
+            }
+
+            // What else PIM checks, as the PIM page says it.
+            notes.AddRange((policy with { RequiresApproval = false }).NotesFor(RoleName()));
+        }
+
+        Notes = notes;
+        OnPropertyChanged(nameof(Policy));
+        OnPropertyChanged(nameof(Notes));
+        OnPropertyChanged(nameof(HasNotes));
+        OnPropertyChanged(nameof(ShowsTicket));
+        Chips();
+        Recheck();
+    }
+
+    // Maximum says how long the role allows, and a duration it doesn't allow can't be chosen.
+    private void Chips()
+    {
+        TimeSpan? longest = Policy?.Longest;
+        TextValue role = new("role", RoleName());
+        foreach (DurationChip chip in DurationChips)
+        {
+            string text = chip.Value.Length == 0 && longest is { } maximum && maximum > TimeSpan.Zero
+                ? AppTexts.BuilderDurationLongestIs.Format(new TextValue("longest", Words(maximum)))
+                : chip.Plain;
+            string spoken = AppTexts.SpokenFact.Format(new TextValue("label", AppTexts.BuilderDuration.Format()), new TextValue("value", text));
+            string refusal = Policy is null ? string.Empty : (Asked(chip.Value), longest) switch
+            {
+                (_, { } zero) when zero <= TimeSpan.Zero => AppTexts.BuilderPimZeroTip.Format(role),
+                (null, null) when chip.Value.Length == 0 => AppTexts.BuilderPimNoLongestTip.Format(role),
+                ({ } wanted, { } most) when wanted > most => AppTexts.BuilderPimTooLongTip.Format(role, new TextValue("longest", Words(most))),
+                _ => string.Empty,
+            };
+            chip.Show(text, spoken, refusal);
+        }
+    }
+
+    // A duration as a chip keeps it; null for the maximum, or one PIM's form would refuse, which the problem names.
+    private static TimeSpan? Asked(string value)
+    {
+        if (value.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Durations.Parse(value);
+        }
+        catch (InputException)
+        {
+            return null;
+        }
+    }
+
+    // A duration as the chips say it: 4 hours, 90 minutes.
+    private static string Words(TimeSpan span) =>
+        span.Ticks % TimeSpan.TicksPerHour == 0 ? AppTexts.BuilderDurationHours.FormatCount((int)span.TotalHours)
+        : span.Ticks % TimeSpan.TicksPerMinute == 0 ? AppTexts.BuilderDurationMinutes.FormatCount((int)span.TotalMinutes)
+        : Durations.Compact(span);
+
     partial void OnRoleChanged(string value)
     {
         Touch();
         RoleField?.Refresh();
+        Follow();
     }
 
     partial void OnScopeChanged(string value)
     {
         Touch();
         RoleField?.Refresh();
+        Follow();
     }
 
     partial void OnReasonChanged(string value) => Touch();
+
+    partial void OnTicketChanged(string value) => Touch();
+
+    partial void OnTicketSystemChanged(string value) => Touch();
 }
 
 /// <summary>A step that runs a KQL query in advanced hunting.</summary>

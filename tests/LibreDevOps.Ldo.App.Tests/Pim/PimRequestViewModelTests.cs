@@ -276,6 +276,27 @@ public sealed class PimRequestViewModelTests : IDisposable
         Assert.IsFalse(request.LeaveOutCommand.CanExecute(assigned));
     }
 
+    // An activation PIM took and is still provisioning is left alone: a second would be one more.
+    [TestMethod]
+    public async Task A_role_whose_activation_is_still_in_progress_is_skipped()
+    {
+        using DemoNetwork slow = new(clock, strict: true, provisioning: TimeSpan.FromMinutes(2));
+        using ProfileSessions slowSessions = new(DemoTenant.Parts(clock, slow));
+        using PimPageViewModel page = new(slowSessions.For(DemoTenant.Profile), clock);
+        await page.RefreshCommand.ExecuteAsync(null);
+        PimRequestViewModel first = Open(page, "Global Reader");
+        (first.Reason, first.Duration) = ("Incident 42", "1h");
+        await first.ReviewCommand.ExecuteAsync(null);
+        await first.SendCommand.ExecuteAsync(null);
+
+        PimRequestViewModel again = Open(page, "Global Reader");
+        again.Reason = "Incident 42";
+        await again.ReviewCommand.ExecuteAsync(null);
+
+        Assert.AreEqual("Global Reader: Activation in progress, skipped", Line(again));
+        Assert.AreEqual(1, slow.Asked.Count(asked => asked.StartsWith("POST ", StringComparison.Ordinal)));
+    }
+
     [TestMethod]
     public void A_request_is_for_one_role_or_more() =>
         Assert.ThrowsExactly<ArgumentException>(() => new PimRequestViewModel([], PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask));

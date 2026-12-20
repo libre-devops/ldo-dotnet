@@ -22,12 +22,13 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
     /// <param name="clock">Tells the time: the tenant's dates move to its day.</param>
     /// <param name="strict">Whether a request the tenant has no answer for throws, as the tests want, rather than answering 404.</param>
     /// <param name="latency">How long each answer takes, so that the app can be watched at work; zero answers at once.</param>
-    public DemoNetwork(TimeProvider clock, bool strict, TimeSpan latency = default)
+    /// <param name="provisioning">How long a PIM activation takes to provision, as Microsoft's can; zero for at once.</param>
+    public DemoNetwork(TimeProvider clock, bool strict, TimeSpan latency = default, TimeSpan provisioning = default)
     {
         ArgumentNullException.ThrowIfNull(clock);
         (IReadOnlyList<FixtureReply> replies, string me) = FixtureReplies.Load(clock);
         Me = me;
-        DemoPimTenant tenant = new(replies, clock);
+        DemoPimTenant tenant = new(replies, clock, provisioning);
         Jira = new DemoJiraSite(clock);
         Approvals = new DemoApprovals(clock);
         Incidents = new DemoIncidents(clock);

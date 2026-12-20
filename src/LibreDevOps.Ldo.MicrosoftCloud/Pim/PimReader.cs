@@ -42,7 +42,8 @@ public sealed class PimReader
                 PimArea.Groups => await groups.ReadAsync(cancellationToken).ConfigureAwait(false),
                 _ => throw new ArgumentOutOfRangeException(nameof(area), area, "Not a PIM area."),
             };
-            return new AreaRead(area, Standings.Join(lists), lists.Requests, null, clock.GetUtcNow());
+            DateTimeOffset now = clock.GetUtcNow();
+            return new AreaRead(area, Standings.Join(lists, now), lists.Requests, null, now);
         }
         catch (LdoException error)
         {

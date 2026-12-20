@@ -45,6 +45,17 @@ public sealed class PlanRulesTests
         Assert.AreEqual((PlannedState.LeftAlone, LeftAloneWhy.WaitingForApproval), (waiting.State, waiting.Why));
     }
 
+    // Granted and still being provisioned: not active yet, and a second request would be one more.
+    [TestMethod]
+    public void An_activation_still_in_progress_is_left_alone_without_its_settings()
+    {
+        Standing role = PimRoles.Entra(Eligible) with { InProgress = PimRoles.Waits() with { Status = "PendingProvisioning" } };
+
+        PimChange change = PlanRules.Plan(Ask(PimAction.Activate), role, PimRoles.Me, null, PimRoles.Noon, PimOptions.Default);
+
+        Assert.AreEqual((PlannedState.LeftAlone, LeftAloneWhy.ActivationInProgress), (change.State, change.Why));
+    }
+
     [TestMethod]
     public void Settings_that_could_not_be_read_stop_the_role_with_their_problem()
     {

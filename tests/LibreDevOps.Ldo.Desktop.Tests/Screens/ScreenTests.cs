@@ -309,6 +309,66 @@ public sealed class ScreenTests
         AssertDrawn(saved);
     });
 
+    // The PIM step's card once its role's policy is read: what a run does at a role that requires
+    // approval, the ticket number it requires, and Maximum saying how long, with a longer duration
+    // that can't be chosen and says why. Drawn dark, then light.
+    [TestMethod]
+    public void A_pim_step_in_the_builder_says_what_its_roles_policy_asks_of_a_run() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Mailbox check";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("pim"));
+        PimStepViewModel pim = (PimStepViewModel)builder.Selected!;
+        UiThreadHost.Until(() => pim.RoleField.List is { IsRead: true });
+        pim.RoleField.Chosen = pim.RoleField.Choices.Single(choice => choice.Text == "Exchange Administrator");
+        pim.DurationChips[1].IsChosen = true;
+        UiThreadHost.Until(() => pim.Policy is not null);
+
+        Assert.AreEqual("Step 2: Exchange Administrator requires a ticket number.", builder.ProblemText);
+        pim.Ticket = "OPS-123";
+
+        ShellView view = Card(app.Shell);
+        Picture dark = Picture.Of(view, Width, Height, "builder-pim");
+        RadioButton longest = Find<RadioButton>(view, chip => AutomationProperties.GetName(chip) == "Duration: Maximum (4 hours)");
+        RadioButton eight = Find<RadioButton>(view, chip => AutomationProperties.GetName(chip) == "Duration: 8 hours");
+        TextBox ticket = Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "BuilderPimTicket");
+        ItemsControl notes = Find<ItemsControl>(view, list => AutomationProperties.GetAutomationId(list) == "BuilderPimNotes");
+
+        Assert.AreEqual((true, false), (longest.IsEnabled, eight.IsEnabled));
+        Assert.AreEqual(("Exchange Administrator allows at most 4 hours.", true), (eight.ToolTip, ToolTipService.GetShowOnDisabled(eight)));
+        Assert.AreEqual((Visibility.Visible, "OPS-123", "Ticket number"), (((FrameworkElement)ticket.Parent).Visibility, ticket.Text, AutomationProperties.GetName(ticket)));
+        Assert.AreEqual(Visibility.Visible, notes.Visibility);
+        StringAssert.StartsWith(pim.Notes[0], "Exchange Administrator requires approval from ", StringComparison.Ordinal);
+        Assert.AreEqual("", builder.ProblemText);
+        AssertDrawn(dark);
+
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Picture.Of(Card(app.Shell), Width, Height, "light-builder-pim"));
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+
+        // The page scrolled to the card, from the role and its notes down to the durations.
+        static ShellView Card(ShellViewModel shell)
+        {
+            ShellView shown = new() { DataContext = shell };
+            shown.Measure(new Size(Width, Height));
+            shown.Arrange(new Rect(0, 0, Width, Height));
+            shown.UpdateLayout();
+            RadioButton last = Find<RadioButton>(shown, chip => AutomationProperties.GetName(chip) == "Duration: 8 hours");
+            last.BringIntoView(new Rect(0, -400, last.ActualWidth, 440));
+            return shown;
+        }
+    });
+
     // The sign-in's card: one setting, its profile, picked from the app's own and already set to
     // the one that is open. No box to type in, and no refresh: the list is the settings file's.
     [TestMethod]

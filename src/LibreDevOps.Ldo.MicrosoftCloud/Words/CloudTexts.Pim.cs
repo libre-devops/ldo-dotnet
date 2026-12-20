@@ -170,6 +170,12 @@ public static partial class CloudTexts
     /// <summary>When an active role has no end.</summary>
     public static readonly TextEntry StepNoEnd = new("step.no.end", "permanent", kind: TextKind.Label);
 
+    /// <summary>A runbook step's label for the ticket number an activation gives.</summary>
+    public static readonly TextEntry StepTicket = new("step.ticket", "ticket number", kind: TextKind.Label);
+
+    /// <summary>A runbook step's label for the system the ticket is in.</summary>
+    public static readonly TextEntry StepTicketSystem = new("step.ticket.system", "ticket system", kind: TextKind.Label);
+
     /// <summary>The PIM step, when what it asks is wrong.</summary>
     public static readonly TextEntry StepPimAsk = new("step.pim.ask", "Invalid PIM request in this step: {problem}");
 
@@ -200,8 +206,14 @@ public static partial class CloudTexts
     /// <summary>The PIM step, when PIM refused.</summary>
     public static readonly TextEntry StepPimRefused = new("step.pim.refused", "Couldn't activate {role}: {problem}");
 
-    /// <summary>What to do when the role's policy requires ticket information, which a runbook has nowhere to give.</summary>
-    public static readonly TextEntry StepPimTicketHint = new("step.pim.ticket.hint", "A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run failed steps.");
+    /// <summary>What to do when the role's policy requires ticket information and the step gives no ticket number.</summary>
+    public static readonly TextEntry StepPimTicketHint = new("step.pim.ticket.hint", "Add a ticket number to this step in the runbook, then run the runbook again.");
+
+    /// <summary>The PIM step, when PIM took the activation and the role isn't active yet.</summary>
+    public static readonly TextEntry StepPimInProgress = new("step.pim.in.progress", "Activation of {role} is in progress.");
+
+    /// <summary>What to do about it.</summary>
+    public static readonly TextEntry StepPimInProgressHint = new("step.pim.in.progress.hint", "Wait a minute, then select Re-run failed steps. No further requests are sent until then.");
 
     /// <summary>The read-only PIM step's plan: the areas it reads.</summary>
     public static readonly TextEntry StepPimReads = new("step.pim.reads", "reads", kind: TextKind.Label);

@@ -7,6 +7,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
@@ -40,6 +41,25 @@ public sealed class BuilderListsTests : IDisposable
         await lists.Workspaces!.WantAsync();
         Assert.AreEqual((12, 2), (lists.Roles.Options.Count, lists.Workspaces.Options.Count));
         Assert.IsEmpty(network.Asked.Where(asked => asked.Contains("atlassian", StringComparison.Ordinal)));
+    }
+
+    // A role's policy is read once, the first time a step wants it, whichever step asks.
+    [TestMethod]
+    public async Task A_roles_policy_is_one_list_for_each_role_read_once()
+    {
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), null);
+        await lists.Roles!.WantAsync();
+        Standing[] roles = [.. lists.Roles.Options.Select(option => ((PimPick)option.Item!).Standing)];
+
+        PickList reader = lists.RolePolicy(roles.Single(role => role.Role == "Security Reader"))!;
+        await reader.WantAsync();
+        await lists.RolePolicy(roles.Single(role => role.Role == "Security Reader"))!.WantAsync();
+
+        Assert.AreSame(reader, lists.RolePolicy(roles.Single(role => role.Role == "Security Reader")));
+        Assert.AreNotSame(reader, lists.RolePolicy(roles.Single(role => role.Role == "Global Reader")));
+        Assert.AreEqual("PT8H", ((PimSettings)reader.Options.Single().Item!).MaxActivation);
+        Assert.AreEqual(1, network.Asked.Count(asked => asked.Contains("roleManagementPolicyAssignments", StringComparison.Ordinal)));
+        Assert.IsNull(new BuilderLists().RolePolicy(roles[0]));
     }
 
     [TestMethod]

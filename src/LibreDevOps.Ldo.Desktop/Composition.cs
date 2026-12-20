@@ -216,7 +216,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
         this.folders = folders;
         rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
-        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, clock), folders, shown, runs);
+        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), folders, shown, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         shift = new ShiftStartWatch(clock, ShiftStartFile.Read(folders.ShiftStartFile), kept => _ = ShiftStartFile.Keep(folders.ShiftStartFile, kept), RunbookPage, Say);

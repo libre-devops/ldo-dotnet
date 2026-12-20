@@ -82,10 +82,9 @@ public sealed class PimActivateStepTests : IDisposable
         Assert.AreEqual("step.pim.waits", again.Code);
     }
 
-    // The PIM page's hint asks for a ticket number, which a runbook has nowhere to give: the step
-    // says what went wrong, and what a person can do instead.
+    // A step without the ticket number its role requires says so, and where the number goes.
     [TestMethod]
-    public async Task A_role_that_requires_a_ticket_says_to_activate_it_on_the_pim_page_and_sends_nothing()
+    public async Task A_role_that_requires_a_ticket_and_has_none_says_to_add_one_to_the_step_and_sends_nothing()
     {
         PimActivateStep step = Step(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", "1h"));
 
@@ -93,8 +92,72 @@ public sealed class PimActivateStepTests : IDisposable
 
         Assert.AreEqual(("step.pim.refused", "step.pim.ticket.hint"), (refused.Code, refused.Hint?.Code));
         Assert.AreEqual("Couldn't activate Contributor: Contributor requires ticket information.", refused.Message);
-        Assert.AreEqual("A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run failed steps.", refused.Hint?.ToString());
+        Assert.AreEqual("Add a ticket number to this step in the runbook, then run the runbook again.", refused.Hint?.ToString());
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // The step's ticket information goes with the activation, as the PIM page's does.
+    [TestMethod]
+    public async Task A_role_that_requires_a_ticket_is_activated_with_the_steps_ticket_number()
+    {
+        StepOutcome outcome = await Step(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", "1h", " OPS-123 ", "Jira")).RunAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual("Activated Contributor for 1h.", outcome.Summary.ToString());
+        PimRequest sent = (await sessions.For(DemoTenant.Profile).Pim.ReadAreaAsync(PimArea.Azure, CancellationToken.None)).Requests.First(request => request.Role == "Contributor");
+        Assert.AreEqual(("OPS-123", "Jira"), (sent.Ticket, sent.Raw.GetProperty("properties").GetProperty("ticketInfo").GetProperty("ticketSystem").GetString()));
+    }
+
+    // Granted and still being provisioned: the step waits a little for the role to be active, so
+    // the steps after it have it, and sends nothing more.
+    [TestMethod]
+    public async Task An_activation_still_being_provisioned_is_read_again_until_the_role_is_active()
+    {
+        using DemoNetwork slow = new(clock, strict: true, provisioning: TimeSpan.FromSeconds(10));
+        using ProfileSessions slowSessions = new(DemoTenant.Parts(clock, slow));
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "Global Reader", null, "Morning checks", "1h"), slowSessions);
+
+        StepOutcome outcome = await Moving(step.RunAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual(("step.pim.activated", "ends 10:30 UTC"), (outcome.Summary.Code, Facts(outcome)));
+        Assert.AreEqual(1, slow.Asked.Count(asked => asked.StartsWith("POST ", StringComparison.Ordinal)));
+    }
+
+    // One that is still in progress after the reads again fails the step, so the steps that need
+    // the role wait; a re-run finds it in progress and sends nothing, and once it is active says so.
+    [TestMethod]
+    public async Task An_activation_still_in_progress_fails_the_step_and_a_re_run_sends_no_second_request()
+    {
+        using DemoNetwork slow = new(clock, strict: true, provisioning: TimeSpan.FromMinutes(2));
+        using ProfileSessions slowSessions = new(DemoTenant.Parts(clock, slow));
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "Global Reader", null, "Morning checks", "1h"), slowSessions);
+
+        AuthException first = await Assert.ThrowsExactlyAsync<AuthException>(() => Moving(step.RunAsync(Earlier, CancellationToken.None)));
+        AuthException again = await Assert.ThrowsExactlyAsync<AuthException>(() => Moving(step.RunAsync(Earlier, CancellationToken.None)));
+        clock.Advance(TimeSpan.FromMinutes(2));
+        StepOutcome active = await Moving(step.RunAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual(("step.pim.in.progress", "step.pim.in.progress.hint"), (first.Code, first.Hint?.Code));
+        Assert.AreEqual("Activation of Global Reader is in progress.", first.Message);
+        Assert.AreEqual("step.pim.in.progress", again.Code);
+        Assert.AreEqual("step.pim.already", active.Summary.Code);
+        Assert.AreEqual(1, slow.Asked.Count(asked => asked.StartsWith("POST ", StringComparison.Ordinal)));
+    }
+
+    // The end is shown as the pages show a time: in the zone chosen, named, with its date when it
+    // isn't today's there.
+    [TestMethod]
+    [DataRow(1.0, "Global Reader", "1h", "ends 11:30 UTC+01:00")]
+    [DataRow(10.0, "Global Reader", "8h", "ends 2026-12-16 03:30 UTC+10:00")]
+    [DataRow(-5.0, "Security Reader", "1h", "ends 11:50 UTC-05:00")]
+    [DataRow(5.5, "Security Reader", "1h", "ends 22:20 UTC+05:30")]
+    public async Task The_end_is_shown_in_the_time_zone_chosen_with_its_offset(double hours, string role, string duration, string ends)
+    {
+        TimeSpan offset = TimeSpan.FromHours(hours);
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("Made-up", offset, "Made-up", "Made-up"));
+
+        StepOutcome outcome = await Step(new PimStepRole(PimArea.Entra, role, null, "Morning checks", duration)).RunAsync(Earlier, CancellationToken.None);
+
+        Assert.AreEqual(ends, Facts(outcome));
     }
 
     // Any other reason a role cannot be planned keeps the PIM page's own words, its hint among them.
@@ -163,12 +226,38 @@ public sealed class PimActivateStepTests : IDisposable
         Assert.AreEqual(
             "role Reader | area Azure | scope Contoso Landing Zones | duration maximum allowed | reason Hunts",
             string.Join(" | ", Step(new PimStepRole(PimArea.Azure, "Reader", "Contoso Landing Zones", "Hunts", null)).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
+        Assert.AreEqual(
+            "role Contributor | area Azure | duration 1h | reason Deploy | ticket number OPS-123 | ticket system Jira",
+            string.Join(" | ", Step(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", "1h", "OPS-123", "Jira")).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
+    }
+
+    [TestMethod]
+    public async Task Ticket_information_pim_would_refuse_is_refused_before_anything_is_read()
+    {
+        InputException alone = await Assert.ThrowsExactlyAsync<InputException>(() => Step(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", "1h", null, "Jira")).RunAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual("step.pim.ask", alone.Code);
+        Assert.AreEqual("Invalid PIM request in this step: Ticket system requires a ticket number.", alone.Message);
+        Assert.IsEmpty(network.Asked);
     }
 
     private static Dictionary<string, StepOutcome> Earlier => [];
 
-    private PimActivateStep Step(PimStepRole role) =>
-        new("pim", Words.CloudTexts.StepRole.With(), Words.CloudTexts.StepRole.With(), [], role, sessions.For(DemoTenant.Profile), clock);
+    private PimActivateStep Step(PimStepRole role, ProfileSessions? on = null) =>
+        new("pim", Words.CloudTexts.StepRole.With(), Words.CloudTexts.StepRole.With(), [], role, (on ?? sessions).For(DemoTenant.Profile), clock);
+
+    // The step works on the thread pool, so the made-up clock moves a little at a time and waits
+    // for the work to catch up: one move past both reads again would fire them out of order.
+    private async Task<T> Moving<T>(Task<T> running)
+    {
+        for (int tick = 0; tick < 600 && !running.IsCompleted; tick++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(0.5));
+            await Task.Delay(2);
+        }
+
+        return await running;
+    }
 
     private static string Facts(StepOutcome outcome) => string.Join(" | ", outcome.Facts.Select(fact => $"{fact.Label} {fact.Value}"));
 

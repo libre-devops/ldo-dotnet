@@ -205,6 +205,15 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PurposeField}" Focusable="False" />
       </StackPanel>
     </DataTemplate>
+    <!-- A duration the role's PIM policy doesn't allow: shown, never chosen, its tooltip saying why -->
+    <Style x:Key="DurationChip" TargetType="RadioButton" BasedOn="{StaticResource Chip}">
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+          <Setter Property="Cursor" Value="Arrow" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
     <DataTemplate DataType="{x:Type b:PimStepViewModel}">
       <StackPanel>
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
@@ -214,7 +223,17 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
-          <ContentControl Grid.Column="1" Content="{Binding RoleField}" Focusable="False" />
+          <StackPanel Grid.Column="1">
+            <ContentControl Content="{Binding RoleField}" Focusable="False" />
+            <!-- What the role's PIM policy means for a run: approval, MFA, or that it couldn't be read -->
+            <ItemsControl Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderPimNotes" Focusable="False" ItemsSource="{Binding Notes}" Visibility="{Binding HasNotes, Converter={StaticResource Show.WhenTrue}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Margin="0,0,0,4" Style="{StaticResource Text.Soft}" Text="{Binding}" TextTrimming="None" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
@@ -224,13 +243,41 @@
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.reason}" />
           <TextBox AutomationProperties.Name="{m:Text builder.reason}" Grid.Column="1" Style="{StaticResource Input.Line}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
+        <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsTicket, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.ticket}" />
+          <TextBox AutomationProperties.AutomationId="BuilderPimTicket" AutomationProperties.HelpText="{m:Text builder.ticket.hint}" AutomationProperties.Name="{m:Text builder.ticket}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsTicket, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.ticket.system}" />
+          <TextBox AutomationProperties.AutomationId="BuilderPimTicketSystem" AutomationProperties.HelpText="{m:Text builder.ticket.system.hint}" AutomationProperties.Name="{m:Text builder.ticket.system}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ticket.system.hint}" Text="{Binding TicketSystem, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.duration}" />
-          <ContentControl Grid.Column="1" Content="{Binding Duration}" Focusable="False" />
+          <!-- The durations as the role's policy has them: Maximum says how long, and a longer one can't be chosen -->
+          <ItemsControl Grid.Column="1" Focusable="False" ItemsSource="{Binding DurationChips}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <RadioButton Margin="0,0,6,6" AutomationProperties.HelpText="{Binding Refusal}" AutomationProperties.Name="{Binding Spoken}" Content="{Binding Text}" IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" Style="{StaticResource DurationChip}" ToolTip="{Binding Tip}" ToolTipService.ShowOnDisabled="True" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </Grid>
       </StackPanel>
     </DataTemplate>

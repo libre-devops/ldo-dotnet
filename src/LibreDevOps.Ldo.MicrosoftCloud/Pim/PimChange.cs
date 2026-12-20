@@ -16,6 +16,9 @@ public enum LeftAloneWhy
 
     /// <summary>It was activated less than five minutes ago, and Microsoft refuses to deactivate it yet.</summary>
     ActivatedTooRecently,
+
+    /// <summary>An activation of it was granted and is still being provisioned: it is not active yet, and is not asked for again.</summary>
+    ActivationInProgress,
 }
 
 /// <summary>

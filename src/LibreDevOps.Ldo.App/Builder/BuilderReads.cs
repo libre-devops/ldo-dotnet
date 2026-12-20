@@ -52,6 +52,26 @@ public static class BuilderReads
         return new PickRead(options, warnings.Length > 0 ? string.Join(' ', warnings) : null);
     }
 
+    /// <summary>
+    /// Reads what a role's PIM policy asks of an activation: its maximum duration, and whether it
+    /// requires a ticket number or approval. Only reads.
+    /// </summary>
+    /// <param name="pim">The profile's PIM reader.</param>
+    /// <param name="role">The role, as the roles list read it.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The policy, as the one entry, its item the settings; or, when it could not be read, nothing and why.</returns>
+    public static async Task<PickRead> RolePolicyAsync(PimReader pim, Standing role, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pim);
+        ArgumentNullException.ThrowIfNull(role);
+        SettingsRead read = await pim.ReadSettingsAsync(role, cancellationToken);
+        return read.Settings is { } settings
+            ? new PickRead([new PickOption(role.Key.ToString(), role.Name, string.Empty, settings)])
+            : new PickRead([], AppTexts.BuilderPimPolicyUnread.Format(
+                new TextValue("role", role.Name),
+                new TextValue("problem", read.Problem is { } problem ? string.Join(' ', new[] { problem.Text, problem.Hint }.OfType<string>()) : string.Empty)));
+    }
+
     /// <summary>Reads the Log Analytics workspaces the person can read.</summary>
     /// <param name="workspaces">The profile's workspace finder.</param>
     /// <param name="cancellationToken">Stops the reading.</param>

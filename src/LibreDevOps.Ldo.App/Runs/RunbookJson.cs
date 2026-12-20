@@ -263,6 +263,8 @@ public static class RunbookJson
         Optional(json, "scope", role.Scope);
         json.WriteString("reason", role.Reason);
         Optional(json, "duration", role.Duration);
+        Optional(json, "ticket", role.Ticket);
+        Optional(json, "ticket_system", role.TicketSystem);
     }
 
     // A query of more than one line is written a line to an item, as a person would write it.

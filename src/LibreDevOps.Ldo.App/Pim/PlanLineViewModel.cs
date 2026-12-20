@@ -161,6 +161,7 @@ public sealed partial class PlanLineViewModel : ObservableObject
         LeftAloneWhy.WaitingForApproval => AppTexts.PimLineWaiting.Format(),
         LeftAloneWhy.AssignedOutright => AppTexts.PimLineAssigned.Format(),
         LeftAloneWhy.ActivatedTooRecently => AppTexts.PimLineTooSoon.Format(),
+        LeftAloneWhy.ActivationInProgress => AppTexts.PimLineInProgress.Format(),
         LeftAloneWhy.None => string.Empty,
         _ => why.ToString(),
     };

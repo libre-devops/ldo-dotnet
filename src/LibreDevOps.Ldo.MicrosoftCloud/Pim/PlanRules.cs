@@ -52,6 +52,12 @@ internal static class PlanRules
             return start with { State = PlannedState.LeftAlone, Why = LeftAloneWhy.WaitingForApproval };
         }
 
+        // PIM took an activation and is still carrying it out: a second would be refused, or be one more.
+        if (role.InProgress is not null)
+        {
+            return start with { State = PlannedState.LeftAlone, Why = LeftAloneWhy.ActivationInProgress };
+        }
+
         if (read?.Settings is not { } settings)
         {
             return Cannot(start, read?.Problem ?? throw new ArgumentException("An activation is planned with the role's settings read.", nameof(read)));

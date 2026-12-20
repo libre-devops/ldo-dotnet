@@ -313,6 +313,170 @@ public sealed class BuilderStepsTests
         Assert.AreEqual(("Global Administrator", "Not eligible on this profile"), (gone.RoleField.Chosen!.Text, gone.RoleField.Chosen.Detail));
     }
 
+    // Once the role's policy is read, Maximum says how long it is, a longer duration can't be
+    // chosen and its tooltip says why, and one kept from a file that is too long stops the save.
+    [TestMethod]
+    public async Task A_pim_steps_durations_follow_its_roles_policy_once_read()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Entra, "Security Administrator", null, "Checks", "8h")) { Number = 2 };
+
+        Assert.AreEqual("Maximum|1 hour|4 hours|8 hours", Chips(pim));
+        Assert.IsTrue(pim.DurationChips.All(chip => chip.CanChoose && chip.Tip is null));
+        Assert.IsNull(pim.Problem(), "Nothing is known of the policy yet.");
+
+        await Policy(demo, pim);
+
+        Assert.AreEqual("Maximum (4 hours)|1 hour|4 hours|8 hours", Chips(pim));
+        Assert.AreEqual(("Duration: Maximum (4 hours)", true), (pim.DurationChips[0].Spoken, pim.DurationChips[0].CanChoose));
+        Assert.AreEqual((false, "Security Administrator allows at most 4 hours."), (pim.DurationChips[3].CanChoose, pim.DurationChips[3].Tip));
+        Assert.IsTrue(pim.DurationChips[3].IsChosen, "Kept from the file, though too long.");
+        Assert.AreEqual("Step 2: Security Administrator allows at most 4 hours. Select a shorter duration.", pim.Problem());
+
+        pim.DurationChips[1].IsChosen = true;
+        pim.DurationChips[3].IsChosen = true;
+
+        Assert.AreEqual(("1h", null), (pim.Duration.Value, pim.Problem()));
+        Assert.IsFalse(pim.ShowsTicket);
+    }
+
+    // A duration written by hand in a team's file gets a chip of its own, held to the policy as the others are.
+    [TestMethod]
+    public async Task A_duration_from_a_file_longer_than_the_policy_allows_stops_the_save_before_the_ticket_does()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Entra, "User Administrator", null, "Checks", "150m")) { Number = 3 };
+
+        await Policy(demo, pim);
+
+        Assert.AreEqual("Maximum (2 hours)|1 hour|4 hours|8 hours|150m", Chips(pim));
+        Assert.AreEqual("User Administrator allows at most 2 hours.", pim.DurationChips[4].Tip);
+        Assert.AreEqual("Step 3: User Administrator allows at most 2 hours. Select a shorter duration.", pim.Problem());
+
+        pim.DurationChips[0].IsChosen = true;
+
+        Assert.AreEqual("Step 3: User Administrator requires a ticket number.", pim.Problem());
+    }
+
+    // A role that requires ticket information asks for it, and its policy keeps a step without a
+    // ticket number from being saved; what PIM's form would refuse of it does too.
+    [TestMethod]
+    public async Task A_role_that_requires_a_ticket_number_shows_its_boxes_and_is_not_saved_without_one()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim") { Number = 2 };
+        pim.Use(demo.Lists);
+        await demo.Lists.Roles!.WantAsync();
+
+        pim.RoleField.Chosen = pim.RoleField.Choices.Single(choice => choice.Text == "Contributor");
+        await demo.Lists.RolePolicy(((PimPick)pim.RoleField.Chosen!.Item!).Standing)!.WantAsync();
+
+        Assert.IsTrue(pim.ShowsTicket);
+        Assert.AreEqual("Step 2: Contributor requires a ticket number.", pim.Problem());
+
+        pim.TicketSystem = "Jira";
+        Assert.AreEqual("Step 2: Ticket system requires a ticket number.", pim.Problem());
+
+        pim.Ticket = " OPS-123 ";
+        Assert.IsNull(pim.Problem());
+        PimStepRole role = ((PimStepSettings)pim.ToSettings([], "here")).Role;
+        Assert.AreEqual(("OPS-123", "Jira"), (role.Ticket, role.TicketSystem));
+
+        pim.Ticket = "OPS-123\nOPS-124";
+        Assert.AreEqual("Step 2: Ticket number must be a single line.", pim.Problem());
+    }
+
+    // A step read with ticket information shows it, whatever the policy; one without shows no boxes.
+    [TestMethod]
+    public void A_step_read_with_ticket_information_shows_its_boxes()
+    {
+        PimStepViewModel kept = new("kept", new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", null, "OPS-123"));
+        PimStepViewModel none = new("none", new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", null));
+
+        Assert.AreEqual((true, "OPS-123", string.Empty), (kept.ShowsTicket, kept.Ticket, kept.TicketSystem));
+        Assert.IsFalse(none.ShowsTicket);
+        Assert.IsNull(((PimStepSettings)none.ToSettings([], "here")).Role.Ticket);
+    }
+
+    // What a run does at a role that requires approval is said under the role before the runbook
+    // is saved, with what else PIM checks.
+    [TestMethod]
+    public async Task A_role_that_requires_approval_says_what_a_run_does_at_the_step()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Azure, "Owner", "sub-contoso-platform-prod", "Checks", null)) { Number = 2 };
+
+        await Policy(demo, pim);
+
+        Assert.AreEqual(
+            "Owner requires approval from Contoso Security Leads. When the step runs, it sends the request and fails until it's approved, and the steps after it are skipped. Once it's approved, select Re-run failed steps."
+            + "|Owner requires MFA. If the request is rejected, sign in again with MFA.",
+            string.Join('|', pim.Notes));
+        Assert.IsTrue(pim.HasNotes);
+        Assert.IsNull(pim.Problem(), "Approval is said, not refused.");
+    }
+
+    // A policy that couldn't be read is said under the role and stops nothing: the step checks it
+    // when it runs. Once the person signs in it is read again.
+    [TestMethod]
+    public async Task A_role_whose_policy_could_not_be_read_says_so_stops_nothing_and_is_read_again()
+    {
+        using Demo demo = new();
+        bool broken = true;
+        ProfileSession session = demo.Session;
+        BuilderLists lists = new(
+            roles: token => BuilderReads.RolesAsync(session.Pim, token),
+            policies: (role, token) => BuilderReads.RolePolicyAsync(session.Pim, broken ? role with { RoleId = "not-an-id" } : role, token));
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Entra, "Security Administrator", null, "Checks", "8h")) { Number = 2 };
+        pim.Use(lists);
+        await lists.Roles!.WantAsync();
+        Standing role = ((PimPick)pim.RoleField.Chosen!.Item!).Standing;
+        await lists.RolePolicy(role)!.WantAsync();
+
+        Assert.IsNull(pim.Policy);
+        StringAssert.StartsWith(pim.Notes.Single(), "Couldn't read the PIM settings for Security Administrator: ", StringComparison.Ordinal);
+        StringAssert.EndsWith(pim.Notes.Single(), " The duration and ticket number are checked when the step runs.", StringComparison.Ordinal);
+        Assert.IsNull(pim.Problem());
+        Assert.AreEqual("Maximum|1 hour|4 hours|8 hours", Chips(pim));
+
+        broken = false;
+        lists.ReadMicrosoftAgain();
+        await lists.RolePolicy(role)!.WantAsync();
+
+        Assert.IsNotNull(pim.Policy);
+        Assert.AreEqual("Step 2: Security Administrator allows at most 4 hours. Select a shorter duration.", pim.Problem());
+    }
+
+    // The policy read from the open profile is not the one a runbook set to another runs against.
+    [TestMethod]
+    public async Task The_open_profiles_policy_is_not_held_against_a_runbook_set_to_another_profile()
+    {
+        using Demo demo = new();
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Entra, "Security Administrator", null, "Checks", "8h")) { Number = 2 };
+        await Policy(demo, pim);
+
+        pim.RunsOn("contoso-demo-cli");
+
+        Assert.AreEqual((null, false), (pim.Policy, pim.HasNotes));
+        Assert.AreEqual("Maximum|1 hour|4 hours|8 hours", Chips(pim));
+        Assert.IsNull(pim.Problem());
+
+        pim.RunsOn(null);
+
+        Assert.IsNotNull(pim.Policy);
+    }
+
+    // What PIM's form refuses of a reason keeps the runbook from being saved.
+    [TestMethod]
+    [DataRow("Morning\tchecks", "Step 2: Reason must be a single line.")]
+    [DataRow("long", "Step 2: Reason must be 500 characters or fewer.")]
+    public void A_reason_pim_would_refuse_stops_the_save(string reason, string problem)
+    {
+        PimStepViewModel pim = new("pim", new PimStepRole(PimArea.Entra, "Security Reader", null, reason == "long" ? new string('x', 501) : reason, null)) { Number = 2 };
+
+        Assert.AreEqual(problem, pim.Problem());
+    }
+
     // The sign-in's one setting is its profile, picked from the app's own and never typed: a new
     // step starts on the profile that is open, and Any profile lets the runbook run on whichever is.
     [TestMethod]
@@ -664,6 +828,16 @@ public sealed class BuilderStepsTests
             openProfile: open,
             defaultWorkspace: workspace);
 
+    private static string Chips(PimStepViewModel pim) => string.Join('|', pim.DurationChips.Select(chip => chip.Text));
+
+    // Gives the step the made-up tenant's lists, and waits for its role and the role's policy to be read.
+    private static async Task Policy(Demo demo, PimStepViewModel pim)
+    {
+        pim.Use(demo.Lists);
+        await demo.Lists.Roles!.WantAsync();
+        await demo.Lists.RolePolicy(((PimPick)pim.RoleField.Chosen!.Item!).Standing)!.WantAsync();
+    }
+
     // The made-up tenant and its Jira site, for the steps that pick from them.
     private sealed class Demo : IDisposable
     {
@@ -679,6 +853,8 @@ public sealed class BuilderStepsTests
         }
 
         public BuilderLists Lists { get; }
+
+        public ProfileSession Session => sessions.For(DemoTenant.Profile);
 
         public void Dispose()
         {

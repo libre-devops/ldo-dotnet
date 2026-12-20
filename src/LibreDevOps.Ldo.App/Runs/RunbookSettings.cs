@@ -151,7 +151,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
-    private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration"];
+    private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration", "ticket", "ticket_system"];
     private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
@@ -378,7 +378,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "groups" => PimArea.Groups,
             _ => PimArea.Azure,
         };
-        return new PimStepSettings(basics, new PimStepRole(area, table.Required("role"), table.Text("scope"), table.Required("reason"), table.Text("duration")));
+        // Ticket information is checked as PIM's own form checks it when the step runs, as the reason is.
+        return new PimStepSettings(basics, new PimStepRole(area, table.Required("role"), table.Text("scope"), table.Required("reason"), table.Text("duration"), table.Text("ticket"), table.Text("ticket_system")));
     }
 
     private static HuntStepSettings Hunt(SettingsTable table, StepBasics basics, List<StepSettings> before)

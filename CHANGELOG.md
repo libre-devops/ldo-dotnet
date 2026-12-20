@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The PIM step in My runbooks reads the picked role's PIM settings. **Maximum** says how long the
+  role allows ("Maximum (4 hours)"), a longer duration can't be chosen, and one kept from the
+  file that is too long, a missing ticket number the role requires, or a reason PIM would refuse
+  keeps the runbook from being saved, with the step's number. A role that requires approval says
+  under it what a run does at the step. Settings that couldn't be read are said there and stop
+  nothing.
+- A PIM step takes a ticket number and ticket system (`ticket`, `ticket_system`), sent with the
+  activation: a role whose policy requires ticket information can now be activated by a runbook.
+- A PIM step whose activation PIM took but is still setting up reads the role again for up to 25
+  seconds, and passes once it is active. A step, or a PIM page review, that finds your own
+  activation still in progress sends no second request: the step fails saying the activation is
+  in progress, and the PIM page skips the role. It used to send the activation again.
+- The time a PIM step says a role ends is in the time zone chosen in Settings, with its offset
+  ("ends 09:30 UTC+01:00"), on team runbooks too.
+
 - My runbooks: closing the window, or Windows signing out or shutting down, with a runbook not
   saved now asks Save, Don't save or Cancel on the page, as starting or opening another runbook
   does. It used to close and lose the changes. The question has a Save button of its own, and

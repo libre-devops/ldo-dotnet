@@ -15,6 +15,13 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
 public sealed record Standing(RoleKey Key, string Role, string Scope, string RoleId, string Place,
     PimAssignment? Eligible, PimAssignment? Active, PimRequest? Waiting)
 {
+    /// <summary>
+    /// The person's own activation of it that PIM took and is still carrying out, such as one
+    /// granted and not yet provisioned, if any: the role is not active yet, and asking again would
+    /// be a second request.
+    /// </summary>
+    public PimRequest? InProgress { get; init; }
+
     /// <summary>The role's name as a person reads it: a group's is "member of" the group.</summary>
     public string Name => Key.Area == PimArea.Groups
         ? CloudTexts.PimGroupRole.With(new TextValue("access", Role), new TextValue("group", Scope)).ToString()

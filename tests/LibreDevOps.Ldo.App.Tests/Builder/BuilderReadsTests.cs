@@ -69,6 +69,23 @@ public sealed class BuilderReadsTests : IDisposable
         Assert.AreEqual(("azure|Owner|sub-contoso-platform-prod", "Azure, sub-contoso-platform-prod"), (azure.Value, azure.Detail));
     }
 
+    // A role's policy is one entry holding its settings; one that couldn't be read is nothing, and why.
+    [TestMethod]
+    public async Task A_roles_policy_is_read_as_its_settings_or_why_it_could_not_be_read()
+    {
+        PimReader pim = sessions.For(DemoTenant.Profile).Pim;
+        PickRead roles = await BuilderReads.RolesAsync(pim, CancellationToken.None);
+        Standing contributor = roles.Options.Select(option => ((PimPick)option.Item!).Standing).Single(role => role.Role == "Contributor");
+
+        PickRead read = await BuilderReads.RolePolicyAsync(pim, contributor, CancellationToken.None);
+        PickRead unread = await BuilderReads.RolePolicyAsync(pim, Role(PimArea.Entra, "Made-up Administrator", "Directory", "/"), CancellationToken.None);
+
+        PimSettings settings = (PimSettings)read.Options.Single().Item!;
+        Assert.AreEqual((null, "PT8H", true, false), (read.Warning, settings.MaxActivation, settings.RequiresTicket, settings.RequiresApproval));
+        Assert.IsEmpty(unread.Options);
+        StringAssert.StartsWith(unread.Warning, "Couldn't read the PIM settings for Made-up Administrator: ", StringComparison.Ordinal);
+    }
+
     [TestMethod]
     public void An_entra_role_is_named_by_its_scope_only_when_eligible_at_two_and_by_its_place_where_two_scopes_share_a_name()
     {

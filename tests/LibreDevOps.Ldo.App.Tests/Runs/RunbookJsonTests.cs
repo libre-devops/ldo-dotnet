@@ -74,6 +74,26 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }
 
+    // A role's ticket information is written after its duration, and only when the step has it.
+    [TestMethod]
+    public void A_pim_steps_ticket_information_is_written_and_read_back()
+    {
+        const string Ticketed = /*lang=json,strict*/ """
+            {"deploy": {"name": "Deploy", "steps": [
+              {"id": "pim", "kind": "pim", "area": "azure", "role": "Contributor", "reason": "Deploy", "duration": "1h", "ticket": "OPS-123", "ticket_system": "Jira"},
+              {"id": "plain", "kind": "pim", "area": "azure", "role": "Contributor", "reason": "Deploy"}
+            ]}}
+            """;
+
+        string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(Ticketed)));
+        IReadOnlyList<PimStepSettings> again = [.. RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json")).Single().Steps.OfType<PimStepSettings>()];
+
+        Assert.Contains("\"duration\": \"1h\",\n          \"ticket\": \"OPS-123\",\n          \"ticket_system\": \"Jira\"\n        }", written.ReplaceLineEndings("\n"));
+        Assert.AreEqual(("OPS-123", "Jira"), (again[0].Role.Ticket, again[0].Role.TicketSystem));
+        Assert.AreEqual((null, null), (again[1].Role.Ticket, again[1].Role.TicketSystem));
+        Assert.AreEqual(1, written.Split("\"ticket\"").Length - 1);
+    }
+
     [TestMethod]
     public void A_query_of_many_lines_is_written_a_line_to_an_item()
     {

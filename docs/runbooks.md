@@ -46,7 +46,7 @@ ended a certain way (see [Only if](#only-if)).
 | kind      | keys                                                         | what it does |
 |-----------|--------------------------------------------------------------|--------------|
 | `sign-in` | optional `profile`: the name of one of the settings file's Microsoft profiles (it waits for nothing) | checks the Microsoft profile's sign-in before anything else starts; with a `profile`, it fails on any other profile before anything is asked of the tenant, so the steps that wait for it do not run |
-| `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
+| `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope`, `duration`, `ticket` and `ticket_system` | activates the role, unless it is active already or its activation is in progress; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
 | `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
@@ -160,9 +160,18 @@ Every step checks where you stand before it does anything. A `pim` step reads yo
 a role active already, whether activated or assigned for good, is left alone and the step
 passes. If you hold no role of that name there at all, active or eligible, nothing is sent and
 the step passes needing a look, so the steps after it run with the access you already have; a
-hunt you cannot run then says so itself. A role whose policy requires ticket information cannot
-be activated by a runbook, which has nowhere to take a ticket number: the step fails saying so.
-Activate the role on the PIM page, then choose **Re-run failed steps**.
+hunt you cannot run then says so itself. A role whose policy requires ticket information takes
+its ticket number from the step's `ticket` (and `ticket_system`, if your policy asks for it): a
+step without one fails before sending anything, saying to add one. A ticket number changes from
+one run to the next, so a runbook kept for every morning needs it updated, or the role activated
+on the PIM page.
+
+PIM can take a request and still be setting the role up a moment later. When it answers that
+way, the step reads your roles again after 5 seconds and after 20 more, and passes once the role
+is active. If it still isn't, the step fails saying the activation is in progress, and the steps
+after it are skipped: choose **Re-run failed steps** a minute later. A run, or a re-run, that
+finds your own activation of the role still in progress sends no second request. The time a role
+ends is said in the time zone chosen in Settings, with its offset ("ends 09:30 UTC+01:00").
 
 One runbook serves the whole team, but not everyone needs every step: someone with standing
 access has no use for the PIM step. Right-click a step in the diagram, or use the button beside
@@ -365,6 +374,17 @@ own on the **My runbooks** page, without writing anything:
   list read in part (one area of PIM could not be read) marks nothing. When the runbook's
   sign-in names another profile than the one open, nothing is marked either, and each list says
   whose it is ("Read from contoso. This runbook runs on fabrikam.").
+- A PIM step reads its role's PIM settings once the role is picked, and again after a sign-in.
+  **Maximum** then says how long the role allows ("Maximum (4 hours)"), a longer duration can't
+  be chosen and its tooltip says why, and one kept from the file that is longer than the role
+  allows keeps the runbook from being saved. A role that requires ticket information shows
+  **Ticket number** and **Ticket system** (shown too when the step has them), and keeps the
+  runbook from being saved without a ticket number. A role that requires approval says so under
+  the role, with what a run does at the step: it sends the request and fails until it's
+  approved. The reason and ticket are checked as the PIM page checks them (one line, at most 500
+  characters for a reason). Settings that couldn't be read are said under the role and stop
+  nothing: the step checks them when it runs. A runbook set to another profile is not held to
+  the open profile's settings.
 - A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
   stop it running keeps the runbook from being saved. A warning does not.

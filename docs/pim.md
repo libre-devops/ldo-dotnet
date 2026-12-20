@@ -86,7 +86,8 @@ What is ticked is what is seen: a role the filter or an area chip hides is untic
 is acted on that is not on the screen, and a new tab starts with nothing ticked.
 
 The roles go in one plan, Azure first, then Entra, then groups, in the order listed. One that is
-as asked already, or waiting for approval, or assigned outright, is left alone. One that cannot
+as asked already, or waiting for approval, or assigned outright, or whose activation you sent is
+still being set up by PIM (`Activation in progress, skipped`), is left alone. One that cannot
 be planned (a role that wants a ticket when none was given) stops the whole plan until it is
 left out: each line that would change, or could not be planned, has `Leave out`, and a line
 left out has `Put back`. Leaving a role out reads nothing and sends nothing. The send button

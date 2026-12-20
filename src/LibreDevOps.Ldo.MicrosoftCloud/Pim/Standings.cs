@@ -7,7 +7,10 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
 internal static class Standings
 {
     /// <summary>Joins the lists into one row for each role: the eligible roles in their order, then those only active.</summary>
-    public static IReadOnlyList<Standing> Join(RoleLists lists)
+    /// <param name="lists">The area's lists.</param>
+    /// <param name="now">The time now, to tell an activation still in progress from one whose time is over.</param>
+    /// <returns>The rows.</returns>
+    public static IReadOnlyList<Standing> Join(RoleLists lists, DateTimeOffset now)
     {
         List<RoleKey> order = [];
         Dictionary<RoleKey, PimAssignment> eligible = [];
@@ -40,7 +43,13 @@ internal static class Standings
             PimAssignment? holding = active.TryGetValue(key, out List<PimAssignment>? held) ? held.Find(role => role.Activated) ?? held[0] : null;
             PimAssignment named = canActivate ?? holding!;
             PimRequest? waiting = lists.Requests.FirstOrDefault(request => request.Key == key && request.SelfActivation && request.Waiting);
-            rows.Add(new Standing(key, named.Role, named.Scope, named.RoleId, named.Place, canActivate, holding, waiting));
+
+            // Only the newest activation counts: an older one still marked granted was overtaken.
+            PimRequest? newest = lists.Requests.FirstOrDefault(request => request.Key == key && request.SelfActivation);
+            rows.Add(new Standing(key, named.Role, named.Scope, named.RoleId, named.Place, canActivate, holding, waiting)
+            {
+                InProgress = holding is null && newest is not null && newest.InProgress(now) ? newest : null,
+            });
         }
 
         return rows;

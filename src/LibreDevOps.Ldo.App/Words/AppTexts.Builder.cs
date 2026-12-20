@@ -388,6 +388,57 @@ public static partial class AppTexts
     /// <summary>A PIM step with no role yet.</summary>
     public static readonly TextEntry BuilderPimNoRole = new("builder.pim.no.role", "No role set");
 
+    /// <summary>The longest a role allows, once its policy is read.</summary>
+    public static readonly TextEntry BuilderDurationLongestIs = new("builder.duration.longest.is", "Maximum ({longest})");
+
+    /// <summary>A number of minutes.</summary>
+    public static readonly TextEntry BuilderDurationMinutes = new("builder.duration.minutes", "{count} minute", "{count} minutes");
+
+    /// <summary>The tooltip of a duration longer than the role's policy allows.</summary>
+    public static readonly TextEntry BuilderPimTooLongTip = new("builder.pim.too.long.tip", "{role} allows at most {longest}.");
+
+    /// <summary>The tooltip of Maximum, for a role whose policy gives no maximum.</summary>
+    public static readonly TextEntry BuilderPimNoLongestTip = new("builder.pim.no.longest.tip", "{role} has no maximum activation duration.");
+
+    /// <summary>The tooltip of every duration, for a role whose policy allows none.</summary>
+    public static readonly TextEntry BuilderPimZeroTip = new("builder.pim.zero.tip", "{role} has a maximum activation duration of zero.");
+
+    /// <summary>What a run does at a step whose role needs named approvers.</summary>
+    public static readonly TextEntry BuilderPimApprovalBy = new("builder.pim.approval.by", "{role} requires approval from {approvers}. When the step runs, it sends the request and fails until it's approved, and the steps after it are skipped. Once it's approved, select Re-run failed steps.");
+
+    /// <summary>What a run does at a step whose role needs approval.</summary>
+    public static readonly TextEntry BuilderPimApproval = new("builder.pim.approval", "{role} requires approval. When the step runs, it sends the request and fails until it's approved, and the steps after it are skipped. Once it's approved, select Re-run failed steps.");
+
+    /// <summary>A role whose policy couldn't be read.</summary>
+    public static readonly TextEntry BuilderPimPolicyUnread = new("builder.pim.policy.unread", "Couldn't read the PIM settings for {role}: {problem} The duration and ticket number are checked when the step runs.");
+
+    /// <summary>The ticket number label.</summary>
+    public static readonly TextEntry BuilderTicket = new("builder.ticket", "Ticket number", kind: TextKind.Label);
+
+    /// <summary>The ticket number's placeholder.</summary>
+    public static readonly TextEntry BuilderTicketHint = new("builder.ticket.hint", "OPS-123");
+
+    /// <summary>The ticket system label.</summary>
+    public static readonly TextEntry BuilderTicketSystem = new("builder.ticket.system", "Ticket system", kind: TextKind.Label);
+
+    /// <summary>The ticket system's placeholder.</summary>
+    public static readonly TextEntry BuilderTicketSystemHint = new("builder.ticket.system.hint", "Optional");
+
+    /// <summary>A PIM step that PIM would refuse as it stands: what PIM's own form says.</summary>
+    public static readonly TextEntry BuilderProblemPimAsk = new("builder.problem.pim.ask", "Step {number}: {problem}");
+
+    /// <summary>A PIM step asking for longer than its role's policy allows.</summary>
+    public static readonly TextEntry BuilderProblemPimTooLong = new("builder.problem.pim.too.long", "Step {number}: {role} allows at most {longest}. Select a shorter duration.");
+
+    /// <summary>A PIM step asking for the maximum of a role whose policy gives none.</summary>
+    public static readonly TextEntry BuilderProblemPimNoLongest = new("builder.problem.pim.no.longest", "Step {number}: {role} has no maximum activation duration. Select a duration.");
+
+    /// <summary>A PIM step for a role whose policy allows no activation.</summary>
+    public static readonly TextEntry BuilderProblemPimZero = new("builder.problem.pim.zero", "Step {number}: {role} can't be activated: its maximum activation duration is zero.");
+
+    /// <summary>A PIM step without the ticket number its role's policy requires.</summary>
+    public static readonly TextEntry BuilderProblemPimTicket = new("builder.problem.pim.ticket", "Step {number}: {role} requires a ticket number.");
+
     /// <summary>The query label.</summary>
     public static readonly TextEntry BuilderQuery = new("builder.query", "Query", kind: TextKind.Label);
 

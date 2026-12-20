@@ -11,7 +11,9 @@ internal sealed record DemoAnswer(int Status, string Json);
 /// <summary>
 /// The made-up tenant's PIM. It answers what the specification recorded, keeps the role and
 /// request lists live, and changes them as roles are activated and deactivated, refusing what
-/// PIM refuses: a role active already, one waiting, or one activated less than five minutes ago.
+/// PIM refuses: a role active already, one waiting or still being provisioned, or one activated
+/// less than five minutes ago. An activation can take a while to provision, as Microsoft's does:
+/// until then it is answered and listed as PendingProvisioning, and the role is not active.
 /// </summary>
 internal sealed class DemoPimTenant
 {
@@ -42,12 +44,18 @@ internal sealed class DemoPimTenant
     private readonly Area entra;
     private readonly Area groups;
     private readonly Area azure;
+    private readonly TimeSpan provisioning;
+    private readonly List<Provisioning> provisions = [];
     private int made;
 
-    public DemoPimTenant(IReadOnlyList<FixtureReply> replies, TimeProvider clock)
+    /// <param name="replies">What the specification recorded.</param>
+    /// <param name="clock">Tells the time.</param>
+    /// <param name="provisioning">How long an activation takes to provision; zero for at once.</param>
+    public DemoPimTenant(IReadOnlyList<FixtureReply> replies, TimeProvider clock, TimeSpan provisioning = default)
     {
         this.replies = replies;
         this.clock = clock;
+        this.provisioning = provisioning;
         foreach (FixtureReply reply in replies.Where(reply => ListOf.ContainsKey(reply.Key)))
         {
             JsonArray list = live.TryGetValue(ListOf[reply.Key], out JsonArray? found) ? found : live[ListOf[reply.Key]] = [];
@@ -68,6 +76,7 @@ internal sealed class DemoPimTenant
         string path = Uri.UnescapeDataString(url.AbsolutePath);
         lock (gate)
         {
+            Provision();
             if (method == HttpMethod.Get)
             {
                 return Read(url, path);
@@ -154,10 +163,17 @@ internal sealed class DemoPimTenant
                 return refused;
             }
 
-            status = area.NeedsApproval(wanted) ? "PendingApproval" : "Provisioned";
+            status = area.NeedsApproval(wanted) ? "PendingApproval" : provisioning > TimeSpan.Zero ? "PendingProvisioning" : "Provisioned";
             if (status == "Provisioned")
             {
                 live[area.Active].Add(Activated(area, eligible!, now, DurationOf(sent)));
+            }
+            else if (status == "PendingProvisioning")
+            {
+                JsonObject pending = record(status, now);
+                live[area.Requests].Add(pending);
+                provisions.Add(new Provisioning(now + provisioning, area, pending, Activated(area, eligible!, now, DurationOf(sent))));
+                return new DemoAnswer(201, pending.ToJsonString());
             }
         }
         else
@@ -207,8 +223,20 @@ internal sealed class DemoPimTenant
             string status = FixtureReplies.Text(fields, "status");
             return Matches(area, fields, wanted)
                 && string.Equals(action, "SelfActivate", StringComparison.OrdinalIgnoreCase)
-                && (status is "PendingApproval" or "PendingAdminDecision");
+                && (status is "PendingApproval" or "PendingAdminDecision" or "PendingProvisioning");
         });
+
+    // The activations whose time has come are provisioned: the role is active, and its request says so.
+    private void Provision()
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        foreach (Provisioning due in provisions.Where(each => each.Due <= now).ToList())
+        {
+            provisions.Remove(due);
+            Fields(due.Area, due.Request)["status"] = "Provisioned";
+            live[due.Area.Active].Add(due.Instance);
+        }
+    }
 
     private JsonObject? Find(string list, Area area, Wanted wanted) =>
         live[list].OfType<JsonObject>().FirstOrDefault(item => Matches(area, Fields(area, item), wanted));
@@ -260,6 +288,9 @@ internal sealed class DemoPimTenant
 
     /// <summary>The role a request is about: its definition, or a group's access, and where it is held.</summary>
     private sealed record Wanted(string Role, string Place);
+
+    /// <summary>An activation being provisioned: when it is done, its request, and the role's record once it is active.</summary>
+    private sealed record Provisioning(DateTimeOffset Due, Area Area, JsonObject Request, JsonObject Instance);
 
     /// <summary>An area's three lists, how its items are laid out, and whether its role wants approval.</summary>
     private sealed record Area(string Eligible, string Active, string Requests, bool Nested, string RoleField, string PlaceField, Func<Wanted, bool> NeedsApproval);

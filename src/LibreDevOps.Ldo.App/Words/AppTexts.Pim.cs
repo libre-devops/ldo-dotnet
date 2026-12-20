@@ -209,6 +209,9 @@ public static partial class AppTexts
     /// <summary>A role activated too recently to deactivate.</summary>
     public static readonly TextEntry PimLineTooSoon = new("pim.line.too.soon", "Activated less than 5 minutes ago, skipped");
 
+    /// <summary>A role whose activation PIM took and is still provisioning.</summary>
+    public static readonly TextEntry PimLineInProgress = new("pim.line.in.progress", "Activation in progress, skipped");
+
     /// <summary>A change PIM made.</summary>
     public static readonly TextEntry PimResultChanged = new("pim.result.changed", "Succeeded");
 

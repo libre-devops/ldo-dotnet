@@ -20,7 +20,6 @@ public sealed class PimPlanner
     private readonly ApiClient resourceManager;
     private readonly ApiClient graph;
     private readonly TimeProvider clock;
-    private readonly PimOptions options;
 
     internal PimPlanner(PimReader reader, IPrincipals principals, ApiClient resourceManager, ApiClient graph, TimeProvider clock, PimOptions options)
     {
@@ -29,8 +28,11 @@ public sealed class PimPlanner
         this.resourceManager = resourceManager;
         this.graph = graph;
         this.clock = clock;
-        this.options = options;
+        Options = options;
     }
+
+    /// <summary>The timings and limits it plans with.</summary>
+    public PimOptions Options { get; }
 
     /// <summary>Reads everything a plan needs, then plans each role: Azure first, then Entra, then groups.</summary>
     /// <param name="ask">What is asked. It must pass <see cref="AskRules" /> first.</param>
@@ -52,7 +54,7 @@ public sealed class PimPlanner
     {
         ArgumentNullException.ThrowIfNull(ask);
         ArgumentNullException.ThrowIfNull(progress);
-        if (AskRules.Check(ask, options).Count > 0)
+        if (AskRules.Check(ask, Options).Count > 0)
         {
             throw new ArgumentException("Check what is asked with AskRules before planning it.", nameof(ask));
         }
@@ -112,7 +114,7 @@ public sealed class PimPlanner
         foreach (RoleKey key in keys)
         {
             rows.Add(byKey.TryGetValue(key, out Standing? role)
-                ? PlanRules.Plan(ask, role, principalId, settings.GetValueOrDefault(key), now, options)
+                ? PlanRules.Plan(ask, role, principalId, settings.GetValueOrDefault(key), now, Options)
                 : PlanRules.CannotPlan(ask, key, key.RoleId, null, Problem.Of(CloudTexts.PimPlanNotYours.With(new TextValue("name", key.RoleId)), CloudTexts.PimPlanNotYoursHint.With(), ProblemKind.Other)));
         }
 
@@ -126,7 +128,7 @@ public sealed class PimPlanner
     {
         Dictionary<RoleKey, SettingsRead> found = [];
         Lock gate = new();
-        await Parallel.ForEachAsync(roles, new ParallelOptions { MaxDegreeOfParallelism = options.SettingsAtOnce, CancellationToken = cancellationToken }, async (role, token) =>
+        await Parallel.ForEachAsync(roles, new ParallelOptions { MaxDegreeOfParallelism = Options.SettingsAtOnce, CancellationToken = cancellationToken }, async (role, token) =>
         {
             SettingsRead read = await StepAsync(progress, PlanReadKind.Settings, role.Key.Area, role.Key, () => reader.ReadSettingsAsync(role, token), failed: result => result.Problem is not null).ConfigureAwait(false);
             lock (gate)
@@ -154,5 +156,5 @@ public sealed class PimPlanner
         }
     }
 
-    private static bool NeedsSettings(Standing role) => role.Eligible is not null && role.Active is null && role.Waiting is null;
+    private static bool NeedsSettings(Standing role) => role.Eligible is not null && role.Active is null && role.Waiting is null && role.InProgress is null;
 }
