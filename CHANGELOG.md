@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Runbooks: a Create Jira issue step takes a summary, a description, a priority and an assignee
   of its own, and Add Jira comment a comment of its own. The text goes above the check results,
