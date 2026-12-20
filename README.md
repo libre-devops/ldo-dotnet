@@ -145,7 +145,7 @@ release has a `SHA256SUMS` file and build provenance from GitHub, so you can che
 is the one CI built:
 
 ```bash
-gh attestation verify ldo-dotnet-0.6.0-win-x64.zip --repo libre-devops/ldo-dotnet
+gh attestation verify ldo-dotnet-0.7.0-win-x64.zip --repo libre-devops/ldo-dotnet
 ```
 
 With no settings file, the app opens on a welcome page with a form for your first profile.

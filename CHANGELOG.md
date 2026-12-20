@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - Runbooks: an HTTP request step (`http`) sends one GET to an API your team names in the settings
   file under `apis`, such as a CMDB, with the runbook's inputs and the day in its path and query,
