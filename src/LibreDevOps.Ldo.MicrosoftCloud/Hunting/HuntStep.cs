@@ -85,7 +85,9 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
         HuntResult result = await runner.RunAsync(sent, Window, cancellationToken).ConfigureAwait(false);
         int rows = result.Rows.Count;
         bool met = HuntExpects.Met(Expect, rows);
-        return new StepOutcome(met ? Summary(rows) : Unexpected(rows), facts, new StepTable(result.Columns, result.Rows), NeedsAttention: !met);
+
+        // Partial results may leave out the rows it looks for: the summary says so, and the read is incomplete.
+        return new StepOutcome(result.Summary(met ? Summary(rows) : Unexpected(rows)), facts, new StepTable(result.Columns, result.Rows), NeedsAttention: !met, Incomplete: result.IsPartial);
     }
 
     // The list for one column: its values once each, empty ones left out, the first thousand, each

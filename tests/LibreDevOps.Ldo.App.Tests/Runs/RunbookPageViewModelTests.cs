@@ -203,6 +203,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         await page.RunAgainCommand.ExecuteAsync(null);
         Assert.AreEqual((1, 1), (pim.Runs, hunt.Runs));
         Assert.AreEqual("Succeeded Succeeded", string.Join(' ', page.Steps.Select(each => each.State)));
+        Assert.AreEqual(AppTexts.RunsSummaryDone.Format(new TextValue("count", 2), new TextValue("seconds", 0.0)), page.SummaryText);
     }
 
     // Only if the alerts found some: they found none, so the deep hunt is not needed, the run is
@@ -278,7 +279,7 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.AreEqual("Succeeded Stopped Waiting", string.Join(' ', page.Steps.Select(step => step.State)));
         Assert.AreEqual((page.Steps[1], false, true), (page.SelectedStep, page.Steps[1].IsFailed, page.Steps[1].IsLeftOver));
         Assert.AreEqual((AppTexts.RunsStateStopped.Format(), AppTexts.RunsWhyStopped.Format()), (page.Steps[1].StatusLine, page.Steps[1].Summary));
-        Assert.AreEqual(AppTexts.RunsSummaryHalted.Format(new TextValue("done", 1), new TextValue("count", 3)), page.SummaryText);
+        Assert.AreEqual(AppTexts.RunsSummaryHalted.Format(new TextValue("done", 1), new TextValue("count", 3)) + " " + AppTexts.RunsSummaryFinish.Format(), page.SummaryText);
         Assert.AreEqual((false, true), (page.StopCommand.CanExecute(null), page.RunAgainCommand.CanExecute(null)));
         Assert.AreEqual(PageMark.Attention, page.Mark);
         Assert.AreEqual((true, AppTexts.RunsHistoryStopped.Format(), false), (page.History.Single().IsStopped, page.History.Single().StoppedText, page.History.Single().HasFailure));
@@ -327,8 +328,103 @@ public sealed class RunbookPageViewModelTests : IDisposable
 
         Assert.AreEqual("Succeeded Failed Succeeded Skipped", string.Join(' ', page.Steps.Select(step => step.State)));
         Assert.AreEqual("broken", page.SelectedStep.Id);
-        Assert.AreEqual(AppTexts.RunsSummaryStopped.Format(new TextValue("done", 2), new TextValue("count", 4)), page.SummaryText);
+        Assert.AreEqual(AppTexts.RunsSummaryStopped.Format(new TextValue("done", 2), new TextValue("count", 4)) + " " + AppTexts.RunsSummaryFix.Format(), page.SummaryText);
         Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+    }
+
+    // A report goes to others: it says how the run went, not which button to press next.
+    [TestMethod]
+    public async Task A_report_says_how_the_run_went_without_what_to_do_on_this_page()
+    {
+        RunbookPageViewModel page = Page(FakeStep.Passing("a"), FakeStep.Failing("broken", new TimeoutException(), "a"));
+        List<string> copied = [];
+        page.Connect(text => { copied.Add(text); return true; });
+        await page.RunCommand.ExecuteAsync(null);
+
+        page.CopyReportCommand.Execute(null);
+
+        StringAssert.Contains(copied.Single(), " " + AppTexts.RunsSummaryStopped.Format(new TextValue("done", 1), new TextValue("count", 2)) + Environment.NewLine, StringComparison.Ordinal);
+        Assert.DoesNotContain(AppTexts.RunsSummaryFix.Format(), copied.Single());
+    }
+
+    // Every step disabled on this device: nothing ran, and nothing failed to say fix.
+    [TestMethod]
+    public async Task A_run_with_every_step_disabled_says_no_steps_ran()
+    {
+        FakeStep only = FakeStep.Passing("only");
+        RunbookPageViewModel page = new(FakeStep.Book(only), new RunbookRunner(clock), clock, history, new HashSet<string>(["only"]));
+
+        await page.RunCommand.ExecuteAsync(null);
+
+        Assert.AreEqual(0, only.Runs);
+        Assert.AreEqual(AppTexts.RunsSummaryNoneRan.Format() + " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", 1)), page.SummaryText);
+        Assert.AreEqual(AppTexts.RunsHistoryNoneRan.Format(), page.History[0].OutcomeText);
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+    }
+
+    // A run again gives the rest the inputs the run started with: once the boxes hold others, it is
+    // not offered, and the summary says to start a new run.
+    [TestMethod]
+    public async Task Once_the_inputs_change_after_a_run_re_run_is_not_offered_until_they_are_put_back()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device), new RunInput("ip", RunInputKind.Ip, Optional: true)]);
+        FakeStep hunt = FakeStep.Failing("hunt", new TimeoutException());
+        Runbook book = new("look", FakeStep.Outcome("look").Summary, FakeStep.Outcome("look").Summary, [hunt], inputs: inputs);
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+        (RunInputViewModel device, RunInputViewModel ip) = (page.Inputs[0], page.Inputs[1]);
+        device.Text = "lt-con-0142";
+        await page.RunCommand.ExecuteAsync(null);
+        string failed = AppTexts.RunsSummaryStopped.Format(new TextValue("done", 0), new TextValue("count", 1));
+        Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+
+        int told = 0;
+        page.RunAgainCommand.CanExecuteChanged += (_, _) => told++;
+        device.Text = "lt-con-0143";
+
+        Assert.IsGreaterThan(0, told);
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+        Assert.AreEqual(failed + " " + AppTexts.RunsSummaryInputsChanged.Format(), page.SummaryText);
+        Assert.IsTrue(page.RunCommand.CanExecute(null), "Run starts again with the new values.");
+
+        // The same values written another way are the same values.
+        device.Text = " lt-con-0142 ";
+        ip.Text = " ";
+        Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+        Assert.AreEqual(failed + " " + AppTexts.RunsSummaryFix.Format(), page.SummaryText);
+
+        ip.Text = "203.0.113.42";
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+        await page.RunAgainCommand.ExecuteAsync(null);
+        Assert.AreEqual(1, hunt.Runs, "Asked for anyway, it runs nothing.");
+    }
+
+    // Steps kept from a run on an earlier day, such as a sign-in or a role activated, may no longer
+    // hold: after midnight, Re-run is not offered, and the page says so as it comes on show.
+    [TestMethod]
+    public async Task A_run_from_an_earlier_day_cannot_be_re_run_and_says_to_start_a_new_one()
+    {
+        FakeStep signIn = FakeStep.Passing("sign-in");
+        FakeStep hunt = FakeStep.Failing("hunt", new TimeoutException(), "sign-in");
+        RunbookPageViewModel page = Page(signIn, hunt);
+        ShellViewModel shell = new([page, Page(FakeStep.Passing("other"))], null, isDemo: true, "1.2.3", clock: clock);
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.RunAgainCommand.CanExecute(null));
+        shell.CurrentPage = shell.Pages[1];
+
+        // 07:30 in the person's time: the day turns at 23:00 UTC.
+        clock.Advance(TimeSpan.FromHours(16.5));
+        await page.RunAgainCommand.ExecuteAsync(null);
+        Assert.AreEqual((1, 1), (signIn.Runs, hunt.Runs), "Asked for anyway after midnight, it runs nothing.");
+
+        shell.CurrentPage = page;
+
+        Assert.IsFalse(page.RunAgainCommand.CanExecute(null));
+        Assert.AreEqual(
+            AppTexts.RunsSummaryStopped.Format(new TextValue("done", 1), new TextValue("count", 2)) + " "
+                + AppTexts.RunsSummaryEarlierDay.Format(new TextValue("when", AppTexts.RunsWhenYesterday.Format(new TextValue("time", "07:30")))),
+            page.SummaryText);
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual(2, signIn.Runs, "Run starts again from the sign-in.");
     }
 
     [TestMethod]

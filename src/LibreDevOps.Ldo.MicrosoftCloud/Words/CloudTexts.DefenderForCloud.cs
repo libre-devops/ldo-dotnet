@@ -39,7 +39,7 @@ public static partial class CloudTexts
     public static readonly TextEntry DefenderForCloudFailing = new("defender.for.cloud.failing", "Unhealthy recommendations ({severity}): {failing}. Subscriptions: {count}.");
 
     /// <summary>Some subscriptions could not be read.</summary>
-    public static readonly TextEntry DefenderForCloudUnread = new("defender.for.cloud.unread", "Subscriptions not read: {unread} of {count} (see details). Unhealthy recommendations ({severity}) in the rest: {failing}.");
+    public static readonly TextEntry DefenderForCloudUnread = new("defender.for.cloud.unread", "Couldn't read {unread} of {count} subscriptions. Unhealthy recommendations ({severity}) in the rest: {failing}.");
 
     /// <summary>The label of a subscription's secure score.</summary>
     public static readonly TextEntry DefenderForCloudScoreOf = new("defender.for.cloud.score.of", "Secure score");

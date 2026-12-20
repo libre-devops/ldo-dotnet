@@ -57,7 +57,7 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await Step(sessions.For(DemoTenant.Profile).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual((code, said, look), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual((code, said, look, false), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Incomplete));
         Assert.IsEmpty(outcome.Facts);
     }
 
@@ -76,7 +76,7 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await Step(sessions.For(contoso).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("approvals.step.unread", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual(("approvals.step.unread", true, true), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Incomplete));
         Assert.AreEqual("Couldn't read requests pending your approval in Azure roles, Entra roles and PIM for Groups.", outcome.Summary.ToString());
         Assert.IsTrue(outcome.Facts.All(fact => fact.Label.Code == "approvals.step.failed.label"));
         Assert.AreEqual("Azure Entra Groups", string.Join(' ', outcome.Facts.Select(fact => fact.Value[..fact.Value.IndexOf(':', StringComparison.Ordinal)])));
@@ -96,10 +96,13 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await Step(sessions.For(DemoTenant.Profile).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("approvals.step.part.none", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual(("approvals.step.part.none", true, true), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Incomplete));
         Assert.AreEqual("No requests pending your approval in Entra roles and PIM for Groups. Couldn't read Azure roles.", outcome.Summary.ToString());
         StringAssert.StartsWith(outcome.Facts.Single().Value, "Azure: ", StringComparison.Ordinal);
         Assert.IsEmpty(outcome.Table!.Rows);
+
+        // An all clear that runs only if none are waiting does not run: Azure may hold some.
+        Assert.IsFalse(new StepCondition("approvals", StepTest.FoundNone).MetBy(outcome));
     }
 
     [TestMethod]

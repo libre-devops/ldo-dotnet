@@ -45,17 +45,41 @@ public sealed class TableTextTests
         IReadOnlyList<string>[] rows = [["web01", "a | b"], ["web02", "two\nlines"]];
 
         Assert.AreEqual(
-            "| DeviceName | ProcessCommandLine |\n| --- | --- |\n| web01 | a \\| b |\n| web02 | two lines |\n",
+            "| DeviceName | ProcessCommandLine |\n| --- | --- |\n| `web01` | `a \\| b` |\n| `web02` | `two lines` |\n",
             TableText.Markdown(Columns, rows).ReplaceLineEndings("\n"));
         Assert.AreEqual("| DeviceName | ProcessCommandLine |\n| --- | --- |\n", TableText.Markdown(Columns, []).ReplaceLineEndings("\n"));
+        Assert.AreEqual("| Step |\n| --- |\n| a\\_b |\n", TableText.Markdown(["Step"], [["a_b"]], TableText.MarkdownSafe).ReplaceLineEndings("\n"));
     }
+
+    // A value in a table is a code span: GitHub-style Markdown links nothing in one and draws it as
+    // it is. A | still needs escaping, as a table splits cells before it reads spans.
+    [TestMethod]
+    [DataRow("web01", "`web01`")]
+    [DataRow("https://contoso.example/login", "`https://contoso.example/login`")]
+    [DataRow("www.contoso.example", "`www.contoso.example`")]
+    [DataRow("avery.quinn@contoso.example", "`avery.quinn@contoso.example`")]
+    [DataRow("<img src=x> *a* [b](c)", "`<img src=x> *a* [b](c)`")]
+    [DataRow("a | b", "`a \\| b`")]
+    [DataRow("a\\|b", "`a\\\\|b`")]
+    [DataRow("run `whoami`", "`` run `whoami` ``")]
+    [DataRow("a``b", "```a``b```")]
+    [DataRow(" padded ", "`  padded  `")]
+    [DataRow("two\r\nlines\ttab", "`two  lines tab`")]
+    [DataRow("", "")]
+    [DataRow("   ", "")]
+    public void A_value_in_a_markdown_table_is_a_code_span_that_reads_as_it_is(string value, string written) =>
+        Assert.AreEqual(written, TableText.MarkdownCode(value));
 
     // A value from a tenant reads as itself: never a link, HTML, emphasis or a new cell, nor a
     // heading or a list where it starts a line.
     [TestMethod]
     [DataRow("web01.contoso.com", "web01.contoso.com")]
     [DataRow("<img src=x>", "\\<img src=x\\>")]
-    [DataRow("[click](https://example.com)", "\\[click\\](https://example.com)")]
+    [DataRow("[click](https://example.com)", "\\[click\\](https\\://example.com)")]
+    [DataRow("see https://contoso.example or ftp://contoso.example", "see https\\://contoso.example or ftp\\://contoso.example")]
+    [DataRow("www.contoso.example and WWW.contoso.example", "www\\.contoso.example and WWW\\.contoso.example")]
+    [DataRow("avery.quinn@contoso.example", "avery.quinn\\@contoso.example")]
+    [DataRow("time 09:00, path c:/x", "time 09:00, path c:/x")]
     [DataRow("a_b *c* `d` ~e~ & | \\", "a\\_b \\*c\\* \\`d\\` \\~e\\~ \\& \\| \\\\")]
     [DataRow("# heading", "\\# heading")]
     [DataRow("- item - not", "\\- item - not")]

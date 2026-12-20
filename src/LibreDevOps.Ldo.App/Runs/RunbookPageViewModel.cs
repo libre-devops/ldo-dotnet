@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -27,6 +28,9 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private readonly Dictionary<string, string> stepNames;
     private readonly Func<IReadOnlyCollection<string>, bool> keepTurnedOff;
     private IReadOnlyList<StepReport> reports = [];
+
+    // How the last run went, without what to do next: what a report written up for others says.
+    private string said = string.Empty;
 
     // Set by Connect: where a step's table and a hunt step's query can go.
     private Func<string, bool>? copy;
@@ -205,19 +209,45 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     private bool CanRun() => !IsRunning && Inputs.All(input => input.IsReady);
 
-    // Run waits for what the runbook asks for: the summary says so while nothing has run.
+    // Run waits for what the runbook asks for: the summary says so while nothing has run, and
+    // after a run, says when Re-run no longer fits the inputs.
     private void InputChanged()
     {
         RunCommand.NotifyCanExecuteChanged();
-        if (!HasRun)
-        {
-            Summarise();
-        }
+        RunAgainCommand.NotifyCanExecuteChanged();
+        Summarise();
     }
 
     // Anything left over can run again: what failed, what was skipped behind it, what was
     // stopped, and what a stop kept from starting.
-    private bool CanRunAgain() => !IsRunning && reports.Count > 0 && Steps.Any(step => step.State is not (StepState.Succeeded or StepState.NotNeeded) && !(step.State == StepState.TurnedOff && step.IsOff));
+    private bool HasLeftOver() => reports.Count > 0 && Steps.Any(step => step.State is not (StepState.Succeeded or StepState.NotNeeded) && !(step.State == StepState.TurnedOff && step.IsOff));
+
+    // A run again keeps what succeeded and gives the rest the inputs the run started with: not
+    // when the boxes now hold others, which the person would take to be used, nor on a later day
+    // than the run started, when a sign-in or a role it kept may no longer hold.
+    private bool CanRunAgain() => !IsRunning && HasLeftOver() && !InputsChanged() && !FromEarlierDay();
+
+    // Whether the boxes hold other values than the run was given, each made plain as giving it does.
+    private bool InputsChanged() => Inputs.Any(input => !string.Equals(
+        input.Input.Check(input.Text) ?? string.Empty,
+        runbook.Inputs.Values.GetValueOrDefault(input.Name, string.Empty),
+        StringComparison.Ordinal));
+
+    private bool FromEarlierDay() => reports.Count > 0 && RunHistoryRowViewModel.Day(firstStarted, clock) != RunHistoryRowViewModel.Day(clock.GetUtcNow(), clock);
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPropertyChanged(e);
+
+        // The day may have turned while the page was out of sight: Re-run and the summary say so as it comes back.
+        if (e.PropertyName == nameof(IsShown) && IsShown)
+        {
+            RunAgainCommand.NotifyCanExecuteChanged();
+            Summarise();
+        }
+    }
 
     private bool CanTurn(RunbookStepViewModel? step) => !IsRunning && step is not null;
 
@@ -260,7 +290,18 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
 
     // What succeeded is kept: only what failed, and what was skipped behind it, runs.
     [RelayCommand(CanExecute = nameof(CanRunAgain))]
-    private Task RunAgainAsync(CancellationToken cancellationToken) => RunFromAsync(reports, cancellationToken);
+    private Task RunAgainAsync(CancellationToken cancellationToken)
+    {
+        // The button may still show after midnight passed: the summary then says why it does nothing.
+        if (!CanRunAgain())
+        {
+            RunAgainCommand.NotifyCanExecuteChanged();
+            Summarise();
+            return Task.CompletedTask;
+        }
+
+        return RunFromAsync(reports, cancellationToken);
+    }
 
     private async Task RunFromAsync(IReadOnlyList<StepReport> kept, CancellationToken cancellationToken)
     {
@@ -435,55 +476,89 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     {
         string when = TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         TextValue seconds = new("seconds", Math.Round(took.TotalSeconds));
-        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), SummaryText, Steps);
+        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), said, Steps);
     }
 
     private void Summarise()
     {
         CopyTableCommand.NotifyCanExecuteChanged();
-        int done = Steps.Count(step => step.State == StepState.Succeeded);
-        int off = Steps.Count(step => step.State == StepState.TurnedOff);
-        int notNeeded = Steps.Count(step => step.State == StepState.NotNeeded);
-        TextValue doneValue = new("done", done);
-
-        // A step turned off or not needed is not one to do: the counts are of the steps that run.
-        TextValue count = new("count", Steps.Count - off - notNeeded);
         if (IsRunning)
         {
-            SummaryText = AppTexts.RunsSummaryRunning.Format(doneValue, count);
+            int off = Steps.Count(step => step.State == StepState.TurnedOff);
+            int notNeeded = Steps.Count(step => step.State == StepState.NotNeeded);
+
+            // A step turned off or not needed is not one to do: the counts are of the steps that run.
+            SummaryText = AppTexts.RunsSummaryRunning.Format(new TextValue("done", Steps.Count(step => step.State == StepState.Succeeded)), new TextValue("count", Steps.Count - off - notNeeded));
         }
         else if (reports.Count == 0)
         {
             SummaryText = Idle();
         }
-        else if (done > 0 && done + off + notNeeded == Steps.Count)
-        {
-            TextValue seconds = new("seconds", Math.Round(took.TotalSeconds, 1));
-            TextValue ran = new("count", done);
-            int looks = Steps.Count(step => step.NeedsAttention);
-            SummaryText = looks > 0
-                ? AppTexts.RunsSummaryDoneLook.Format(ran, seconds, new TextValue("looks", looks))
-                : AppTexts.RunsSummaryDone.Format(ran, seconds);
-            if (off > 0)
-            {
-                SummaryText += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
-            }
-
-            if (notNeeded > 0)
-            {
-                SummaryText += " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", notNeeded));
-            }
-        }
-        else if (Steps.Any(step => step.State is StepState.Stopped or StepState.Waiting))
-        {
-            SummaryText = AppTexts.RunsSummaryHalted.Format(doneValue, count);
-        }
         else
         {
-            SummaryText = AppTexts.RunsSummaryStopped.Format(doneValue, count);
+            said = Said();
+            SummaryText = Next() is { } next ? $"{said} {next}" : said;
         }
 
         MarkToday();
+    }
+
+    // How the last run went, from the runner's reports: the steps on show may have changed since,
+    // such as one turned back on.
+    private string Said()
+    {
+        int done = reports.Count(report => report.State == StepState.Succeeded);
+        int off = reports.Count(report => report.State == StepState.TurnedOff);
+        int notNeeded = reports.Count(report => report.State == StepState.NotNeeded);
+        if (done + off + notNeeded < reports.Count)
+        {
+            TextValue doneValue = new("done", done);
+            TextValue count = new("count", reports.Count - off - notNeeded);
+            return reports.Any(report => report.State is StepState.Stopped or StepState.Waiting)
+                ? AppTexts.RunsSummaryHalted.Format(doneValue, count)
+                : AppTexts.RunsSummaryStopped.Format(doneValue, count);
+        }
+
+        int looks = reports.Count(report => report.State == StepState.Succeeded && report.Outcome?.NeedsAttention == true);
+        TextValue seconds = new("seconds", Math.Round(took.TotalSeconds, 1));
+        string summary = done == 0
+            ? AppTexts.RunsSummaryNoneRan.Format()
+            : looks > 0
+                ? AppTexts.RunsSummaryDoneLook.Format(new TextValue("count", done), seconds, new TextValue("looks", looks))
+                : AppTexts.RunsSummaryDone.Format(new TextValue("count", done), seconds);
+        if (off > 0)
+        {
+            summary += " " + AppTexts.RunsSummaryOff.Format(new TextValue("off", off));
+        }
+
+        if (notNeeded > 0)
+        {
+            summary += " " + AppTexts.RunsSummaryNotNeeded.Format(new TextValue("count", notNeeded));
+        }
+
+        return summary;
+    }
+
+    // What to do about a run that did not finish, or why Re-run is not there for it; nothing for one that did.
+    private string? Next()
+    {
+        bool halted = reports.Any(report => report.State is StepState.Stopped or StepState.Waiting);
+        if (!halted && !reports.Any(report => report.State is StepState.Failed or StepState.Skipped))
+        {
+            return null;
+        }
+
+        if (InputsChanged())
+        {
+            return AppTexts.RunsSummaryInputsChanged.Format();
+        }
+
+        if (FromEarlierDay())
+        {
+            return AppTexts.RunsSummaryEarlierDay.Format(new TextValue("when", RunHistoryRowViewModel.When(firstStarted, clock)));
+        }
+
+        return halted ? AppTexts.RunsSummaryFinish.Format() : AppTexts.RunsSummaryFix.Format();
     }
 
     // The rail's dot speaks for today only: a run from yesterday says nothing about today's checks.

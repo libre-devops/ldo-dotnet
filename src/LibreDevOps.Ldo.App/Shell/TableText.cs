@@ -51,30 +51,74 @@ public static class TableText
 
     /// <summary>
     /// The table in Markdown: a line of column names, a line under them, and a line for each row.
-    /// Each cell is made safe with <see cref="MarkdownSafe"/>, so what a hunt found reads as it is.
+    /// A column name is made safe with <see cref="MarkdownSafe"/>, and each cell is a code span
+    /// (<see cref="MarkdownCode"/>), so what a hunt found reads exactly as it is.
     /// </summary>
     /// <param name="columns">The column names.</param>
     /// <param name="rows">The rows, a cell for each column.</param>
     /// <returns>The text, each line ended.</returns>
-    public static string Markdown(IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<string>> rows)
+    public static string Markdown(IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<string>> rows) => Markdown(columns, rows, MarkdownCode);
+
+    /// <summary>
+    /// The table in Markdown: a line of column names, a line under them, and a line for each row,
+    /// with each cell written as <paramref name="cell"/> writes it.
+    /// </summary>
+    /// <param name="columns">The column names, made safe with <see cref="MarkdownSafe"/>.</param>
+    /// <param name="rows">The rows, a cell for each column.</param>
+    /// <param name="cell">Writes a cell: <see cref="MarkdownCode"/> for values, <see cref="MarkdownSafe"/> for sentences.</param>
+    /// <returns>The text, each line ended.</returns>
+    public static string Markdown(IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<string>> rows, Func<string, string> cell)
     {
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(cell);
         StringBuilder text = new();
         _ = text.Append("| ").AppendJoin(" | ", columns.Select(MarkdownSafe)).AppendLine(" |");
         _ = text.Append('|').AppendJoin('|', columns.Select(_ => " --- ")).AppendLine("|");
         foreach (IReadOnlyList<string> row in rows)
         {
-            _ = text.Append("| ").AppendJoin(" | ", row.Select(MarkdownSafe)).AppendLine(" |");
+            _ = text.Append("| ").AppendJoin(" | ", row.Select(cell)).AppendLine(" |");
         }
 
         return text.ToString();
     }
 
     /// <summary>
+    /// A value as a code span in a Markdown table cell, drawn exactly as it is: inside a code span,
+    /// GitHub-style Markdown makes nothing a link, emphasis or HTML. The value is put on one line,
+    /// a | is escaped, as a table needs even inside a code span, and the span is fenced with one
+    /// backtick more than the longest run of them inside it. A value of only spaces is left empty.
+    /// </summary>
+    /// <param name="text">The value.</param>
+    /// <returns>The code span, or an empty string.</returns>
+    public static string MarkdownCode(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string flat = Flat(text).Replace("|", "\\|", StringComparison.Ordinal);
+        if (flat.Trim(' ').Length == 0)
+        {
+            return string.Empty;
+        }
+
+        int longest = 0;
+        for (int at = 0, run = 0; at < flat.Length; at++)
+        {
+            run = flat[at] == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        // A span loses one space at each end when it has one at both, and a backtick at either end
+        // would join the fence: a space each side keeps the value as it is.
+        string fence = new('`', longest + 1);
+        bool pad = flat[0] == '`' || flat[^1] == '`' || (flat[0] == ' ' && flat[^1] == ' ');
+        return pad ? $"{fence} {flat} {fence}" : $"{fence}{flat}{fence}";
+    }
+
+    /// <summary>
     /// Text that reads as itself in Markdown: on one line, with every character Markdown would act
     /// on escaped, so a value from a tenant can never become a link, emphasis, HTML or a new cell,
-    /// nor, at the start of a line, a heading, a list or a quote.
+    /// nor, at the start of a line, a heading, a list or a quote. That includes what GitHub-style
+    /// Markdown links by itself: the : of <c>https://</c>, the . after <c>www</c> and every @.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The text, safe to put anywhere in a Markdown line.</returns>
@@ -89,15 +133,18 @@ public static class TableText
             char each = flat[at];
             bool acts = MarkdownActs.Contains(each, StringComparison.Ordinal)
                 || (at == 0 && LineStartActs.Contains(each, StringComparison.Ordinal))
-                || (at == digits && digits > 0 && each is '.' or ')');
+                || (at == digits && digits > 0 && each is '.' or ')')
+                || (each == ':' && flat.AsSpan(at + 1).StartsWith("//", StringComparison.Ordinal))
+                || (each == '.' && at >= 3 && flat.AsSpan(at - 3, 3).Equals("www", StringComparison.OrdinalIgnoreCase));
             _ = acts ? safe.Append('\\').Append(each) : safe.Append(each);
         }
 
         return safe.ToString();
     }
 
-    // What Markdown acts on anywhere in a line; CommonMark lets any ASCII punctuation be escaped with a backslash.
-    private const string MarkdownActs = "\\`*_[]<>|~&";
+    // What Markdown acts on anywhere in a line; CommonMark lets any ASCII punctuation be escaped with
+    // a backslash. An @ is GitHub's: it links an email address, or mailto: and xmpp: before one.
+    private const string MarkdownActs = "\\`*_[]<>|~&@";
 
     // What it acts on only at the start of a line: a heading, a list, a quote, a rule.
     private const string LineStartActs = "#-+=";

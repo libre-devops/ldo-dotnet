@@ -40,4 +40,22 @@ public sealed class RunbookHelpPageViewModelTests
         Assert.AreEqual(("windows-11-daily-checks", 4), (runbook.Id, runbook.Steps.Count));
         Assert.AreEqual(JsonValueKind.Object, example.RootElement.GetProperty("runbooks").ValueKind);
     }
+
+    // The settings file names every step type it takes when given one it does not: the help page
+    // names the same ones, no more and no fewer.
+    [TestMethod]
+    public void The_help_names_every_step_type_a_settings_file_takes()
+    {
+        string refused = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"a","kind":"nope"}]}}"""))).Message;
+        string help = AppTexts.RunsHelpKinds.Format();
+        string taken = refused[(refused.IndexOf(" must be ", StringComparison.Ordinal) + " must be ".Length)..].TrimEnd('.');
+        string named = help["Step types: ".Length..help.IndexOf(". ", StringComparison.Ordinal)];
+
+        Assert.StartsWith("Step types: ", help);
+        Assert.HasCount(14, Kinds(taken));
+        Assert.AreEqual(string.Join(' ', Kinds(taken).Order(StringComparer.Ordinal)), string.Join(' ', Kinds(named).Order(StringComparer.Ordinal)));
+    }
+
+    // A list as a sentence writes it: a, b and c.
+    private static string[] Kinds(string listed) => listed.Replace(" and ", ", ", StringComparison.Ordinal).Replace(" or ", ", ", StringComparison.Ordinal).Split(", ");
 }

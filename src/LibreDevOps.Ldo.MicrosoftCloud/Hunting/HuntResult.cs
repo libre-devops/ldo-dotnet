@@ -1,3 +1,6 @@
+using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
+
 namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 /// <summary>What a hunting query gave back: a table.</summary>
@@ -11,6 +14,19 @@ public sealed record HuntResult(IReadOnlyList<string> Columns, IReadOnlyList<IRe
 
     /// <summary>What the service said beside the table, such as that it is only part of the result.</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    /// <summary>Whether the service said the table is only part of the result: a step that read it could not read everything.</summary>
+    public bool IsPartial => Warnings.Count > 0;
+
+    /// <summary>
+    /// A runbook step's summary of the result: what it found, then, when the result is only part of
+    /// it, what the service said, since a Jira record carries the summary and not the facts.
+    /// </summary>
+    /// <param name="found">What the step found, in a sentence.</param>
+    /// <returns>The summary.</returns>
+    public Phrase Summary(Phrase found) => IsPartial
+        ? CloudTexts.LogsPartialFound.With(new TextValue("found", found.ToString()), new TextValue("warning", string.Join(' ', Warnings)))
+        : found;
 
     /// <summary>A column's type, or null when it is not known.</summary>
     /// <param name="index">Where the column is, counting from 0.</param>

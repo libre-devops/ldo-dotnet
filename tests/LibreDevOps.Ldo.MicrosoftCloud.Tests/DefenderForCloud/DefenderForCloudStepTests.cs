@@ -55,7 +55,8 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("defender.for.cloud.none", true, null), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Table));
+        Assert.AreEqual(("defender.for.cloud.none", true, true, null), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Incomplete, outcome.Table));
+        Assert.IsFalse(new StepCondition("cloud", StepTest.FoundNone).MetBy(outcome), "Nothing to read never found none.");
         Assert.AreEqual("No subscriptions found in this tenant for the signed-in account, so nothing was checked.", outcome.Summary.ToString());
     }
 
@@ -95,7 +96,7 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("No unhealthy recommendations (High). Subscriptions: 1.", false, 0), (outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Table!.Rows.Count));
+        Assert.AreEqual(("No unhealthy recommendations (High). Subscriptions: 1.", false, false, 0), (outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Incomplete, outcome.Table!.Rows.Count));
     }
 
     [TestMethod]
@@ -113,7 +114,8 @@ public sealed class DefenderForCloudStepTests : IDisposable
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("defender.for.cloud.unread", true, 1), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Table!.Rows.Count));
+        Assert.AreEqual(("defender.for.cloud.unread", true, true, 1), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Incomplete, outcome.Table!.Rows.Count));
+        Assert.AreEqual("Couldn't read 1 of 2 subscriptions. Unhealthy recommendations (High) in the rest: 1.", outcome.Summary.ToString());
         StepFact unread = outcome.Facts.Single(fact => fact.Label.Code == "defender.for.cloud.not.read");
         Assert.AreEqual("Read failed", unread.Label.ToString());
         StringAssert.StartsWith(unread.Value, "Development: ", StringComparison.Ordinal);

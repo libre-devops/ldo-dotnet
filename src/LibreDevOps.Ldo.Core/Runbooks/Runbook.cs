@@ -80,6 +80,13 @@ public sealed class Runbook
     /// <summary>What it asks for when it is run, and what this run was given.</summary>
     public RunInputs Inputs { get; }
 
+    /// <summary>
+    /// Done as each run starts, a run again of what was left over included, before any step: such
+    /// as forgetting that a sign-in needed a person, so a run after the person signed in elsewhere
+    /// asks again rather than answering from what was refused before. Nothing when not set.
+    /// </summary>
+    public Action? Starting { get; init; }
+
     /// <summary>What a step runs only if, when it has a condition.</summary>
     /// <param name="stepId">The step's id.</param>
     /// <returns>Its condition, or null when it always runs.</returns>

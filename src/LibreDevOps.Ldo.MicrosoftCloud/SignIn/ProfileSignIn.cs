@@ -50,6 +50,14 @@ public sealed class ProfileSignIn
         }
     }
 
+    /// <summary>
+    /// Forgets which scopes needed a person, so the next ask of each tries the credential again,
+    /// still without a person: as a run starts, since the person may have signed in elsewhere
+    /// since, such as with az login in a terminal. The tokens kept are kept, and the status is
+    /// left as last seen.
+    /// </summary>
+    public void ForgetNeedsPerson() => tokens.ForgetNeedsPerson();
+
     /// <summary>Has the person sign in, then checks again. Only when the person asked to.</summary>
     /// <param name="scope">The scope that needed it, or null for the first that does.</param>
     /// <param name="cancellationToken">Stops the sign-in: the person gave up. The status goes back to what it was.</param>

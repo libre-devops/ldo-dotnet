@@ -20,7 +20,7 @@ public sealed class TimesViewModelTests
 
         Assert.AreEqual("Local time UTC", string.Join(' ', times.Options.Select(option => option.Name)));
         Assert.AreEqual((TimesChoice.Utc, false, true), (times.Chosen, times.Options[0].IsChosen, times.Options[1].IsChosen));
-        StringAssert.StartsWith(times.About, "Local time uses this device's time zone ((UTC+02:00) Two ahead).", StringComparison.Ordinal);
+        StringAssert.StartsWith(times.About, "Local time uses this device's time zone: (UTC+02:00) Two ahead.", StringComparison.Ordinal);
         Assert.IsEmpty(kept);
     }
 

@@ -32,7 +32,7 @@ public sealed class RunbookRunner(TimeProvider clock)
         CancellationToken cancellationToken) =>
         RunAsync(runbook, kept, onChange, new HashSet<string>(StringComparer.Ordinal), cancellationToken);
 
-    /// <summary>Runs every step that has not already succeeded and is not turned off.</summary>
+    /// <summary>Runs every step that has not already succeeded and is not turned off, once the runbook has done what it does as each run starts.</summary>
     /// <param name="runbook">The runbook.</param>
     /// <param name="kept">The reports of an earlier run. Steps that succeeded in it are not run again.</param>
     /// <param name="onChange">Told each time a step starts, finishes, is skipped or is turned off, on whichever thread that happens.</param>
@@ -50,6 +50,7 @@ public sealed class RunbookRunner(TimeProvider clock)
         ArgumentNullException.ThrowIfNull(kept);
         ArgumentNullException.ThrowIfNull(onChange);
         ArgumentNullException.ThrowIfNull(turnedOff);
+        runbook.Starting?.Invoke();
         Dictionary<string, StepReport> done = [];
         foreach (StepReport report in kept.Where(report => report.State == StepState.Succeeded))
         {

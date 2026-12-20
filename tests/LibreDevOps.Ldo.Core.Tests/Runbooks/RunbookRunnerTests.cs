@@ -158,6 +158,32 @@ public sealed class RunbookRunnerTests
         Assert.AreEqual("flaky:Running flaky:Succeeded after:Running after:Succeeded", string.Join(' ', told));
     }
 
+    // Such as forgetting a sign-in refused before: a run again, whose sign-in step is kept, asks again too.
+    [TestMethod]
+    public async Task What_a_runbook_does_as_each_run_starts_is_done_before_any_step_on_every_run_and_run_again()
+    {
+        List<string> told = [];
+        int tries = 0;
+        FakeStep kept = new("kept", [], (_, _) =>
+        {
+            told.Add("kept ran");
+            return Task.FromResult(FakeStep.Outcome("kept"));
+        });
+        FakeStep flaky = new("flaky", ["kept"], (_, _) =>
+        {
+            told.Add("flaky ran");
+            return ++tries == 1 ? Task.FromException<StepOutcome>(new TimeoutException()) : Task.FromResult(FakeStep.Outcome("flaky"));
+        });
+        Runbook runbook = new("book", FakeStep.Outcome("b").Summary, FakeStep.Outcome("b").Summary, [kept, flaky]) { Starting = () => told.Add("starting") };
+        RunbookRunner runner = Runner();
+
+        IReadOnlyList<StepReport> first = await runner.RunAsync(runbook, [], _ => { }, CancellationToken.None);
+        _ = await runner.RunAsync(runbook, first, _ => { }, CancellationToken.None);
+
+        Assert.AreEqual("starting|kept ran|flaky ran|starting|flaky ran", string.Join('|', told));
+        Assert.IsNull(FakeStep.Book(kept).Starting);
+    }
+
     [TestMethod]
     public async Task A_step_turned_off_is_passed_over_and_the_steps_after_it_run_without_its_outcome()
     {

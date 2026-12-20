@@ -11,7 +11,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.DefenderForCloud;
 /// secure-score</c>, <c>recommendations</c> and <c>defender-plans</c> do, changing nothing: the
 /// profile's own subscription when it names one, else every one the sign-in sees. It lists the
 /// recommendations failing at the severity asked or above, and says each subscription's secure
-/// score and plans. Anything failing needs a look, as does a subscription that could not be read.
+/// score and plans. Anything failing needs a look. A subscription that could not be read, or no
+/// subscription to read at all, makes the read incomplete: it needs a look, and never found none.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">Its name.</param>
@@ -59,7 +60,7 @@ public sealed class DefenderForCloudStep(
         IReadOnlyList<CloudSubscription> subscriptions = await reader.SubscriptionsAsync(profile, cancellationToken).ConfigureAwait(false);
         if (subscriptions.Count == 0)
         {
-            return new StepOutcome(CloudTexts.DefenderForCloudNoSubscriptions.With(), [], null, NeedsAttention: true);
+            return new StepOutcome(CloudTexts.DefenderForCloudNoSubscriptions.With(), [], null, Incomplete: true);
         }
 
         SubscriptionPosture[] postures = await Task.WhenAll(subscriptions.Select(subscription => reader.PostureAsync(subscription, cancellationToken))).ConfigureAwait(false);
@@ -78,7 +79,7 @@ public sealed class DefenderForCloudStep(
         }
 
         StepTable table = new(Columns, [.. failing.Take(MostRows).Select(pair => Row(pair.Subscription, pair.Recommendation))]);
-        return new StepOutcome(Summary(subscriptions.Count, failing.Length, unread), facts, table, NeedsAttention: failing.Length > 0 || unread > 0);
+        return new StepOutcome(Summary(subscriptions.Count, failing.Length, unread), facts, table, NeedsAttention: failing.Length > 0, Incomplete: unread > 0);
     }
 
     private static IReadOnlyList<string> Row(CloudSubscription subscription, Recommendation recommendation) =>

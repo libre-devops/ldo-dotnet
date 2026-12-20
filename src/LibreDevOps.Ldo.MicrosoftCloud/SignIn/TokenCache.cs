@@ -8,7 +8,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 /// until it is about to expire. One fetch is in flight for a scope, and every caller that arrives
 /// meanwhile gets its outcome, a failure included; two fetches never run at once, so the Azure CLI is
 /// never started twice together. A refusal that needs a person is remembered for its scope until
-/// <see cref="Clear" />, so a lapsed sign-in is not tried again by every caller.
+/// <see cref="ForgetNeedsPerson" /> or <see cref="Clear" />, so a lapsed sign-in is not tried again
+/// by every caller: a check of the sign-in, and the start of each run of a runbook, forget it.
 /// </summary>
 /// <param name="credential">The profile's credential, made the first time a token is fetched.</param>
 /// <param name="clock">Tells the time.</param>

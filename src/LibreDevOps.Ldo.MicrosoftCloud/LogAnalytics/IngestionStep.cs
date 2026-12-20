@@ -64,7 +64,8 @@ public sealed class IngestionStep(
         IReadOnlyList<TableIngestion> tables = Ingestion.ByQuietest(Ingestion.Read(result), now, after);
         int quiet = tables.Count(table => table.Quiet(now, after));
         StepFact[] warnings = [.. result.Warnings.Select(warning => new StepFact(CloudTexts.IngestionWarning.With(), warning))];
-        return new StepOutcome(Summary(tables, quiet), warnings, new StepTable(Columns, [.. tables.Select(table => Row(table, now))]), NeedsAttention: quiet > 0 || tables.Count == 0);
+        // Partial results may leave out the tables it looks for: the summary says so, and the read is incomplete.
+        return new StepOutcome(result.Summary(Summary(tables, quiet)), warnings, new StepTable(Columns, [.. tables.Select(table => Row(table, now))]), NeedsAttention: quiet > 0 || tables.Count == 0, Incomplete: result.IsPartial);
     }
 
     // How long, as ldo writes it: 2d 04h, 3h 07m, 12m.

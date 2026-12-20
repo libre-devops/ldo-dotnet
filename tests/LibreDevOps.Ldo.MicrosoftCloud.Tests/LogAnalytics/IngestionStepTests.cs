@@ -64,8 +64,9 @@ public sealed class IngestionStepTests
 
         StepOutcome outcome = await Step(workspace).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual("2 of 2 tables have had no data for over 24 hours.", outcome.Summary.ToString());
+        Assert.AreEqual("2 of 2 tables have had no data for over 24 hours. Part of the result is missing: the query ran out of time.", outcome.Summary.ToString());
         Assert.AreEqual("service warning: Part of the result is missing: the query ran out of time.", string.Join('|', outcome.Facts.Select(fact => $"{fact.Label}: {fact.Value}")));
+        Assert.IsTrue(outcome.Incomplete);
     }
 
     [TestMethod]

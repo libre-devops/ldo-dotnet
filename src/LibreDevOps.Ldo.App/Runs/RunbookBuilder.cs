@@ -44,7 +44,9 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             onlyIf[step.Basics.Id] = step.Basics.OnlyIf!;
         }
 
-        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf, inputs);
+        // A sign-in refused in an earlier run is asked again as each run starts: the person may have
+        // signed in elsewhere since, such as with az login in a terminal.
+        return new Runbook(settings.Id, Written(settings.Name), Written(settings.Purpose ?? string.Empty), steps, onlyIf, inputs) { Starting = session.SignIn.ForgetNeedsPerson };
     }
 
     private RunbookStep Step(StepSettings step, RunbookSettings runbook, RunInputs inputs, List<RunbookStep> built)

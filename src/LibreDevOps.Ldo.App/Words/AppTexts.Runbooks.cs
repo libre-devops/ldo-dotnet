@@ -111,7 +111,7 @@ public static partial class AppTexts
     public static readonly TextEntry RunsHelpExample = new("runs.help.example", "example runbook", kind: TextKind.Label);
 
     /// <summary>What a step can be.</summary>
-    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "Step types: sign-in, pim, pim-read, hunt, incidents, jira and jira-check. A step runs after the steps listed in its after field, which must come earlier; steps with the same after run in parallel. A jira step adds the results of the steps it waits for as one comment a day. pim-read and jira-check are read-only.");
+    public static readonly TextEntry RunsHelpKinds = new("runs.help.kinds", "Step types: sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, jira, jira-issue and jira-check. A step runs after the steps listed in its after field, which must come earlier; steps with the same after run in parallel. A jira step adds the results of the steps it waits for as one comment a day, and a jira-issue step raises a new issue with them. pim, jira and jira-issue make changes; the other types are read-only.");
 
     /// <summary>A team runbook named as the app's own is.</summary>
     public static readonly TextEntry SettingsRunbookReserved = new("settings.runbook.reserved", "Runbook ID {name} is reserved for the built-in Setup check.");

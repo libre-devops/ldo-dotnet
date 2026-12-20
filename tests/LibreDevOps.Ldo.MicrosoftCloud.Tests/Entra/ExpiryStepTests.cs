@@ -88,8 +88,9 @@ public sealed class ExpiryStepTests : IDisposable
         network.Answer(HttpStatusCode.OK, Empty);
         StepOutcome none = await Step([], days: 1).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("Nothing expired or expiring within 1 day.", false), (none.Summary.ToString(), none.NeedsAttention));
+        Assert.AreEqual(("Nothing expired or expiring within 1 day.", false, false), (none.Summary.ToString(), none.NeedsAttention, none.Incomplete));
         Assert.IsEmpty(none.Table!.Rows);
+        Assert.IsTrue(new StepCondition("expiry", StepTest.FoundNone).MetBy(none));
     }
 
     [TestMethod]
@@ -106,6 +107,10 @@ public sealed class ExpiryStepTests : IDisposable
         StringAssert.StartsWith(failed.Value, "kv-locked: ", StringComparison.Ordinal);
         Assert.AreEqual("expiry.step.part.none", outcome.Summary.Code);
         Assert.AreEqual("Nothing expired or expiring within 30 days in what was read. Couldn't read 1 key vault.", outcome.Summary.ToString());
+
+        // The vault not read may hold what is about to expire: it never found none.
+        Assert.IsTrue(outcome.Incomplete);
+        Assert.IsFalse(new StepCondition("expiry", StepTest.FoundNone).MetBy(outcome));
     }
 
     // What was found is counted, and the vaults that could not be read beside it: a Jira record

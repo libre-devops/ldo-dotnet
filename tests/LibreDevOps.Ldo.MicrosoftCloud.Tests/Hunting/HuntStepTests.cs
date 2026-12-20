@@ -58,6 +58,25 @@ public sealed class HuntStepTests
         Assert.AreEqual(rows, outcome.Table!.Rows.Count);
     }
 
+    // Partial results may leave out the rows it looks for: a Jira record carries the summary alone,
+    // so the summary says so, and a step that runs only when it found none does not run.
+    [TestMethod]
+    public async Task A_partial_result_says_what_the_service_said_and_never_found_none()
+    {
+        StubRunner runner = new(0) { Warnings = ["Query exceeded the row limit."] };
+        HuntStep step = new("hunt", Name.With(), Name.With(), Query, runner, [], expect: HuntExpect.NoRows);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("logs.partial.found", "The query returned no results. Query exceeded the row limit."), (outcome.Summary.Code, outcome.Summary.ToString()));
+        Assert.AreEqual((true, true), (outcome.Incomplete, outcome.NeedsAttention));
+        Assert.IsFalse(new StepCondition("hunt", StepTest.FoundNone).MetBy(outcome));
+        Assert.IsTrue(new StepCondition("hunt", StepTest.NeedsLook).MetBy(outcome));
+
+        StepOutcome whole = await new HuntStep("hunt", Name.With(), Name.With(), Query, new StubRunner(0), [], expect: HuntExpect.NoRows).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        Assert.AreEqual(("hunting.rows.none", false), (whole.Summary.Code, whole.Incomplete));
+    }
+
     [TestMethod]
     public void Expectations_are_named_as_a_settings_file_gives_them_and_say_what_they_mean()
     {
@@ -205,7 +224,9 @@ public sealed class HuntStepTests
 
     private sealed class StubRunner(int rows) : IHuntRunner
     {
-        public HuntResult Answer { get; } = new(["Name"], [.. Enumerable.Range(1, rows).Select(number => new[] { $"web{number}" })], TimeSpan.Zero);
+        public IReadOnlyList<string> Warnings { get; init; } = [];
+
+        public HuntResult Answer => field ??= new HuntResult(["Name"], [.. Enumerable.Range(1, rows).Select(number => new[] { $"web{number}" })], TimeSpan.Zero) { Warnings = Warnings };
 
         public string? Asked { get; private set; }
 

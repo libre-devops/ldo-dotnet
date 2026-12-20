@@ -9,8 +9,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
 /// <summary>
 /// A runbook step that lists the PIM requests waiting on the signed-in person to approve them,
 /// in Azure, Entra and groups, newest first, with who asked and why, changing nothing: what to
-/// decide is the Approvals page's. Anything waiting needs a look, and so does an area it could not
-/// read, said beside the rest and named in the summary.
+/// decide is the Approvals page's. Anything waiting needs a look. An area it could not read is said
+/// beside the rest and named in the summary, and makes the read incomplete: it never found none.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">Its name.</param>
@@ -43,7 +43,7 @@ public sealed class ApprovalsStep(string id, Phrase name, Phrase purpose, PimRea
                 CloudTexts.ApprovalsStepFailedLabel.With(),
                 CloudTexts.ApprovalsStepFailed.Format(new TextValue("area", read.Area.ToString()), new TextValue("problem", Said(read.Warning!))))),
         ];
-        return new StepOutcome(Summary(waiting.Length, reads), failed, new StepTable(Columns, [.. waiting.Select(Row)]), NeedsAttention: waiting.Length > 0 || failed.Length > 0);
+        return new StepOutcome(Summary(waiting.Length, reads), failed, new StepTable(Columns, [.. waiting.Select(Row)]), NeedsAttention: waiting.Length > 0, Incomplete: failed.Length > 0);
     }
 
     // How many are waiting. When an area could not be read, it says where they were looked for and

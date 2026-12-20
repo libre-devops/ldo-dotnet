@@ -8,7 +8,9 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <summary>
 /// A run written up for whoever comes next: in Markdown, which a ticket, a chat or a wiki draws as a
 /// page and which reads as plain text where it is not drawn. It holds the steps, how each went and
-/// what it said, then each step's table, the first rows of it as the step's panel shows them.
+/// what it said, then each step's table, the first rows of it as the step's panel shows them. A
+/// value in a step's table is a code span, and every other line is escaped, so nothing from the
+/// tenant becomes a link, a heading or formatting in GitHub-style Markdown.
 /// </summary>
 public static class RunReport
 {
@@ -27,7 +29,8 @@ public static class RunReport
         _ = text.Append(TableText.MarkdownSafe(when)).Append(' ').AppendLine(TableText.MarkdownSafe(summary)).AppendLine();
         _ = text.Append(TableText.Markdown(
             [AppTexts.RunsReportStep.Format(), AppTexts.RunsReportHow.Format(), AppTexts.RunsReportFound.Format()],
-            all.Select(Line)));
+            all.Select(Line),
+            TableText.MarkdownSafe));
         foreach (RunbookStepViewModel step in all)
         {
             if (step.Table is not { Rows.Count: > 0 } table)

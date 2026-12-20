@@ -11,8 +11,9 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Entra;
 /// A runbook step that finds the app secrets and certificates, and the Key Vault secrets,
 /// certificates and keys, that have ended or end within a number of days, soonest first,
 /// changing nothing. Anything it finds needs a look: something is about to stop working. A
-/// vault it cannot read is said beside the rest and counted in the summary, and needs a look too;
-/// apps it may not read fail the step, with what reading them needs.
+/// vault it cannot read is said beside the rest and counted in the summary, and makes the read
+/// incomplete: it needs a look, and never found none. Apps it may not read fail the step, with
+/// what reading them needs.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">Its name.</param>
@@ -90,7 +91,7 @@ public sealed class ExpiryStep(
             (1, _) => CloudTexts.ExpiryStepPartOne.With([.. counts, unread]),
             _ => CloudTexts.ExpiryStepPartMany.With([new TextValue("count", found.Count), .. counts, unread]),
         };
-        return new StepOutcome(said, failed, new StepTable(Columns, [.. found.Select(row => row.Cells)]), NeedsAttention: found.Count > 0 || failed.Length > 0);
+        return new StepOutcome(said, failed, new StepTable(Columns, [.. found.Select(row => row.Cells)]), NeedsAttention: found.Count > 0, Incomplete: failed.Length > 0);
     }
 
     // Ended, or ends within the window, as the Expiry page counts it.

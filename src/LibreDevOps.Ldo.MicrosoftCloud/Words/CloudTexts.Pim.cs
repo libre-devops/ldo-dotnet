@@ -195,13 +195,13 @@ public static partial class CloudTexts
     public static readonly TextEntry StepPimWaits = new("step.pim.waits", "{role} is pending approval.");
 
     /// <summary>What to do about it.</summary>
-    public static readonly TextEntry StepPimWaitsHint = new("step.pim.waits.hint", "Once it's approved, select Re-run from this step. No further requests are sent until then.");
+    public static readonly TextEntry StepPimWaitsHint = new("step.pim.waits.hint", "Once it's approved, select Re-run failed steps. No further requests are sent until then.");
 
     /// <summary>The PIM step, when PIM refused.</summary>
     public static readonly TextEntry StepPimRefused = new("step.pim.refused", "Couldn't activate {role}: {problem}");
 
     /// <summary>What to do when the role's policy requires ticket information, which a runbook has nowhere to give.</summary>
-    public static readonly TextEntry StepPimTicketHint = new("step.pim.ticket.hint", "A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run from this step.");
+    public static readonly TextEntry StepPimTicketHint = new("step.pim.ticket.hint", "A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run failed steps.");
 
     /// <summary>The read-only PIM step's plan: the areas it reads.</summary>
     public static readonly TextEntry StepPimReads = new("step.pim.reads", "reads", kind: TextKind.Label);

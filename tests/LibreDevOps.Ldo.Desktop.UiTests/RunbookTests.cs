@@ -20,11 +20,11 @@ public sealed class RunbookTests : DemoTest
         List<string> steps = Steps();
         Assert.HasCount(7, steps, string.Join(Environment.NewLine, steps));
         Assert.IsTrue(steps[6].StartsWith("Add Jira comment, Failed", StringComparison.Ordinal), steps[6]);
-        Assert.IsTrue(steps.Take(6).All(step => step.Contains(", Succeeded in", StringComparison.Ordinal) || step.Contains(", Warning in", StringComparison.Ordinal)), string.Join(Environment.NewLine, steps));
+        Assert.IsTrue(steps.Take(6).All(step => step.Contains(", Succeeded in", StringComparison.Ordinal) || step.Contains(", Warning after", StringComparison.Ordinal)), string.Join(Environment.NewLine, steps));
         Picture("jira-failed");
 
         // The step that failed is opened under the diagram by itself.
-        AutomationElement again = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Re-run from this step")), "Re-run from this step"));
+        AutomationElement again = App.InSight(App.Find(DemoApp.All(DemoApp.Of(ControlType.Button), DemoApp.Named("Re-run failed steps")), "Re-run failed steps"));
         App.Click(DemoApp.Centre(again), "running again from the Jira step");
         App.WaitUntil(() => Summary().StartsWith("All 7 steps succeeded", StringComparison.Ordinal), "every step done");
 

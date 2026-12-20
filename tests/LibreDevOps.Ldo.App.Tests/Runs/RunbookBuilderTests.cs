@@ -283,6 +283,17 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 
+    // A sign-in refused in an earlier run is asked again as each run starts: the person may have run
+    // az login since. Both the runbooks built from settings and the app's own check do so.
+    [TestMethod]
+    public void Each_run_starts_by_forgetting_which_sign_ins_needed_the_person()
+    {
+        Action forget = sessions.For(DemoTenant.Profile).SignIn.ForgetNeedsPerson;
+
+        Assert.AreEqual(forget, Build("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"}]}}""", null).Starting);
+        Assert.AreEqual(forget, SetupCheck.For(sessions.For(DemoTenant.Profile), null).Starting);
+    }
+
     [TestMethod]
     public async Task The_apps_own_setup_check_reads_every_part_and_checks_jira_only_when_there_is_a_site()
     {

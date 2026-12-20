@@ -1,4 +1,6 @@
+using System.Net;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -127,6 +129,31 @@ public sealed class ProfileSignInTests : IDisposable
 
         Assert.AreEqual(SignInState.SignedIn, status.State);
         Assert.AreEqual(4, credential.Calls);
+    }
+
+    // The Azure CLI's check asks Resource Manager only, so a hunt is what finds Graph needs az login.
+    // Once the person has run it in a terminal, the next run forgets the refusal and asks again.
+    [TestMethod]
+    public async Task Forgetting_who_needed_the_person_asks_the_credential_again_and_keeps_the_tokens()
+    {
+        ProfileSession session = sessions.For(Cli);
+        ReadRequest me = new("/me", "/me");
+        _ = network.Answer(HttpStatusCode.OK, "{}");
+        credential.FailFor = scope => scope == Cloud.GraphScope ? NeedsPerson(scope, null) : null;
+        Assert.AreEqual(SignInState.SignedIn, (await session.SignIn.CheckAsync(CancellationToken.None)).State);
+        _ = await Assert.ThrowsAsync<SignInNeededException>(() => session.Graph.GetAsync(me, CancellationToken.None));
+        int asked = credential.Calls;
+
+        credential.FailFor = null;
+        _ = await Assert.ThrowsAsync<SignInNeededException>(() => session.Graph.GetAsync(me, CancellationToken.None));
+        Assert.AreEqual(asked, credential.Calls, "Remembered: not asked again until forgotten.");
+
+        session.SignIn.ForgetNeedsPerson();
+        _ = await session.Graph.GetAsync(me, CancellationToken.None);
+        _ = await session.SignIn.CheckAsync(CancellationToken.None);
+
+        Assert.AreEqual(asked + 1, credential.Calls, "Graph asked once more; Resource Manager's token kept.");
+        Assert.AreEqual(SignInState.SignedIn, session.SignIn.Status.State);
     }
 
     [TestMethod]

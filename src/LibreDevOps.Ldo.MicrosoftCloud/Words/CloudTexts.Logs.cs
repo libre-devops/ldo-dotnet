@@ -74,6 +74,9 @@ public static partial class CloudTexts
     /// <summary>A query answered with part of its result, and why.</summary>
     public static readonly TextEntry LogsPartial = new("logs.partial", "Log Analytics returned partial results: {problem}");
 
+    /// <summary>A runbook step's summary of a result that is only part of it: what it found, then what the service said.</summary>
+    public static readonly TextEntry LogsPartialFound = new("logs.partial.found", "{found} {warning}");
+
     /// <summary>Hint: querying a workspace rests on Azure roles, not Graph permissions.</summary>
     public static readonly TextEntry LogsHintAccess = new("logs.hint.access", "Querying a workspace requires Log Analytics Reader, Reader or a Microsoft Sentinel role on it, assigned to you or a group you're in. Graph permissions don't apply.");
 

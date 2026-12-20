@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Runbooks: a check that couldn't read everything (an approvals area, a key vault or a
+  subscription it couldn't read, an alerts check that stopped at 1,000, partial results from Log
+  Analytics, or no subscription to read) now always ends with a warning and never counts as
+  finding none, so a step that runs only if it found none doesn't run. A hunt or an ingestion
+  check given partial results says what Log Analytics said in its summary, which a Jira record
+  carries. Defender for Cloud's summary now reads "Couldn't read 1 of 2 subscriptions."
+- Runbooks: Re-run from this step is now Re-run failed steps, which is what it always did: it
+  runs every step that failed or was cancelled, and the steps skipped behind them. The hints and
+  the run's summary name it so.
+- Runbooks: Re-run failed steps isn't offered once an input has been changed since the run, which
+  it would not have used, nor after midnight, when a sign-in or a role it kept may no longer
+  hold. The summary says why, and Run starts again. Each run, a re-run included, also asks again
+  for a sign-in an earlier run was refused, so `az login` in a terminal is picked up without
+  restarting the app.
+- Runbooks: Copy report and Save report write each value in a step's table as code, and escape
+  URLs, `www.` addresses and email addresses elsewhere, so nothing from the tenant becomes a link
+  in GitHub-style Markdown. The report's summary says how the run went, without what to do next
+  on the page.
+- Runbooks: a run in which every step was disabled says "No steps ran." where it said "0 of 0 steps
+  succeeded. Fix the failed step...". A step with a warning reads "Warning after 2 s", not
+  "Warning in 2 s". The help lists all 14 step types.
+- Settings, Times: the device's time zone is no longer shown in double brackets.
 - A little motion, as Windows allows: buttons, chips and the rail ease to their hover, pressed and
   chosen looks (a chip gains a hover edge); a page, a chosen step, the command palette, the
   profile picker, menus, drop-downs, the (?) and notes fade in as they open; and the dot of a

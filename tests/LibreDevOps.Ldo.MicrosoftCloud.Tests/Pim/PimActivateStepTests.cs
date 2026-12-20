@@ -93,7 +93,7 @@ public sealed class PimActivateStepTests : IDisposable
 
         Assert.AreEqual(("step.pim.refused", "step.pim.ticket.hint"), (refused.Code, refused.Hint?.Code));
         Assert.AreEqual("Couldn't activate Contributor: Contributor requires ticket information.", refused.Message);
-        Assert.AreEqual("A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run from this step.", refused.Hint?.ToString());
+        Assert.AreEqual("A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run failed steps.", refused.Hint?.ToString());
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 

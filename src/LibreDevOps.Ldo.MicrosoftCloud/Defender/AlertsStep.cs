@@ -78,7 +78,7 @@ public sealed class AlertsStep(
             (false, true) => Summary(count),
             (false, false) => Unexpected(count),
         };
-        return new StepOutcome(said, facts, new StepTable(Columns, [.. read.Alerts.Select(Row)]), NeedsAttention: !met);
+        return new StepOutcome(said, facts, new StepTable(Columns, [.. read.Alerts.Select(Row)]), NeedsAttention: !met, Incomplete: read.Capped);
     }
 
     private static string? Expected(HuntExpect expect) => expect switch

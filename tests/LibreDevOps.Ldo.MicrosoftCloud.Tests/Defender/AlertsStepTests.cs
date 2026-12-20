@@ -79,7 +79,8 @@ public sealed class AlertsStepTests : IDisposable
         Assert.AreEqual((said, look), (outcome.Summary.ToString(), outcome.NeedsAttention));
     }
 
-    // A full read may have left some out: the step says so, rather than counting it as all.
+    // A full read may have left some out: the step says so, rather than counting it as all, and the
+    // read is incomplete, so it needs a look whatever was expected.
     [TestMethod]
     public async Task A_read_that_stopped_at_its_most_says_there_may_be_more()
     {
@@ -95,7 +96,7 @@ public sealed class AlertsStepTests : IDisposable
 
         StepFact note = outcome.Facts.Single();
         Assert.AreEqual(("alert.step.capped.label", "Showing the newest 1000 alerts in the time range. There may be more: use a shorter time range to see them all."), (note.Label.Code, note.Value));
-        Assert.AreEqual(("alert.step.capped.found", "1000 or more alerts.", false), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("alert.step.capped.found", "1000 or more alerts.", true, true), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention, outcome.Incomplete));
     }
 
     // 1,001 alerts in the window, mostly informational, and the only open High one the oldest: the
@@ -134,7 +135,7 @@ public sealed class AlertsStepTests : IDisposable
     [TestMethod]
     [DataRow(HuntExpect.NoRows, true)]
     [DataRow(HuntExpect.SomeRows, true)]
-    [DataRow(HuntExpect.Anything, false)]
+    [DataRow(HuntExpect.Anything, true)]
     public async Task None_found_by_a_read_that_may_have_left_some_out_says_so(HuntExpect expect, bool look)
     {
         network.Answer(HttpStatusCode.OK, Page(AlertReader.Most, "Informational", "2026-12-16T09:00:00Z", next: false));
@@ -144,6 +145,7 @@ public sealed class AlertsStepTests : IDisposable
         Assert.AreEqual(("alert.step.capped.none", look), (outcome.Summary.Code, outcome.NeedsAttention));
         Assert.AreEqual("No alerts found in the first 1000. There may be more: use a shorter time range.", outcome.Summary.ToString());
         Assert.IsEmpty(outcome.Table!.Rows);
+        Assert.IsFalse(new StepCondition("alerts", StepTest.FoundNone).MetBy(outcome), "No rows in what was read is not none found.");
     }
 
     [TestMethod]

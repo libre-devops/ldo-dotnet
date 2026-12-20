@@ -46,6 +46,6 @@ public static class SetupCheck
             steps.Add(new JiraCheckStep("jira", AppTexts.StepJiraCheckName.With(), AppTexts.StepJiraCheckPurpose.With(), [], jira));
         }
 
-        return new Runbook(RunbookSettings.SetupCheckId, AppTexts.SetupName.With(), AppTexts.SetupPurpose.With(), steps);
+        return new Runbook(RunbookSettings.SetupCheckId, AppTexts.SetupName.With(), AppTexts.SetupPurpose.With(), steps) { Starting = session.SignIn.ForgetNeedsPerson };
     }
 }

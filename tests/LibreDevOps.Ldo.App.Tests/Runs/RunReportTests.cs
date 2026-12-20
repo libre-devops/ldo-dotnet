@@ -14,6 +14,7 @@ public sealed class RunReportTests
     private static readonly TextEntry Found = new("test.report.found", "The query returned 1 result, expected none.");
     private static readonly TextEntry What = new("test.report.what", "The sign-in has expired.");
     private static readonly TextEntry Fix = new("test.report.fix", "Sign in again.");
+    private static readonly TextEntry Said = new("test.report.said", "{text}");
 
     // Written for whoever comes next: the steps and how each went, then what each hunt found.
     [TestMethod]
@@ -50,7 +51,7 @@ public sealed class RunReportTests
             string.Empty,
             "| Device | Who |",
             "| --- | --- |",
-            @"| web01 | a\_b |",
+            "| `web01` | `a_b` |",
             string.Empty,
         ];
         Assert.AreEqual(string.Join('\n', expected), report.ReplaceLineEndings("\n"));
@@ -65,9 +66,26 @@ public sealed class RunReportTests
 
         string report = RunReport.Markdown("Checks", "Started 2026-12-17 09:00, duration 1 s.", "All done.", [hunt]).ReplaceLineEndings("\n");
 
-        StringAssert.Contains(report, "| web50 |\n\nShowing the first 50 of 53 rows.\n", StringComparison.Ordinal);
+        StringAssert.Contains(report, "| `web50` |\n\nShowing the first 50 of 53 rows.\n", StringComparison.Ordinal);
         Assert.DoesNotContain("web51", report);
         Assert.ThrowsExactly<ArgumentNullException>(() => RunReport.Markdown("Checks", "when", "summary", null!));
+    }
+
+    // A report is pasted into tickets and chats that draw GitHub-style Markdown, which links a URL, a
+    // www. host and an email address by itself: a value from the tenant must read as it is.
+    [TestMethod]
+    public void A_value_from_the_tenant_is_never_a_link_or_formatting_in_the_report()
+    {
+        RunbookStepViewModel hunt = Step("hunt");
+        StepTable table = new(
+            ["Url", "Host", "Who", "Command"],
+            [["https://contoso.example/login", "www.contoso.example", "avery.quinn@contoso.example", "run `whoami` | more"]]);
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Said.With(new TextValue("text", "Seen at https://contoso.example and www.contoso.example by avery.quinn@contoso.example.")), [], table), null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Checks", "Run at 2026-12-16 11:00.", "Done.", [hunt]).ReplaceLineEndings("\n");
+
+        StringAssert.Contains(report, "| `https://contoso.example/login` | `www.contoso.example` | `avery.quinn@contoso.example` | ``run `whoami` \\| more`` |\n", StringComparison.Ordinal);
+        StringAssert.Contains(report, @"Seen at https\://contoso.example and www\.contoso.example by avery.quinn\@contoso.example.", StringComparison.Ordinal);
     }
 
     // A report goes to others, who may be anywhere: its times are as the service gave them, in UTC.
@@ -81,7 +99,7 @@ public sealed class RunReportTests
 
         string report = RunReport.Markdown("Morning", "Run at 2026-12-16 11:00.", "Done.", [hunt]);
 
-        StringAssert.Contains(report, "| web01 | 2026-12-16T08:52:13Z |", StringComparison.Ordinal);
+        StringAssert.Contains(report, "| `web01` | `2026-12-16T08:52:13Z` |", StringComparison.Ordinal);
         Assert.AreEqual("2026-12-16 10:52:13", hunt.ShownRows[0][1]);
     }
 

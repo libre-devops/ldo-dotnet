@@ -4,8 +4,13 @@ A runbook is a day's checks written down once: sign in, activate a role, run the
 record what they found in Jira. Runbooks are flows made of what the app's pages do, so they
 come after those pages on the rail, under **Runbooks**: each runbook in the settings file has a
 page of its own, in **Team runbooks** above My runbooks, which draws its steps as a diagram and
-runs them on a click. A step that fails keeps the rest: put right what failed, then run again
-from that step.
+runs them on a click. A step that fails keeps the rest: fix what failed, then select **Re-run
+failed steps**, on the panel of a step that failed or was cancelled. It runs every step that failed
+or was cancelled, and the steps skipped behind them, and keeps the ones that succeeded. It is
+there for the same day and the same inputs: once the day has turned, or an input has been changed
+since the run, it isn't offered, and **Run** starts again from the first step. Each run, a re-run
+included, asks again for a sign-in that an earlier run was refused, so a sign-in made since, such
+as `az login` in a terminal, is picked up.
 
 Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, or under
 `LDO_DOTNET_HOME`), beside the profiles, under `runbooks`. A runbook's key is its id, in
@@ -44,12 +49,12 @@ ended a certain way (see [Only if](#only-if)).
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
-| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which never counts as finding none; a step that finds what it did not expect needs a look |
+| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
-| `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest and counted in the summary |
-| `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary |
+| `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest and counted in the summary, and then it never counts as finding none |
+| `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
-| `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
+| `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read, or none to read, which never counts as finding none (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day (see [Raising a Jira issue](#raising-a-jira-issue)) |
 | `pim-read` | none                                                        | reads your roles in Azure, Entra and groups, changing nothing, and fails naming any area it cannot read |
@@ -157,15 +162,16 @@ passes. If you hold no role of that name there at all, active or eligible, nothi
 the step passes needing a look, so the steps after it run with the access you already have; a
 hunt you cannot run then says so itself. A role whose policy requires ticket information cannot
 be activated by a runbook, which has nowhere to take a ticket number: the step fails saying so.
-Activate the role on the PIM page, then choose **Re-run from this step**.
+Activate the role on the PIM page, then choose **Re-run failed steps**.
 
 One runbook serves the whole team, but not everyone needs every step: someone with standing
 access has no use for the PIM step. Right-click a step in the diagram, or use the button beside
 its name, and choose **Disable on this device**. A turned-off step is greyed, a run passes over it, and
 the steps after it run as if it had done its part. It is your choice on this computer only, kept
 in `steps-off.json` beside the runs kept; the team's runbook in the settings file is never
-changed. **Enable** undoes it, and after a run, a step turned back on is left over, so "Run
-again" runs it. The run's summary and the runs kept say how many steps were turned off.
+changed. **Enable** undoes it, and after a run, a step turned back on is left over: when the run
+has a failed or cancelled step, **Re-run failed steps** runs it with them. The run's summary and
+the runs kept say how many steps were turned off, and when every step was, that no steps ran.
 
 ## Only if
 
@@ -181,7 +187,10 @@ check found some, or note in Jira only if the hunt ended with a warning.
 
 - `"found": "some"` or `"found": "none"`: whether that step's table has any rows. Only a step that
   lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
-  `approvals`, `ingestion` or `defender-for-cloud` check.
+  `approvals`, `ingestion` or `defender-for-cloud` check. A step that could not read everything
+  never found none, since what it could not read may hold rows: an area, a vault or a subscription
+  it could not read, an alerts check that stopped at 1,000, partial results from Log Analytics, or
+  no subscription to read. Its summary says so, and it ends with a warning.
 - `"needs_look": true` or `false`: whether that step ended with a warning. Any step can be
   asked this.
 
@@ -259,8 +268,10 @@ The runbook's page shows a field for each above **Run**, which says what is wron
 waits until each is filled in as it should be. When the run starts, each value goes before every
 hunt's query as `let device = "lt-con-0142";`, an escaped KQL string, never into the query's own
 text; one optional and left empty is `""`. Each hunt's panel says what it was given ("device:
-lt-con-0142, as given at Run") and shows the query as sent. **Re-run from this step** uses the
-values the run started with, and the fields are locked while it runs. Choosing the runbook from the
+lt-con-0142, as given at Run") and shows the query as sent. **Re-run failed steps** uses the
+values the run started with, and the fields are locked while it runs. Change a field after the run
+and Re-run isn't offered until it holds the same value again: the summary says so, and **Run**
+starts again with the new values. Choosing the runbook from the
 command palette opens its page, to fill them in. On the Hunting page, its hunts are offered with
 each value empty, to fill in there.
 
@@ -290,9 +301,10 @@ Once a run has finished, **Copy report** and **Save report...** beside the run b
 for whoever comes next, in Markdown: when it began and how long it took, how it went, a table of
 every step with how it went and what came back (and what to do, for a step that failed), then
 each table a step found, its first 50 rows. Paste it into a ticket, a chat or a handover note, or
-save it as a `.md` file named for the runbook and when the run began. Anything from the tenant is
-escaped, so a value can never turn into a link or a heading. A run again of what was left over
-belongs to the same report.
+save it as a `.md` file named for the runbook and when the run began. Each value in a step's table
+is written as code, and every other line is escaped, so in GitHub-style Markdown nothing from the
+tenant turns into a link (a URL, a `www.` address or an email address), a heading or formatting. A
+re-run of what was left over belongs to the same report.
 
 ## Your own runbooks
 
@@ -471,7 +483,7 @@ The rest of the run goes on either way: a step that then fails says its own reas
 **Cancel run**, beside the run button while a run is under way, tells the steps that are running
 to stop and starts nothing more. What finished is kept, and so is a change a service had already
 taken: a step shows as cancelled only when nothing of it was sent. The steps that were cancelled
-say so, and **Re-run from this step** runs them and whatever had not started. Only Cancel run
+say so, and **Re-run failed steps** runs them and whatever had not started. Only Cancel run
 does this: a request that times out inside a step fails that step, and the steps that do not need
 it carry on.
 
