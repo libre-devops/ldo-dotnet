@@ -28,6 +28,9 @@ public sealed partial record JiraNewIssue(string Project, string Type, string Su
     /// <summary>When it is created, rather than one created before left alone.</summary>
     public JiraOnce Once { get; init; }
 
+    /// <summary>The description laid out as a document, as a runbook's step makes it with the check results' heading and tables, sent in place of <see cref="Text" />; null to send that as a paragraph a line.</summary>
+    public AdfDocument? Description { get; init; }
+
     /// <summary>Whether a text is an assignee a step can ask for: <see cref="Myself" />, <see cref="Nobody" />, or an account ID.</summary>
     /// <param name="assignee">The text.</param>
     /// <returns>Whether it is.</returns>

@@ -49,8 +49,10 @@ times in the one chosen, step tables and hunts to the second (`2026-12-16 08:52:
 applies at once to a runbook's tables; a page shows it from its next read. A PIM step's end time
 says UTC after it, so it is never in doubt. What leaves the app keeps the time as the
 service gave it, in UTC with its `Z`: a runbook's report, a table copied or saved as CSV, a value
-a hunt's filter takes, and what is sent to Jira. The shift start's time is always this computer's,
-since it is the time your shift starts. The demo starts on As Windows and keeps nothing.
+a hunt's filter takes, and what is sent to Jira. The day a Jira record, a raised issue's summary
+and Hunting's Add Jira comment are dated is today in the zone chosen. The shift start's time is
+always this computer's, since it is the time your shift starts. The demo starts on As Windows and
+keeps nothing.
 
 ## Code colours
 

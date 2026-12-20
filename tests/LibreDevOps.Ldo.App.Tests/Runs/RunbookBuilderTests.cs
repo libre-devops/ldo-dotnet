@@ -1,4 +1,6 @@
+using System.Text.Json;
 using LibreDevOps.Ldo.App.Runs;
+using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
@@ -316,6 +318,34 @@ public sealed class RunbookBuilderTests : IDisposable
         IReadOnlyList<string> comments = await jira.Jira.CommentsAsync("SOC-1050", CancellationToken.None);
         Assert.Contains("Handover from D.", comments);
         Assert.IsTrue(comments.Any(comment => comment.StartsWith("D, 2026-12-16\nSign in to Azure:", StringComparison.Ordinal)), string.Join(" | ", comments));
+    }
+
+    // The day a record and a raised issue are dated is today in the time zone chosen in Settings,
+    // as the app's clock gives it: at 09:30 UTC this computer, ten hours behind, is at 23:30 the day
+    // before, and that is the day, unless times are shown in UTC.
+    [TestMethod]
+    [DataRow(TimesChoice.System, "2026-12-15")]
+    [DataRow(TimesChoice.Utc, "2026-12-16")]
+    public async Task A_record_and_a_raised_issue_are_dated_today_in_the_time_zone_chosen_in_settings(TimesChoice times, string day)
+    {
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("ten-behind", TimeSpan.FromHours(-10), "ten-behind", "ten-behind"));
+        const string Runbooks = """
+            {"d":{"name":"D","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"full","kind":"jira","after":["sign-in"],"issue":"SOC-1050"},
+              {"id":"raise","kind":"jira-issue","after":["sign-in"],"project":"SOC"}]}}
+            """;
+        Runbook runbook = new RunbookBuilder(sessions.For(DemoTenant.Profile), jira, new ShownClock(clock, times)).Build(RunbookSettings.AllFrom(RunbookSettingsTests.File(Runbooks)).Single());
+
+        IReadOnlyList<StepReport> reports = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', reports.Select(report => report.State)), string.Join(" | ", reports.Select(report => report.Error?.ToString())));
+        IReadOnlyList<string> comments = await jira.Jira.CommentsAsync("SOC-1050", CancellationToken.None);
+        Assert.IsTrue(comments.Any(comment => comment.StartsWith($"D, {day}\nSign in to Azure:", StringComparison.Ordinal)), string.Join(" | ", comments));
+        (string key, string summary, _) = network.Jira.Raised().Single();
+        Assert.AreEqual($"D, {day}", summary);
+        using JsonDocument description = JsonDocument.Parse(network.Jira.DescriptionOf(key)!);
+        StringAssert.StartsWith(AdfText.Text(description.RootElement), $"D, {day}\nSign in to Azure:", StringComparison.Ordinal);
     }
 
     [TestMethod]

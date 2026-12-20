@@ -24,10 +24,21 @@ public sealed class JiraRowsTests
         Assert.AreEqual($"- Command: {half} {half[1..]}", JiraRows.Line(["Command"], [$"{half}\r\n{half[1..]}"]));
     }
 
+    // A table's cell holds a value as a row's line does: on one line, trimmed, cut past 300.
+    [TestMethod]
+    public void A_cell_is_a_value_on_one_line_trimmed_and_cut_as_in_a_line()
+    {
+        Assert.AreEqual("pc-01 with a break", JiraRows.Cell(" pc-01\r\nwith\ta break\u0007 "));
+        Assert.AreEqual(new string('a', 300), JiraRows.Cell(new string('a', 300)));
+        Assert.AreEqual(new string('a', 297) + "...", JiraRows.Cell(new string('a', 301)));
+        Assert.AreEqual(string.Empty, JiraRows.Cell(" \r\n\t "));
+    }
+
     [TestMethod]
     public void It_takes_no_nulls()
     {
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraRows.Line(null!, []));
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraRows.Line([], null!));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraRows.Cell(null!));
     }
 }

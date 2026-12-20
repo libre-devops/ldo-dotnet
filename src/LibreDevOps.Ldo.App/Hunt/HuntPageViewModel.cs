@@ -321,7 +321,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     {
         if (Record is null && jira is not null && Table is { } table)
         {
-            Record = new HuntRecordViewModel(jira, HuntRecord.Text(clock.GetUtcNow(), ran.Query, ran.Window, table), lastIssue, clock);
+            Record = new HuntRecordViewModel(jira, HuntRecord.Text(clock.GetLocalNow(), ran.Query, ran.Window, table), lastIssue, clock);
         }
     }
 

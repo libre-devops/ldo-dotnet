@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
@@ -106,6 +107,45 @@ public sealed class JiraCommentsTests : IDisposable
         Assert.AreEqual(
             """{"body":{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"Checked"}]},{"type":"paragraph","content":[{"type":"text","text":"One finding"}]}]}}""",
             sent.BodyText);
+    }
+
+    // A record laid out with a heading and a table: the issue's comments are compared with its text,
+    // which Jira's copy reads back as whatever attributes Jira adds to it, and it is sent as it is.
+    [TestMethod]
+    public async Task A_comment_laid_out_as_a_document_is_found_by_its_text_and_sent_as_it_is()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        AdfDocument record = new([new AdfHeading("Daily, 2026-12-16", 3), new AdfParagraph("Fixes: 1 row", 5), new AdfTable(["DeviceName", "Owner"], [["pc-01", string.Empty]])]);
+        string kept = Encoding.UTF8.GetString(record.Json().Span).Replace("\"layout\":\"default\"", "\"layout\":\"default\",\"localId\":\"5f1c\"", StringComparison.Ordinal);
+        network.Answer(HttpStatusCode.OK, $$"""{"total":2,"comments":[{"id":"1","body":{{Said}}},{"id":"2","body":{{kept}}}]}""");
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"2","body":{{kept}}}]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+
+        Plan<JiraCommentChange> same = await session.Comments.PlanAsync("ops-7", record, repeat: false, CancellationToken.None);
+        Plan<JiraCommentChange> again = await session.Comments.PlanAsync("OPS-7", record, repeat: true, CancellationToken.None);
+        ChangeReport<JiraCommentChange> report = await ChangeRunner.RunAsync(again.Confirm(clock), session.Comments, new Progress<ChangeProgress>(), CancellationToken.None);
+
+        Assert.AreEqual((PlannedState.AsAskedAlready, 1, "Daily, 2026-12-16\nFixes: 1 row\nDeviceName\nOwner\npc-01"), (same.Rows[0].State, same.Rows[0].Existing, same.Rows[0].Text));
+        Assert.AreSame(record, again.Rows[0].Body);
+        Assert.AreEqual((PlannedState.WillChange, ChangeResult.Changed), (again.Rows[0].State, report.Rows[0].Outcome.Result));
+        Assert.AreEqual($$"""{"body":{{Encoding.UTF8.GetString(record.Json().Span)}}}""", network.Sent.Single(sent => sent.Method == "POST").BodyText);
+    }
+
+    [TestMethod]
+    public async Task A_document_with_no_text_or_a_control_character_or_a_key_that_is_not_one_is_refused_before_anything_is_read()
+    {
+        JiraComments comments = Sites.Session(network, Sites.WithToken()).Comments;
+        AdfDocument bell = new([new AdfTable(["Value"], [["bell\u0007"]])]);
+
+        InputException empty = await Assert.ThrowsExactlyAsync<InputException>(() => comments.PlanAsync("OPS-7", AdfDocument.Empty, repeat: true, CancellationToken.None));
+        InputException blank = await Assert.ThrowsExactlyAsync<InputException>(() => comments.PlanAsync("OPS-7", new AdfDocument([new AdfParagraph(" "), new AdfTable([" "], [[string.Empty]])]), repeat: true, CancellationToken.None));
+        InputException control = await Assert.ThrowsExactlyAsync<InputException>(() => comments.PlanAsync("OPS-7", bell, repeat: true, CancellationToken.None));
+        InputException key = await Assert.ThrowsExactlyAsync<InputException>(() => comments.PlanAsync("not a key", bell, repeat: true, CancellationToken.None));
+        _ = await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => comments.PlanAsync("OPS-7", (AdfDocument)null!, repeat: true, CancellationToken.None));
+
+        Assert.AreEqual("jira.comment.empty jira.comment.empty jira.comment.control jira.issue.key.bad", $"{empty.Code} {blank.Code} {control.Code} {key.Code}");
+        Assert.IsEmpty(network.Sent);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraComments.Checked(null!));
     }
 
     [TestMethod]

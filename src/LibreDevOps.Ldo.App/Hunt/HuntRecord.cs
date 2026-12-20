@@ -16,7 +16,7 @@ public static class HuntRecord
     /// ran, how many rows it gave (and how many were shown, when the find box narrowed them), and
     /// the first rows shown.
     /// </summary>
-    /// <param name="now">When it is recorded, for the date.</param>
+    /// <param name="now">When it is recorded, in the time zone chosen in Settings: its day is the date, as a runbook's record is dated.</param>
     /// <param name="query">The query as it ran.</param>
     /// <param name="window">How far back it looked.</param>
     /// <param name="table">The results as they are shown.</param>
@@ -25,7 +25,7 @@ public static class HuntRecord
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(table);
-        string day = now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string day = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         List<string> lines =
         [
             AtlassianTexts.RecordHeading.Format(new TextValue("title", AppTexts.HuntRecordTitle.Format()), new TextValue("date", day)),

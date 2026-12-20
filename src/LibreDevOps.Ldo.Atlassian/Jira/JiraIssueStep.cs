@@ -1,4 +1,3 @@
-using System.Globalization;
 using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
@@ -33,7 +32,7 @@ public sealed class JiraIssueStep : RunbookStep
     /// <param name="purpose">Why it is there.</param>
     /// <param name="raise">The project, the kind of issue, the title, labels, and the checks it tells of, which it waits for.</param>
     /// <param name="session">The Atlassian profile's session.</param>
-    /// <param name="clock">The clock, for the day's date.</param>
+    /// <param name="clock">The clock, for the day's date in its time zone: the app's gives the one chosen in Settings.</param>
     /// <param name="inputs">What its runbook asks for at Run, which goes in the summary; nothing when not given.</param>
     /// <exception cref="InputException">The project is not a key.</exception>
     public JiraIssueStep(string id, Phrase name, Phrase purpose, JiraRaise raise, AtlassianSession session, TimeProvider clock, RunInputs? inputs = null)
@@ -198,15 +197,16 @@ public sealed class JiraIssueStep : RunbookStep
     private async Task<StepOutcome> RaiseAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string day = JiraWriting.Today(clock);
         string own = raise.Description is { } description ? RunText.Fill(description, RunText.Values(raise.Title, day, inputs)) : string.Empty;
-        (string text, int findings, int ran) = JiraWriting.Compose(own, raise.Results, raise.Title, day, raise.Checks, ended);
-        JiraNewIssue asked = new(raise.Project, raise.Type, SummaryFor(day), text, raise.Labels)
+        (AdfDocument laidOut, int findings, int ran) = JiraWriting.Compose(own, raise.Results, raise.Title, day, raise.Checks, ended);
+        JiraNewIssue asked = new(raise.Project, raise.Type, SummaryFor(day), laidOut.Text, raise.Labels)
         {
             Priority = raise.Priority,
             Assignee = raise.Assignee,
             AssigneeName = raise.AssigneeName,
             Once = raise.Once,
+            Description = laidOut,
         };
         Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(asked, cancellationToken).ConfigureAwait(false);
         JiraIssueChange row = plan.Rows[0];

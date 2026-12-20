@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
@@ -213,7 +214,25 @@ public sealed class JiraIssueStepTests : IDisposable
         Assert.AreEqual(("step.jira.raised.already", "SOC-1052"), (second.Summary.Code, second.Facts[0].Value));
         Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
         Assert.AreEqual("Look into a device, 2026-12-16", summary);
-        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: No rows\nChecks: 2. Findings: 1.", Description());
+        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\nDeviceName\npc-01\nRecent events: No rows\nChecks: 2. Findings: 1.", Description());
+    }
+
+    // The issue is dated today where the person is, by the clock's time zone: its summary, which
+    // makes it once a day, and its description's heading. Never the UTC day.
+    [TestMethod]
+    [DataRow(10, "2026-12-16T14:30:00Z", "2026-12-17")]
+    [DataRow(-8, "2026-12-17T07:30:00Z", "2026-12-16")]
+    public async Task The_issue_is_dated_today_in_the_clocks_time_zone(int hours, string utc, string day)
+    {
+        FakeTimeProvider there = new(DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture));
+        there.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("made-up", TimeSpan.FromHours(hours), "made-up", "made-up"));
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+        JiraIssueStep step = new("raise", Words("Create Jira issue"), Words("Raises."), Raise("soc") with { Description = "Raised on {date}." }, Sites.Session(network, Sites.WithToken(), there), there);
+
+        _ = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual($"Look into a device, {day}", Sent("summary"));
+        Assert.StartsWith($"Raised on {day}.\nLook into a device, {day}\n", Description());
     }
 
     // The description: what was written, its placeholders filled, above the results; or alone.
@@ -227,7 +246,17 @@ public sealed class JiraIssueStepTests : IDisposable
         StepOutcome outcome = await Step(inputs: inputs, raise: Raise("soc") with { Description = "{device} needs updates.\nRaised by {runbook} on {date}." }).RunAsync(Earlier(), CancellationToken.None);
 
         Assert.AreEqual("step.jira.raised", outcome.Summary.Code);
-        Assert.AreEqual("pc-01 needs updates.\nRaised by Look into a device on 2026-12-16.\nLook into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: No rows\nChecks: 2. Findings: 1.", Description());
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "paragraph: pc-01 needs updates.",
+                "paragraph: Raised by Look into a device on 2026-12-16.",
+                "heading 3: Look into a device, 2026-12-16",
+                "paragraph: **Missing fixes**: 1 row",
+                "table: [DeviceName] / pc-01",
+                "paragraph: **Recent events**: No rows",
+                "paragraph: Checks: 2. Findings: 1."),
+            Shape());
     }
 
     // Without the results it records no check: its summary counts none, and it waits for every
@@ -271,7 +300,8 @@ public sealed class JiraIssueStepTests : IDisposable
 
         Assert.AreEqual((StepState.Succeeded, true), (report.State, report.Outcome!.NeedsAttention));
         Assert.AreEqual("Created SOC-1052 in SOC. Checks: 1 of 2. Findings: 1. 1 check didn't succeed.", report.Outcome.Summary.ToString());
-        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nRecent events: failed. The operation timed out.\nChecks: 1 of 2. Findings: 1.", Description());
+        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\nDeviceName\npc-01\nRecent events: failed. The operation timed out.\nChecks: 1 of 2. Findings: 1.", Description());
+        Assert.AreEqual("paragraph: **Recent events**: failed. The operation timed out.", Shape().Split('\n')[^2]);
     }
 
     // Already raised, or still open, it is said the same way, warning when a check didn't succeed.
@@ -460,6 +490,13 @@ public sealed class JiraIssueStepTests : IDisposable
     {
         using JsonDocument sent = JsonDocument.Parse(network.Sent.Single(sent => sent.Method == "POST").BodyText!);
         return AdfText.Text(sent.RootElement.GetProperty("fields").GetProperty("description"));
+    }
+
+    // The description sent, drawn a line a block.
+    private string Shape()
+    {
+        using JsonDocument sent = JsonDocument.Parse(network.Sent.Single(sent => sent.Method == "POST").BodyText!);
+        return Documents.Shape(sent.RootElement.GetProperty("fields").GetProperty("description"));
     }
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);

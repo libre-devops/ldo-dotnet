@@ -83,7 +83,9 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
         }
 
         // An issue may go without a description: Clean refuses an empty comment, not an empty one of these.
-        string description = AdfText.Lines(asked.Text).Count == 0 ? string.Empty : JiraComments.Clean(asked.Text);
+        AdfDocument description = asked.Description is { } laidOut ? JiraComments.Checked(laidOut)
+            : AdfText.Lines(asked.Text).Count == 0 ? AdfDocument.Empty
+            : AdfDocument.Paragraphs(JiraComments.Clean(asked.Text));
         if (asked.Labels.FirstOrDefault(label => !IsLabel(label)) is { } bad)
         {
             throw new InputException(AtlassianTexts.RaiseLabelBad.With(new TextValue("label", bad)));
@@ -100,7 +102,7 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
                 AtlassianTexts.RaiseNoType.With(new TextValue("project", key), new TextValue("type", asked.Type), new TextValue("types", string.Join(", ", types.Select(each => each.Name)))),
                 AtlassianTexts.RaiseNoTypeHint.With());
         JiraCreateScreen screen = new(await jira.CreateFieldsAsync(key, kind.Id, cancellationToken).ConfigureAwait(false));
-        if (screen.Refuses(key, kind.Name, asked.Priority, asked.Assignee is not null, description.Length > 0) is { } refused)
+        if (screen.Refuses(key, kind.Name, asked.Priority, asked.Assignee is not null, description.Text.Length > 0) is { } refused)
         {
             throw refused;
         }
@@ -117,7 +119,7 @@ public sealed partial class JiraNewIssues : IChangeSender<JiraIssueChange>
             Project = key,
             Type = kind,
             Summary = line,
-            Text = description,
+            Body = description,
             Labels = [Label, .. asked.Labels.Where(label => label != Label).Distinct(StringComparer.Ordinal)],
             Priority = asked.Priority is null ? null : screen.Priority(asked.Priority),
 

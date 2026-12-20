@@ -17,7 +17,8 @@ public sealed class HuntRecordTests
 
         string[] lines = HuntRecord.Text(Now, "Devices\n\n  | take 25  \n", HuntWindow.LastDay, table).Split('\n');
 
-        Assert.AreEqual("Hunt results, 2026-12-17", lines[0]);
+        // Dated the day where the person is, not the UTC day, which is already the 17th.
+        Assert.AreEqual("Hunt results, 2026-12-16", lines[0]);
         Assert.AreEqual("Time range: the last 24 hours.", lines[1]);
         Assert.AreEqual("Devices|  | take 25|25 rows.", string.Join('|', lines[3..6]));
         Assert.AreEqual("- Device: dev-01; Note: line break", lines[6]);

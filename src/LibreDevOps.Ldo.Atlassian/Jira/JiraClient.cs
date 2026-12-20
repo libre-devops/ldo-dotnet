@@ -322,16 +322,16 @@ public sealed class JiraClient(ApiClient api)
 
     /// <summary>Adds a comment to an issue: sent once, never again on a timeout, since a second would be a second comment.</summary>
     /// <param name="key">The issue's key.</param>
-    /// <param name="text">The comment, cleaned (<see cref="JiraComments.Clean"/>).</param>
+    /// <param name="body">The comment, checked (<see cref="JiraComments.Clean"/>, <see cref="JiraComments.Checked"/>).</param>
     /// <param name="permit">Leave to send it.</param>
     /// <returns>Jira's answer: the comment made.</returns>
-    internal Task<ApiResponse> AddCommentAsync(string key, string text, WritePermit permit)
+    internal Task<ApiResponse> AddCommentAsync(string key, AdfDocument body, WritePermit permit)
     {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter json = new(buffer))
         {
             json.WriteStartObject();
-            AdfText.Write(json, "body", text);
+            body.Write(json, "body");
             json.WriteEndObject();
         }
 
@@ -359,7 +359,7 @@ public sealed class JiraClient(ApiClient api)
             // sent unless the step gives one. Unassigned is a null assignee.
             if (change.Text.Length > 0)
             {
-                AdfText.Write(json, "description", change.Text);
+                change.Body.Write(json, "description");
             }
 
             if (change.Priority is { } priority)

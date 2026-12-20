@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
@@ -57,11 +58,28 @@ public sealed class JiraRecordStepTests : IDisposable
         inputs.Give(new Dictionary<string, string> { ["device"] = "pc-01" });
         JiraRecordStep step = new("jira", Words("Add Jira comment"), Words("Records."), Record("OPS-7") with { Comment = "Checked {device} for {runbook} on {date}." }, Sites.Session(network, Sites.WithToken()), clock, inputs);
 
-        (string text, int findings, int ran) = step.Record(Earlier());
+        (AdfDocument document, int findings, int ran) = step.Record(Earlier());
 
         Assert.AreEqual(
-            ("Checked pc-01 for Windows 11 daily checks on 2026-12-16.\nWindows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\n- DeviceName: pc-01\nNew local administrators: No rows\nChecks: 2. Findings: 1.", 1, 2),
-            (text, findings, ran));
+            ("Checked pc-01 for Windows 11 daily checks on 2026-12-16.\nWindows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\nDeviceName\npc-01\nNew local administrators: No rows\nChecks: 2. Findings: 1.", 1, 2),
+            (document.Text, findings, ran));
+    }
+
+    // The record is dated today where the person is, by the clock's time zone, its {date} too: east
+    // of UTC a run just after midnight is not dated the day before, nor one west of it just before
+    // midnight the day after.
+    [TestMethod]
+    [DataRow(10, "2026-12-16T14:30:00Z", "2026-12-17")]
+    [DataRow(-8, "2026-12-17T07:30:00Z", "2026-12-16")]
+    public void The_record_and_its_date_are_today_in_the_clocks_time_zone(int hours, string utc, string day)
+    {
+        FakeTimeProvider there = new(DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture));
+        there.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("made-up", TimeSpan.FromHours(hours), "made-up", "made-up"));
+        JiraRecordStep step = new("jira", Words("Add Jira comment"), Words("Records."), Record("OPS-7") with { Comment = "Checked on {date}." }, Sites.Session(network, Sites.WithToken()), there);
+
+        AdfDocument document = step.Record(Earlier()).Document;
+
+        Assert.AreEqual($"Checked on {day}.\nWindows 11 daily checks, {day}", string.Join('\n', document.Text.Split('\n')[..2]));
     }
 
     // Without the results it records no check: its summary counts none, and it waits for every
@@ -104,11 +122,48 @@ public sealed class JiraRecordStepTests : IDisposable
         Assert.AreEqual((StepState.Succeeded, true), (report.State, report.Outcome!.NeedsAttention));
         Assert.AreEqual(("step.jira.not.succeeded.one", "Added comment to OPS-7. Checks: 1 of 2. Findings: 1. 1 check didn't succeed."), (report.Outcome.Summary.Code, report.Outcome.Summary.ToString()));
         using JsonDocument sent = JsonDocument.Parse(Written());
-        string text = AdfText.Text(sent.RootElement);
         Assert.AreEqual(
-            "Windows 11 daily checks, 2026-12-16\nDevices behind on updates: 1 row\n- DeviceName: pc-01\nNew local administrators: failed. Unexpected error (InvalidOperationException).\nChecks: 1 of 2. Findings: 1.",
-            text);
-        Assert.DoesNotContain("token-like-text", text);
+            string.Join(
+                '\n',
+                "heading 3: Windows 11 daily checks, 2026-12-16",
+                "paragraph: **Devices behind on updates**: 1 row",
+                "table: [DeviceName] / pc-01",
+                "paragraph: **New local administrators**: failed. Unexpected error (InvalidOperationException).",
+                "paragraph: Checks: 1 of 2. Findings: 1."),
+            Documents.Shape(sent.RootElement));
+        Assert.DoesNotContain("token-like-text", Written());
+    }
+
+    // The comment as Jira takes it: a heading, a check's name in bold, its rows as a table with an
+    // empty cell as a paragraph with nothing in it, a check that failed, and the totals. What is sent
+    // reads back as exactly the text the plan compares.
+    [TestMethod]
+    public async Task The_comment_sent_is_the_record_laid_out_and_reads_back_as_its_text()
+    {
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""").Answer(HttpStatusCode.Created, """{"id":"10042"}""");
+        StepReport[] waited =
+        [
+            new("updates", StepState.Succeeded, Found("1 row", new StepTable(["DeviceName", "Owner"], [["pc-01", string.Empty]])), null, TimeSpan.Zero),
+            new("admins", StepState.Failed, null, new InvalidOperationException("token-like-text"), TimeSpan.Zero),
+        ];
+        JiraRecordStep step = Step("OPS-7");
+
+        _ = await step.RecordAsync(waited, CancellationToken.None);
+
+        string body = network.Sent.Single(sent => sent.Method == "POST").BodyText!;
+        Assert.AreEqual(
+            string.Concat(
+                """{"body":{"type":"doc","version":1,"content":[""",
+                """{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Windows 11 daily checks, 2026-12-16"}]},""",
+                """{"type":"paragraph","content":[{"type":"text","text":"Devices behind on updates","marks":[{"type":"strong"}]},{"type":"text","text":": 1 row"}]},""",
+                """{"type":"table","attrs":{"isNumberColumnEnabled":false,"layout":"default"},"content":[""",
+                """{"type":"tableRow","content":[{"type":"tableHeader","content":[{"type":"paragraph","content":[{"type":"text","text":"DeviceName"}]}]},{"type":"tableHeader","content":[{"type":"paragraph","content":[{"type":"text","text":"Owner"}]}]}]},""",
+                """{"type":"tableRow","content":[{"type":"tableCell","content":[{"type":"paragraph","content":[{"type":"text","text":"pc-01"}]}]},{"type":"tableCell","content":[{"type":"paragraph","content":[]}]}]}]},""",
+                """{"type":"paragraph","content":[{"type":"text","text":"New local administrators","marks":[{"type":"strong"}]},{"type":"text","text":": failed. Unexpected error (InvalidOperationException)."}]},""",
+                """{"type":"paragraph","content":[{"type":"text","text":"Checks: 1 of 2. Findings: 1."}]}]}}"""),
+            body);
+        using JsonDocument sent = JsonDocument.Parse(body);
+        Assert.AreEqual(step.Record(waited.ToDictionary(report => report.StepId, StringComparer.Ordinal)).Document.Text, AdfText.Text(sent.RootElement.GetProperty("body")));
     }
 
     [TestMethod]
@@ -149,7 +204,7 @@ public sealed class JiraRecordStepTests : IDisposable
         Assert.AreEqual("jira.issue.key.bad", Assert.ThrowsExactly<InputException>(() => Step("not a key")).Code);
 
     [TestMethod]
-    public void The_record_lists_each_checks_rows_flattened_and_counts_past_twenty()
+    public void The_record_lists_the_first_twenty_rows_of_a_check_in_a_table_each_value_on_one_line_and_counts_the_rest()
     {
         List<IReadOnlyList<string>> rows = [.. Enumerable.Range(1, 22).Select(index => new[] { $"pc-{index:00}", "31" })];
         rows[0] = ["pc-01\r\nwith\ta break", "31"];
@@ -159,28 +214,30 @@ public sealed class JiraRecordStepTests : IDisposable
             ["admins"] = Found("No rows", null),
         };
 
-        (string text, int findings, int ran) = Step("OPS-7").Record(earlier);
+        (AdfDocument document, int findings, int ran) = Step("OPS-7").Record(earlier);
 
-        string[] lines = text.Split('\n');
         Assert.AreEqual((22, 2), (findings, ran));
-        Assert.AreEqual("Windows 11 daily checks, 2026-12-16", lines[0]);
-        Assert.AreEqual("Devices behind on updates: 22 rows", lines[1]);
-        Assert.AreEqual("- DeviceName: pc-01 with a break; Missing: 31", lines[2]);
-        Assert.AreEqual("- DeviceName: pc-20; Missing: 31", lines[21]);
-        Assert.AreEqual("and 2 more", lines[22]);
-        Assert.AreEqual("New local administrators: No rows", lines[23]);
-        Assert.AreEqual("Checks: 2. Findings: 22.", lines[^1]);
-        Assert.AreEqual(text, JiraComments.Clean(text));
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "heading 3: Windows 11 daily checks, 2026-12-16",
+                "paragraph: **Devices behind on updates**: 22 rows",
+                "table: [DeviceName | Missing] / pc-01 with a break | 31 / " + string.Join(" / ", Enumerable.Range(2, 19).Select(index => $"pc-{index:00} | 31")),
+                "paragraph: and 2 more",
+                "paragraph: **New local administrators**: No rows",
+                "paragraph: Checks: 2. Findings: 22."),
+            Documents.Shape(document));
+        Assert.AreSame(document, JiraComments.Checked(document));
     }
 
     [TestMethod]
     public void A_check_that_did_not_run_is_named_in_the_record_and_not_counted()
     {
-        (string text, int findings, int ran) = Step("OPS-7").Record(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) });
+        (AdfDocument document, int findings, int ran) = Step("OPS-7").Record(new Dictionary<string, StepOutcome> { ["admins"] = Found("No rows", null) });
 
         Assert.AreEqual(
             ("Windows 11 daily checks, 2026-12-16\nDevices behind on updates: not run.\nNew local administrators: No rows\nChecks: 1 of 2. Findings: 0.", 0, 1),
-            (text, findings, ran));
+            (document.Text, findings, ran));
     }
 
     [TestMethod]
@@ -232,6 +289,54 @@ public sealed class JiraRecordStepTests : IDisposable
         Assert.AreEqual(("step.jira.recorded.earlier", "Added comment to OPS-7 on the previous attempt. Checks: 2. Findings: 1.", false), (again.Summary.Code, again.Summary.ToString(), again.NeedsAttention));
         Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
         Assert.AreEqual(0, network.Left);
+    }
+
+    // Jira gives a comment back with attributes of its own (a table's local id, a cell's width): it
+    // reads the same, so the re-run still finds the comment it took.
+    [TestMethod]
+    public async Task A_comment_jira_gives_back_with_attributes_of_its_own_is_still_found_on_a_re_run()
+    {
+        JiraRecordStep step = Step("OPS-7");
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        Unanswered(serverError: false);
+        _ = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(Earlier(), CancellationToken.None));
+        string written = Written()
+            .Replace("\"layout\":\"default\"", "\"layout\":\"default\",\"localId\":\"5f1c\",\"width\":760", StringComparison.Ordinal)
+            .Replace("{\"type\":\"tableCell\",", "{\"type\":\"tableCell\",\"attrs\":{\"colwidth\":[120]},", StringComparison.Ordinal);
+        StringAssert.Contains(written, "colwidth", StringComparison.Ordinal);
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""");
+
+        StepOutcome again = await step.RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual("step.jira.recorded.earlier", again.Summary.Code);
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
+    }
+
+    // Jira Cloud gives an empty cell back as a paragraph with no content at all, and every cell an
+    // empty attrs: the comment reads the same, so the re-run still finds the comment it took.
+    [TestMethod]
+    public async Task A_comment_jira_gives_back_with_its_empty_cells_bare_is_still_found_on_a_re_run()
+    {
+        JiraRecordStep step = Step("OPS-7");
+        Dictionary<string, StepOutcome> earlier = new()
+        {
+            ["updates"] = Found("1 row", new StepTable(["DeviceName", "Owner"], [["pc-01", ""]])),
+            ["admins"] = Found("No rows", null),
+        };
+        network.Answer(HttpStatusCode.OK, """{"total":0,"comments":[]}""");
+        Unanswered(serverError: false);
+        _ = await Assert.ThrowsExactlyAsync<ApiException>(() => step.RunAsync(earlier, CancellationToken.None));
+        string written = Written()
+            .Replace("{\"type\":\"paragraph\",\"content\":[]}", "{\"type\":\"paragraph\"}", StringComparison.Ordinal)
+            .Replace("{\"type\":\"tableHeader\",", "{\"type\":\"tableHeader\",\"attrs\":{},", StringComparison.Ordinal)
+            .Replace("{\"type\":\"tableCell\",", "{\"type\":\"tableCell\",\"attrs\":{},", StringComparison.Ordinal);
+        StringAssert.Contains(written, "{\"type\":\"tableCell\",\"attrs\":{},\"content\":[{\"type\":\"paragraph\"}]}", StringComparison.Ordinal);
+        network.Answer(HttpStatusCode.OK, $$"""{"total":1,"comments":[{"id":"10042","body":{{written}}}]}""");
+
+        StepOutcome again = await step.RunAsync(earlier, CancellationToken.None);
+
+        Assert.AreEqual("step.jira.recorded.earlier", again.Summary.Code);
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
     }
 
     // The issue reads as it did before the try that got no clear answer: Jira didn't take it, and it is sent.

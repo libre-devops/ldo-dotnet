@@ -6,8 +6,8 @@ namespace LibreDevOps.Ldo.Atlassian.Jira;
 
 /// <summary>
 /// Atlassian Document Format, as far as plain text goes. Jira's REST API (v3) takes and gives a
-/// comment as a document of nodes, never a string: a text is written as a paragraph a line, and a
-/// document is read back to its lines, so a text that was sent compares equal to itself once read.
+/// comment as a document of nodes, never a string: the app writes one as an <see cref="AdfDocument" />,
+/// and a document is read back to its lines, so a document that was sent compares equal to itself once read.
 /// </summary>
 public static class AdfText
 {
@@ -32,7 +32,10 @@ public static class AdfText
         return [.. text.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
     }
 
-    /// <summary>The text of a document: a line for each of its paragraphs, headings and code blocks, its formatting left behind.</summary>
+    /// <summary>
+    /// The text of a document: a line for each of its paragraphs, headings and code blocks (a table
+    /// cell's paragraph among them) that has something in it, its formatting left behind.
+    /// </summary>
     /// <param name="document">The document, as Jira gave it.</param>
     /// <returns>Its lines, joined by line breaks; empty for something that is not a document.</returns>
     public static string Text(JsonElement document)
@@ -40,33 +43,6 @@ public static class AdfText
         StringBuilder text = new();
         Append(text, document);
         return string.Join('\n', Lines(text.ToString()));
-    }
-
-    /// <summary>Writes a text as a document of plain paragraphs, one a line, under the given name.</summary>
-    /// <param name="json">The writer, inside an object.</param>
-    /// <param name="name">The property's name.</param>
-    /// <param name="text">The text, which has a line with something in it.</param>
-    internal static void Write(Utf8JsonWriter json, string name, string text)
-    {
-        json.WriteStartObject(name);
-        json.WriteString("type", "doc");
-        json.WriteNumber("version", 1);
-        json.WriteStartArray("content");
-        foreach (string line in Lines(text))
-        {
-            json.WriteStartObject();
-            json.WriteString("type", "paragraph");
-            json.WriteStartArray("content");
-            json.WriteStartObject();
-            json.WriteString("type", "text");
-            json.WriteString("text", line);
-            json.WriteEndObject();
-            json.WriteEndArray();
-            json.WriteEndObject();
-        }
-
-        json.WriteEndArray();
-        json.WriteEndObject();
     }
 
     // A parsed document is at most 64 deep (JsonDocument's own limit), so this recursion is bounded.

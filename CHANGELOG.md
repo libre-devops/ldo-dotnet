@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Runbooks: the check results an Add Jira comment or a Create Jira issue step sends have a
+  heading with the runbook's name and the day, each check's name in bold, and the rows a check
+  found as a table with a header row, in place of a line a row. Empty values are empty cells, and
+  a value is only ever text: a link or markup in it is sent as written.
+- Runbooks: a Jira record, a raised issue's summary and `{date}` are dated today in the time zone
+  chosen in Settings (Times). They used the UTC day: east of UTC a morning's run was dated the day
+  before, and west of it an evening's the day after, so a Create Jira issue step could raise two
+  issues in one working day.
+- Hunting: Add Jira comment... dates the comment today in the time zone chosen in Settings
+  (Times), as a runbook's Jira record is. It used the UTC day.
 - Runbooks: a runbook of one step says "1 step succeeded" in its summary and run history, not
   "All 1 steps succeeded", and "0 of 1 step succeeded" when it fails.
 

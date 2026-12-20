@@ -59,7 +59,7 @@ public static partial class AppTexts
     /// <summary>What the choice of time zone does.</summary>
     public static readonly TextEntry SettingsTimesAbout = new(
         "settings.times.about",
-        "Local time uses this device's time zone: {zone}. Pages, runbook tables and hunting results show times in the selected zone; a page updates on its next refresh. Run reports and copied or saved tables always use UTC, as the service returns them. Shift start always uses local time.");
+        "Local time uses this device's time zone: {zone}. Pages, runbook tables and hunting results show times in the selected zone; a page updates on its next refresh. Run reports and copied or saved tables always use UTC, as the service returns them. Jira records are dated in the selected zone. Shift start always uses local time.");
 
     /// <summary>Said while Windows' contrast theme is on, when neither choice makes a difference.</summary>
     public static readonly TextEntry SettingsThemeContrast = new("settings.theme.contrast", "A Windows contrast theme is on, so the app uses its colours. These settings apply when it's off.");

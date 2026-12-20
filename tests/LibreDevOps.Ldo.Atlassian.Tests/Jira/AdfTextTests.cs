@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
 
@@ -43,22 +42,28 @@ public sealed class AdfTextTests
         Assert.AreEqual(string.Empty, AdfText.Text(document.RootElement));
     }
 
+    // A table as Jira gives one back: with attributes of its own (a local id, column widths, a
+    // cell's colours), which change nothing, and an empty cell, which is no line at all.
     [TestMethod]
-    public void A_text_is_written_as_a_paragraph_a_line_and_reads_back_the_same()
+    public void A_table_reads_as_a_line_for_each_cell_with_something_in_it_whatever_attributes_jira_adds()
     {
-        ArrayBufferWriter<byte> buffer = new();
-        using (Utf8JsonWriter json = new(buffer))
-        {
-            json.WriteStartObject();
-            AdfText.Write(json, "body", " first \n\n second ");
-            json.WriteEndObject();
-        }
+        using JsonDocument document = JsonDocument.Parse(/*lang=json,strict*/ """
+            {"type":"doc","version":1,"content":[
+              {"type":"paragraph","content":[{"type":"text","text":"Open incidents","marks":[{"type":"strong"}]},{"type":"text","text":": 2 rows"}]},
+              {"type":"table","attrs":{"isNumberColumnEnabled":false,"layout":"default","localId":"5f1c","width":760},"content":[
+                {"type":"tableRow","content":[
+                  {"type":"tableHeader","attrs":{"colwidth":[120]},"content":[{"type":"paragraph","content":[{"type":"text","text":"ID","marks":[{"type":"strong"}]}]}]},
+                  {"type":"tableHeader","attrs":{"background":"#f4f5f7"},"content":[{"type":"paragraph","content":[{"type":"text","text":"Owner"}]}]}]},
+                {"type":"tableRow","content":[
+                  {"type":"tableCell","attrs":{},"content":[{"type":"paragraph","content":[{"type":"text","text":"4127"}]}]},
+                  {"type":"tableCell","attrs":{},"content":[{"type":"paragraph","content":[]}]}]},
+                {"type":"tableRow","content":[
+                  {"type":"tableCell","content":[{"type":"paragraph","content":[{"type":"text","text":" 4126 "}]}]},
+                  {"type":"tableCell","content":[{"type":"paragraph","content":[{"type":"text","text":"Avery Quinn"}]}]}]}]},
+              {"type":"paragraph","content":[{"type":"text","text":"Checks: 1. Findings: 2."}]}
+            ]}
+            """);
 
-        using JsonDocument written = JsonDocument.Parse(buffer.WrittenMemory);
-        JsonElement body = written.RootElement.GetProperty("body");
-
-        Assert.AreEqual(("doc", 1, 2), (body.GetProperty("type").GetString(), body.GetProperty("version").GetInt32(), body.GetProperty("content").GetArrayLength()));
-        Assert.AreEqual("paragraph", body.GetProperty("content")[0].GetProperty("type").GetString());
-        Assert.AreEqual("first\nsecond", AdfText.Text(body));
+        Assert.AreEqual("Open incidents: 2 rows\nID\nOwner\n4127\n4126\nAvery Quinn\nChecks: 1. Findings: 2.", AdfText.Text(document.RootElement));
     }
 }

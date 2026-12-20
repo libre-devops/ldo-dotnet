@@ -84,21 +84,27 @@ is sent and the step says the comment was added on the previous attempt. A comme
 answer couldn't be read counts as added.
 
 One check that fails does not lose the record. The step runs once any check it records has
-succeeded, and each check has a line saying what became of it: what it found; "partial results"
-before what it found, for one that could read only part of what it should; "failed" and the
-reason, as the run page words it (never a token); "cancelled"; "skipped because an earlier step
-didn't succeed"; "disabled on this device"; or "condition not met". The totals count the checks
-that succeeded ("Checks: 2 of 3. Findings: 4."). A record made while a check failed, was cancelled
-or was skipped ends with a warning, and its summary says how many: "Added comment to OPS-123.
-Checks: 2 of 3. Findings: 4. 1 check didn't succeed." When no check it records succeeded, it is
-skipped, as any step is. **Re-run failed steps** makes the record again once a check it records
-succeeds: a `jira` step adds a new comment with every check's lines, the first left as it was.
+succeeded. The comment has a heading with the runbook's name and the day, then a paragraph for
+each check, its name in bold, saying what became of it: what it found; "partial results" before
+what it found, for one that could read only part of what it should; "failed" and the reason, as
+the run page words it (never a token); "cancelled"; "skipped because an earlier step didn't
+succeed"; "disabled on this device"; or "condition not met". Under a check that found rows, the
+first 20 are a table, a header row of its columns over a row each, and "and 4 more" counts the
+rest; a check that didn't succeed has no table. The totals end it, counting the checks that
+succeeded ("Checks: 2 of 3. Findings: 4."). The day is today in the time zone chosen in Settings
+(Times), not the UTC day, unless that is the one chosen. A record made while a check failed, was
+cancelled or was skipped ends with a warning, and its summary says how many:
+"Added comment to OPS-123. Checks: 2 of 3. Findings: 4. 1 check didn't succeed." When no check it
+records succeeded, it is skipped, as any step is. **Re-run failed steps** makes the record again
+once a check it records succeeds: a `jira` step adds a new comment with every check in it, the
+first left as it was.
 With `"results": false` the step records no check: it runs only once every step it waits for
 succeeded (or was turned off, or not needed), as any step does, and its summary says what it did
 without counting checks. The comment is kept to a length Jira takes: a value over 300
-characters is cut and ends "...", and rows there is no room for are counted, not listed. A run
-cancelled while the comment was being sent keeps it, since Jira took it; cancelled before, nothing
-is sent and the step shows as cancelled.
+characters is cut and ends "...", and rows there is no room for are counted, not listed. A value
+is only ever text in its cell, on one line: a link, a mention or markup in it is sent as the
+characters it is. A run cancelled while the comment was being sent keeps it, since Jira took it;
+cancelled before, nothing is sent and the step shows as cancelled.
 It needs an Atlassian profile, as the Jira page shows. On a computer with none, the `jira` and
 `jira-check` steps stand in: they send nothing and pass needing a look, so the rest of the team's
 runbook still runs for someone without Jira, who can turn the step off. The same goes for
@@ -125,14 +131,16 @@ Its summary is the `summary` written, its placeholders filled in (see
 the runbook asks for something at Run and the summary names none of it, what was given goes after
 it in brackets, so that one device's issue is told from another's: "Device investigation
 (lt-con-0142)". Once a day, the day goes at the end: "Device investigation (lt-con-0142),
-2026-12-17", unless the summary has `{date}` itself. A summary too long for Jira's 255 characters
-is cut: what was given keeps at least 64 characters of each value, each cut ending "...", and the
-day is never cut, since it is what tells one day's issue from the next.
+2026-12-17", unless the summary has `{date}` itself. The day is today in the time zone chosen in
+Settings (Times), as the `jira` step's is. A summary too long for Jira's 255 characters is cut:
+what was given keeps at least 64 characters of each value, each cut ending "...", and the day is
+never cut, since it is what tells one day's issue from the next.
 
 Its description is the `description` written, its placeholders filled in, and under it what the
-steps it waits for found, as the `jira` step's comment has it: a line for each, the first 20 rows of
-each table, and the totals. As with a comment, a check that fails is listed with the reason, the
-issue is still raised with what the others found, and the step ends with a warning.
+steps it waits for found, laid out as the `jira` step's comment is: the heading, a paragraph for
+each check with its name in bold, the first 20 rows of each as a table, and the totals. As with a
+comment, a check that fails is listed with the reason, the issue is still raised with what the
+others found, and the step ends with a warning.
 `"results": false` leaves the results out, and with no `description` either the issue has none;
 such a step waits for every check, as any step does. It gets the label `ldo-runbook` as well as its
 own.
@@ -174,10 +182,11 @@ picks it shows the message.
 A `jira` step's `comment` and a `jira-issue` step's `summary` and `description` are text of your
 own. A comment or a description is one string, or a list of lines as a query is; a summary is one
 line. Each goes above what the steps found, and each may name, in braces, what the runbook asks for
-at Run and two more: `{date}`, the day the step runs (`2026-12-17`), and `{runbook}`, the runbook's
-name. `"Checked {device} on {date}."` is sent as "Checked lt-con-0142 on 2026-12-17.". An optional
-input left empty is filled with nothing. An input named `date` or `runbook` is the input. Any other
-name in braces stops the runbook from being read, naming it: it is far more often a typo than text.
+at Run and two more: `{date}`, the day the step runs in the time zone chosen in Settings
+(`2026-12-17`), and `{runbook}`, the runbook's name. `"Checked {device} on {date}."` is sent as
+"Checked lt-con-0142 on 2026-12-17.". An optional input left empty is filled with nothing. An
+input named `date` or `runbook` is the input. Any other name in braces stops the runbook from
+being read, naming it: it is far more often a typo than text.
 A comment or a description is up to 10,000 characters, with no control characters but tabs and
 line breaks; a value filled in that takes it past that is cut, ending "...".
 

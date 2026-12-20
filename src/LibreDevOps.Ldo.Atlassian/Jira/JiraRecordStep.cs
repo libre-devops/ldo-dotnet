@@ -1,4 +1,3 @@
-using System.Globalization;
 using LibreDevOps.Ldo.Atlassian.Words;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
@@ -44,7 +43,7 @@ public sealed class JiraRecordStep : RunbookStep
     /// <param name="purpose">Why it is there.</param>
     /// <param name="record">The issue, the person's comment, the results' heading, and the checks it records, which it waits for.</param>
     /// <param name="session">The Atlassian profile's session.</param>
-    /// <param name="clock">The clock, for the day's date.</param>
+    /// <param name="clock">The clock, for the day's date in its time zone: the app's gives the one chosen in Settings.</param>
     /// <param name="inputs">What its runbook asks for at Run, which the comment's placeholders name; nothing when not given.</param>
     /// <exception cref="InputException">The issue's key is not one.</exception>
     public JiraRecordStep(string id, Phrase name, Phrase purpose, JiraRecord record, AtlassianSession session, TimeProvider clock, RunInputs? inputs = null)
@@ -90,14 +89,14 @@ public sealed class JiraRecordStep : RunbookStep
     /// <summary>The comment, the person's text above what the checks gave; how many rows they found between them, and how many of them ran.</summary>
     /// <param name="earlier">What each check gave, by its id.</param>
     /// <returns>The comment and the counts.</returns>
-    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepOutcome> earlier) => Record(JiraFindings.Succeeded(earlier));
+    internal (AdfDocument Document, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepOutcome> earlier) => Record(JiraFindings.Succeeded(earlier));
 
-    /// <summary>The comment, the person's text above what became of the checks; how many rows they found between them, and how many of them ran.</summary>
+    /// <summary>The comment, the person's text above what became of the checks; how many rows they found between them, and how many of them ran. It is dated today where the person is (<see cref="JiraWriting.Today" />).</summary>
     /// <param name="ended">What became of each check, by its id.</param>
     /// <returns>The comment and the counts.</returns>
-    internal (string Text, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepReport> ended)
+    internal (AdfDocument Document, int Findings, int Ran) Record(IReadOnlyDictionary<string, StepReport> ended)
     {
-        string day = clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string day = JiraWriting.Today(clock);
         string own = comment is null ? string.Empty : RunText.Fill(comment, RunText.Values(heading, day, inputs));
         return JiraWriting.Compose(own, results, heading, day, checks, ended);
     }
@@ -126,8 +125,8 @@ public sealed class JiraRecordStep : RunbookStep
     private async Task<StepOutcome> CommentAsync(IReadOnlyDictionary<string, StepReport> ended, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        (string text, int findings, int ran) = Record(ended);
-        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, text, repeat: true, cancellationToken).ConfigureAwait(false);
+        (AdfDocument document, int findings, int ran) = Record(ended);
+        Plan<JiraCommentChange> plan = await session.Comments.PlanAsync(issue, document, repeat: true, cancellationToken).ConfigureAwait(false);
         JiraCommentChange row = plan.Rows[0];
         JiraSaid said = new(results, checks, ended, findings, ran);
         if (Took(row))

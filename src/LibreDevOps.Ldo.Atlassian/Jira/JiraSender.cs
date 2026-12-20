@@ -36,7 +36,7 @@ public sealed class JiraSender : IChangeSender<JiraChange>
                 JiraChangeKind.Assignee => await jira.AssignAsync(key, change.AccountId ?? string.Empty, permit).ConfigureAwait(false),
                 JiraChangeKind.Labels => await jira.LabelAsync(key, change.LabelsRemoved, change.LabelsAdded, permit).ConfigureAwait(false),
                 JiraChangeKind.Status => await jira.TransitionAsync(key, change.Transition?.Id ?? throw new ArgumentException("A status row carries its transition.", nameof(change)), permit).ConfigureAwait(false),
-                JiraChangeKind.Comment => await jira.AddCommentAsync(key, change.Comment ?? throw new ArgumentException("A comment row carries its text.", nameof(change)), permit).ConfigureAwait(false),
+                JiraChangeKind.Comment => await jira.AddCommentAsync(key, AdfDocument.Paragraphs(change.Comment ?? throw new ArgumentException("A comment row carries its text.", nameof(change))), permit).ConfigureAwait(false),
                 _ => throw new ArgumentException("A row changes one of the kinds there are.", nameof(change)),
             };
         }

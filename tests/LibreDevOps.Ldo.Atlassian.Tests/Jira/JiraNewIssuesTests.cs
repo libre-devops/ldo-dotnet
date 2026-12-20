@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Changes;
@@ -211,6 +212,29 @@ public sealed class JiraNewIssuesTests : IDisposable
         Assert.AreEqual(sent, fields.GetProperty("assignee").GetRawText());
         Assert.IsFalse(fields.TryGetProperty("description", out _));
         Assert.AreEqual(string.Empty, plan.Rows[0].Text);
+    }
+
+    // A runbook's description, laid out with the results' heading and tables, is sent as it is, in
+    // place of the text; one with nothing in it is no description, and one with a control character
+    // is refused as a text with one is.
+    [TestMethod]
+    public async Task A_description_laid_out_as_a_document_is_sent_as_it_is_in_place_of_the_text()
+    {
+        AtlassianSession session = Sites.Session(network, Sites.WithToken());
+        AdfDocument laidOut = new([new AdfHeading("Daily, 2026-12-16", 3), new AdfParagraph("Fixes: 1 row", 5), new AdfTable(["DeviceName", "Owner"], [["pc-01", string.Empty]])]);
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, Created);
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised);
+        JiraNewIssue daily = new("SOC", "Task", "Daily, 2026-12-16", "Ignored", []) { Description = laidOut };
+
+        Plan<JiraIssueChange> plan = await session.NewIssues.PlanAsync(daily, CancellationToken.None);
+        _ = await ChangeRunner.RunAsync(plan.Confirm(clock), session.NewIssues, new Progress<ChangeProgress>(), CancellationToken.None);
+        Plan<JiraIssueChange> none = await session.NewIssues.PlanAsync(daily with { Description = AdfDocument.Empty }, CancellationToken.None);
+
+        Assert.AreEqual(("Daily, 2026-12-16\nFixes: 1 row\nDeviceName\nOwner\npc-01", string.Empty), (plan.Rows[0].Text, none.Rows[0].Text));
+        using JsonDocument body = JsonDocument.Parse(network.Sent.Single(request => request.Method == "POST").BodyText!);
+        Assert.AreEqual(Encoding.UTF8.GetString(laidOut.Json().Span), body.RootElement.GetProperty("fields").GetProperty("description").GetRawText());
+        InputException control = await Assert.ThrowsExactlyAsync<InputException>(() => session.NewIssues.PlanAsync(daily with { Description = new AdfDocument([new AdfParagraph("bell\u0007")]) }, CancellationToken.None));
+        Assert.AreEqual("jira.comment.control", control.Code);
     }
 
     [TestMethod]

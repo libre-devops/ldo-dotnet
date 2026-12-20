@@ -12,9 +12,9 @@ internal static class Sites
 
     public static readonly AtlassianProfile Work = new("work", new Uri("https://contoso.atlassian.net"), "a.fraser@contoso.example");
 
-    public static AtlassianSession Session(FakeTransport network, ISecretStore secrets) => new(Work, new AtlassianParts
+    public static AtlassianSession Session(FakeTransport network, ISecretStore secrets, TimeProvider? clock = null) => new(Work, new AtlassianParts
     {
-        Clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero)),
+        Clock = clock ?? new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero)),
         Transport = network,
         Secrets = secrets,
         UserAgent = "ldo-dotnet/0.1.0",

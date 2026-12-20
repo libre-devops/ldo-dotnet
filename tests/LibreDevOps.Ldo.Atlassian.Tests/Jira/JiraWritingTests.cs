@@ -1,6 +1,8 @@
+using System.Globalization;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.Atlassian.Tests.Jira;
 
@@ -44,28 +46,46 @@ public sealed class JiraWritingTests
     }
 
     [TestMethod]
-    public void The_written_text_goes_above_the_check_results()
+    public void The_written_text_goes_above_the_check_results_a_paragraph_a_line()
     {
-        (string text, int findings, int ran) = JiraWriting.Compose("Review the results.\n\n  Then patch.  ", results: true, "Look into a device", "2026-12-16", Checks, Earlier);
+        (AdfDocument document, int findings, int ran) = JiraWriting.Compose("Review the results.\n\n  Then patch.  ", results: true, "Look into a device", "2026-12-16", Checks, Earlier);
 
-        Assert.AreEqual("Review the results.\nThen patch.\nLook into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nChecks: 1. Findings: 1.", text);
+        Assert.AreEqual(
+            string.Join(
+                '\n',
+                "paragraph: Review the results.",
+                "paragraph: Then patch.",
+                "heading 3: Look into a device, 2026-12-16",
+                "paragraph: **Missing fixes**: 1 row",
+                "table: [DeviceName] / pc-01",
+                "paragraph: Checks: 1. Findings: 1."),
+            Documents.Shape(document));
+        Assert.AreEqual("Review the results.\nThen patch.\nLook into a device, 2026-12-16\nMissing fixes: 1 row\nDeviceName\npc-01\nChecks: 1. Findings: 1.", document.Text);
         Assert.AreEqual((1, 1), (findings, ran));
     }
 
     [TestMethod]
     public void Without_the_results_the_text_is_what_was_written_and_the_counts_are_still_given()
     {
-        (string text, int findings, int ran) = JiraWriting.Compose("Review the results.", results: false, "Look into a device", "2026-12-16", Checks, Earlier);
+        (AdfDocument document, int findings, int ran) = JiraWriting.Compose("Review the results.", results: false, "Look into a device", "2026-12-16", Checks, Earlier);
 
-        Assert.AreEqual(("Review the results.", 1, 1), (text, findings, ran));
+        Assert.AreEqual(("paragraph: Review the results.", 1, 1), (Documents.Shape(document), findings, ran));
     }
 
     [TestMethod]
     public void With_nothing_written_the_text_is_the_results_alone()
     {
-        (string text, _, _) = JiraWriting.Compose(" \n ", results: true, "Look into a device", "2026-12-16", Checks, Earlier);
+        (AdfDocument document, _, _) = JiraWriting.Compose(" \n ", results: true, "Look into a device", "2026-12-16", Checks, Earlier);
 
-        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\n- DeviceName: pc-01\nChecks: 1. Findings: 1.", text);
+        Assert.AreEqual("Look into a device, 2026-12-16\nMissing fixes: 1 row\nDeviceName\npc-01\nChecks: 1. Findings: 1.", document.Text);
+    }
+
+    [TestMethod]
+    public void With_nothing_written_and_no_results_there_is_nothing_to_send()
+    {
+        (AdfDocument document, _, _) = JiraWriting.Compose(string.Empty, results: false, "Look into a device", "2026-12-16", Checks, Earlier);
+
+        Assert.AreEqual((string.Empty, 0), (document.Text, document.Blocks.Count));
     }
 
     // A value filled in at run can take the text past what Jira takes: it is cut, and the results still fit with it.
@@ -74,16 +94,35 @@ public sealed class JiraWritingTests
     {
         string own = new('w', JiraWriting.LongestText + 500);
 
-        (string text, _, _) = JiraWriting.Compose(own, results: true, "Look into a device", "2026-12-16", Checks, Earlier);
+        (AdfDocument document, _, _) = JiraWriting.Compose(own, results: true, "Look into a device", "2026-12-16", Checks, Earlier);
 
-        Assert.StartsWith(new string('w', JiraWriting.LongestText - 3) + "...\n", text);
-        Assert.EndsWith("Checks: 1. Findings: 1.", text);
-        Assert.IsLessThanOrEqualTo(JiraFindings.Longest, text.Length);
+        Assert.StartsWith(new string('w', JiraWriting.LongestText - 3) + "...\n", document.Text);
+        Assert.EndsWith("Checks: 1. Findings: 1.", document.Text);
+        Assert.IsLessThanOrEqualTo(JiraFindings.Longest, document.Text.Length);
+    }
+
+    // Today where the person is, by the clock's time zone, around its midnight: east of UTC a run
+    // just after midnight is dated that day, not the UTC day before; west of it, a run just before
+    // midnight is dated that day, not the UTC day after.
+    [TestMethod]
+    [DataRow(10, "2026-12-16T14:30:00Z", "2026-12-17")]
+    [DataRow(10, "2026-12-16T13:59:00Z", "2026-12-16")]
+    [DataRow(-8, "2026-12-17T07:30:00Z", "2026-12-16")]
+    [DataRow(-8, "2026-12-17T08:00:00Z", "2026-12-17")]
+    public void The_day_is_today_in_the_clocks_time_zone(int hours, string utc, string day)
+    {
+        FakeTimeProvider clock = new(DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture));
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("made-up", TimeSpan.FromHours(hours), "made-up", "made-up"));
+
+        Assert.AreEqual(day, JiraWriting.Today(clock));
     }
 
     [TestMethod]
-    public void It_takes_no_nulls() =>
-        Assert.ThrowsExactly<ArgumentNullException>(() => JiraWriting.Compose(null!, true, "h", "2026-12-16", Checks, Earlier));
+    public void It_takes_no_nulls()
+    {
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraWriting.Compose(null!, true, "h", "2026-12-16", Checks, Earlier));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => JiraWriting.Today(null!));
+    }
 
     private static Phrase Words(string text) => new(new TextEntry("test.words", text), []);
 
