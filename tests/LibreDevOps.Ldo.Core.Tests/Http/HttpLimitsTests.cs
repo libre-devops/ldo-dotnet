@@ -16,5 +16,6 @@ public sealed class HttpLimitsTests
         Assert.AreEqual(TimeSpan.FromSeconds(30), limits.MaxBackoff);
         Assert.AreEqual(TimeSpan.FromSeconds(120), limits.MaxRetryAfter);
         Assert.AreEqual(1000, limits.MaxPages);
+        Assert.IsTrue(limits.SendAgainAfterTimeout);
     }
 }

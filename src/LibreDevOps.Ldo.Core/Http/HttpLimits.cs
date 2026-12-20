@@ -9,6 +9,15 @@ public sealed record HttpLimits
     /// <summary>How long one attempt may take, the reading of its answer included.</summary>
     public TimeSpan AttemptTime { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Whether a read is sent again after an attempt that ran out of <see cref="AttemptTime"/>.
+    /// False for a client that asks a service's long questions (a hunting query), given longer
+    /// than the service itself takes to give one up: when that time passes the question may
+    /// still be running, and asking again would run it twice and keep the person waiting as long
+    /// again. A connection that failed is still tried again.
+    /// </summary>
+    public bool SendAgainAfterTimeout { get; init; } = true;
+
     /// <summary>How many times a request may be sent in all.</summary>
     public int MaxSends { get; init; } = 4;
 

@@ -160,6 +160,39 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual(200, (await answer).Status);
     }
 
+    // A client for a service's long questions, such as a hunting query: given minutes, and when
+    // they pass the question may be running still, so it is not asked a second time.
+    [TestMethod]
+    public async Task A_client_for_long_questions_gives_one_its_time_and_does_not_send_it_again_when_that_runs_out()
+    {
+        ApiClient patient = Client(new Dictionary<string, TextEntry>(), HttpLimits.Default with { AttemptTime = TimeSpan.FromMinutes(4), SendAgainAfterTimeout = false });
+        network.Hang();
+
+        Task<ApiResponse> answer = patient.GetAsync(ReadRequest.Post("/v1.0/hunt", "/v1.0/hunt", "{}"u8.ToArray()), CancellationToken.None);
+
+        Assert.AreEqual(240, Run(answer));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => answer);
+        Assert.AreEqual(("http.timed.out", "Graph: POST /v1.0/hunt timed out after 240 s.", null, "Graph"), (error.Code, error.Message, error.Status, error.Api));
+        Assert.IsNull(error.Hint);
+        Assert.HasCount(1, network.Sent);
+    }
+
+    // Only running out of time is final there: a connection that failed never reached the service,
+    // and a service that says it is busy did not take the question.
+    [TestMethod]
+    public async Task A_client_for_long_questions_still_sends_again_after_a_failed_connection_or_a_busy_service()
+    {
+        ApiClient patient = Client(new Dictionary<string, TextEntry>(), HttpLimits.Default with { AttemptTime = TimeSpan.FromMinutes(4), SendAgainAfterTimeout = false });
+        network.Fail(HttpRequestError.ConnectionError).Answer(HttpStatusCode.ServiceUnavailable).Answer(HttpStatusCode.OK, "{}");
+
+        Task<ApiResponse> answer = patient.GetAsync(ReadRequest.Post("/v1.0/hunt", "/v1.0/hunt", "{}"u8.ToArray()), CancellationToken.None);
+
+        // Waits of 1 and 2 seconds between the three tries.
+        Assert.AreEqual(3, Run(answer));
+        Assert.AreEqual(200, (await answer).Status);
+        Assert.HasCount(3, network.Sent);
+    }
+
     [TestMethod]
     public async Task Stopping_a_read_stops_it_and_is_not_a_failure_of_the_service()
     {
@@ -345,6 +378,32 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual("Graph: POST /v1.0/things failed: response ended early.", error.Message);
         Assert.AreEqual("http.not.sent.again.hint", error.Hint?.Code);
         Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_change_that_runs_out_of_time_is_not_sent_again_and_says_to_look_first()
+    {
+        network.Hang();
+
+        Task<ApiResponse> answer = client.WriteAsync(Write(), Permit());
+
+        Assert.AreEqual(30, Run(answer));
+        NotSentAgainException error = await Assert.ThrowsExactlyAsync<NotSentAgainException>(() => answer);
+        Assert.AreEqual(("http.no.answer", "Graph: POST /v1.0/things failed: timed out.", "http.not.sent.again.hint"), (error.Code, error.Message, error.Hint?.Code));
+        Assert.HasCount(1, network.Sent);
+    }
+
+    [TestMethod]
+    public async Task A_read_that_runs_out_of_time_every_time_fails_after_four_tries()
+    {
+        network.Hang().Hang().Hang().Hang();
+
+        Task<ApiResponse> answer = client.GetAsync(Read(), CancellationToken.None);
+
+        // Four tries of 30 seconds, and waits of 1, 2 and 4 seconds between them.
+        Assert.AreEqual(127, Run(answer));
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => answer);
+        Assert.AreEqual(("http.no.answer.after", "Graph: GET /v1.0/things failed after 4 attempts: timed out."), (error.Code, error.Message));
     }
 
     [TestMethod]

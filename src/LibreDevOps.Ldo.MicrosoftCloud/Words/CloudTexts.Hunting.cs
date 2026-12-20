@@ -23,6 +23,9 @@ public static partial class CloudTexts
     /// <summary>Hint: hunting through Graph needs its own permission.</summary>
     public static readonly TextEntry HuntingHintScope = new("hunting.hint.scope", "Advanced hunting through Microsoft Graph requires ThreatHunting.Read.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it.");
 
+    /// <summary>Hint: a query that had no answer in the time a query is given.</summary>
+    public static readonly TextEntry HuntingHintTimedOut = new("hunting.hint.timed.out", "The query wasn't retried because it may still be running. Narrow the query or its time range, then run it again.");
+
     /// <summary>A hunt step's window, as a fact's label.</summary>
     public static readonly TextEntry HuntingWindow = new("hunting.window", "time range", kind: TextKind.Label);
 

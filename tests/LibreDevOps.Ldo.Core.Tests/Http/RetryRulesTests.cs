@@ -83,8 +83,31 @@ public sealed class RetryRulesTests
     }
 
     [TestMethod]
-    public void A_write_with_no_answer_is_never_sent_again() =>
+    public void A_write_with_no_answer_is_never_sent_again()
+    {
         Assert.AreEqual(NextStep.Fail, Decide(true, 1, false, AttemptResult.NoAnswer).Step);
+        Assert.AreEqual(NextStep.Fail, Decide(true, 1, false, AttemptResult.TimedOut).Step);
+    }
+
+    [TestMethod]
+    public void A_read_that_ran_out_of_time_is_tried_again_until_the_fourth_send()
+    {
+        Assert.AreEqual(NextStep.WaitThenSend, Decide(false, 1, false, AttemptResult.TimedOut).Step);
+        Assert.AreEqual(TimeSpan.FromSeconds(4), Decide(false, 3, false, AttemptResult.TimedOut).Wait);
+        Assert.AreEqual(NextStep.Fail, Decide(false, 4, false, AttemptResult.TimedOut).Step);
+    }
+
+    // A long question, such as a hunting query: out of time is final, a failed connection is not.
+    [TestMethod]
+    public void Where_the_limits_say_so_a_read_that_ran_out_of_time_fails_at_once_and_one_with_no_connection_is_still_tried_again()
+    {
+        HttpLimits once = HttpLimits.Default with { SendAgainAfterTimeout = false };
+
+        Assert.AreEqual(NextStep.Fail, RetryRules.Decide(Resend.WhenSafe, 1, false, AttemptResult.TimedOut, once, TimeSpan.Zero).Step);
+        Assert.AreEqual(NextStep.WaitThenSend, RetryRules.Decide(Resend.WhenSafe, 1, false, AttemptResult.NoAnswer, once, TimeSpan.Zero).Step);
+        Assert.AreEqual(NextStep.WaitThenSend, RetryRules.Decide(Resend.WhenSafe, 1, false, AttemptResult.Answered(429), once, TimeSpan.Zero).Step);
+        Assert.AreEqual(NextStep.Fail, RetryRules.Decide(Resend.OnlyWhenRefused, 1, false, AttemptResult.TimedOut, once, TimeSpan.Zero).Step);
+    }
 
     [TestMethod]
     [DataRow(false)]

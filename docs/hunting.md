@@ -89,6 +89,13 @@ the runbooks' hunts are still offered: it never stops the app opening.
 Run sends the query; Stop gives up waiting. A run that fails or is stopped leaves the last table
 as it was and says why, and the rest of the app carries on.
 
+Defender gives up on a query at three minutes, so the app waits four for an answer, where its
+other requests have 30 seconds. A query with no answer by then fails saying so, and is not sent
+again, because it may still be running: narrow the query or its time range, then run it again. A
+query whose connection failed, or that found the service busy, is sent again as any read is.
+Hunting queries are paced apart from the app's other requests to Microsoft Graph, four at once,
+so a slow query never holds back the reads of roles, users or incidents.
+
 ## In a Log Analytics workspace
 
 **Run in** under the page's title chooses where the query runs: **Defender XDR**, or a **Log
@@ -108,7 +115,8 @@ A resource id or a name is looked up once, the first time a query runs there. Qu
 workspace rests on Azure roles, not Graph permissions: Log Analytics Reader (or Reader, or a
 Microsoft Sentinel role) on the workspace, and Reader to look one up by its resource id or name.
 The token is asked for the query API (`https://api.loganalytics.io/.default`, or its US Government
-or China address). The service gives up on a query at three minutes. When it gives part of a
+or China address). The service gives up on a query at three minutes, so here too the app waits
+four and does not send a query again when they pass. When it gives part of a
 result, the table is kept and what it said is shown beside the count of rows. Queries are paced to
 its published limits: 200 every 30 seconds, and five at once.
 

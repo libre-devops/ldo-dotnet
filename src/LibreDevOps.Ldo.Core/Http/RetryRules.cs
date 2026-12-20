@@ -8,7 +8,8 @@ namespace LibreDevOps.Ldo.Core.Http;
 /// </summary>
 /// <remarks>
 /// <para>A read may be sent up to <see cref="HttpLimits.MaxSends"/> times: after 408, 429, 500, 502,
-/// 503 or 504, and after no answer at all.</para>
+/// 503 or 504, and after no answer at all. An attempt that ran out of time is the one exception a
+/// client may make (<see cref="HttpLimits.SendAgainAfterTimeout"/>): a long question is not asked twice.</para>
 /// <para>A write is sent again only when the service said it did not take it: after a 429, and once
 /// after a 401. After anything else it is not sent again, because sending twice could do the thing
 /// twice.</para>
@@ -33,6 +34,9 @@ internal static class RetryRules
         {
             AttemptKind.Answered => AfterAnswer(mode, sendsSoFar, maySendAgain, tokenAlreadyRenewed, result, limits, jitter),
             AttemptKind.NoAnswer => mode == Resend.WhenSafe && maySendAgain
+                ? Backoff(sendsSoFar, limits, jitter)
+                : RetryDecision.Fail,
+            AttemptKind.TimedOut => mode == Resend.WhenSafe && maySendAgain && limits.SendAgainAfterTimeout
                 ? Backoff(sendsSoFar, limits, jitter)
                 : RetryDecision.Fail,
             AttemptKind.CertificateFailure => RetryDecision.Fail,

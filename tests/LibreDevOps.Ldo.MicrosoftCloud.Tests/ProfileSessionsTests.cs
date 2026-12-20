@@ -1,4 +1,5 @@
 using System.Net;
+using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.KeyVault;
@@ -82,6 +83,34 @@ public sealed class ProfileSessionsTests : IDisposable
         Assert.StartsWith("Bearer eyJ", network.Sent[0].Authorization ?? string.Empty);
         Assert.AreEqual("ldo-dotnet/test", network.Sent[0].UserAgent);
         Assert.AreEqual(Cloud.UsGov.GraphScope, string.Join(' ', credential.Scopes));
+    }
+
+    // Hunting has a client of its own. Four queries Defender is slow on fill its four places,
+    // not the four the profile's other reads from Graph (PIM, users, incidents) wait for.
+    [TestMethod]
+    public async Task A_sessions_slow_hunts_do_not_hold_back_its_other_reads_from_graph()
+    {
+        network.AnswerWhen(request => request.RequestUri!.AbsolutePath == "/v1.0/organization", HttpStatusCode.OK, """{"value": []}""");
+        network.AnswerWhen(request => request.RequestUri!.AbsolutePath == "/v1.0/me", HttpStatusCode.OK, """{"id": "me"}""");
+        network.Hang().Hang().Hang().Hang();
+        ProfileSession session = sessions.For(Contoso);
+        using CancellationTokenSource stop = new();
+
+        // The first read fetches the token, so every request after it goes out as it is made.
+        _ = await session.Graph.GetAsync(new ReadRequest("/v1.0/organization", "/v1.0/organization"), CancellationToken.None);
+        Task<HuntResult>[] hunts = [.. Enumerable.Range(0, 4).Select(_ => session.Hunts.RunAsync("DeviceInfo | take 1", HuntWindow.LastMonth, stop.Token))];
+        Assert.AreEqual(4, network.Sent.Count(sent => sent.Url.AbsolutePath == "/v1.0/security/runHuntingQuery"));
+
+        Task<ApiResponse> me = session.Graph.GetAsync(new ReadRequest("/v1.0/me", "/v1.0/me"), CancellationToken.None);
+
+        Assert.IsTrue(me.IsCompletedSuccessfully, "The read waited for a place the hunts hold.");
+        Assert.AreEqual("me", (await me).Body.GetProperty("id").GetString());
+        Assert.IsFalse(hunts.Any(hunt => hunt.IsCompleted));
+        await stop.CancelAsync();
+        foreach (Task<HuntResult> hunt in hunts)
+        {
+            _ = await Assert.ThrowsAsync<OperationCanceledException>(() => hunt);
+        }
     }
 
     [TestMethod]

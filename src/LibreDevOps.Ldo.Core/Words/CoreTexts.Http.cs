@@ -15,6 +15,9 @@ public static partial class CoreTexts
     /// <summary>A read got no answer, however many times it was sent.</summary>
     public static readonly TextEntry HttpNoAnswerAfter = new("http.no.answer.after", "{api}: {method} {path} failed after {sends} attempts: {why}.");
 
+    /// <summary>A long question, such as a hunting query, got no answer in the time it is given, and was not asked again.</summary>
+    public static readonly TextEntry HttpTimedOut = new("http.timed.out", "{api}: {method} {path} timed out after {seconds} s.");
+
     /// <summary>A change got no answer, and was not sent again.</summary>
     public static readonly TextEntry HttpNoAnswer = new("http.no.answer", "{api}: {method} {path} failed: {why}.");
 

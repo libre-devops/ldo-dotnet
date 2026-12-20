@@ -53,7 +53,9 @@ public sealed class ProfileSession : IDisposable
         KeyVaults = new KeyVaultReader(
             vault => new ApiClient(KeyVaultApi.Options(vault, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.KeyVaultScope), parts.Clock),
             profile.Cloud);
-        Hunts = new GraphHuntRunner(Graph, parts.Clock);
+        Hunts = new GraphHuntRunner(
+            new ApiClient(GraphApi.HuntingOptions(profile.Cloud.Graph, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.GraphScope), parts.Clock),
+            parts.Clock);
         Logs = new ApiClient(LogAnalyticsApi.Options(profile.Cloud.LogAnalytics, parts.UserAgent, parts.Http), parts.Transport, tokens.For(profile.Cloud.LogAnalyticsScope), parts.Clock);
         Workspaces = new WorkspaceFinder(ResourceManager);
         clock = parts.Clock;

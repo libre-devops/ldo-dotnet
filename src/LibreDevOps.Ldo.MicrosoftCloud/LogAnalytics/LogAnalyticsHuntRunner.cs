@@ -15,7 +15,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 /// Azure roles on the workspace (Log Analytics Reader is enough), not on Graph permissions. The
 /// workspace may be named any of its three ways; a resource id or a name is looked up once, the
 /// first time a query runs. It only reads: the POST asks a question, so it is sent again after a
-/// failure like any read.
+/// failure like any read, but for a query with no answer after <see cref="LogAnalyticsApi.QueryTime" />,
+/// which may be running still and is not asked twice.
 /// </summary>
 /// <param name="logs">A client for the query API.</param>
 /// <param name="workspace">The workspace, as named.</param>
@@ -55,6 +56,10 @@ public sealed class LogAnalyticsHuntRunner(ApiClient logs, WorkspaceRef workspac
         try
         {
             answer = await logs.GetAsync(ReadRequest.Post(Template, $"/v1/workspaces/{id}/query", Body(query, span)), cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException error) when (HuntTimeouts.IsOne(error))
+        {
+            throw HuntTimeouts.WithHint(error);
         }
         catch (ApiException error) when (error.Status is 401 or 403 or 404 && error.Challenge is null)
         {

@@ -11,9 +11,11 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// <summary>
 /// Runs a hunting query over the whole Defender XDR schema, through Microsoft Graph's
 /// runHuntingQuery. It only reads: the POST asks a question and changes nothing, so it is sent
-/// again after a failure like any read.
+/// again after a failure like any read. The one exception is a query that has no answer after
+/// <see cref="GraphApi.HuntTime" />: Defender may work on one for minutes, and may be working on
+/// it still, so it fails saying so and is not asked twice.
 /// </summary>
-/// <param name="graph">A client for Microsoft Graph, signed in with ThreatHunting.Read.All.</param>
+/// <param name="graph">A client for hunting through Microsoft Graph (<see cref="GraphApi.HuntingOptions" />), signed in with ThreatHunting.Read.All.</param>
 /// <param name="clock">Tells the time, to say how long a query took.</param>
 public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHuntRunner
 {
@@ -34,6 +36,10 @@ public sealed class GraphHuntRunner(ApiClient graph, TimeProvider clock) : IHunt
         try
         {
             answer = await graph.GetAsync(ReadRequest.Post(Path, Path, Body(query, window)), cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException error) when (HuntTimeouts.IsOne(error))
+        {
+            throw HuntTimeouts.WithHint(error);
         }
         catch (ApiException error) when (NeedsScopeHint(error))
         {

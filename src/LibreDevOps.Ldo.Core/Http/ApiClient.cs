@@ -210,7 +210,7 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
             // Only the attempt's own time limit was reached: the caller did not stop it.
             exchange = exchange with { Failure = "timeout" };
             SpanTags.Failed(span, exchange.Failure);
-            return Answer.None(AttemptResult.NoAnswer, CoreTexts.HttpWhyTimedOut.With());
+            return Answer.None(AttemptResult.TimedOut, CoreTexts.HttpWhyTimedOut.With());
         }
         catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.SecureConnectionError)
         {
@@ -320,9 +320,11 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         return answer.Result.Kind switch
         {
             AttemptKind.CertificateFailure => new ApiException(CoreTexts.HttpCertificate.With(api, method, path), CoreTexts.HttpCertificateHint.With()) { Api = options.Name },
-            AttemptKind.NoAnswer when sending.Mode == Resend.OnlyWhenRefused =>
+            AttemptKind.NoAnswer or AttemptKind.TimedOut when sending.Mode == Resend.OnlyWhenRefused =>
                 new NotSentAgainException(CoreTexts.HttpNoAnswer.With(api, method, path, new TextValue("why", answer.Why)), CoreTexts.HttpNotSentAgainHint.With()) { Api = options.Name },
-            AttemptKind.NoAnswer =>
+            AttemptKind.TimedOut when !options.Limits.SendAgainAfterTimeout =>
+                new ApiException(CoreTexts.HttpTimedOut.With(api, method, path, new TextValue("seconds", (long)options.Limits.AttemptTime.TotalSeconds))) { Api = options.Name },
+            AttemptKind.NoAnswer or AttemptKind.TimedOut =>
                 new ApiException(CoreTexts.HttpNoAnswerAfter.With(api, method, path, new TextValue("sends", sends), new TextValue("why", answer.Why))) { Api = options.Name },
             AttemptKind.Answered => ApiErrors.From(options, sending.Method, address, answer),
             _ => ApiErrors.From(options, sending.Method, address, answer),

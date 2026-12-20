@@ -11,7 +11,9 @@ person who knows the other tools is not surprised.
   asked, and wait only once refused. For each service, at most four requests are out at once,
   and:
   - Microsoft Graph's advanced hunting: 45 a minute and 1,500 an hour (Microsoft says at least
-    45, more in a large tenant, so 45 is safe in any);
+    45, more in a large tenant, so 45 is safe in any). Hunting queries are counted apart from
+    Graph's other requests, four at once of their own, so slow queries never hold back the reads
+    of roles, users or incidents, and a busy hunting service holds back hunts alone;
   - Graph's security alerts and incidents: 150 a minute between them;
   - Graph's Identity Protection and Conditional Access: one a second;
   - Defender for Endpoint: 100 a minute and 1,500 an hour for each of its operations.
@@ -244,6 +246,14 @@ or more.
 - **Checking a query before it is sent is the app's own,** with its checks of the shape or, once
   turned on in Settings, Microsoft's KQL parser (Kusto.Language, built from its Apache 2.0
   source).
+- **A query is given four minutes to answer, and is not sent again when they pass.** The other
+  tools give a hunting query the 30 seconds every request has and send it again each time they
+  pass, so a query Defender needs longer for is run four times and never answers. Defender gives
+  up on a query at three minutes itself, so the app waits a little over that. When even that
+  passes the query may still be running, and sending it again would spend the tenant's hunting
+  allowance twice, so it fails once, saying to narrow it. A query whose connection failed, or
+  that found the service busy, is still sent again. A query in a Log Analytics workspace follows
+  the same rule, where `ldo logs query` sends it again.
 
 ## Pivot
 

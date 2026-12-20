@@ -9,6 +9,8 @@ internal readonly record struct AttemptResult(AttemptKind Kind, int Status, bool
 {
     public static AttemptResult NoAnswer => new(AttemptKind.NoAnswer, 0, false, null);
 
+    public static AttemptResult TimedOut => new(AttemptKind.TimedOut, 0, false, null);
+
     public static AttemptResult CertificateFailure => new(AttemptKind.CertificateFailure, 0, false, null);
 
     public static AttemptResult Answered(int status, bool hasClaimsChallenge = false, TimeSpan? retryAfter = null) =>

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hunting: a query is given four minutes to answer, as Defender takes up to three, where it was
+  given up after 30 seconds and sent again, so a slow query could never finish. A query with no
+  answer after four minutes fails once, saying to narrow it, and is not sent again; the same goes
+  for a query in a Log Analytics workspace, which used to be sent up to four times. Hunting
+  queries are also paced apart from the app's other requests to Microsoft Graph, so a slow hunt
+  no longer holds up the PIM, Users or Incidents pages.
 - My runbooks: a step's PIM role, Log Analytics workspace, Jira project, issue type and issue are
   picked from lists read from the profile (eligible roles, readable workspaces, Jira's projects and
   open issues), not typed. A value from another profile stays, marked, until another is picked;

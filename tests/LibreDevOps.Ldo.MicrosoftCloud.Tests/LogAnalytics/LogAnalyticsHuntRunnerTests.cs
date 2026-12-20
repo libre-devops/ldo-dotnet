@@ -136,6 +136,25 @@ public sealed class LogAnalyticsHuntRunnerTests : IDisposable
         Assert.AreEqual("P90D", JsonDocument.Parse(network.Sent.Single().BodyText!).RootElement.GetProperty("timespan").GetString());
     }
 
+    // The service gives a query up at three minutes itself: one with no answer after four may be
+    // running still, so it fails once, saying what to do, and is not run a second time.
+    [TestMethod]
+    public async Task A_query_with_no_answer_after_four_minutes_fails_once_saying_to_narrow_it()
+    {
+        network.Hang();
+
+        Task<HuntResult> hunt = Runner(WorkspaceRef.Parse(WorkspaceId)).RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None);
+        for (int second = 0; second < 300 && !hunt.IsCompleted; second++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => hunt);
+        Assert.AreEqual(("http.timed.out", "hunting.hint.timed.out", "Log Analytics"), (error.Code, error.Hint?.Code, error.Api));
+        Assert.AreEqual($"Log Analytics: POST /v1/workspaces/{WorkspaceId}/query timed out after 240 s.", error.Message);
+        Assert.HasCount(1, network.Sent);
+    }
+
     private LogAnalyticsHuntRunner Runner(WorkspaceRef workspace)
     {
         FakeTokens tokens = new(clock);

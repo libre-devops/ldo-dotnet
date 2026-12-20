@@ -18,7 +18,7 @@ public sealed class GraphHuntRunnerTests : IDisposable
     private readonly GraphHuntRunner runner;
 
     public GraphHuntRunnerTests() =>
-        runner = new GraphHuntRunner(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), clock);
+        runner = new GraphHuntRunner(new ApiClient(GraphApi.HuntingOptions(GraphApi.PublicCloud, "ldo-dotnet/0.1.0", HttpLimits.Default), network, new FakeTokens(clock), clock), clock);
 
     public void Dispose() => network.Dispose();
 
@@ -141,5 +141,48 @@ public sealed class GraphHuntRunnerTests : IDisposable
         ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None));
 
         Assert.AreEqual("graph.hint.premium", error.Hint?.Code);
+    }
+
+    // Other requests are given up at 30 seconds and sent again. Defender may work on a query for
+    // three minutes, so a query is waited for; one with no answer after four may be running
+    // still, so it fails saying what to do and is not run a second time.
+    [TestMethod]
+    public async Task A_query_still_running_is_waited_for_four_minutes_then_fails_once_saying_to_narrow_it()
+    {
+        network.Hang();
+
+        Task<HuntResult> hunt = runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None);
+
+        Pass(239, hunt);
+        Assert.HasCount(1, network.Sent);
+        Assert.IsFalse(hunt.IsCompleted);
+
+        Pass(1, hunt);
+        ApiException error = await Assert.ThrowsExactlyAsync<ApiException>(() => hunt);
+        Assert.AreEqual(("http.timed.out", "hunting.hint.timed.out", "Microsoft Graph"), (error.Code, error.Hint?.Code, error.Api));
+        Assert.AreEqual("Microsoft Graph: POST /v1.0/security/runHuntingQuery timed out after 240 s.", error.Message);
+        Assert.HasCount(1, network.Sent);
+        Assert.AreEqual(TimeSpan.FromMinutes(4), GraphApi.HuntTime);
+    }
+
+    [TestMethod]
+    public async Task A_query_whose_connection_failed_or_that_found_the_service_busy_is_sent_again()
+    {
+        network.Fail(HttpRequestError.ConnectionError).Answer(HttpStatusCode.TooManyRequests).Answer(HttpStatusCode.OK, """{"schema": [], "results": []}""");
+
+        Task<HuntResult> hunt = runner.RunAsync(Query, HuntWindow.LastMonth, CancellationToken.None);
+
+        Pass(10, hunt);
+        Assert.IsEmpty((await hunt).Rows);
+        Assert.HasCount(3, network.Sent);
+    }
+
+    // Moves the clock a second at a time: one move past several waits would fire them out of order.
+    private void Pass(int seconds, Task until)
+    {
+        for (int second = 0; second < seconds && !until.IsCompleted; second++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
     }
 }

@@ -11,7 +11,8 @@ public static class LogAnalyticsApi
 
     /// <summary>
     /// How long one query may take to answer: the service gives up on a query at 3 minutes unless
-    /// asked to wait longer, so a little over that.
+    /// asked to wait longer, so a little over that. A query with no answer by then is not sent
+    /// again, since it may be running yet.
     /// </summary>
     public static readonly TimeSpan QueryTime = TimeSpan.FromMinutes(4);
 
@@ -31,6 +32,6 @@ public static class LogAnalyticsApi
     public static ApiClientOptions Options(Uri address, string userAgent, HttpLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        return new(Name, address, userAgent, NoHints, limits with { AttemptTime = QueryTime }) { Pace = Pace };
+        return new(Name, address, userAgent, NoHints, limits with { AttemptTime = QueryTime, SendAgainAfterTimeout = false }) { Pace = Pace };
     }
 }
