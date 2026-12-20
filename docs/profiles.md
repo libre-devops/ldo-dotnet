@@ -158,13 +158,15 @@ The demo has two profiles on the same made-up tenant, so the switch can be tried
 
 ## Reading the file again
 
-After changing the settings file, "Read the settings file again" (on the welcome page, on the
-Team runbooks page shown when the runbooks could not be used, and in the command palette) opens the app
-on the file as it is now, on the profile you were on when the file still has it, without closing
-the window. A browser sign-in is kept, so nobody is asked to sign in again. It is refused, with
-the reason in the status bar, while a runbook runs or a PIM request is open.
+After changing the settings file, **Reload settings** (on the welcome page, on the Team runbooks
+page shown when the runbooks could not be used, and in the command palette) opens the app on the
+file as it is now, on the profile you were on when the file still has it, without closing the
+window. A browser sign-in is kept, so nobody is asked to sign in again. It is refused, with the
+reason in the status bar, while a runbook runs or a PIM request is open.
 
-The app watches the file while it runs. When it changes, the status bar says so with "Read it
-again", on whichever profile is open, until it is read. It is never read by itself: a reload
-opens fresh pages. When you read it, the app opens on the page you were on, and a hunt you were
-typing is carried over; anything else part done on a page (a PIM request not yet sent) is not.
+The app watches the file while it runs. When what it holds changes, the status bar says "The
+settings file has changed." with **Reload**, on whichever profile is open, until it is read or put
+back as it was. A save that changes nothing is not told, nor is the file the welcome page's form
+writes, which the app opens on at once. It is never read by itself: a reload opens fresh pages.
+When you read it, the app opens on the page you were on, and a hunt you were typing is carried
+over; anything else part done on a page (a PIM request not yet sent) is not.

@@ -1,3 +1,4 @@
+using System.IO;
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
@@ -16,14 +17,26 @@ internal sealed class AppHost : IDisposable
     // on a network that is still there.
     private readonly List<ComposedApp> retired = [];
 
+    // What the settings file holds now, or null when it is not there or cannot be read. With
+    // none, every change told counts as one.
+    private readonly Func<string?>? read;
+
+    // What the file held when the app on show was composed from it.
+    private string? composedFrom;
+
     // Whether the settings file has changed since the app was composed from it.
     private bool fileChanged;
 
     /// <summary>Composes the app.</summary>
     /// <param name="compose">Composes it, given what its reload command calls.</param>
-    public AppHost(Func<Func<string?>, ComposedApp> compose)
+    /// <param name="read">Gives what the settings file holds now, or null when it is not there; null to count every change told.</param>
+    public AppHost(Func<Func<string?>, ComposedApp> compose, Func<string?>? read = null)
     {
         this.compose = compose;
+        this.read = read;
+
+        // Read before the app is composed from it: a change in between is then still seen as one.
+        composedFrom = read?.Invoke();
         Current = compose(Reload);
         Current.ShellChanged += OnShellChanged;
     }
@@ -37,11 +50,31 @@ internal sealed class AppHost : IDisposable
     /// <summary>Raised when <see cref="Shell" /> is another frame: a switch of profile, or a reload.</summary>
     public event EventHandler? ShellChanged;
 
-    /// <summary>Says the settings file has changed on disk, on every frame until it is read again.</summary>
+    /// <summary>
+    /// Takes the news that the settings file was written to. It is said to have changed, on every
+    /// frame until it is read again, only while it holds something other than what the app was
+    /// composed from: the app's own first write (the welcome page's form) and a save that changed
+    /// nothing are written to and not changed, and a change put back is no longer one.
+    /// </summary>
     public void SettingsFileChanged()
     {
-        fileChanged = true;
-        Shell.SettingsChanged = true;
+        fileChanged = read is null || !string.Equals(read(), composedFrom, StringComparison.Ordinal);
+        Shell.SettingsChanged = fileChanged;
+    }
+
+    /// <summary>What a file holds, for telling a change to it from a write that changed nothing.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>Its text, or null when it is not there or cannot be read.</returns>
+    public static string? TextOf(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Reads the settings file again and opens the app on it.</summary>
@@ -54,6 +87,7 @@ internal sealed class AppHost : IDisposable
         }
 
         ComposedApp before = Current;
+        string? held = read?.Invoke();
         ComposedApp next = compose(Reload);
         if (before.ProfileName is { } name && next.HasProfile(name))
         {
@@ -66,6 +100,7 @@ internal sealed class AppHost : IDisposable
         retired.Add(before);
         Current = next;
         Current.ShellChanged += OnShellChanged;
+        composedFrom = held;
         fileChanged = false;
         ShellChanged?.Invoke(this, EventArgs.Empty);
         next.Shell.Toasts.Show(new ToastEventArgs(AppTexts.SettingsReloaded.Format()));

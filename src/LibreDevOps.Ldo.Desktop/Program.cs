@@ -51,9 +51,11 @@ internal static class Program
             failure.SetObserved();
         };
 
-        using AppHost host = new(reload => demo
-            ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
-            : Composition.FromSettings(folders, TimeProvider.System, OpenDemo, reload));
+        using AppHost host = new(
+            reload => demo
+                ? Composition.Demo(TimeProvider.System, TimeSpan.FromMilliseconds(300))
+                : Composition.FromSettings(folders, TimeProvider.System, OpenDemo, reload),
+            demo ? null : () => AppHost.TextOf(folders.SettingsFile));
         // The shell of the moment: a switch of profile brings another.
         void Notify(ToastEventArgs note) => host.Shell.Toasts.Show(note);
         notify = Notify;

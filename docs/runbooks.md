@@ -111,8 +111,8 @@ without it, an issue is raised every day the runbook runs.
 The made-up tenant's "Device investigation" ends with one: it raises a Task in SOC when the device is
 missing fixes.
 
-After changing a runbook, "Read the settings file again" in the command palette (Ctrl+K) picks
-the change up without closing the app.
+After changing a runbook, **Reload settings** in the command palette (Ctrl+K) picks the change
+up without closing the app.
 
 Everything is checked as the file is read, and a problem names the key in full, such as
 `runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are replaced by

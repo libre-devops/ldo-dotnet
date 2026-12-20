@@ -132,6 +132,70 @@ public sealed class AppHostTests : IDisposable
         Assert.IsFalse(host.Shell.SettingsChanged);
     }
 
+    // The welcome page's form writes the first settings file and opens the app on it; the watcher
+    // tells of that write a moment later, once the app has already read it. It used to be said to
+    // have changed, on a file nobody had touched since.
+    [TestMethod]
+    public void The_apps_own_write_and_a_save_that_changed_nothing_are_not_said_to_be_changes()
+    {
+        AppFolders folders = Folders();
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload), () => AppHost.TextOf(folders.SettingsFile));
+        host.SettingsFileChanged();
+        Assert.IsFalse(host.Shell.SettingsChanged, "With no file, before and after.");
+
+        Write(folders, TwoProfiles);
+        Assert.IsNull(host.Reload());
+        host.SettingsFileChanged();
+        Assert.IsFalse(host.Shell.SettingsChanged, "The write the app was opened on.");
+
+        Write(folders, TwoProfiles);
+        host.SettingsFileChanged();
+        Assert.IsFalse(host.Shell.SettingsChanged, "Saved again as it was.");
+    }
+
+    [TestMethod]
+    public void A_file_changed_by_hand_is_said_to_have_changed_until_it_is_put_back_or_read_again()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload), () => AppHost.TextOf(folders.SettingsFile));
+        string edited = TwoProfiles.Replace("Evening checks", "Night checks", StringComparison.Ordinal);
+
+        Write(folders, edited);
+        host.SettingsFileChanged();
+        Assert.IsTrue(host.Shell.OffersReload);
+
+        Write(folders, TwoProfiles);
+        host.SettingsFileChanged();
+        Assert.IsFalse(host.Shell.SettingsChanged, "Put back as it was.");
+
+        Write(folders, edited);
+        host.SettingsFileChanged();
+        Assert.IsNull(host.Reload());
+        Assert.IsFalse(host.Shell.SettingsChanged);
+        host.SettingsFileChanged();
+        Assert.IsFalse(host.Shell.SettingsChanged, "The file it was just read from.");
+
+        // A file taken away, or one that cannot be read, is a change too.
+        File.Delete(folders.SettingsFile);
+        host.SettingsFileChanged();
+        Assert.IsTrue(host.Shell.SettingsChanged);
+        Assert.IsNull(AppHost.TextOf(folders.SettingsFile));
+    }
+
+    // A file made by hand while the welcome page is open is one to read.
+    [TestMethod]
+    public void A_first_file_made_by_hand_is_said_to_have_changed()
+    {
+        AppFolders folders = Folders();
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload), () => AppHost.TextOf(folders.SettingsFile));
+
+        Write(folders, TwoProfiles);
+        host.SettingsFileChanged();
+
+        Assert.IsTrue(host.Shell.SettingsChanged);
+    }
+
     private AppFolders Folders() => new(Path.Join(home, "settings"), Path.Join(home, "local"));
 
     private static void Write(AppFolders folders, string json)

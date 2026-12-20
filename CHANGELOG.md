@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The status bar no longer says "The settings file has changed." about the file the welcome
+  page's form has just written and opened, or after a save that changed nothing. It says so only
+  while the file holds something other than what the app was opened on, and stops when a change
+  is put back.
 - Sign in, in the header, now signs in a profile that uses the Azure CLI: it runs
   `az login --tenant` for the profile's tenant, the Azure CLI opens your browser, and the app
   checks the sign-in again when it ends. It used to say to run the command in a terminal and do
