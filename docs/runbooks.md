@@ -850,6 +850,22 @@ own on the **My runbooks** page, without writing anything:
   aren't every check before the step keep a choice of their own, such as **Steps 2 and 4**, so
   opening and saving the file doesn't change it. A step moved above one it asks about keeps the
   choice, and the runbook says so until you choose another, or Always.
+- **Run step** (the play button on a step's card) runs that step on its own, as the card has it,
+  saved or not, after the runbook's sign-in, and shows the result in a panel under the card: its
+  status, summary and details, the first 20 rows of its table with how many there were, or why it
+  failed and what to do. A step that changes something (Activate PIM role, Add Jira comment,
+  Create Jira issue) has **Preview step** (the eye) instead: it makes the step's reads and shows
+  what it would send, as [Preview](#previewing-a-run) does, and sends nothing. Which a card has
+  goes by what its step does, not its kind; the sign-in and a manual check have neither, and a
+  Jira step has neither until its issue or project is set. While the card has an error, the
+  button is off and its tooltip gives the error. What the runbook asks for at Run that the step
+  uses is asked for in the panel first, checked as the runbook's page checks it, and the panel's
+  own button starts it. Steps before it don't run: a list it is given from one is empty, as when that
+  step didn't run, and a Jira step adds no check results; the panel says so. One step runs at a
+  time: **Cancel** stops it, the cross closes the panel, and taking the step out or opening
+  another runbook stops it too. A change to the card while it runs is used the next time. Nothing
+  is kept: no run in the runs kept, no report, nothing saved, and the profile can't be switched
+  until it has stopped.
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record

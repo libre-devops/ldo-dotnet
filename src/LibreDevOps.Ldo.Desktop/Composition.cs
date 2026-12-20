@@ -331,7 +331,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         recorder?.Dispose();
     }
 
-    /// <summary>Why the app should not be switched or read again just now, or null: a runbook running, or a PIM request, a decision, a change to incidents or a Jira record open.</summary>
+    /// <summary>Why the app should not be switched or read again just now, or null: a runbook or a step of one being built running, or a PIM request, a decision, a change to incidents or a Jira record open.</summary>
     /// <returns>The reason, or null.</returns>
     public string? Busy()
     {
@@ -358,6 +358,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         if (Shell.Pages.OfType<DeviceChecksPageViewModel>().Any(page => page.IsWatching))
         {
             return AppTexts.ProfilesBusyWatch.Format();
+        }
+
+        if (Shell.Pages.OfType<BuilderPageViewModel>().Any(page => page.IsTrying))
+        {
+            return AppTexts.ProfilesBusyTrial.Format();
         }
 
         if (Shell.Pages.OfType<BuilderPageViewModel>().FirstOrDefault(page => page.IsDirty) is { } builder)
@@ -623,7 +628,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary, copies);
+            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary, copies, new StepTrials(session, atlassian, clock!));
             pages.Add(builder);
             pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));

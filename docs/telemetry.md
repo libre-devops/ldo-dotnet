@@ -31,7 +31,7 @@ podman run --rm -p 16686:16686 -p 4318:4318 docker.io/jaegertracing/all-in-one
 | --- | --- | --- |
 | A request, named by its method and route template (`GET /v1.0/roleManagement/...`) | `ApiClient.AttemptAsync` | the service, the host and port, the status, the resend count, whether it is sent once only |
 | A page's command: `sign-in check`, `sign in`, `sign out`, `hunt run`, `pim refresh`, `pim review`, `pim send`, `jira check`, `jira token`, `jira look up` | the view model's command, such as `PimPageViewModel.RefreshAsync` | a trace of its own, so each request says which button it came from |
-| A runbook run, named by the runbook's id | `RunbookRunner.RunAsync` | a trace of its own; `ldo.preview` when it is a preview |
+| A runbook run, named by the runbook's id; a step run on its own from the builder (Run step, Preview step) is named `try.`, the runbook's id, `.` and the step's id, and its two steps `sign-in` and `step` | `RunbookRunner.RunAsync` | a trace of its own; `ldo.preview` when it is a preview |
 | A step, named by the step's id | `RunbookRunner.RunOneAsync` | how it ended: `succeeded`, `failed`, `cancelled`, `skipped` for a manual check you skipped, or `planned` for a change a preview didn't send; `ldo.preview` in a preview. A manual check's span covers the wait for your answer, never what you wrote |
 | A run of confirmed changes (`send changes`) | `ChangeRunner.RunAsync` | linked to the span the plan was read in: a trace of its own when a click starts it, or under the runbook step that sends it; how the run ended |
 | A change sent (`send change`) | `ChangeRunner.SendAsync` | how it ended: `changed`, `waiting_for_approval`, `accepted_answer_unread` or `failed` |

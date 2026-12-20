@@ -343,6 +343,25 @@ public sealed class CompositionTests
         Assert.IsNull(app.SwitchTo(DemoTenant.CliProfile.Name));
     }
 
+    // A step of the runbook being built running on its own runs on the open profile: it isn't
+    // switched until the step has stopped. The made-up tenant's answer is held back by its clock.
+    [TestMethod]
+    public async Task A_profile_is_not_switched_while_a_step_runs_on_its_own_in_the_builder()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.FromSeconds(30));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        BuilderStepViewModel queue = builder.Steps.Single();
+
+        builder.TryStepCommand.Execute(queue);
+        StepTrialViewModel trial = queue.Trial ?? throw new AssertFailedException("The panel opens under the card.");
+
+        Assert.AreEqual(AppTexts.ProfilesBusyTrial.Format(), app.SwitchTo(DemoTenant.CliProfile.Name));
+        trial.CancelCommand.Execute(null);
+        await trial.StartCommand.ExecutionTask!;
+        Assert.AreEqual(AppTexts.ProfilesBusyBuilder.Format(new TextValue("name", builder.DraftTitle)), app.SwitchTo(DemoTenant.CliProfile.Name));
+    }
+
     [TestMethod]
     public void A_runbook_saved_in_the_builder_joins_every_frames_rail_and_one_deleted_leaves_it()
     {

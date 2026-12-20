@@ -80,6 +80,16 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     // Set while JSON typed is put into the blocks, so the person's text is not written over.
     private bool typing;
 
+    // Runs a step on its own from its card; null when there is no open profile to run it on.
+    private readonly StepTrials? trials;
+
+    // The panel under a card where its step runs on its own, while it is open: one at a time.
+    private StepTrialViewModel? trial;
+
+    // The panel whose step is running, which may be one closed and still stopping: until it has
+    // stopped, no other starts.
+    private StepTrialViewModel? running;
+
     /// <summary>Makes the page.</summary>
     /// <param name="own">Where the person's own runbooks are kept.</param>
     /// <param name="team">The team's runbooks, to start from.</param>
@@ -91,10 +101,12 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <param name="lists">What steps pick their roles, workspaces and Jira issues from; none when not given.</param>
     /// <param name="library">The team's hunts, which a hunt step can be filled from; none when not given.</param>
     /// <param name="copies">The notes on the person's own runbooks copied from a team runbook that has changed since, shared with their run pages; none said when not given.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null, HuntLibrary? library = null, CopiedRunbooks? copies = null)
+    /// <param name="trials">Runs a step on its own from its card, over the open profile; no card offers to when not given.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null, HuntLibrary? library = null, CopiedRunbooks? copies = null, StepTrials? trials = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
         this.copies = copies;
+        this.trials = trials;
         this.lists = lists;
         this.library = library ?? HuntLibrary.Empty;
         this.checks = checks ?? new KqlChecks();
@@ -324,6 +336,9 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether the profile the runbook runs on signs in with the Azure CLI, so the steps to add say what it can't reach.</summary>
     public bool SignsInWithAzureCli => lists?.MethodOf(RunsOn()) == SignInMethod.AzureCli;
+
+    /// <summary>Whether a step of the runbook is running on its own: no other starts until it has stopped, and the profile isn't switched.</summary>
+    public bool IsTrying => running is not null;
 
     /// <summary>Whether a step dragged over the runbook would go at its end.</summary>
     [ObservableProperty]
@@ -720,6 +735,122 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     // Any step but a sign-in, of which a runbook has one.
     private bool CanDuplicate(BuilderStepViewModel? step) => step is not null && step.Kind != "sign-in" && Steps.Contains(step);
+
+    // Run step or Preview step on a card: the panel under it opens, closing another card's, and the
+    // step starts at once, as the card has it, saved or not. One that uses what the runbook asks for
+    // at Run asks for it first; pressed again, with the panel open, it starts with what is filled in.
+    [RelayCommand(CanExecute = nameof(CanTryStep))]
+    private void TryStep(BuilderStepViewModel? step)
+    {
+        if (step is null || trials is null || !CanTryStep(step))
+        {
+            return;
+        }
+
+        bool open = trial?.Step == step;
+        if (trial is null || !open)
+        {
+            CloseTrial();
+            trial = new StepTrialViewModel(trials, step, () => Trying(step), MayStart, OnTrialMoved, OnTrialClosed);
+            step.Trial = trial;
+            if (Trying(step) is { } now)
+            {
+                trial.Ask(now.Draft, now.Step);
+            }
+        }
+
+        if ((!trial.HasInputs || open) && trial.StartCommand.CanExecute(null))
+        {
+            trial.StartCommand.Execute(null);
+        }
+    }
+
+    // A step that can be built and tried, with nothing on its card in the way, while no other runs.
+    private bool CanTryStep(BuilderStepViewModel? step) =>
+        trials is not null && step is not null && step.CanBeTried && running is null && step.Problem() is null && Steps.Contains(step);
+
+    // The runbook as the builder has it, its name as its heading shows it, and the step as its card
+    // has it; null once the card is gone.
+    private (RunbookSettings Draft, StepSettings Step)? Trying(BuilderStepViewModel step)
+    {
+        int place = Steps.IndexOf(step);
+        if (place < 0)
+        {
+            return null;
+        }
+
+        RunbookSettings draft = Draft(DraftId);
+        return (draft with { Name = DraftTitle }, draft.Steps[place]);
+    }
+
+    // The panel open, with no step running and nothing on its card in the way: its own Run step
+    // follows the card's.
+    private bool MayStart(StepTrialViewModel panel) => running is null && panel == trial && panel.Step.Problem() is null;
+
+    // The panel goes, and a step running in it is stopped: the person closed it, another card's
+    // opened, or its card left the runbook.
+    private void CloseTrial()
+    {
+        if (trial is not { } open)
+        {
+            return;
+        }
+
+        trial = null;
+        open.Step.Trial = null;
+        open.Stop();
+    }
+
+    private void OnTrialClosed(StepTrialViewModel panel)
+    {
+        if (panel == trial)
+        {
+            CloseTrial();
+        }
+    }
+
+    // A step started or stopped running on its own: the other cards' buttons follow.
+    private void OnTrialMoved(StepTrialViewModel panel)
+    {
+        if (panel.IsRunning)
+        {
+            running = panel;
+        }
+        else if (running == panel)
+        {
+            running = null;
+        }
+
+        OnPropertyChanged(nameof(IsTrying));
+        Tips();
+    }
+
+    // How each card's step is tried, worked out once it can be built.
+    private void Ways(RunbookSettings draft)
+    {
+        for (int place = 0; place < Steps.Count && trials is not null; place++)
+        {
+            if (!Steps[place].TrialKnown && trials.WayOf(draft, draft.Steps[place]) is { } way)
+            {
+                Steps[place].Tried(way);
+            }
+        }
+    }
+
+    // What each card's Run step or Preview step says when pointed at, and whether it is on, the
+    // open panel's own with it.
+    private void Tips()
+    {
+        foreach (BuilderStepViewModel step in Steps)
+        {
+            step.TrialTip = step.Problem() ?? (running is not null
+                ? AppTexts.BuilderTryBusy.Format()
+                : (step.TrialWay == TrialWay.Preview ? AppTexts.BuilderTryPreviewTip : AppTexts.BuilderTryRunTip).Format());
+        }
+
+        TryStepCommand.NotifyCanExecuteChanged();
+        trial?.Recheck();
+    }
 
     // The ids taken: the steps', and the step removed last while it can be put back.
     private List<string> Ids()
@@ -1177,9 +1308,15 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         return step;
     }
 
-    // A step leaving the runbook lets go of the lists, which outlive it.
+    // A step leaving the runbook lets go of the lists, which outlive it, and of the panel where it
+    // runs on its own: a step running there is stopped, as the runbook it was in has changed.
     private void Unwatch(BuilderStepViewModel step)
     {
+        if (trial?.Step == step)
+        {
+            CloseTrial();
+        }
+
         step.Changed -= OnStepChanged;
         step.Rechecked -= OnStepRechecked;
         step.PropertyChanged -= OnStepOpened;
@@ -1215,6 +1352,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         if (!loading)
         {
             ProblemText = ProblemOf(Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()))) ?? string.Empty;
+            Tips();
         }
     }
 
@@ -1332,6 +1470,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         ProblemText = ProblemOf(draft) ?? string.Empty;
         Rewait(draft);
+
+        // Each card's Run step or Preview step, and the panel open under one, follow its card.
+        Ways(draft);
+        Tips();
+        if (trial is { } open && Steps.IndexOf(open.Step) is var at && at >= 0)
+        {
+            open.Ask(draft with { Name = DraftTitle }, draft.Steps[at]);
+        }
 
         // Kept as it is while the shape is the same, as when a name is typed, so its boxes stay.
         IReadOnlyList<BuilderDiagramStep> diagram = BuilderDiagramStep.Of(Steps, draft.Steps);

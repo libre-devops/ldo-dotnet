@@ -81,7 +81,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 hunt.Window,
                 hunt.Expect,
                 hunt.Workspace?.Value,
-                [.. (hunt.Uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))],
+                Given(hunt.Uses, built),
                 inputs),
             IncidentsStepSettings incidents => new IncidentsStep(
                 basics.Id,
@@ -208,9 +208,11 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
         };
     }
 
-    // The columns of earlier steps a pivot or a device check is given, each with its step's name, as a hunt's are.
+    // The columns of earlier steps a hunt, a pivot or a device check is given, each with its step's
+    // name. A step it is given a column of that isn't in the runbook, as when the builder runs one
+    // step on its own, gives an empty list, and is named by its id.
     private static HuntInput[] Given(IReadOnlyList<HuntUse>? uses, List<RunbookStep> built) =>
-        [.. (uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.First(step => step.Id == use.Step).Name.ToString()))];
+        [.. (uses ?? []).Select(use => new HuntInput(use.Name, use.Step, use.Column, built.FirstOrDefault(step => step.Id == use.Step)?.Name.ToString() ?? use.Step))];
 
     // With no Atlassian profile on this computer the step stands in, passing needing a look, so
     // the rest of the team's runbook still runs.

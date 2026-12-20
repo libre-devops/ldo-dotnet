@@ -2,9 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
+             xmlns:hunt="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
              xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Builder"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:rb="clr-namespace:LibreDevOps.Ldo.Core.Runbooks;assembly=LibreDevOps.Ldo.Core"
              xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs">
   <UserControl.Resources>
     <!-- A step's mark: the same as its page's on the rail -->
@@ -117,6 +119,158 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="4,0,0,0" />
     </Style>
+
+    <!-- One line of what a step run on its own gave, as a runbook's page shows it: a label, then its
+         value as words that can be selected and copied, or as code. The labels share one column. -->
+    <DataTemplate x:Key="TrialFact">
+      <Grid Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" SharedSizeGroup="TrialFactLabel" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock MaxWidth="{DynamicResource Width.160}" Margin="0,2,12,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" TextWrapping="Wrap" />
+        <TextBox x:Name="Plain" Grid.Column="1" Margin="-2,0,0,0" Padding="0" AutomationProperties.Name="{Binding Label}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource Focus.Ring}" FontFamily="{DynamicResource Font.Text}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" IsReadOnly="True" SelectionBrush="{DynamicResource Accent}" Style="{x:Null}" Text="{Binding Value, Mode=OneWay}" TextWrapping="Wrap" />
+        <Border x:Name="Code" Grid.Column="1" Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+          <hunt:KqlTextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Syntax.Text}" LineHeight="{DynamicResource Line.18}" LineStackingStrategy="BlockLineHeight" Query="{Binding Value}" />
+        </Border>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsCode}" Value="True">
+          <Setter TargetName="Plain" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Code" Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- A step run on its own, in a panel under its card: what the runbook asks for at Run that the
+         step uses, then the step as a runbook's page shows it, or its sign-in while that is why the
+         step hasn't run. Nothing in it is kept: closed, it goes. Found by its type, so a card with no
+         panel open draws none. -->
+    <DataTemplate DataType="{x:Type b:StepTrialViewModel}">
+      <Border Margin="24,6,0,0" Padding="16,8,10,14" AutomationProperties.AutomationId="BuilderTrial" AutomationProperties.Name="{Binding ActionText}" m:Motion.Appear="True" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="8">
+        <StackPanel>
+          <!-- What it is and how it stands, then Cancel while it runs, or Close -->
+          <DockPanel MinHeight="32">
+            <Button x:Name="Close" AutomationProperties.AutomationId="BuilderTryClose" AutomationProperties.Name="{m:Text builder.try.close}" Command="{Binding CloseCommand}" DockPanel.Dock="Right" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.try.close}">
+              <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+            </Button>
+            <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderTryCancel" Command="{Binding CancelCommand}" Content="{m:Text builder.try.cancel}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
+            <WrapPanel Margin="0,-4,0,0" VerticalAlignment="Center">
+              <Path x:Name="Mark" Margin="0,4,8,0" Data="{StaticResource Icon.Play}" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon}" Width="12" Height="12" />
+              <TextBlock Margin="0,4,10,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding ActionText}" />
+              <Border x:Name="StatePill" Margin="0,4,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}" Visibility="{Binding HasResult, Converter={StaticResource Show.WhenTrue}}">
+                <TextBlock x:Name="StateWords" AutomationProperties.AutomationId="BuilderTryState" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding Shown.StatusLine}" />
+              </Border>
+            </WrapPanel>
+          </DockPanel>
+          <!-- What the step goes without, run on its own: the lists earlier steps give it, or the checks it records -->
+          <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderTryNote" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding Note}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Show.WhenTrue}}" />
+          <!-- What the runbook asks for at Run that the step uses, checked as it is typed, as on the runbook's page -->
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding HasInputs, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.inputs}" />
+            <ItemsControl x:Name="Fields" Focusable="False" ItemsSource="{Binding Inputs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="{DynamicResource Column.128}" />
+                      <ColumnDefinition Width="*" MaxWidth="{DynamicResource Width.460}" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,4,12,0" VerticalAlignment="Top">
+                      <TextBlock FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+                      <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Label}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <!-- A box of one line, or for a note one of several, as on the runbook's page -->
+                      <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                        <ContentControl.Style>
+                          <Style TargetType="ContentControl">
+                            <Setter Property="ContentTemplate">
+                              <Setter.Value>
+                                <DataTemplate>
+                                  <TextBox AutomationProperties.AutomationId="{Binding Name, StringFormat=BuilderTryInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Line}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                              </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsNote}" Value="True">
+                                <Setter Property="ContentTemplate">
+                                  <Setter.Value>
+                                    <DataTemplate>
+                                      <TextBox MaxHeight="160" AutomationProperties.AutomationId="{Binding Name, StringFormat=BuilderTryInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Lines}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" VerticalScrollBarVisibility="Auto" />
+                                    </DataTemplate>
+                                  </Setter.Value>
+                                </Setter>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </ContentControl.Style>
+                      </ContentControl>
+                      <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Margin="0,12,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="BuilderTryStart" Command="{Binding StartCommand}" Content="{Binding ActionText}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.OnAccent}" MinHeight="30" Style="{StaticResource Button.Primary}" ToolTip="{Binding Step.TrialTip}" ToolTipService.ShowOnDisabled="True" />
+          </StackPanel>
+          <!-- Why it couldn't start, as the step's settings are -->
+          <TextBlock Margin="0,10,0,0" AutomationProperties.AutomationId="BuilderTryProblem" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+          <!-- How it went, as a runbook's page shows a step: the sign-in named when it is what is shown -->
+          <StackPanel Margin="0,10,0,0" Visibility="{Binding HasResult, Converter={StaticResource Show.WhenTrue}}">
+            <TextBlock Margin="0,0,0,2" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding SignInName}" Visibility="{Binding ShowsSignIn, Converter={StaticResource Show.WhenTrue}}" />
+            <TextBlock x:Name="Said" AutomationProperties.AutomationId="BuilderTrySummary" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Shown.Summary}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderTryHint" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
+            <ItemsControl Margin="0,8,0,0" Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource TrialFact}" ItemsSource="{Binding Shown.ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
+          </StackPanel>
+          <!-- Its table, its first rows drawn as a runbook's page draws them, with how many there were -->
+          <TextBlock Margin="0,8,0,6" AutomationProperties.AutomationId="BuilderTryRows" Style="{StaticResource Text.Caption}" Text="{Binding RowsText}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <parts:ResultGrid Margin="-16,0,-10,0" Table="{Binding Grid}" WheelPassesOn="True" />
+          <!-- What a preview would send, word for word: the comment, the issue, the request. Its words can be selected and copied -->
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding Shown.HasDraft, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{Binding Shown.DraftHeading}" />
+            <Border Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6">
+              <TextBox Padding="0" AutomationProperties.AutomationId="BuilderTryDraft" AutomationProperties.Name="{Binding Shown.DraftHeading}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource Focus.Ring}" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" IsReadOnly="True" SelectionBrush="{DynamicResource Accent}" Style="{x:Null}" Text="{Binding Shown.DraftText, Mode=OneWay}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Way}" Value="{x:Static b:TrialWay.Preview}">
+          <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Preview}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+          <Setter TargetName="Close" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Fields" Property="IsEnabled" Value="False" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.State}" Value="{x:Static rb:StepState.Running}">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Accent.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Text.Accent}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.State}" Value="{x:Static rb:StepState.Succeeded}">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Success.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Success.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.IsPlanned}" Value="True">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Accent.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Text.Accent}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.NeedsAttention}" Value="True">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Warning.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Warning.Text}" />
+          <Setter TargetName="Said" Property="Foreground" Value="{DynamicResource Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.State}" Value="{x:Static rb:StepState.Stopped}">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Warning.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Shown.State}" Value="{x:Static rb:StepState.Failed}">
+          <Setter TargetName="StatePill" Property="Background" Value="{DynamicResource Danger.Tint}" />
+          <Setter TargetName="StateWords" Property="Foreground" Value="{DynamicResource Danger.Text}" />
+          <Setter TargetName="Said" Property="Foreground" Value="{DynamicResource Danger.Text}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
 
     <!-- A step's box in the workflow, drawn as a runbook's page draws its own: pressed, it opens the step's card, and it is ringed while the card is open -->
     <Style x:Key="WorkflowBox" TargetType="Button">
@@ -1324,6 +1478,11 @@
                             </StackPanel>
                           </ToggleButton>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
+                            <!-- Run step, or Preview step for a step that changes something: the step on its own, in a
+                                 panel under the card. Off while it can't start, its tooltip saying why, the card's error first -->
+                            <Button AutomationProperties.AutomationId="BuilderTryStep" AutomationProperties.Name="{Binding TrialName}" Command="{Binding DataContext.TryStepCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{Binding TrialTip}" ToolTipService.ShowOnDisabled="True" Visibility="{Binding CanBeTried, Converter={StaticResource Show.WhenTrue}}">
+                              <Path x:Name="TryMark" Data="{StaticResource Icon.Play}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                            </Button>
                             <Button AutomationProperties.Name="{Binding UpName}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
                               <Path Data="{StaticResource Icon.Up}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
@@ -1355,10 +1514,14 @@
                         </StackPanel>
                       </StackPanel>
                     </Border>
+                    <ContentControl Content="{Binding Trial}" Focusable="False" />
                   </StackPanel>
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding Number}" Value="1">
                       <Setter TargetName="Joint" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding TrialWay}" Value="{x:Static b:TrialWay.Preview}">
+                      <Setter TargetName="TryMark" Property="Data" Value="{StaticResource Icon.Preview}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
                       <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />

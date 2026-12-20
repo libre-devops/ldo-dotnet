@@ -342,6 +342,28 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.StartsWith("let alerts_Device = dynamic([\"", outcome.Facts[1].Value);
     }
 
+    // As when the builder runs a hunt on its own: the step it is given a column of isn't in the
+    // runbook, so the list is empty, as for a step that didn't run, and named by the step's id.
+    [TestMethod]
+    public async Task A_hunt_given_a_column_of_a_step_not_in_the_runbook_runs_with_the_list_empty()
+    {
+        RunbookSettings chain = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"chain":{"name":"Chain","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"]},
+              {"id":"deep","kind":"hunt","after":["sign-in"],"query":["DeviceProcessEvents","| where DeviceName in (alerts_Device)"],"use":[{"step":"alerts","column":"Device","as":"alerts_Device"}]}]}}
+            """)).Single();
+        StepSettings deepAlone = chain.Steps[2] with { Basics = chain.Steps[2].Basics with { After = ["sign-in"] } };
+        Runbook runbook = new RunbookBuilder(sessions.For(DemoTenant.Profile), null, clock).Build(chain with { Steps = [chain.Steps[0], deepAlone] });
+
+        HuntStep deep = Assert.IsInstanceOfType<HuntStep>(runbook.Steps[1]);
+        Assert.AreEqual(new HuntInput("alerts_Device", "alerts", "Device", "alerts"), deep.Uses.Single());
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("alerts_Device: empty list (alerts didn't run)", run[1].Outcome!.Facts[0].Value);
+    }
+
     // The device asked for at Run, shared by the runbook and each hunt, which reads only its rows.
     [TestMethod]
     public async Task A_runbook_that_asks_for_a_device_gives_it_to_each_hunt_by_name()

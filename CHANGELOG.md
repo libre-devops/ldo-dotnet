@@ -38,6 +38,11 @@
 - Runbooks: a Check Conditional Access step lists the policies created or modified in the last
   hour, day, week or 30 days, in any state or in one (`conditional-access` in the file, with
   `window` and `state`). Any it finds is a warning, and Open Conditional Access opens the page.
+- Runbooks: Run step, on a builder card whose step only reads, runs that step on its own, saved or
+  not, after the runbook's sign-in, and shows the result in a panel under the card: its summary
+  and details, the first 20 rows with how many there were, or why it failed. A step that changes
+  something has Preview step instead, which sends nothing. What the step uses of the runbook's
+  inputs is asked for first; the steps before it don't run, and nothing is kept.
 
 ## 0.5.0
 

@@ -105,7 +105,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Its own name, or empty for its kind's.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(HeaderName), nameof(RemoveName), nameof(DuplicateName), nameof(UpName), nameof(DownName))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(HeaderName), nameof(RemoveName), nameof(DuplicateName), nameof(UpName), nameof(DownName), nameof(TrialName))]
     public partial string Name { get; set; }
 
     /// <summary>What its card says it is.</summary>
@@ -185,6 +185,44 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Whether it lists rows, so that a step after it may run only if it found some or none, or be given a column of them.</summary>
     public bool FindsRows => FindsRowsOf(Kind);
+
+    /// <summary>
+    /// How its card tries it on its own: Run step for a step that only reads, Preview step for one
+    /// that changes something, neither for a manual check or the sign-in. Neither until the builder
+    /// has built it once, as a manual check with no instructions can't be.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanBeTried), nameof(TrialText), nameof(TrialName))]
+    public partial TrialWay TrialWay { get; private set; }
+
+    /// <summary>Whether its card offers Run step or Preview step.</summary>
+    public bool CanBeTried => TrialWay != TrialWay.None;
+
+    /// <summary>Its card's Run step or Preview step.</summary>
+    public string TrialText => (TrialWay == TrialWay.Preview ? AppTexts.BuilderTryPreview : AppTexts.BuilderTryRun).Format();
+
+    /// <summary>What a screen reader says for its Run step or Preview step button, naming the step.</summary>
+    public string TrialName => AppTexts.SpokenAct.Format(new TextValue("action", TrialText), new TextValue("item", Title));
+
+    /// <summary>What its Run step or Preview step button says when pointed at: what it does, or, while it is off, why: the card's error first.</summary>
+    [ObservableProperty]
+    public partial string TrialTip { get; internal set; } = string.Empty;
+
+    /// <summary>It run on its own, in the panel under its card, while that is open; null when it isn't.</summary>
+    [ObservableProperty]
+    public partial StepTrialViewModel? Trial { get; internal set; }
+
+    // Whether the builder has worked out how it is tried: once, as building it first succeeds, since
+    // what a step does doesn't change while it is in the runbook.
+    internal bool TrialKnown { get; private set; }
+
+    /// <summary>Says how its card tries it.</summary>
+    /// <param name="way">How.</param>
+    internal void Tried(TrialWay way)
+    {
+        TrialWay = way;
+        TrialKnown = true;
+    }
 
     /// <summary>The chips for the steps it runs only if: Always, Checks before it once there are two, then each step before it.</summary>
     [ObservableProperty]

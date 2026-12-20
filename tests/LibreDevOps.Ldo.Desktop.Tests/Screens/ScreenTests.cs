@@ -1,4 +1,8 @@
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -32,6 +36,7 @@ using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo;
@@ -376,6 +381,126 @@ public sealed class ScreenTests
             last.BringIntoView(new Rect(0, -400, last.ActualWidth, 440));
             return shown;
         }
+    });
+
+    // A hunt run on its own from its card, before the runbook is saved: the panel under the card
+    // says how it stands and what it found, with the first 20 of its rows and how many there were.
+    // Drawn dark, then light.
+    [TestMethod]
+    public void A_hunt_run_on_its_own_in_the_builder_shows_its_first_rows_under_its_card() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Script hosts";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        HuntStepViewModel hunt = Hunt(builder, "Shells started by scripts", "DeviceProcessEvents\n| where Timestamp > ago(1d)\n| where InitiatingProcessFileName in~ (\"powershell.exe\", \"cmd.exe\", \"wscript.exe\", \"mshta.exe\")\n| project Timestamp, DeviceName, AccountName, FileName, InitiatingProcessFileName, ProcessCommandLine");
+        hunt.Expect.ChooseCommand.Execute(hunt.Expect.Choices[0]);
+
+        StepTrialViewModel trial = Tried(builder, hunt);
+        (Picture dark, ShellView view) = TrialInSight(app.Shell, hunt, TallHeight, "builder-try-rows");
+
+        Assert.AreEqual((StepState.Succeeded, "Showing the first 20 of 2000 rows."), (trial.Shown!.State, trial.RowsText));
+        Assert.AreEqual("The query returned 2000 results.", Said(view, "BuilderTrySummary"));
+        Assert.AreEqual("Showing the first 20 of 2000 rows.", Said(view, "BuilderTryRows"));
+        Assert.AreEqual(Visibility.Visible, Find<ResultGrid>(view, grid => grid.Table == trial.Grid).Visibility);
+        Assert.AreEqual(("Run step Shells started by scripts", true), Trying(view, hunt));
+        AssertDrawn(dark);
+        AssertLight(Light(app, () => TrialInSight(app.Shell, hunt, TallHeight, "builder-try-rows-light").Picture));
+    });
+
+    // A hunt whose query the service refuses, run on its own: the panel says why, in the service's
+    // words, as a runbook's page says it. The page is drawn alone, over the made-up tenant with
+    // Graph refusing every hunt. Drawn dark, then light.
+    [TestMethod]
+    public void A_hunt_whose_query_the_service_refuses_says_why_under_its_card() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using DemoNetwork network = new(clock, strict: true);
+        using RefusesHunts refusing = new(network);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network) with { Transport = refusing });
+        BuilderPageViewModel builder = new(new OwnRunbooksInMemory(), [], new NoShelf(), _ => true, trials: new StepTrials(sessions.For(DemoTenant.Profile), null, clock)) { DraftName = "Device check" };
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        HuntStepViewModel hunt = Hunt(builder, "Processes on the device", "DeviceProcessEvents\n| whre DeviceName =~ \"lt-con-0142\"");
+
+        StepTrialViewModel trial = Tried(builder, hunt);
+        Border framed = Framed(builder);
+        Picture dark = TrialInSight(framed, hunt, Width - 216, Height, "builder-try-failed");
+
+        Assert.AreEqual(StepState.Failed, trial.Shown!.State);
+        Assert.AreEqual($"Microsoft Graph: POST /v1.0/security/runHuntingQuery failed with HTTP 400 (BadRequest): {RefusesHunts.Unparsed}", Said(framed, "BuilderTrySummary"));
+        Assert.AreEqual(Visibility.Collapsed, Find<TextBlock>(framed, text => AutomationProperties.GetAutomationId(text) == "BuilderTryRows").Visibility);
+        Assert.IsTrue(File.Exists(dark.Path));
+        Assert.IsGreaterThan(200, dark.Colours);
+
+        // A view takes a new theme's colours only once it is made in it.
+        using ComposedApp app = Compose();
+        Picture light = Light(app, () => TrialInSight(Framed(builder), hunt, Width - 216, Height, "builder-try-failed-light"));
+        Assert.IsTrue(File.Exists(light.Path));
+        Assert.AreEqual(Palettes.For(Theme.Light, CodeColours.App)["Bg.Base"], light.ColourAt(8, 8), "The page.");
+
+        static Border Framed(BuilderPageViewModel builder)
+        {
+            Border framed = new() { Child = new BuilderView { DataContext = builder } };
+            framed.SetResourceReference(Border.BackgroundProperty, "Bg.Base");
+            return framed;
+        }
+    });
+
+    // A step that uses what the runbook asks for at Run asks for it under its card first, each box
+    // checked as it is typed, as on a runbook's page. Drawn dark, then light.
+    [TestMethod]
+    public void A_step_run_on_its_own_asks_for_the_inputs_it_uses_first() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Look into a device";
+        builder.AddInputCommand.Execute(null);
+        builder.InputKinds.ChooseCommand.Execute(builder.InputKinds.Choices.Single(choice => choice.Value == "user"));
+        builder.InputOptional = true;
+        builder.AddInputCommand.Execute(null);
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        HuntStepViewModel hunt = Hunt(builder, "Processes on the device", "DeviceProcessEvents\n| where DeviceName =~ device\n| where isempty(user) or AccountName =~ user");
+        hunt.Expect.ChooseCommand.Execute(hunt.Expect.Choices[0]);
+
+        builder.TryStepCommand.Execute(hunt);
+        StepTrialViewModel trial = hunt.Trial!;
+        trial.Inputs[0].Text = "LT-CON-0142";
+        builder.ChooseCommand.Execute(hunt);
+        (Picture dark, ShellView view) = TrialInSight(app.Shell, hunt, Height, "builder-try-inputs");
+
+        Assert.AreEqual(("device user", true, false), (string.Join(' ', trial.Inputs.Select(input => input.Name)), trial.IsReady, trial.HasResult));
+        Assert.AreEqual("LT-CON-0142", Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "BuilderTryInput_device").Text);
+        Assert.IsTrue(Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "BuilderTryStart").IsEnabled);
+        AssertDrawn(dark);
+        AssertLight(Light(app, () => TrialInSight(app.Shell, hunt, Height, "builder-try-inputs-light").Picture));
+    });
+
+    // A Jira comment previewed from its card: the comment as it would be added, word for word, and
+    // nothing sent. Drawn dark, then light.
+    [TestMethod]
+    public void A_jira_comment_previewed_on_its_own_shows_the_comment_it_would_add() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning MDE check";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("jira"));
+        JiraRecordStepViewModel jira = (JiraRecordStepViewModel)builder.Selected!;
+        jira.Issue = "SOC-1051";
+        jira.Comment = "Morning checks for the phishing campaign, {date}.";
+
+        StepTrialViewModel trial = Tried(builder, jira);
+        (Picture dark, ShellView view) = TrialInSight(app.Shell, jira, TallHeight, "builder-try-jira");
+
+        Assert.AreEqual((StepState.Succeeded, true, "Preview step"), (trial.Shown!.State, trial.Shown.IsPlanned, trial.ActionText));
+        StringAssert.Contains(Find<TextBox>(view, box => AutomationProperties.GetAutomationId(box) == "BuilderTryDraft").Text, "Morning checks for the phishing campaign, 2026-01-12.", StringComparison.Ordinal);
+        Assert.AreEqual(("Preview step Add Jira comment", true), Trying(view, jira));
+        AssertDrawn(dark);
+        AssertLight(Light(app, () => TrialInSight(app.Shell, jira, TallHeight, "builder-try-jira-light").Picture));
     });
 
     // The sign-in's card: one setting, its profile, picked from the app's own and already set to
@@ -3706,6 +3831,58 @@ public sealed class ScreenTests
         return (Picture.Of(view, width, Height, name), view);
     }
 
+    // A hunt added to the runbook being built, named and with its query.
+    private static HuntStepViewModel Hunt(BuilderPageViewModel builder, string name, string query)
+    {
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+        hunt.Name = name;
+        hunt.Query = query;
+        return hunt;
+    }
+
+    // A step run on its own from its card, its card then closed so the panel under it is in sight.
+    // The real engine reads the made-up tenant on the thread pool: drawn once it has.
+    private static StepTrialViewModel Tried(BuilderPageViewModel builder, BuilderStepViewModel step)
+    {
+        builder.TryStepCommand.Execute(step);
+        StepTrialViewModel trial = step.Trial ?? throw new AssertFailedException("The panel opens under the card.");
+        UiThreadHost.Until(() => trial.HasResult && !trial.IsRunning);
+        builder.ChooseCommand.Execute(step);
+        return trial;
+    }
+
+    // The builder drawn with a step's card scrolled up into sight, the panel under it below.
+    private static (Picture Picture, ShellView View) TrialInSight(ShellViewModel shell, BuilderStepViewModel step, int height, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        return (TrialInSight(view, step, Width, height, name), view);
+    }
+
+    private static Picture TrialInSight(FrameworkElement root, BuilderStepViewModel step, int width, int height, string name)
+    {
+        root.Measure(new Size(width, height));
+        root.Arrange(new Rect(0, 0, width, height));
+        root.UpdateLayout();
+        BuilderView page = Find<BuilderView>(root);
+        ScrollViewer editor = (ScrollViewer)page.FindName("Editor");
+        Border card = Find<Border>((ItemsControl)page.FindName("StepList"), border => border.Name == "Card" && border.DataContext == step);
+        editor.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), (UIElement)editor.Content).Y - 8);
+        root.UpdateLayout();
+        return Picture.Of(root, width, height, name);
+    }
+
+    // The words shown by the text blocks with this id, one line each.
+    private static string Said(FrameworkElement view, string id) =>
+        string.Join('|', Descendants(view).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == id && text.Visibility == Visibility.Visible).Select(text => text.Text));
+
+    // What the card's Run step or Preview step button says to a screen reader, and whether it is on.
+    private static (string Name, bool IsEnabled) Trying(FrameworkElement view, BuilderStepViewModel step)
+    {
+        Button button = Find<Button>(view, each => AutomationProperties.GetAutomationId(each) == "BuilderTryStep" && each.DataContext == step);
+        return (AutomationProperties.GetName(button), button.IsEnabled);
+    }
+
     // The Settings page drawn with its scheduled runbooks scrolled up into sight, from their heading.
     private static (Picture Picture, ShellView View) SchedulesInSight(ShellViewModel shell, int width, int height, string name)
     {
@@ -3789,6 +3966,35 @@ public sealed class ScreenTests
     }
 
     // A rail with nothing on it and nothing running, for a builder drawn alone.
+    // Refuses every hunt as Graph refuses a query it can't parse, and passes the rest to the made-up tenant.
+    private sealed class RefusesHunts(DemoNetwork network) : ITransportSource, IDisposable
+    {
+        public const string Unparsed = "Query could not be parsed at 'whre' on line [2,3]";
+
+        private readonly HttpMessageInvoker invoker = new(new Handler(network));
+
+        public HttpMessageInvoker GetInvoker() => invoker;
+
+        public void Dispose() => invoker.Dispose();
+
+        private sealed class Handler(DemoNetwork network) : HttpMessageHandler
+        {
+#pragma warning disable CA2000 // A handler hands its response to the caller, which disposes it.
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+                request.RequestUri?.AbsolutePath == "/v1.0/security/runHuntingQuery"
+                    ? Task.FromResult(Refusal(request))
+                    : network.GetInvoker().SendAsync(request, cancellationToken);
+#pragma warning restore CA2000
+
+            // The caller disposes the answer, as it does any a handler gives.
+            private static HttpResponseMessage Refusal(HttpRequestMessage request) => new(HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent(new JsonObject { ["error"] = new JsonObject { ["code"] = "BadRequest", ["message"] = Unparsed } }.ToJsonString(), Encoding.UTF8, "application/json"),
+                RequestMessage = request,
+            };
+        }
+    }
+
     private sealed class NoShelf : IRunbookShelf
     {
         public bool IsRunning(string id) => false;

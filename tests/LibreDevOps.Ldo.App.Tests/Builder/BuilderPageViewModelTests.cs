@@ -1898,6 +1898,190 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual((false, false), (page.ShowsStarts, page.StartFromCommand.CanExecute(page.Starts[0])));
     }
 
+    // By what each step does: Run step for one that only reads, Preview step for one that changes
+    // something, and neither for the sign-in or a manual check. With no profile open, none.
+    [TestMethod]
+    public void Each_card_offers_run_step_or_preview_step_by_what_its_step_does()
+    {
+        using TryTenant tenant = new();
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        foreach (string kind in (string[])["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira-check", "jira", "jira-issue"])
+        {
+            page.AddCommand.Execute(Block(kind));
+        }
+
+        // The manual check and the Jira steps with no issue or project yet can't be built: until they
+        // can, what they do isn't known, and nothing is offered.
+        Assert.AreEqual(
+            "sign-in:|pim:Preview step|pim-read:Run step|hunt:Run step|incidents:Run step|alerts:Run step|devices:Run step|expiry:Run step|approvals:Run step|ingestion:Run step|defender-for-cloud:Run step|manual:|jira-check:Run step|jira:|jira-issue:",
+            Offered(page));
+        ((ManualStepViewModel)page.Steps[11]).Instructions = "Open the SOC mailbox.";
+        ((JiraRecordStepViewModel)page.Steps[13]).Issue = "OPS-123";
+        ((JiraIssueStepViewModel)page.Steps[14]).Project = "SOC";
+        ((HuntStepViewModel)page.Steps[3]).Name = "Devices behind on updates";
+
+        Assert.AreEqual("manual:|jira-check:Run step|jira:Preview step|jira-issue:Preview step", string.Join('|', Offered(page).Split('|')[11..]));
+        Assert.AreEqual(("Run step Devices behind on updates", $"Preview step {page.Steps[1].Title}"), (page.Steps[3].TrialName, page.Steps[1].TrialName));
+
+        BuilderPageViewModel without = Page();
+        without.AddCommand.Execute(Block("incidents"));
+        Assert.AreEqual((false, false), (without.Steps[0].CanBeTried, without.TryStepCommand.CanExecute(without.Steps[0])));
+
+        static string Offered(BuilderPageViewModel page) => string.Join('|', page.Steps.Select(step => $"{step.Kind}:{(step.CanBeTried ? step.TrialText : string.Empty)}"));
+    }
+
+    // The card's errors come first: while it has one, the button is off and says why.
+    [TestMethod]
+    public void Run_step_is_off_while_the_card_has_an_error_and_its_tooltip_says_which()
+    {
+        using TryTenant tenant = new();
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.DraftName = "Look";
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+
+        Assert.AreEqual((true, false, "Step 1: Name is required."), (hunt.CanBeTried, page.TryStepCommand.CanExecute(hunt), hunt.TrialTip));
+        hunt.Name = "Quiet sensors";
+        Assert.AreEqual("Step 1: Query is required.", hunt.TrialTip);
+        hunt.Query = "DeviceInfo\n| take 5";
+
+        Assert.AreEqual((true, AppTexts.BuilderTryRunTip.Format()), (page.TryStepCommand.CanExecute(hunt), hunt.TrialTip));
+        page.AddCommand.Execute(Block("jira"));
+        Assert.AreEqual("Step 2: Issue is required.", page.Selected!.TrialTip);
+        ((JiraRecordStepViewModel)page.Selected!).Issue = "OPS-123";
+        Assert.AreEqual(AppTexts.BuilderTryPreviewTip.Format(), page.Selected!.TrialTip);
+    }
+
+    // The panel's own Run step, under the inputs it asks for, follows the card's: off while the card has an error.
+    [TestMethod]
+    public void The_panels_own_run_step_is_off_while_the_card_has_an_error()
+    {
+        using TryTenant tenant = new();
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.DraftName = "Look";
+        page.AddInputCommand.Execute(null);
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Processes on the device";
+        hunt.Query = "DeviceProcessEvents\n| where DeviceName =~ device";
+        page.TryStepCommand.Execute(hunt);
+        StepTrialViewModel trial = hunt.Trial!;
+        trial.Inputs[0].Text = "LT-CON-0142";
+        Assert.IsTrue(trial.StartCommand.CanExecute(null));
+
+        hunt.Name = string.Empty;
+
+        Assert.AreEqual((false, "Step 1: Name is required."), (trial.StartCommand.CanExecute(null), hunt.TrialTip));
+        hunt.Name = "Processes on the device";
+        Assert.AreEqual((true, false), (trial.StartCommand.CanExecute(null), trial.HasResult));
+    }
+
+    // One step runs on its own at a time: the other cards' buttons say so until it ends.
+    [TestMethod]
+    public async Task One_step_runs_on_its_own_at_a_time_and_the_other_cards_say_so()
+    {
+        using TryTenant tenant = new(latency: TimeSpan.FromSeconds(30));
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("alerts"));
+        BuilderStepViewModel queue = page.Steps[0];
+        BuilderStepViewModel alerts = page.Steps[1];
+
+        page.TryStepCommand.Execute(queue);
+        StepTrialViewModel trial = queue.Trial!;
+        Task running = trial.StartCommand.ExecutionTask!;
+
+        Assert.AreEqual((true, true), (page.IsTrying, trial.IsRunning));
+        Assert.AreEqual((false, AppTexts.BuilderTryBusy.Format()), (page.TryStepCommand.CanExecute(alerts), alerts.TrialTip));
+        Assert.IsFalse(page.TryStepCommand.CanExecute(queue), "Running already.");
+        trial.CancelCommand.Execute(null);
+        await tenant.Until(running);
+
+        Assert.AreEqual((false, true, AppTexts.BuilderTryRunTip.Format()), (page.IsTrying, page.TryStepCommand.CanExecute(alerts), alerts.TrialTip));
+
+        // Another card's panel takes the place of the one open: one panel at a time.
+        page.TryStepCommand.Execute(alerts);
+        await tenant.Until(alerts.Trial!.StartCommand.ExecutionTask!);
+        Assert.AreEqual((null, true), (queue.Trial, alerts.Trial?.HasResult));
+    }
+
+    // The runbook changes under a step running on its own: removed, its card's step is stopped and
+    // its panel goes; another runbook opened, the same. Undo brings the card back without it.
+    [TestMethod]
+    public async Task A_card_removed_or_another_runbook_opened_while_its_step_runs_stops_it_and_its_panel_goes()
+    {
+        using TryTenant tenant = new(latency: TimeSpan.FromSeconds(30));
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.DraftName = "Look";
+        page.AddCommand.Execute(Block("incidents"));
+        BuilderStepViewModel queue = page.Steps[0];
+
+        page.TryStepCommand.Execute(queue);
+        StepTrialViewModel trial = queue.Trial!;
+        Task running = trial.StartCommand.ExecutionTask!;
+        page.RemoveCommand.Execute(queue);
+
+        Assert.IsNull(queue.Trial);
+        Assert.IsTrue(page.IsTrying, "Until it has stopped, no other starts.");
+        await tenant.Until(running);
+        Assert.AreEqual((false, false), (page.IsTrying, trial.IsRunning));
+
+        page.UndoRemoveCommand.Execute(null);
+        Assert.AreEqual((queue, null, true), (page.Steps.Single(), queue.Trial, page.TryStepCommand.CanExecute(queue)));
+
+        page.TryStepCommand.Execute(queue);
+        running = queue.Trial!.StartCommand.ExecutionTask!;
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+
+        Assert.AreEqual((0, null), (page.Steps.Count, queue.Trial));
+        await tenant.Until(running);
+        Assert.IsFalse(page.IsTrying);
+    }
+
+    // A card changed while its step runs leaves the run as it started; the panel follows the card for the next.
+    [TestMethod]
+    public async Task A_card_changed_while_its_step_runs_leaves_the_run_as_it_started()
+    {
+        using TryTenant tenant = new(latency: TimeSpan.FromSeconds(1));
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Before";
+        hunt.Query = "DeviceInfo\n| take 5";
+
+        page.TryStepCommand.Execute(hunt);
+        StepTrialViewModel trial = hunt.Trial!;
+        hunt.Name = "After";
+        await tenant.Until(trial.StartCommand.ExecutionTask!);
+
+        Assert.AreEqual((StepState.Succeeded, "Before"), (trial.Shown!.State, trial.Shown.Name));
+        Assert.AreSame(trial, hunt.Trial);
+    }
+
+    // A step run on its own leaves nothing behind: nothing saved, nothing on the rail, the runbook as it was.
+    [TestMethod]
+    public async Task A_step_run_on_its_own_keeps_nothing_and_its_panel_closed_goes()
+    {
+        using TryTenant tenant = new();
+        BuilderPageViewModel page = Page(trials: tenant.Trials);
+        page.DraftName = "Look";
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Quiet sensors";
+        hunt.Query = "DeviceInfo\n| take 5";
+        string code = page.CodeText;
+
+        page.TryStepCommand.Execute(hunt);
+        await tenant.Until(hunt.Trial!.StartCommand.ExecutionTask!);
+        hunt.Trial.CloseCommand.Execute(null);
+
+        Assert.AreEqual((null, false), (hunt.Trial, page.IsTrying));
+        Assert.IsEmpty(own.Read().Runbooks);
+        Assert.IsEmpty(shelf.Put);
+        Assert.AreEqual((code, "Unsaved changes"), (page.CodeText, page.StateText));
+    }
+
     // The team's hunts and their runbooks', as the settings file gives them: a runbook's hunt holds
     // its query as its step has it, and runs in a workspace.
     private static readonly HuntLibrary Hunts = new(
@@ -1987,9 +2171,9 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("", true), (page.ProblemText, page.SaveCommand.CanExecute(null)));
     }
 
-    private BuilderPageViewModel Page(Files? files = null)
+    private BuilderPageViewModel Page(Files? files = null, StepTrials? trials = null)
     {
-        BuilderPageViewModel page = new(own, Team, shelf, Copy, files, files);
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, files, files, trials: trials);
         page.Toasted += (_, note) => toasts.Add(note);
         return page;
     }

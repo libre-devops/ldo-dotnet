@@ -1105,6 +1105,51 @@ public static partial class AppTexts
     /// <summary>What Duplicate does.</summary>
     public static readonly TextEntry BuilderDuplicateTip = new("builder.duplicate.tip", "Adds a copy of this step after it.");
 
+    /// <summary>The card's button that runs a step that only reads on its own, and the panel's under it.</summary>
+    public static readonly TextEntry BuilderTryRun = new("builder.try.run", "Run step");
+
+    /// <summary>The card's button that previews a step that changes something on its own, and the panel's under it.</summary>
+    public static readonly TextEntry BuilderTryPreview = new("builder.try.preview", "Preview step");
+
+    /// <summary>What Run step does.</summary>
+    public static readonly TextEntry BuilderTryRunTip = new("builder.try.run.tip", "Runs this step on its own and shows the result under it.");
+
+    /// <summary>What Preview step does.</summary>
+    public static readonly TextEntry BuilderTryPreviewTip = new("builder.try.preview.tip", "Runs this step's reads and shows what it would send under it, without sending it.");
+
+    /// <summary>Why Run step and Preview step are off: one step at a time is run on its own.</summary>
+    public static readonly TextEntry BuilderTryBusy = new("builder.try.busy", "A step is running. Wait for it to finish, or cancel it.");
+
+    /// <summary>Said under a step given lists from steps before it, which don't run when it runs on its own.</summary>
+    public static readonly TextEntry BuilderTryLists = new(
+        "builder.try.lists",
+        "The list {lists} is empty: steps before this one don't run with {action}.",
+        "The lists {lists} are empty: steps before this one don't run with {action}.");
+
+    /// <summary>Said under a Jira step that includes the results of the checks before it, which don't run when it runs on its own.</summary>
+    public static readonly TextEntry BuilderTryChecks = new("builder.try.checks", "No check results are included: steps before this one don't run with {action}.");
+
+    /// <summary>How many rows a step run on its own found, when they are more than are drawn.</summary>
+    public static readonly TextEntry BuilderTryRowsFirst = new("builder.try.rows.first", "Showing the first {shown} of {count} rows.");
+
+    /// <summary>A step that couldn't be run on its own, with why.</summary>
+    public static readonly TextEntry BuilderTryUnbuilt = new("builder.try.unbuilt", "Couldn't start the step: {problem}");
+
+    /// <summary>A step that couldn't be run on its own as its settings are, for no reason the app can put in words.</summary>
+    public static readonly TextEntry BuilderTryUnbuiltSettings = new("builder.try.unbuilt.settings", "Couldn't start the step: its settings can't be used as they are.");
+
+    /// <summary>A step run on its own whose sign-in needs the person, in place of the run page's hint.</summary>
+    public static readonly TextEntry BuilderTrySignInHint = new("builder.try.sign.in.hint", "Sign in from the header, then select {action} again.");
+
+    /// <summary>A Jira step run on its own with no API token, in place of the run page's hint.</summary>
+    public static readonly TextEntry BuilderTryTokenHint = new("builder.try.token.hint", "Add an API token on the Jira page, then select {action} again.");
+
+    /// <summary>Stops a step running on its own.</summary>
+    public static readonly TextEntry BuilderTryCancel = new("builder.try.cancel", "Cancel");
+
+    /// <summary>Takes away what a step run on its own found.</summary>
+    public static readonly TextEntry BuilderTryClose = new("builder.try.close", "Close");
+
     /// <summary>Said once a step is removed, with Undo beside it.</summary>
     public static readonly TextEntry BuilderRemoved = new("builder.removed", "Removed {name}.");
 
@@ -1119,6 +1164,9 @@ public static partial class AppTexts
 
     /// <summary>Why the app will not switch or read its settings again: a runbook being built has changes not saved.</summary>
     public static readonly TextEntry ProfilesBusyBuilder = new("profiles.busy.builder", "{name} has unsaved changes on the My runbooks page. Save or discard them first.");
+
+    /// <summary>Why the app will not switch or read its settings again: a step of a runbook being built is running on its own.</summary>
+    public static readonly TextEntry ProfilesBusyTrial = new("profiles.busy.trial", "A step is running on the My runbooks page. Cancel it or wait for it to finish.");
 
     /// <summary>The palette's action.</summary>
     public static readonly TextEntry PaletteBuilderNew = new("palette.builder.new", "New runbook");
