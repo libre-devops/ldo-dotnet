@@ -40,6 +40,9 @@ public static partial class AppTexts
     /// <summary>A copy's name.</summary>
     public static readonly TextEntry BuilderCopyName = new("builder.copy.name", "{name} (copy)");
 
+    /// <summary>The menu item on one of the person's own runbooks that opens a copy of it, not saved.</summary>
+    public static readonly TextEntry BuilderCopyMine = new("builder.copy.mine", "Make a copy");
+
     /// <summary>The title of a runbook not named yet.</summary>
     public static readonly TextEntry BuilderUntitled = new("builder.untitled", "New runbook");
 
@@ -63,6 +66,9 @@ public static partial class AppTexts
 
     /// <summary>No steps yet.</summary>
     public static readonly TextEntry BuilderEmpty = new("builder.empty", "No steps. Drag a step here, or select one on the right.");
+
+    /// <summary>The label over the runbooks a new, empty runbook can start from.</summary>
+    public static readonly TextEntry BuilderStartsLabel = new("builder.starts.label", "Start from", kind: TextKind.Label);
 
     /// <summary>What a screen reader says for a step's card heading: its number, its name and what it is set up to do.</summary>
     public static readonly TextEntry BuilderStepSpoken = new("builder.step.spoken", "{number}. {title}, {summary}");
@@ -354,6 +360,27 @@ public static partial class AppTexts
 
     /// <summary>A hunt's name hint: it needs one.</summary>
     public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Failed sign-ins");
+
+    /// <summary>The label of a hunt's pick of the team's hunts, which fills in the step.</summary>
+    public static readonly TextEntry BuilderHuntLibrary = new("builder.hunt.library", "From library", kind: TextKind.Label);
+
+    /// <summary>What a hunt's pick of the team's hunts does.</summary>
+    public static readonly TextEntry BuilderHuntLibraryTip = new("builder.hunt.library.tip", "Fills in the step name, description, query, time range and workspace from a hunt in the library.");
+
+    /// <summary>In a hunt's pick of the team's hunts while none is picked.</summary>
+    public static readonly TextEntry BuilderHuntLibraryPrompt = new("builder.hunt.library.prompt", "Select a hunt");
+
+    /// <summary>Under a hunt's pick of the team's hunts when the library has none.</summary>
+    public static readonly TextEntry BuilderHuntLibraryNone = new("builder.hunt.library.none", "No hunts in the library.");
+
+    /// <summary>Asked before a hunt from the library takes the place of a query the person typed.</summary>
+    public static readonly TextEntry BuilderHuntReplaceAsk = new("builder.hunt.replace.ask", "Replace the query in this step with {name}?");
+
+    /// <summary>The button that puts the hunt picked from the library in place of the query typed.</summary>
+    public static readonly TextEntry BuilderHuntReplace = new("builder.hunt.replace", "Replace");
+
+    /// <summary>The button that keeps the query typed.</summary>
+    public static readonly TextEntry BuilderHuntReplaceNo = new("builder.hunt.replace.no", "Cancel");
 
     /// <summary>Entra roles.</summary>
     public static readonly TextEntry BuilderAreaEntra = new("builder.area.entra", "Entra roles");
@@ -786,6 +813,24 @@ public static partial class AppTexts
 
     /// <summary>Remove a step.</summary>
     public static readonly TextEntry BuilderRemove = new("builder.remove", "Remove");
+
+    /// <summary>Duplicate a step.</summary>
+    public static readonly TextEntry BuilderDuplicate = new("builder.duplicate", "Duplicate");
+
+    /// <summary>What Duplicate does.</summary>
+    public static readonly TextEntry BuilderDuplicateTip = new("builder.duplicate.tip", "Adds a copy of this step after it.");
+
+    /// <summary>Said once a step is removed, with Undo beside it.</summary>
+    public static readonly TextEntry BuilderRemoved = new("builder.removed", "Removed {name}.");
+
+    /// <summary>The button that puts back the step removed last.</summary>
+    public static readonly TextEntry BuilderUndo = new("builder.undo", "Undo");
+
+    /// <summary>What Undo does.</summary>
+    public static readonly TextEntry BuilderUndoTip = new("builder.undo.tip", "Puts the step back where it was, with its settings.");
+
+    /// <summary>What a screen reader says for Undo, naming the step it puts back.</summary>
+    public static readonly TextEntry BuilderUndoSpoken = new("builder.undo.spoken", "Undo removing {name}");
 
     /// <summary>Why the app will not switch or read its settings again: a runbook being built has changes not saved.</summary>
     public static readonly TextEntry ProfilesBusyBuilder = new("profiles.busy.builder", "{name} has unsaved changes on the My runbooks page. Save or discard them first.");

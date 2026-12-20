@@ -76,4 +76,7 @@ public static partial class AppTexts
 
     /// <summary>The button on a note that shows the page it is about.</summary>
     public static readonly TextEntry ToastOpen = new("toast.open", "Open");
+
+    /// <summary>The button on a note that undoes what it tells of.</summary>
+    public static readonly TextEntry ToastUndo = new("toast.undo", "Undo");
 }

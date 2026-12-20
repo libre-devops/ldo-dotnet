@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- My runbooks: a hunt step can be filled from the library with From library on its card: its
+  name, description, query, time range and workspace. Over a query typed, it asks first. Add to
+  runbook on the Hunting page now brings a library hunt's name and description too.
+- My runbooks: Duplicate on each step's card puts a copy after it, with its settings and, where it
+  still makes sense, its run condition and columns.
+- My runbooks: a step taken out can be put back with Undo, above the steps and in the note that
+  says it was removed, where it was and with its settings.
+- My runbooks: Make a copy, on the menu of one of your own runbooks and in the rail, opens a copy
+  not saved, as copying a team runbook does.
+- My runbooks: a new, empty runbook offers runbooks to Start from: a morning check, a device
+  investigation, a weekly check and a shift handover, with the role, workspaces and Jira left to
+  pick.
+
 ## 0.2.0
 
 - Runbooks: a Create Jira issue step takes a summary, a description, a priority and an assignee

@@ -519,6 +519,7 @@
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Text}" TextWrapping="Wrap" />
                 <Button Margin="0,6,0,0" Padding="8,2" HorizontalAlignment="Left" AutomationProperties.AutomationId="NoteOpen" AutomationProperties.Name="{Binding OpenName}" Command="{Binding OpenCommand}" Content="{m:Text toast.open}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanOpen, Converter={StaticResource Show.WhenTrue}}" />
+                <Button Margin="0,6,0,0" Padding="8,2" HorizontalAlignment="Left" AutomationProperties.AutomationId="NoteUndo" AutomationProperties.Name="{Binding UndoName}" Command="{Binding UndoCommand}" Content="{m:Text toast.undo}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanUndo, Converter={StaticResource Show.WhenTrue}}" />
               </StackPanel>
               <Button Grid.Column="2" Margin="8,0,0,0" Padding="4" VerticalAlignment="Top" AutomationProperties.Name="{Binding CloseName}" Command="{Binding CloseCommand}" Style="{StaticResource Button.Quiet}">
                 <Path Width="12" Height="12" Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Muted}" Style="{StaticResource Icon}" />

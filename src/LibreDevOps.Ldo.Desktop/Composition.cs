@@ -569,15 +569,16 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         {
             ProfileSession session = sessions!.For(profile);
             PimPageViewModel pim = new(session, clock!, Copy);
-            // The Hunting page's Use in a runbook button: the builder, shown, with the query added.
+            // The Hunting page's Use in a runbook button: the builder, shown, with the query added,
+            // named and described as the library's hunt it is, when it is one.
             ShellViewModel? shell = null;
             BuilderPageViewModel? builder = null;
-            void UseInRunbook(string query, HuntWindow window, string? workspace)
+            void UseInRunbook(string query, HuntWindow window, string? workspace, HuntEntry? entry)
             {
                 if (builder is not null)
                 {
                     shell?.CurrentPage = builder;
-                    builder.AddHunt(query, window, workspace);
+                    builder.AddHunt(query, window, workspace, entry?.Name, entry?.Purpose);
                 }
             }
 
@@ -612,7 +613,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock));
+            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary);
             pages.Add(builder);
             pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));

@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Words;
@@ -18,10 +19,14 @@ public sealed partial class ToastViewModel : ObservableObject
     /// <summary>What a screen reader says for its Open button, naming the note.</summary>
     public string OpenName => AppTexts.SpokenOpenNote.Format(new TextValue("text", Text));
 
+    /// <summary>What a screen reader says for its Undo button, naming the note.</summary>
+    public string UndoName => AppTexts.SpokenUndoNote.Format(new TextValue("text", Text));
+
     private readonly Action<ToastViewModel> close;
     private readonly Action<ToastViewModel> held;
     private readonly Action<string>? open;
     private readonly string? opens;
+    private readonly ICommand? undo;
 
     internal ToastViewModel(ToastEventArgs note, Action<ToastViewModel> close, Action<ToastViewModel> held, Action<string>? open)
     {
@@ -29,13 +34,23 @@ public sealed partial class ToastViewModel : ObservableObject
         IsFailure = note.IsFailure;
         Stays = note.Stays;
         opens = note.Opens;
+        undo = note.Undo;
         this.close = close;
         this.held = held;
         this.open = open;
+
+        // Its Undo is off once what it tells of can no longer be undone, as when another thing was since.
+        if (undo is not null)
+        {
+            undo.CanExecuteChanged += (_, _) => UndoCommand.NotifyCanExecuteChanged();
+        }
     }
 
     /// <summary>Whether it has an Open button: it is about a page, and the window can show pages.</summary>
     public bool CanOpen => opens is not null && open is not null;
+
+    /// <summary>Whether it has an Undo button: what it tells of can be undone, from the page as well.</summary>
+    public bool CanUndo => undo is not null;
 
     /// <summary>What it says.</summary>
     public string Text { get; }
@@ -71,4 +86,14 @@ public sealed partial class ToastViewModel : ObservableObject
         open!(opens!);
         close(this);
     }
+
+    // Undoes what it tells of, and goes.
+    [RelayCommand(CanExecute = nameof(MayUndo))]
+    private void Undo()
+    {
+        undo!.Execute(null);
+        close(this);
+    }
+
+    private bool MayUndo() => undo?.CanExecute(null) == true;
 }

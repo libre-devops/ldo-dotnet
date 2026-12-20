@@ -1119,7 +1119,12 @@ public sealed class BuilderPageViewModelTests
 
         page.AddHunt("DeviceInfo | take 1", HuntWindow.LastHour, null);
         Assert.AreEqual((HuntWindows.Name(HuntWindow.LastHour), string.Empty), (((HuntStepViewModel)page.Selected!).Window.Value, ((HuntStepViewModel)page.Selected!).Workspace));
-        Assert.AreEqual(4, page.Steps.Count);
+        Assert.AreEqual((string.Empty, string.Empty), (page.Selected!.Name, page.Selected.Purpose), "A query typed on Hunting is named here.");
+
+        // One from the library comes with its name and description.
+        page.AddHunt("DeviceEvents | take 5", HuntWindow.LastMonth, null, "New local administrators", "Finds accounts added to a local Administrators group.");
+        Assert.AreEqual(("New local administrators", "Finds accounts added to a local Administrators group."), (page.Selected!.Name, page.Selected.Purpose));
+        Assert.AreEqual(5, page.Steps.Count);
         Assert.ThrowsExactly<ArgumentNullException>(() => page.AddHunt(null!, HuntWindow.LastDay, null));
     }
 
@@ -1319,6 +1324,314 @@ public sealed class BuilderPageViewModelTests
 
         Assert.AreEqual(("Step 2: SOC has no issue type Epic. Select another issue type.", false, code), (page.ProblemText, page.IsDirty, page.CodeText));
         Assert.AreEqual("Epic", ((JiraIssueStepViewModel)page.Steps[1]).Type, "What the runbook says is kept until the person picks another.");
+    }
+
+    // A copy goes straight after its step: a new id, its settings, a copy's name, and the step it
+    // runs only if, which is before both. A hunt keeps the columns it is given by a step before it.
+    [TestMethod]
+    public void A_step_duplicated_goes_after_it_with_a_new_id_its_settings_and_a_copys_name()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Chain";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("alerts"));
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel deep = (HuntStepViewModel)page.Selected!;
+        deep.Name = "Deep";
+        deep.Purpose = "Looks deeper.";
+        deep.UseName = "ids";
+        deep.AddUseCommand.Execute(null);
+        deep.Query = "AlertEvidence\n| where AlertId in (ids)";
+        deep.Workspace = "law-soc";
+        deep.Window.ChooseCommand.Execute(deep.Window.Choices.Single(choice => choice.Value == HuntWindows.Name(HuntWindow.LastWeek)));
+        deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        page.AddCommand.Execute(Block("jira"));
+        ((JiraRecordStepViewModel)page.Selected!).Issue = "OPS-123";
+        Assert.AreEqual((true, false, false), (page.DuplicateCommand.CanExecute(deep), page.DuplicateCommand.CanExecute(page.Steps[0]), page.DuplicateCommand.CanExecute(null)), "A runbook has one sign-in.");
+        Assert.AreEqual("Duplicate Deep", deep.DuplicateName);
+
+        page.DuplicateCommand.Execute(deep);
+
+        HuntStepViewModel copy = (HuntStepViewModel)page.Selected!;
+        Assert.AreEqual("sign-in alerts hunt hunt-2 jira", Ids(page));
+        Assert.AreEqual(("Deep (copy)", "Looks deeper."), (copy.Name, copy.Purpose));
+        Assert.AreEqual((deep.Query, deep.Workspace, deep.Window.Value, deep.Expect.Value), (copy.Query, copy.Workspace, copy.Window.Value, copy.Expect.Value));
+        Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), copy.Condition());
+        Assert.AreEqual(new HuntUse("alerts", deep.Uses.Single().Use.Column, "ids"), copy.Uses.Single().Use);
+        Assert.AreEqual((string.Empty, true), (page.ProblemText, page.IsDirty));
+        Assert.AreEqual("alerts hunt hunt-2", Waits(page, "jira"), "The record waits for the copy too, as for any check before it.");
+
+        // Moved above the step it asked about, a step's condition and columns no longer ask about a
+        // step before it: its copy runs always, given nothing.
+        page.UpCommand.Execute(deep);
+        page.DuplicateCommand.Execute(deep);
+
+        HuntStepViewModel moved = (HuntStepViewModel)page.Steps[2];
+        Assert.AreEqual(("sign-in hunt hunt-3 alerts hunt-2 jira", "Deep (copy)"), (Ids(page), moved.Name));
+        Assert.AreEqual((null, 0), (moved.Condition(), moved.Uses.Count));
+        Assert.AreSame(moved, page.Selected);
+        page.DuplicateCommand.Execute(new PlainStepViewModel(Block("pim-read"), "elsewhere"));
+        Assert.HasCount(6, page.Steps, "A step not in the runbook is not copied.");
+    }
+
+    // One of the person's own runbooks copied opens as a team runbook's copy does: a copy's name,
+    // not saved, and saved under an id of its own. Changes not saved are asked about first.
+    [TestMethod]
+    public void An_own_runbook_copied_opens_unsaved_under_a_copys_name_and_saves_as_a_new_one()
+    {
+        own.Keep([.. Team.Select(runbook => runbook with { Id = "mine", Name = "Mine" })]);
+        BuilderPageViewModel page = Page();
+        page.OpenCommand.Execute(page.Mine.Single());
+
+        page.CopyMineCommand.Execute(page.Mine.Single());
+
+        Assert.AreEqual(("Mine (copy)", null, true, false), (page.DraftName, page.EditingId, page.IsDirty, page.IsSaved));
+        Assert.AreEqual(("sign-in pim updates jira", false), (Ids(page), page.Mine.Single().IsOpen));
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual("mine mine-copy", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
+        Assert.AreEqual("Mine", own.Read().Runbooks[0].Name, "The runbook copied is left as it was.");
+
+        // The rail's menu copies one here; changes not saved are asked about first.
+        page.DraftPurpose = "Changed";
+        Assert.IsTrue(page.Copy("runs/mine"));
+        Assert.AreEqual(("Mine (copy) has unsaved changes.", "mine-copy"), (page.UnsavedText, page.EditingId));
+        page.DiscardCommand.Execute(null);
+        Assert.AreEqual(("Mine (copy)", null, true), (page.DraftName, page.EditingId, page.IsDirty));
+        Assert.IsFalse(page.Copy("runs/not-mine"));
+        page.CopyMineCommand.Execute(null);
+        Assert.AreEqual("Mine (copy)", page.DraftName);
+    }
+
+    // Remove can be undone, once: the step goes back where it was with its settings, and a step that
+    // runs only if it asks about it again. The page says so beside Undo, and so does a note.
+    [TestMethod]
+    public void A_step_removed_is_put_back_where_it_was_with_its_settings_and_the_conditions_that_ask_about_it()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Chain";
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)page.Selected!;
+        alerts.Name = "Queue";
+        page.AddCommand.Execute(Block("approvals"));
+        BuilderStepViewModel approvals = page.Selected!;
+        approvals.OnlyIfSteps.ChooseCommand.Execute(approvals.OnlyIfSteps.Choices.Single(choice => choice.Value == "alerts"));
+        string code = page.CodeText;
+        Assert.AreEqual((false, false, string.Empty), (page.HasRemoved, page.UndoRemoveCommand.CanExecute(null), page.UndoName));
+
+        page.RemoveCommand.Execute(alerts);
+
+        Assert.AreEqual(("Removed Queue.", "Undo removing Queue", true), (page.RemovedText, page.UndoName, page.UndoRemoveCommand.CanExecute(null)));
+        Assert.StartsWith("Step 2: ", page.ProblemText, "What runs only if it asks about a step that's gone.");
+        ToastEventArgs note = toasts[^1];
+        Assert.AreEqual(("Removed Queue.", true), (note.Text, note.Undo!.CanExecute(null)));
+
+        page.UndoRemoveCommand.Execute(null);
+
+        Assert.AreEqual("sign-in alerts approvals", Ids(page));
+        Assert.AreSame(alerts, page.Steps[1]);
+        Assert.AreSame(alerts, page.Selected);
+        Assert.AreEqual(("Queue", string.Empty, code), (alerts.Name, page.ProblemText, page.CodeText));
+        Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), approvals.Condition());
+        Assert.AreEqual((false, false, false), (page.HasRemoved, page.UndoRemoveCommand.CanExecute(null), note.Undo.CanExecute(null)));
+        SpokenLines.AssertEachSaysWhatItIs(page);
+
+        // One level: another remove takes the place of the first, whose note's Undo goes off. The id
+        // of the step removed stays its own while it can be put back.
+        page.RemoveCommand.Execute(alerts);
+        ToastEventArgs first = toasts[^1];
+        page.AddCommand.Execute(Block("alerts"));
+        Assert.AreEqual("sign-in approvals alerts-2", Ids(page));
+        page.RemoveCommand.Execute(page.Steps[2]);
+        Assert.AreEqual((false, "Removed Check alerts."), (first.Undo!.CanExecute(null), page.RemovedText));
+        toasts[^1].Undo!.Execute(null);
+        Assert.AreEqual(("sign-in approvals alerts-2", false), (Ids(page), page.HasRemoved));
+
+        // A sign-in goes back first; once another is added it can't go back, and Undo goes.
+        page.RemoveCommand.Execute(page.Steps[0]);
+        page.UndoRemoveCommand.Execute(null);
+        Assert.AreEqual("sign-in approvals alerts-2", Ids(page));
+        page.RemoveCommand.Execute(page.Steps[0]);
+        page.AddCommand.Execute(Block("sign-in"));
+        Assert.AreEqual(("sign-in approvals alerts-2", false, false), (Ids(page), page.HasRemoved, page.UndoRemoveCommand.CanExecute(null)));
+
+        // Opening another runbook lets go of the step removed.
+        page.RemoveCommand.Execute(page.Steps[1]);
+        ToastEventArgs last = toasts[^1];
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+        Assert.AreEqual((false, false, 0), (page.HasRemoved, last.Undo!.CanExecute(null), page.Steps.Count));
+        last.Undo.Execute(null);
+        Assert.IsEmpty(page.Steps);
+    }
+
+    // A hunt from the library fills in its card: name, description, query, time range and
+    // workspace, to change as any other. A query typed is asked about before it is replaced, and
+    // kept if the person says so; one the library has, unchanged, is not asked about.
+    [TestMethod]
+    public void A_hunt_from_the_library_fills_in_its_card_and_asks_before_it_replaces_a_query_typed()
+    {
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, library: Hunts) { DraftName = "Library" };
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        Assert.AreEqual((true, null, false), (hunt.HasLibrary, hunt.LibraryField.Chosen, hunt.IsAskingReplace));
+        Assert.AreEqual(
+            "New local administrators, Finds accounts added to a local Administrators group.|Devices behind on updates, Runbook: Windows 11 daily checks|Admins added, The daily checks' own.",
+            string.Join('|', hunt.LibraryField.Choices));
+
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[1];
+
+        Assert.AreEqual(("Devices behind on updates", string.Empty, Hunts.Entries[1].StepQuery, "law-soc"), (hunt.Name, hunt.Purpose, hunt.Query, hunt.Workspace));
+        Assert.AreEqual((HuntWindows.Name(HuntWindow.LastWeek), "none"), (hunt.Window.Value, hunt.Expect.Value));
+        Assert.AreSame(Hunts.Entries[1], hunt.LibraryField.Chosen!.Item);
+
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[0];
+        Assert.AreEqual(("New local administrators", "Finds accounts added to a local Administrators group.", HuntWindows.Name(HuntWindow.LastDay), string.Empty, false), (hunt.Name, hunt.Purpose, hunt.Window.Value, hunt.Workspace, hunt.IsAskingReplace));
+
+        hunt.Query += "\n| take 10";
+        Assert.IsNull(hunt.LibraryField.Chosen, "The query is no longer the library's.");
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[1];
+
+        Assert.AreEqual((true, "Replace the query in this step with Devices behind on updates?"), (hunt.IsAskingReplace, hunt.ReplaceText));
+        Assert.AreEqual(("New local administrators", true), (hunt.Name, hunt.Query.EndsWith("| take 10", StringComparison.Ordinal)));
+        Assert.AreSame(Hunts.Entries[1], hunt.LibraryField.Chosen!.Item, "The box shows the hunt picked while it asks.");
+        hunt.KeepQueryCommand.Execute(null);
+        Assert.AreEqual((false, string.Empty, null), (hunt.IsAskingReplace, hunt.ReplaceText, hunt.LibraryField.Chosen));
+        Assert.IsTrue(hunt.Query.EndsWith("| take 10", StringComparison.Ordinal));
+        hunt.ReplaceCommand.Execute(null);
+        Assert.AreEqual("New local administrators", hunt.Name, "Nothing is asked, so nothing is replaced.");
+
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[1];
+        hunt.ReplaceCommand.Execute(null);
+
+        Assert.AreEqual((false, "Devices behind on updates", Hunts.Entries[1].StepQuery), (hunt.IsAskingReplace, hunt.Name, hunt.Query));
+        Assert.AreEqual(string.Empty, page.ProblemText);
+        SpokenLines.AssertEachSaysWhatItIs(page);
+        page.SaveCommand.Execute(null);
+        HuntStepSettings saved = (HuntStepSettings)own.Read().Runbooks.Single().Steps.Single();
+        Assert.AreEqual(("Devices behind on updates", "law-soc", HuntWindow.LastWeek, Hunts.Entries[1].StepQuery), (saved.Basics.Name, saved.Workspace?.Value, saved.Window, saved.Query));
+        BuilderPageViewModel plain = Page();
+        plain.AddCommand.Execute(Block("hunt"));
+        Assert.IsFalse(((HuntStepViewModel)plain.Selected!).HasLibrary, "Without a library, a hunt's card offers none.");
+    }
+
+    // Each runbook to start from opens as any runbook does, not saved, and waits as its order gives,
+    // with nothing wrong but what is left to pick: a role, an issue, a project, and the query of a
+    // hunt the library has none for. Its hunts are the library's where it has them, the team's first.
+    [TestMethod]
+    public void Each_runbook_to_start_from_opens_unsaved_with_nothing_left_to_do_but_its_picks()
+    {
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, library: Hunts);
+        List<string> left = [];
+        Assert.AreEqual("Morning check|Device investigation|Weekly check|Shift handover", string.Join('|', page.Starts));
+        Assert.AreEqual("Start from Morning check", page.Starts[0].StartName);
+
+        foreach (StartingShape shape in page.Starts)
+        {
+            page.NewCommand.Execute(null);
+            page.DiscardCommand.Execute(null);
+            Assert.AreEqual((true, true), (page.ShowsStarts, page.StartFromCommand.CanExecute(shape)));
+
+            page.StartFromCommand.Execute(shape);
+
+            Assert.AreEqual((shape.Name, shape.Purpose, null, true, false), (page.DraftName, page.DraftPurpose, page.EditingId, page.IsDirty, page.ShowsStarts));
+            Assert.AreEqual(string.Empty, page.WaitsChangedText, shape.Name);
+            left.Add($"{shape.Name}: {FillPicks(page)}");
+            Assert.AreEqual((string.Empty, true), (page.ProblemText, page.SaveCommand.CanExecute(null)), shape.Name);
+        }
+
+        Assert.AreEqual(
+            "Morning check: Step 2: Role is required. Step 5: Query is required. Step 7: Issue is required.|"
+            + "Device investigation: Step 2: Query is required. Step 3: Query is required. Step 4: Query is required. Step 5: Project is required.|"
+            + "Weekly check: Step 6: Issue is required.|"
+            + "Shift handover: ",
+            string.Join('|', left));
+    }
+
+    // The morning check's hunts as the library has them: a team's own before a runbook's of one id,
+    // and a runbook's as its step holds it, in its workspace.
+    [TestMethod]
+    public void A_runbook_started_from_takes_the_librarys_hunts_and_keeps_what_was_typed()
+    {
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, library: Hunts) { DraftName = "Laptop look", InputName = "seen" };
+        page.AddInputCommand.Execute(null);
+
+        page.StartFromCommand.Execute(page.Starts[1]);
+
+        Assert.AreEqual(("Laptop look", "Asks for a device at Run, runs three hunts on it and creates a Jira issue if it's missing security updates."), (page.DraftName, page.DraftPurpose));
+        Assert.AreEqual("seen device", string.Join(' ', page.Inputs.Select(input => input.Input.Name)));
+        Assert.AreEqual("sign-in fixes processes events raise", Ids(page));
+        Assert.AreEqual(new StepCondition("fixes", StepTest.FoundSome), page.Steps[4].Condition());
+        Assert.AreEqual((false, false), (page.ShowsStarts, page.StartFromCommand.CanExecute(page.Starts[0])));
+        page.StartFromCommand.Execute(page.Starts[0]);
+        page.StartFromCommand.Execute(null);
+        Assert.AreEqual("sign-in fixes processes events raise", Ids(page), "Never over steps.");
+
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+        page.StartFromCommand.Execute(page.Starts[0]);
+        HuntStepViewModel updates = (HuntStepViewModel)page.Steps[3];
+        HuntStepViewModel admins = (HuntStepViewModel)page.Steps[5];
+        Assert.AreEqual(("Devices behind on updates", Hunts.Entries[1].StepQuery, "law-soc", HuntWindows.Name(HuntWindow.LastWeek), "any"), (updates.Name, updates.Query, updates.Workspace, updates.Window.Value, updates.Expect.Value));
+        Assert.AreEqual(("New local administrators", Hunts.Entries[0].Query, "none"), (admins.Name, admins.Query, admins.Expect.Value));
+        Assert.AreEqual(("Real-time protection off", string.Empty), (page.Steps[4].Name, ((HuntStepViewModel)page.Steps[4]).Query));
+        Assert.AreEqual((string.Empty, string.Empty), (((PimStepViewModel)page.Steps[1]).Role, ((SignInStepViewModel)page.Steps[0]).Profile), "Nothing of a tenant's is chosen.");
+
+        // Once saved, a runbook is never started again, even with its steps taken out.
+        ((PimStepViewModel)page.Steps[1]).Role = "Security Reader";
+        ((HuntStepViewModel)page.Steps[4]).Query = "DeviceTvmSecureConfigurationAssessment\n| where IsCompliant == 0";
+        ((JiraRecordStepViewModel)page.Steps[6]).Issue = "OPS-123";
+        page.SaveCommand.Execute(null);
+        while (page.Steps.Count > 0)
+        {
+            page.RemoveCommand.Execute(page.Steps[^1]);
+        }
+
+        Assert.AreEqual((false, false), (page.ShowsStarts, page.StartFromCommand.CanExecute(page.Starts[0])));
+    }
+
+    // The team's hunts and their runbooks', as the settings file gives them: a runbook's hunt holds
+    // its query as its step has it, and runs in a workspace.
+    private static readonly HuntLibrary Hunts = new(
+    [
+        new HuntEntry("admins", "New local administrators", "Finds accounts added to a local Administrators group.", "DeviceEvents\n| where ActionType == \"UserAccountAddedToLocalGroup\"", null, HuntWindow.LastDay),
+        new HuntEntry("updates", "Devices behind on updates", null, "let device = \"\";\nDeviceTvmSoftwareVulnerabilities\n| where DeviceName =~ device", "Windows 11 daily checks", HuntWindow.LastWeek, "law-soc", "DeviceTvmSoftwareVulnerabilities\n| where DeviceName =~ device"),
+        new HuntEntry("admins", "Admins added", "The daily checks' own.", "DeviceEvents\n| take 5", "Windows 11 daily checks"),
+    ]);
+
+    // What each step of a runbook started from was left without, filled in as the person would pick it.
+    private static string FillPicks(BuilderPageViewModel page)
+    {
+        List<string> left = [];
+        foreach (BuilderStepViewModel step in page.Steps)
+        {
+            if (step.Problem() is not { } problem)
+            {
+                continue;
+            }
+
+            left.Add(problem);
+            switch (step)
+            {
+                case PimStepViewModel pim:
+                    pim.Role = "Security Reader";
+                    break;
+                case HuntStepViewModel hunt:
+                    hunt.Query = "DeviceInfo\n| take 10";
+                    break;
+                case JiraRecordStepViewModel record:
+                    record.Issue = "OPS-123";
+                    break;
+                case JiraIssueStepViewModel raise:
+                    raise.Project = "SOC";
+                    break;
+                default:
+                    Assert.Fail(problem);
+                    break;
+            }
+        }
+
+        return string.Join(' ', left);
     }
 
     private static StepBlock Block(string kind) => StepBlock.Of(kind);

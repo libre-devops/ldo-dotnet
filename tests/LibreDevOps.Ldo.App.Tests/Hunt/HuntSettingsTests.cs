@@ -72,5 +72,22 @@ public sealed class HuntSettingsTests
         Assert.AreEqual("let device = \"\";\nlet a_D = dynamic([]);\nT | where D in (a_D)", HuntLibrary.From([], runbooks).Entries.Single().Query);
     }
 
+    // A runbook step made from the library holds the hunt as its runbook's step does: its own query,
+    // given what its new runbook gives, and the workspace it runs in.
+    [TestMethod]
+    public void A_runbooks_hunt_keeps_its_own_query_and_workspace_for_a_runbook_step()
+    {
+        IReadOnlyList<RunbookSettings> runbooks = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","inputs":[{"as":"device","kind":"device"}],"steps":[{"id":"seen","kind":"hunt","query":"T | where D == device","workspace":"law-soc"},{"id":"plain","kind":"hunt","query":"T"}]}}
+            """));
+
+        IReadOnlyList<HuntEntry> entries = HuntLibrary.From([new HuntEntry("own", "Own", null, "U")], runbooks).Entries;
+
+        Assert.AreEqual(("T | where D == device", "law-soc"), (entries[1].ForStep, entries[1].Workspace));
+        Assert.AreEqual("let device = \"\";\nT | where D == device", entries[1].Query);
+        Assert.AreEqual(("let device = \"\";\nT", "T"), (entries[2].Query, entries[2].ForStep));
+        Assert.AreEqual(("U", null, null), (entries[0].ForStep, entries[0].StepQuery, entries[0].Workspace));
+    }
+
     private static SettingsTable File(string hunts) => SettingsFile.Parse($$"""{"hunts":{{hunts}}}""", "settings.json");
 }

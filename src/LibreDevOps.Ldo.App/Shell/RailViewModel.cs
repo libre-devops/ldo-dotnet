@@ -91,6 +91,15 @@ public sealed class RailViewModel
         }
     }
 
+    // Opens the builder on a copy of one of the person's own runbooks, not saved.
+    internal void Copy(string page)
+    {
+        if (pages.FirstOrDefault(shown => shown is IEditsRunbooks) is { } builder && ((IEditsRunbooks)builder).Copy(page))
+        {
+            show(builder);
+        }
+    }
+
     internal void OutOfFolder(string page) => Keep(keeper.Change(layout => layout.OutOfFolder(page)));
 
     internal void DeleteFolder(string name) => Keep(keeper.Change(layout => layout.DeleteFolder(name)));

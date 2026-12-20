@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:b="clr-namespace:LibreDevOps.Ldo.App.Builder;assembly=LibreDevOps.Ldo.App"
+             xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Builder"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
              xmlns:runs="clr-namespace:LibreDevOps.Ldo.Desktop.Runs">
@@ -163,6 +164,32 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- A hunt from the library: a line of each in the closed box, as any pick box has -->
+    <DataTemplate x:Key="LibraryBox" DataType="{x:Type b:PickOption}">
+      <StackPanel>
+        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" Visibility="{Binding HasDetail, Converter={StaticResource Show.WhenTrue}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- In the open list, its name over what it is for, wrapped within a width that keeps the list in the window -->
+    <DataTemplate x:Key="LibraryRow" DataType="{x:Type b:PickOption}">
+      <StackPanel MaxWidth="{DynamicResource Width.460}">
+        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding Detail}" TextWrapping="Wrap" Visibility="{Binding HasDetail, Converter={StaticResource Show.WhenTrue}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <local:PickTemplates x:Key="LibraryRows" Box="{StaticResource LibraryBox}" List="{StaticResource LibraryRow}" />
+
+    <!-- The library's hunts to fill a hunt step from: known to the app, so no Refresh, and none is no row at all -->
+    <DataTemplate x:Key="LibraryPick" DataType="{x:Type b:PickField}">
+      <Grid>
+        <ComboBox m:ClosedPick.OpensList="True" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.HelpText="{m:Text builder.hunt.library.tip}" AutomationProperties.Name="{Binding Label}" ItemTemplateSelector="{StaticResource LibraryRows}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text" ToolTip="{Binding Chosen}" />
+        <TextBlock Margin="12,0,32,0" FontSize="{DynamicResource Size.14}" Foreground="{DynamicResource Text.Muted}" IsHitTestVisible="False" Style="{StaticResource Text.Body}" Text="{Binding Prompt}" Visibility="{Binding ShowsPrompt, Converter={StaticResource Show.WhenTrue}}" />
+      </Grid>
+    </DataTemplate>
+
     <!-- Each kind's fields, shown on its card while it is chosen -->
     <!-- What the step is for, which the run page shows; left empty, its kind's own description -->
     <DataTemplate x:Key="PurposeField">
@@ -283,6 +310,26 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:HuntStepViewModel}">
       <StackPanel>
+        <!-- A hunt from the library fills in the step: a query typed is asked about before it is replaced -->
+        <Grid Style="{StaticResource Field}" Visibility="{Binding HasLibrary, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.hunt.library}" ToolTip="{m:Text builder.hunt.library.tip}" />
+          <StackPanel Grid.Column="1">
+            <ContentControl Content="{Binding LibraryField}" ContentTemplate="{StaticResource LibraryPick}" Focusable="False" />
+            <Border Margin="0,8,0,0" Padding="12,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding IsAskingReplace, Converter={StaticResource Show.WhenTrue}}">
+              <StackPanel>
+                <TextBlock AutomationProperties.AutomationId="BuilderHuntReplaceAsk" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" TargetUpdated="OnSaid" Text="{Binding ReplaceText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap" />
+                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                  <Button AutomationProperties.AutomationId="BuilderHuntReplace" Command="{Binding ReplaceCommand}" Content="{m:Text builder.hunt.replace}" Style="{StaticResource Button.Row}" />
+                  <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderHuntKeep" Command="{Binding KeepQueryCommand}" Content="{m:Text builder.hunt.replace.no}" Style="{StaticResource Button.Row}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{DynamicResource Column.128}" />
@@ -691,6 +738,30 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <!-- A runbook a new one can start from: a box as a step to add is, its name over what it does -->
+    <Style x:Key="StartBox" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="8">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </UserControl.Resources>
 
   <Grid Margin="32,24,32,24">
@@ -813,7 +884,13 @@
           <ItemsControl Focusable="False" ItemsSource="{Binding Mine}" Style="{StaticResource YoursList}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button AutomationProperties.AutomationId="BuilderMine" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource ListRow}">
+                <Button AutomationProperties.AutomationId="BuilderMine" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource ListRow}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                  <!-- Right-click, Shift+F10 or the menu key: a copy, opened not saved, as a team runbook's is -->
+                  <Button.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                      <MenuItem AutomationProperties.AutomationId="BuilderCopyMine" Command="{Binding CopyMineCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text builder.copy.mine}" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
                   <StackPanel>
                     <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
@@ -946,6 +1023,13 @@
 
           <!-- The steps, in order, and where a step dragged in would go -->
           <TextBlock Margin="0,20,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
+          <!-- The step removed last, which Undo puts back where it was; the note in the corner says it too -->
+          <Border x:Name="Removed" Margin="0,0,0,8" Padding="14,8" Background="{DynamicResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding HasRemoved, Converter={StaticResource Show.WhenTrue}}">
+            <DockPanel>
+              <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUndo" AutomationProperties.Name="{Binding UndoName}" Click="OnUndoClick" Command="{Binding UndoRemoveCommand}" Content="{m:Text builder.undo}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" ToolTip="{m:Text builder.undo.tip}" />
+              <TextBlock VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderRemoved" Style="{StaticResource Text.Body}" Text="{Binding RemovedText}" TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
           <StackPanel x:Name="Flow" AllowDrop="True" Background="Transparent" DragLeave="OnFlowDragLeave" DragOver="OnFlowDragOver" Drop="OnFlowDrop">
             <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}" Style="{StaticResource Items.HideEmpty}">
               <ItemsControl.ItemTemplate>
@@ -987,6 +1071,9 @@
                             </Button>
                             <Button AutomationProperties.Name="{Binding DownName}" Command="{Binding DataContext.DownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.down}">
                               <Path Data="{StaticResource Icon.Chevron}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                            </Button>
+                            <Button AutomationProperties.AutomationId="BuilderDuplicate" AutomationProperties.Name="{Binding DuplicateName}" Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.duplicate.tip}">
+                              <Path Data="{StaticResource Icon.Duplicate}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
                             </Button>
                             <Button AutomationProperties.AutomationId="BuilderStepRemove" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
                               <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
@@ -1036,7 +1123,30 @@
                   </Style.Triggers>
                 </Style>
               </Border.Style>
-              <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" TextWrapping="Wrap" />
+              <StackPanel>
+                <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" TextWrapping="Wrap" />
+                <!-- A new runbook can start from one of the app's, its picks left to make; never offered over steps -->
+                <StackPanel Margin="0,14,0,0" Visibility="{Binding ShowsStarts, Converter={StaticResource Show.WhenTrue}}">
+                  <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.starts.label}" />
+                  <ItemsControl Margin="0,0,-8,-8" AutomationProperties.AutomationId="BuilderStarts" AutomationProperties.Name="{m:Text builder.starts.label}" Focusable="False" ItemsSource="{Binding Starts}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="2" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Margin="0,0,8,8" AutomationProperties.AutomationId="BuilderStart" AutomationProperties.HelpText="{Binding Purpose}" AutomationProperties.Name="{Binding StartName}" Click="OnStartClick" Command="{Binding DataContext.StartFromCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource StartBox}">
+                          <StackPanel>
+                            <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
             </Border>
             <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.order.note}" TextWrapping="Wrap" />
           </StackPanel>

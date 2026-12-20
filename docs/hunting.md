@@ -199,6 +199,9 @@ found, since it usually goes into a ticket or a chat.
 
 A hunt worth running every shift belongs in a runbook. **Add to runbook**, beside Open a hunt,
 shows the runbook builder with the query added as a hunt step at the end of the runbook being
-built, with the window chosen here and, when it runs in a workspace, that workspace. Give the
-step a name, say what it expects to find, and save ([Your own runbooks](runbooks.md#your-own-runbooks)).
+built, with the window chosen here and, when it runs in a workspace, that workspace. A hunt opened
+from the library and not changed comes with its name and description, and a runbook's hunt as its
+step holds it, without the empty values declared here for what that runbook asks for at Run. Give
+the step a name, say what it expects to find, and save ([Your own runbooks](runbooks.md#your-own-runbooks)).
+The builder's hunt step can also be filled from the library itself, with **From library** on its card.
 A runbook's hunt step goes the other way with **Open in Hunting** on the runbook's page.

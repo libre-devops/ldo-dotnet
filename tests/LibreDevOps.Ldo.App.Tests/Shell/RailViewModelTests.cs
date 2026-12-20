@@ -97,14 +97,14 @@ public sealed class RailViewModelTests
         RailViewModel rail = Rail(keeper);
 
         Assert.AreEqual("Pin to top", Menu(PageEntry(rail, "Team A")));
-        Assert.AreEqual("Edit|Pin to top|Move to Daily|Move to Weekly|Move to new folder|Delete...", Menu(PageEntry(rail, "Mine A")));
+        Assert.AreEqual("Edit|Make a copy|Pin to top|Move to Daily|Move to Weekly|Move to new folder|Delete...", Menu(PageEntry(rail, "Mine A")));
         Assert.AreEqual(string.Empty, Menu(PageEntry(rail, "Incidents")));
         Assert.IsFalse(PageEntry(rail, "Incidents").HasMenu);
 
         Do(PageEntry(rail, "Mine A"), "Move to Weekly");
-        Assert.AreEqual("Edit|Pin to top|Move to Daily|Move to new folder|Remove from Weekly|Delete...", Menu(PageEntry(rail, "Mine A")));
+        Assert.AreEqual("Edit|Make a copy|Pin to top|Move to Daily|Move to new folder|Remove from Weekly|Delete...", Menu(PageEntry(rail, "Mine A")));
         Do(PageEntry(rail, "Mine A"), "Pin to top");
-        Assert.AreEqual("Unpin", Menu(PageEntry(rail, "Mine A")).Split('|')[1]);
+        Assert.AreEqual("Unpin", Menu(PageEntry(rail, "Mine A")).Split('|')[2]);
         Assert.Contains("|Mine A pin|", Drawn(rail));
 
         Do(PageEntry(rail, "Mine A"), "Unpin");
@@ -263,12 +263,31 @@ public sealed class RailViewModelTests
     }
 
     [TestMethod]
+    public void An_own_runbooks_menu_makes_a_copy_of_it_in_the_builder()
+    {
+        RailViewModel rail = Rail(RailLayout.Empty);
+        Builder builder = (Builder)pages[4];
+
+        Do(PageEntry(rail, "Mine B"), "Make a copy");
+        Assert.AreEqual("runs/mine-b", builder.Copied[^1]);
+        Assert.AreSame(builder, current);
+
+        // A runbook the builder does not have leaves the page as it was.
+        current = pages[0];
+        builder.Has = false;
+        Do(PageEntry(rail, "Mine A"), "Make a copy");
+        Assert.AreSame(pages[0], current);
+        Assert.AreEqual("Pin to top", Menu(PageEntry(rail, "Team A")), "A team runbook is copied in the builder, where its copy is made.");
+    }
+
+    [TestMethod]
     public void Without_a_builder_the_edit_and_delete_items_do_nothing()
     {
         pages[4] = new Page("builder", "My runbooks", RailPlace.OwnRunbooks);
         RailViewModel rail = Rail(RailLayout.Empty);
 
         Do(PageEntry(rail, "Mine A"), "Edit");
+        Do(PageEntry(rail, "Mine A"), "Make a copy");
 
         Assert.AreSame(pages[0], current);
     }
@@ -332,10 +351,12 @@ public sealed class RailViewModelTests
         public override RailPlace Place => place;
     }
 
-    // The My runbooks page, noting each runbook it was asked to open.
+    // The My runbooks page, noting each runbook it was asked to open or copy.
     private sealed class Builder() : PageViewModel("builder", "My runbooks"), IEditsRunbooks
     {
         public List<(string Page, bool Delete)> Asked { get; } = [];
+
+        public List<string> Copied { get; } = [];
 
         public bool Has { get; set; } = true;
 
@@ -344,6 +365,12 @@ public sealed class RailViewModelTests
         public bool Edit(string pageId, bool askDelete)
         {
             Asked.Add((pageId, askDelete));
+            return Has;
+        }
+
+        public bool Copy(string pageId)
+        {
+            Copied.Add(pageId);
             return Has;
         }
     }

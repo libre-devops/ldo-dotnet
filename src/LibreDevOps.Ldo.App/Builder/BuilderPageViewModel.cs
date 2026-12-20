@@ -57,6 +57,15 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     // What steps pick from: the profile's roles, workspaces and Jira. Without them, nothing is listed.
     private readonly BuilderLists? lists;
 
+    // The team's hunts, which a hunt step can be filled from and a starting runbook's hunts are.
+    private readonly HuntLibrary library;
+
+    // The step removed last and where it was, while it can be put back: one level.
+    private (BuilderStepViewModel Step, int Index)? removed;
+
+    // Undo on the note said for that step: it is off once another step is removed or the runbook goes.
+    private RelayCommand? removedUndo;
+
     // Set while the JSON is written from the blocks, so it is not read back as if typed.
     private bool writingCode;
 
@@ -72,10 +81,12 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <param name="picker">Asks which file to import; without one, none is imported.</param>
     /// <param name="checks">Which checks a hunt's query gets, as on the Hunting page; the app's own when not given.</param>
     /// <param name="lists">What steps pick their roles, workspaces and Jira issues from; none when not given.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null)
+    /// <param name="library">The team's hunts, which a hunt step can be filled from; none when not given.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null, HuntLibrary? library = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
         this.lists = lists;
+        this.library = library ?? HuntLibrary.Empty;
         this.checks = checks ?? new KqlChecks();
         this.checks.PropertyChanged += (_, _) => CheckQueries();
         this.own = own;
@@ -117,6 +128,23 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether it has any.</summary>
     public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>The runbooks a new, empty runbook can start from, each a set of steps with nothing of a tenant's chosen.</summary>
+    public IReadOnlyList<StartingShape> Starts { get; } = StartingShapes.All;
+
+    /// <summary>Whether they are offered: only for a new runbook with no steps.</summary>
+    public bool ShowsStarts => !HasSteps && !IsSaved;
+
+    /// <summary>What the page says once a step is removed, beside Undo; empty when there is none to put back.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRemoved), nameof(UndoName))]
+    public partial string RemovedText { get; private set; } = string.Empty;
+
+    /// <summary>Whether there is a step removed to put back.</summary>
+    public bool HasRemoved => RemovedText.Length > 0;
+
+    /// <summary>What a screen reader says for Undo, naming the step it puts back; empty when there is none.</summary>
+    public string UndoName => removed is { } gone ? AppTexts.BuilderUndoSpoken.Format(new TextValue("name", gone.Step.Title)) : string.Empty;
 
     /// <summary>
     /// The steps as the runbook's diagram draws them, column by column: placed from what each
@@ -178,8 +206,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>The id of the person's runbook being changed, or null for one not saved yet.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSaved), nameof(StateText))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(IsSaved), nameof(StateText), nameof(ShowsStarts))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(StartFromCommand))]
     public partial string? EditingId { get; private set; }
 
     /// <summary>Whether it has been saved, so can be deleted.</summary>
@@ -296,9 +324,15 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             }
 
             index = 0;
+
+            // A sign-in removed can't go back beside a new one, so Undo is not offered for it.
+            if (removed?.Step.Kind == "sign-in")
+            {
+                Remember(null, null);
+            }
         }
 
-        BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Steps.Select(step => step.Id), block.Kind)), RunsOn());
+        BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Ids(), block.Kind)), RunsOn());
         Steps.Insert(Math.Clamp(index, First, Steps.Count), added);
         Selected = added;
     }
@@ -306,16 +340,20 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>
     /// Adds a hunt step at the end of the runbook being built, holding a query from the Hunting
     /// page with its window and workspace, and chooses it, so its name and what it expects can be
-    /// set next.
+    /// set next. A hunt from the library comes with its name and description.
     /// </summary>
     /// <param name="query">The query.</param>
     /// <param name="window">How far back it looks.</param>
     /// <param name="workspace">The workspace it runs in, or null for Defender XDR.</param>
-    public void AddHunt(string query, HuntWindow window, string? workspace)
+    /// <param name="name">The step's name, or null to leave it to the person.</param>
+    /// <param name="purpose">What it is for, or null.</param>
+    public void AddHunt(string query, HuntWindow window, string? workspace, string? name = null, string? purpose = null)
     {
         ArgumentNullException.ThrowIfNull(query);
         Insert(StepBlock.Of("hunt"), Steps.Count);
         HuntStepViewModel hunt = (HuntStepViewModel)Selected!;
+        hunt.Name = name ?? string.Empty;
+        hunt.Purpose = purpose ?? string.Empty;
         hunt.Query = query;
         hunt.Workspace = workspace ?? string.Empty;
         hunt.Window.ChooseCommand.Execute(hunt.Window.Choices.FirstOrDefault(choice => choice.Value == HuntWindows.Name(window)));
@@ -425,6 +463,70 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
     }
 
+    // One of the person's own runbooks, copied as a team runbook is: opened under a new name, not
+    // saved, with a new id once it is. Changes not saved are dealt with first, so the copy is of
+    // the runbook as kept then.
+    [RelayCommand]
+    private void CopyMine(RunbookItem? item)
+    {
+        if (item is not null)
+        {
+            string id = item.Settings.Id;
+            Leave(() =>
+            {
+                if (Mine.FirstOrDefault(kept => kept.Settings.Id == id) is { } now)
+                {
+                    Load(now.Settings with { Name = AppTexts.BuilderCopyName.Format(new TextValue("name", now.Name)) }, null, dirty: true);
+                }
+            });
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Copy(string pageId)
+    {
+        if (Mine.FirstOrDefault(item => RunbookPageViewModel.IdFor(item.Settings.Id) == pageId) is not { } item)
+        {
+            return false;
+        }
+
+        CopyMine(item);
+        return true;
+    }
+
+    // A new runbook with no steps starts from one of the app's: what was typed (its name, what it
+    // is for, what it asks for at Run) is kept, and the rest is the starting runbook's, not saved.
+    [RelayCommand(CanExecute = nameof(CanStartFrom))]
+    private void StartFrom(StartingShape? shape)
+    {
+        if (shape is null || !CanStartFrom(shape))
+        {
+            return;
+        }
+
+        RunbookSettings start = shape.For(library);
+        List<RunInput> inputs = [.. Inputs.Select(input => input.Input)];
+        foreach (RunInput input in start.Inputs ?? [])
+        {
+            if (inputs.Count < MostInputs && inputs.TrueForAll(kept => kept.Name != input.Name))
+            {
+                inputs.Add(input);
+            }
+        }
+
+        Load(
+            start with
+            {
+                Name = DraftName.Trim() is { Length: > 0 } name ? name : start.Name,
+                Purpose = DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : start.Purpose,
+                Inputs = inputs.Count > 0 ? inputs : null,
+            },
+            null,
+            dirty: true);
+    }
+
+    private bool CanStartFrom(StartingShape? shape) => shape is not null && ShowsStarts;
+
     [RelayCommand]
     private void Discard() => GoOn();
 
@@ -489,6 +591,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     // Not a sign-in, which stays first, nor the last.
     private bool CanDown(BuilderStepViewModel? step) => step is not null && step.Kind != "sign-in" && Steps.IndexOf(step) is var at && at >= 0 && at < Steps.Count - 1;
 
+    // A step removed can be put back, where it was, until another is removed or the runbook goes:
+    // the page says so with Undo, and so does a note.
     [RelayCommand]
     private void Remove(BuilderStepViewModel? step)
     {
@@ -497,6 +601,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             return;
         }
 
+        int at = Steps.IndexOf(step);
         Unwatch(step);
         if (Selected == step)
         {
@@ -504,6 +609,99 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         _ = Steps.Remove(step);
+        RelayCommand undo = new(() => PutBack(step), () => removed?.Step == step && CanPutBack());
+        Remember((step, at), undo);
+        Toast(new ToastEventArgs(RemovedText, undo: undo));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndoRemove))]
+    private void UndoRemove()
+    {
+        if (removed is { } gone)
+        {
+            PutBack(gone.Step);
+        }
+    }
+
+    private bool CanUndoRemove() => removed is not null && CanPutBack();
+
+    // A sign-in goes back only while the runbook has none: there is one, and it is first.
+    private bool CanPutBack() => removed is { } gone && (gone.Step.Kind != "sign-in" || Steps.All(step => step.Kind != "sign-in"));
+
+    // The step goes back where it was, with its settings: the steps that ran only if it, or were
+    // given its rows, still name it by its id, so they ask about it again.
+    private void PutBack(BuilderStepViewModel step)
+    {
+        if (removed is not { } gone || gone.Step != step || !CanPutBack())
+        {
+            return;
+        }
+
+        Remember(null, null);
+        Steps.Insert(step.Kind == "sign-in" ? 0 : Math.Clamp(gone.Index, First, Steps.Count), Watch(step, RunsOn()));
+        Selected = step;
+    }
+
+    // What can be put back changed: the page's words and its Undo, and the last note's Undo.
+    private void Remember((BuilderStepViewModel Step, int Index)? step, RelayCommand? undo)
+    {
+        removed = step;
+        RelayCommand? was = removedUndo;
+        removedUndo = undo;
+        RemovedText = step is { } gone ? AppTexts.BuilderRemoved.Format(new TextValue("name", gone.Step.Title)) : string.Empty;
+        OnPropertyChanged(nameof(UndoName));
+        UndoRemoveCommand.NotifyCanExecuteChanged();
+        was?.NotifyCanExecuteChanged();
+    }
+
+    // A copy straight after the step: a new id, the same settings, its name marked as a copy's, and
+    // what it runs only if kept where it still asks about a step before it. A hunt keeps the
+    // columns it is given by steps before it.
+    [RelayCommand(CanExecute = nameof(CanDuplicate))]
+    private void Duplicate(BuilderStepViewModel? step)
+    {
+        if (step is null || !CanDuplicate(step))
+        {
+            return;
+        }
+
+        int at = Steps.IndexOf(step);
+        HashSet<string> before = [.. Steps.Take(at).Select(each => each.Id)];
+        StepSettings settings = step.ToSettings(StepOrder.After(Steps)[at], string.Empty);
+        StepBasics basics = settings.Basics with
+        {
+            Id = StepOrder.IdFor(step.Id, Ids(), step.Kind),
+            Name = AppTexts.BuilderCopyName.Format(new TextValue("name", step.Title)),
+            OnlyIf = settings.Basics.OnlyIf is { } onlyIf && before.Contains(onlyIf.StepId) ? onlyIf : null,
+        };
+        if (settings is HuntStepSettings hunt)
+        {
+            List<HuntUse> uses = [.. (hunt.Uses ?? []).Where(use => before.Contains(use.Step))];
+            settings = hunt with { Basics = basics, Uses = uses.Count > 0 ? uses : null };
+        }
+        else
+        {
+            settings = settings with { Basics = basics };
+        }
+
+        BuilderStepViewModel copied = Watch(BuilderStepViewModel.From(settings), RunsOn());
+        Steps.Insert(at + 1, copied);
+        Selected = copied;
+    }
+
+    // Any step but a sign-in, of which a runbook has one.
+    private bool CanDuplicate(BuilderStepViewModel? step) => step is not null && step.Kind != "sign-in" && Steps.Contains(step);
+
+    // The ids taken: the steps', and the step removed last while it can be put back.
+    private List<string> Ids()
+    {
+        List<string> ids = [.. Steps.Select(step => step.Id)];
+        if (removed is { } gone)
+        {
+            ids.Add(gone.Step.Id);
+        }
+
+        return ids;
     }
 
     [RelayCommand]
@@ -838,6 +1036,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     {
         loading = true;
         Selected = null;
+        Remember(null, null);
         foreach (BuilderStepViewModel step in Steps)
         {
             Unwatch(step);
@@ -908,6 +1107,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         if (step is HuntStepViewModel hunt)
         {
             hunt.Checks = checks;
+            hunt.Library = library;
         }
 
         step.RunsOn(profile);
@@ -982,8 +1182,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     private void OnStepsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasSteps));
+        OnPropertyChanged(nameof(ShowsStarts));
         UpCommand.NotifyCanExecuteChanged();
         DownCommand.NotifyCanExecuteChanged();
+        DuplicateCommand.NotifyCanExecuteChanged();
+        StartFromCommand.NotifyCanExecuteChanged();
+        UndoRemoveCommand.NotifyCanExecuteChanged();
+        removedUndo?.NotifyCanExecuteChanged();
         Changed();
     }
 

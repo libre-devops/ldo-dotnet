@@ -20,6 +20,9 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>What a screen reader says for its Remove button, naming the step.</summary>
     public string RemoveName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderRemove.Format()), new TextValue("item", Title));
 
+    /// <summary>What a screen reader says for its Duplicate button, naming the step.</summary>
+    public string DuplicateName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderDuplicate.Format()), new TextValue("item", Title));
+
     /// <summary>What a screen reader says for its Move up button, naming the step.</summary>
     public string UpName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderUp.Format()), new TextValue("item", Title));
 
@@ -93,7 +96,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Its own name, or empty for its kind's.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(HeaderName), nameof(RemoveName), nameof(UpName), nameof(DownName))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(HeaderName), nameof(RemoveName), nameof(DuplicateName), nameof(UpName), nameof(DownName))]
     public partial string Name { get; set; }
 
     /// <summary>What its card says it is.</summary>

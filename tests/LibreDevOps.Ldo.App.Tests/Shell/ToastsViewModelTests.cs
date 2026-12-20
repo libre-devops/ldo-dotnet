@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using Microsoft.Extensions.Time.Testing;
 
@@ -57,6 +58,35 @@ public sealed class ToastsViewModelTests
 
         Assert.AreEqual("runs/morning", opened.Single());
         Assert.AreEqual("Copied.", toasts.Items.Single().Text);
+    }
+
+    // A note telling of something that can be undone has Undo: pressed, it undoes it and goes. Once
+    // it can no longer be undone, as when something else was since, its Undo is off.
+    [TestMethod]
+    public void A_note_with_undo_undoes_what_it_tells_of_and_goes_and_its_undo_is_off_once_it_cannot()
+    {
+        ToastsViewModel toasts = new(clock);
+        bool may = true;
+        int undone = 0;
+        RelayCommand undo = new(() => undone++, () => may);
+        toasts.Show(new ToastEventArgs("Removed Failed sign-ins.", undo: undo));
+        toasts.Show(new ToastEventArgs("Copied."));
+        ToastViewModel removed = toasts.Items[0];
+        int told = 0;
+        removed.UndoCommand.CanExecuteChanged += (_, _) => told++;
+
+        Assert.AreEqual((true, false), (removed.CanUndo, toasts.Items[1].CanUndo));
+        Assert.IsFalse(toasts.Items[1].UndoCommand.CanExecute(null));
+        Assert.AreEqual("Undo for notification: Removed Failed sign-ins.", removed.UndoName);
+
+        may = false;
+        undo.NotifyCanExecuteChanged();
+        Assert.AreEqual((1, false), (told, removed.UndoCommand.CanExecute(null)));
+
+        may = true;
+        undo.NotifyCanExecuteChanged();
+        removed.UndoCommand.Execute(null);
+        Assert.AreEqual((1, "Copied."), (undone, toasts.Items.Single().Text));
     }
 
     [TestMethod]

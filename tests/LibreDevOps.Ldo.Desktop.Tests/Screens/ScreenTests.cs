@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
@@ -493,6 +494,172 @@ public sealed class ScreenTests
         Assert.AreEqual((true, false, "high"), (high.IsChecked, medium.IsChecked, alerts.Severity.Value));
         AssertDrawn(none);
         AssertDrawn(cards);
+    });
+
+    // A new runbook with no steps says to drag one in and offers the app's runbooks to start from,
+    // each a button named for what it starts. Pressed, one puts its steps in, not saved.
+    [TestMethod]
+    public void An_empty_new_runbook_offers_runbooks_to_start_from_and_one_pressed_puts_its_steps_in() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        List<Button> starts = [];
+
+        foreach (int width in new[] { Width, 960 })
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, width, Height, width == Width ? "builder-start" : $"builder-start-{width}");
+            starts = [.. Descendants(view).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button) == "BuilderStart")];
+
+            Assert.AreEqual(
+                "Start from Morning check|Start from Device investigation|Start from Weekly check|Start from Shift handover",
+                string.Join('|', starts.Select(AutomationProperties.GetName)),
+                $"At {width}");
+            Assert.IsTrue(starts.TrueForAll(button => button.IsEnabled && button.Focusable && button.ActualWidth > 150), $"At {width}");
+            Assert.AreEqual(builder.Starts[1].Purpose, AutomationProperties.GetHelpText(starts[1]));
+            AssertDrawnAt(picture, width);
+        }
+
+        AssertLight(Light(app, () => Draw(app.Shell, "builder-start-light")));
+        Press(starts[0]);
+
+        ShellView started = new() { DataContext = app.Shell };
+        Picture picked = Picture.Of(started, Width, Height, "builder-started");
+        Assert.AreEqual(("Morning check", 7, true, null), (builder.DraftName, builder.Steps.Count, builder.IsDirty, builder.EditingId));
+        Assert.AreEqual(Visibility.Collapsed, Find<Border>(started, box => box.Name == "NoSteps").Visibility);
+        Assert.IsFalse(builder.ShowsStarts, "Never offered over steps.");
+        AssertDrawn(picked);
+    });
+
+    // Each step's card has Duplicate beside Remove, named for its step, and off on the sign-in, of
+    // which a runbook has one. A step removed is offered back above the steps with Undo, and in a
+    // note in the corner with an Undo of its own: either puts it back, and the other goes off.
+    [TestMethod]
+    public void A_steps_card_duplicates_it_and_a_step_removed_is_offered_back_with_undo() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning triage";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.DuplicateCommand.Execute(builder.Steps[2]);
+        builder.RemoveCommand.Execute(builder.Steps[4]);
+        Assert.AreSame(builder.Steps[3], builder.Selected, "The copy is open.");
+
+        // The note says it too, with Undo, until it goes.
+        ShellView noted = new() { DataContext = app.Shell };
+        Picture undoing = Picture.Of(noted, Width, Height, "builder-undo");
+        Button note = Find<Button>(noted, button => AutomationProperties.GetAutomationId(button) == "NoteUndo");
+        Assert.AreEqual(("Undo for notification: Removed Check approvals.", true, Visibility.Visible), (AutomationProperties.GetName(note), note.IsEnabled, note.Visibility));
+        AssertDrawn(undoing);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+
+        foreach (int width in new[] { Width, 960 })
+        {
+            (Picture picture, ShellView view) = StepsInSight(app.Shell, width, width == Width ? "builder-duplicate" : $"builder-duplicate-{width}");
+            List<Button> copies = [.. Descendants(view).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button) == "BuilderDuplicate")];
+            TextBlock removed = Find<TextBlock>(view, text => AutomationProperties.GetAutomationId(text) == "BuilderRemoved");
+            Button undo = Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "BuilderUndo");
+
+            Assert.AreEqual(
+                "Duplicate Sign in:False|Duplicate Check incidents:True|Duplicate Check alerts:True|Duplicate Check alerts (copy):True",
+                string.Join('|', copies.Select(button => $"{AutomationProperties.GetName(button)}:{button.IsEnabled}")),
+                $"At {width}");
+            Assert.IsTrue(copies.TrueForAll(button => button.Focusable && button.ToolTip is "Adds a copy of this step after it."));
+            Assert.AreEqual(("Removed Check approvals.", "Undo removing Check approvals", true), (removed.Text, AutomationProperties.GetName(undo), undo.IsEnabled));
+            AssertDrawnAt(picture, width);
+        }
+
+        AssertLight(Light(app, () => StepsInSight(app.Shell, Width, "builder-duplicate-light").Picture));
+
+        // Undo on the page puts the step back where it was, open, and the bar above the steps goes.
+        (_, ShellView shown) = StepsInSight(app.Shell, Width, "builder-undone");
+        Press(Find<Button>(shown, button => AutomationProperties.GetAutomationId(button) == "BuilderUndo"));
+
+        Assert.AreEqual("sign-in incidents alerts alerts-2 approvals", string.Join(' ', builder.Steps.Select(step => step.Id)));
+        Assert.AreSame(builder.Steps[4], builder.Selected);
+        Assert.AreEqual(Visibility.Collapsed, Find<Border>(shown, box => box.Name == "Removed").Visibility);
+    });
+
+    // A hunt's card fills in from the library: its pick lists the hunts by name with what each is
+    // for, drawn open as a click opens it. Over a query typed, the card asks before it replaces it.
+    [TestMethod]
+    public void A_hunts_card_picks_from_the_library_and_asks_before_it_replaces_a_query_typed() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning triage";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)builder.Selected!;
+
+        foreach (int width in new[] { Width, 960 })
+        {
+            (Picture picture, ComboBox box, FrameworkElement list) = WithListOpen(app.Shell, "BuilderHuntLibrary", width, width == Width ? "builder-library" : $"builder-library-{width}");
+
+            Assert.AreEqual(("From library", AppTexts.BuilderHuntLibraryTip.Format(), false), (AutomationProperties.GetName(box), AutomationProperties.GetHelpText(box), box.IsDropDownOpen));
+            Assert.AreEqual(Visibility.Visible, Find<TextBlock>(VisualTreeHelper.GetParent(box), text => text.Text == "Select a hunt").Visibility, "An empty box says what to pick.");
+            Assert.AreEqual(string.Join('|', DemoRunbooks.Hunts.Select(entry => entry.Name)), string.Join('|', box.Items.Cast<PickOption>().Select(option => option.Text)));
+            Assert.HasCount(DemoRunbooks.Hunts.Count, Descendants(list).OfType<ComboBoxItem>().ToList(), $"Every hunt is drawn in the list at {width}.");
+            AssertDrawnAt(picture, width);
+        }
+
+        // Picked, a hunt fills in the card; then over a query typed, another asks first.
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[0];
+        Assert.AreEqual((DemoRunbooks.Hunts[0].Name, DemoRunbooks.Hunts[0].Query), (hunt.Name, hunt.Query));
+        hunt.Query += "\n| take 10";
+        hunt.LibraryField.Chosen = hunt.LibraryField.Choices[1];
+
+        ShellView asking = new() { DataContext = app.Shell };
+        Picture asked = Picture.Of(asking, Width, Height, "builder-library-replace");
+        TextBlock question = Find<TextBlock>(asking, text => AutomationProperties.GetAutomationId(text) == "BuilderHuntReplaceAsk");
+        List<Button> answers = [.. Descendants(asking).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button) is "BuilderHuntReplace" or "BuilderHuntKeep")];
+
+        Assert.AreEqual($"Replace the query in this step with {DemoRunbooks.Hunts[1].Name}?", question.Text);
+        Assert.AreEqual("Replace:True|Cancel:True", string.Join('|', answers.Select(button => $"{button.Content}:{button.IsEnabled}")));
+        Assert.AreEqual(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(question));
+        AssertDrawn(asked);
+
+        Press(answers[0]);
+        Assert.AreEqual((DemoRunbooks.Hunts[1].Name, DemoRunbooks.Hunts[1].Query, false), (hunt.Name, hunt.Query, hunt.IsAskingReplace));
+
+        AssertLight(Light(app, () => WithListOpen(app.Shell, "BuilderHuntLibrary", Width, "builder-library-light").Picture));
+    });
+
+    // Each of the person's runbooks on the left has a menu, by a right-click, Shift+F10 or the menu
+    // key, that makes a copy of it, opened not saved. The menu is never opened, which would put a
+    // window on the desktop: it is given its row as its target and laid out, as WPF does.
+    [TestMethod]
+    public void Each_of_your_runbooks_on_the_left_has_a_menu_that_makes_a_copy_of_it() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        ShellView view = new() { DataContext = app.Shell };
+        view.Measure(new Size(Width, Height));
+        view.Arrange(new Rect(0, 0, Width, Height));
+        view.UpdateLayout();
+        Button row = Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "BuilderMine");
+        ContextMenu menu = row.ContextMenu!;
+        menu.PlacementTarget = row;
+        menu.Measure(new Size(400, 300));
+        menu.Arrange(new Rect(0, 0, 400, 300));
+        menu.UpdateLayout();
+        MenuItem item = menu.Items.OfType<MenuItem>().Single();
+
+        Assert.IsFalse(menu.IsOpen);
+        Assert.AreSame(builder, menu.DataContext);
+        Assert.AreSame(builder.CopyMineCommand, item.Command);
+        Assert.AreEqual(("Make a copy", builder.Mine[0], "BuilderCopyMine"), (item.Header, item.CommandParameter, AutomationProperties.GetAutomationId(item)));
+
+        item.Command.Execute(item.CommandParameter);
+
+        Assert.AreEqual(($"{builder.Mine[0].Name} (copy)", null, true), (builder.DraftName, builder.EditingId, builder.IsDirty));
     });
 
     // The runbook being built is drawn as a runbook's page draws one: a box for each step, in the
@@ -2264,6 +2431,88 @@ public sealed class ScreenTests
             Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
         }
     });
+
+    // A pick box drawn with its list open below it, as a click opens it, on a layer over the window,
+    // the box scrolled into sight with room for it: its pop-out is never opened here, which would
+    // put a window on the desktop.
+    private static (Picture Picture, ComboBox Box, FrameworkElement List) WithListOpen(ShellViewModel shell, string automationId, int width, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        Canvas layer = new();
+        Grid both = new();
+        both.Children.Add(view);
+        both.Children.Add(layer);
+
+        // A control round it, so the screen reader's check reads the list with the window.
+        UserControl root = new() { Content = both };
+        root.Measure(new Size(width, Height));
+        root.Arrange(new Rect(0, 0, width, Height));
+        root.UpdateLayout();
+
+        ComboBox box = Find<ComboBox>(view, combo => AutomationProperties.GetAutomationId(combo) == automationId);
+        Popup popup = (Popup)box.Template.FindName("PART_Popup", box);
+        FrameworkElement list = (FrameworkElement)popup.Child;
+        popup.Child = null;
+
+        // The pop-out takes its words' look from the box, as the list now takes it from the layer.
+        layer.SetValue(TextElement.FontFamilyProperty, box.FontFamily);
+        layer.SetValue(TextElement.FontSizeProperty, box.FontSize);
+        layer.SetValue(TextElement.ForegroundProperty, box.Foreground);
+        layer.Children.Add(list);
+        root.UpdateLayout();
+        box.BringIntoView(new Rect(0, 0, box.ActualWidth, box.ActualHeight + list.ActualHeight + 8));
+        root.UpdateLayout();
+        Point at = box.TranslatePoint(new Point(0, box.ActualHeight), root);
+        Canvas.SetLeft(list, at.X);
+        Canvas.SetTop(list, at.Y);
+        return (Picture.Of(root, width, Height, name), box, list);
+    }
+
+    // A picture drawn light, as the person may have it, then the app's own dark again.
+    private static Picture Light(ComposedApp app, Func<Picture> draw)
+    {
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            return draw();
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+    }
+
+    // The builder drawn with its steps scrolled up into sight, from the line above them.
+    private static (Picture Picture, ShellView View) StepsInSight(ShellViewModel shell, int width, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(width, Height));
+        view.Arrange(new Rect(0, 0, width, Height));
+        view.UpdateLayout();
+        BuilderView page = Find<BuilderView>(view);
+        ScrollViewer editor = (ScrollViewer)page.FindName("Editor");
+        FrameworkElement above = (FrameworkElement)page.FindName("Removed");
+        editor.ScrollToVerticalOffset(above.TranslatePoint(new Point(0, 0), (UIElement)editor.Content).Y - 8);
+        view.UpdateLayout();
+        return (Picture.Of(view, width, Height, name), view);
+    }
+
+    // A picture at the window's usual width, or at the narrowest it may be, where the page's own
+    // corner is elsewhere.
+    private static void AssertDrawnAt(Picture picture, int width)
+    {
+        if (width == Width)
+        {
+            AssertDrawn(picture);
+            return;
+        }
+
+        Assert.IsTrue(File.Exists(picture.Path));
+        Assert.AreEqual(RailColour, picture.ColourAt(4, 400));
+        Assert.AreEqual(PageColour, picture.ColourAt(width - 24, 60));
+        Assert.IsGreaterThan(200, picture.Colours);
+    }
 
     private static void AssertLight(Picture picture)
     {

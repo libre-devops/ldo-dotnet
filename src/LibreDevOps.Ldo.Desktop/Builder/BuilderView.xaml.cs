@@ -1,8 +1,11 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.Desktop.Parts;
@@ -131,6 +134,41 @@ public sealed partial class BuilderView : UserControl
         {
             card.BringIntoView(new Rect(0, 0, card.ActualWidth, Math.Min(card.ActualHeight, Editor.ViewportHeight)));
         }
+    }
+
+    // Undo and a runbook to start from go once pressed: the keyboard goes to the step put back, or
+    // to the first step of the runbook started, rather than nowhere.
+    private void OnUndoClick(object sender, RoutedEventArgs e) => AfterLayout(() => Page?.Selected);
+
+    private void OnStartClick(object sender, RoutedEventArgs e) => AfterLayout(() => Page?.Steps.FirstOrDefault());
+
+    private void AfterLayout(Func<BuilderStepViewModel?> step) => _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+    {
+        if (step() is { } shown && StepList.ItemContainerGenerator.ContainerFromItem(shown) is FrameworkElement card)
+        {
+            ShowCard(shown);
+            _ = FindHeading(card)?.Focus();
+        }
+    });
+
+    // A card's heading, which opens and closes it: the first thing on the card the keyboard stops on.
+    private static ToggleButton? FindHeading(DependencyObject under)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(under); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(under, index);
+            if (child is ToggleButton heading && AutomationProperties.GetAutomationId(heading) == "BuilderStepHeader")
+            {
+                return heading;
+            }
+
+            if (FindHeading(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void OnGripDown(object sender, MouseButtonEventArgs e) => Press(e);

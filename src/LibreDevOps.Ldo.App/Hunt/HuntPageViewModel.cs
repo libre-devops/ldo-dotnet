@@ -48,7 +48,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     private readonly AtlassianSession? jira;
     private readonly Func<WorkspaceRef, IHuntRunner>? inWorkspace;
     private readonly List<HuntChoice> earlier = [];
-    private readonly Action<string, HuntWindow, string?>? useInRunbook;
+    private readonly Action<string, HuntWindow, string?, HuntEntry?>? useInRunbook;
 
     // One runner for each workspace named, so a name or resource id is looked up only once.
     private readonly Dictionary<WorkspaceRef, IHuntRunner> workspaceRunners = [];
@@ -73,8 +73,12 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     /// <param name="inWorkspace">Makes what runs a query in a Log Analytics workspace; with none, queries run in Defender XDR only.</param>
     /// <param name="workspace">The profile's own workspace, to start the workspace box with.</param>
     /// <param name="checks">Which checks a query gets; the app's own when not given.</param>
-    /// <param name="useInRunbook">Puts a query, its window and its workspace (null for Defender XDR) in the runbook builder as a hunt step; none where there is no builder.</param>
-    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null, Func<WorkspaceRef, IHuntRunner>? inWorkspace = null, WorkspaceRef? workspace = null, KqlChecks? checks = null, Action<string, HuntWindow, string?>? useInRunbook = null)
+    /// <param name="useInRunbook">
+    /// Puts a query, its window and its workspace (null for Defender XDR) in the runbook builder as a
+    /// hunt step, with the library's hunt it is when it is one unchanged (null otherwise); none where
+    /// there is no builder.
+    /// </param>
+    public HuntPageViewModel(IHuntRunner runner, string query, TimeProvider? clock = null, Func<string, bool>? copy = null, IFileSaver? saver = null, HuntLibrary? library = null, AtlassianSession? jira = null, Func<WorkspaceRef, IHuntRunner>? inWorkspace = null, WorkspaceRef? workspace = null, KqlChecks? checks = null, Action<string, HuntWindow, string?, HuntEntry?>? useInRunbook = null)
         : base("hunt", AppTexts.HuntName.Format())
     {
         this.checks = checks ?? new KqlChecks();
@@ -211,9 +215,15 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     // it runs in one, so the runbook runs what was tried.
     private bool CanUseQueryInRunbook() => useInRunbook is not null && !string.IsNullOrWhiteSpace(Query);
 
+    // A hunt from the library, unchanged, goes with its name and description, and as its runbook's
+    // step holds it: without the empty values this page declares for what that runbook gives it,
+    // which would hide what the runbook it goes into gives.
     [RelayCommand(CanExecute = nameof(CanUseQueryInRunbook))]
-    private void UseInRunbook() =>
-        useInRunbook?.Invoke(Query.Trim(), Window, InWorkspace && Workspace.Trim().Length > 0 ? Workspace.Trim() : null);
+    private void UseInRunbook()
+    {
+        HuntEntry? entry = library.Entries.FirstOrDefault(kept => string.Equals(kept.Query.Trim(), Query.Trim(), StringComparison.Ordinal));
+        useInRunbook?.Invoke(entry?.ForStep.Trim() ?? Query.Trim(), Window, InWorkspace && Workspace.Trim().Length > 0 ? Workspace.Trim() : null, entry);
+    }
 
     /// <summary>
     /// Opens a query as a runbook's hunt step runs it: its query, how far back it looks, and where,

@@ -511,7 +511,7 @@ public sealed class HuntPageViewModelTests
     public void Use_in_a_runbook_hands_on_the_query_its_window_and_its_workspace_when_it_runs_in_one()
     {
         List<string> used = [];
-        HuntPageViewModel page = new(new StubRunner(), "  " + Clean + "  ", inWorkspace: _ => new StubRunner(), useInRunbook: (query, window, workspace) => used.Add($"{query}:{window}:{workspace ?? "defender"}"));
+        HuntPageViewModel page = new(new StubRunner(), "  " + Clean + "  ", inWorkspace: _ => new StubRunner(), useInRunbook: (query, window, workspace, entry) => used.Add($"{query}:{window}:{workspace ?? "defender"}:{entry?.Id ?? "typed"}"));
         Assert.IsTrue(page.CanUseInRunbook);
         page.ChooseWindowCommand.Execute(page.Windows.Single(choice => choice.Window == HuntWindow.LastWeek));
         page.UseInRunbookCommand.Execute(null);
@@ -521,11 +521,38 @@ public sealed class HuntPageViewModelTests
         page.Workspace = "  ";
         page.UseInRunbookCommand.Execute(null);
 
-        Assert.AreEqual($"{Clean}:LastWeek:defender|SigninLogs | take 5:LastDay:law-soc|SigninLogs | take 5:LastDay:defender", string.Join('|', used));
+        Assert.AreEqual($"{Clean}:LastWeek:defender:typed|SigninLogs | take 5:LastDay:law-soc:typed|SigninLogs | take 5:LastDay:defender:typed", string.Join('|', used));
         page.Query = "   ";
         Assert.IsFalse(page.UseInRunbookCommand.CanExecute(null));
         Assert.IsFalse(new HuntPageViewModel(new StubRunner(), Clean).CanUseInRunbook);
         Assert.IsFalse(new HuntPageViewModel(new StubRunner(), Clean).UseInRunbookCommand.CanExecute(null));
+    }
+
+    // A hunt from the library, unchanged, goes with its name and description, and as its runbook's
+    // step holds it: what its runbook gave it, declared empty here, is the new runbook's to give.
+    [TestMethod]
+    public void A_hunt_from_the_library_goes_to_a_runbook_with_its_name_and_as_its_step_holds_it()
+    {
+        HuntEntry device = new("fixes", "Missing security updates", "Counts the device's missing updates.", "let device = \"\";\nDeviceTvmSoftwareVulnerabilities | where DeviceName =~ device", "Device investigation", HuntWindow.LastWeek, "law-soc", "DeviceTvmSoftwareVulnerabilities | where DeviceName =~ device");
+        List<HuntEntry?> handed = [];
+        List<string> queries = [];
+        HuntPageViewModel page = new(new StubRunner(), Clean, library: new HuntLibrary([.. Library.Entries, device]), useInRunbook: (query, _, _, entry) =>
+        {
+            queries.Add(query);
+            handed.Add(entry);
+        })
+        {
+            Query = "  AlertInfo\n| take 10 ",
+        };
+
+        page.UseInRunbookCommand.Execute(null);
+        page.Query = device.Query;
+        page.UseInRunbookCommand.Execute(null);
+        page.Query = device.Query + "\n| take 1";
+        page.UseInRunbookCommand.Execute(null);
+
+        Assert.AreEqual("alerts|fixes|typed", string.Join('|', handed.Select(entry => entry?.Id ?? "typed")));
+        Assert.AreEqual(("AlertInfo\n| take 10", device.StepQuery, device.Query + "\n| take 1"), (queries[0], queries[1], queries[2]));
     }
 
     private sealed class StubRunner : IHuntRunner

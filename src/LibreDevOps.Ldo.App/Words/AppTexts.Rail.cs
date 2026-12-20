@@ -32,6 +32,9 @@ public static partial class AppTexts
     /// <summary>The menu item that opens one of the person's own runbooks in the builder.</summary>
     public static readonly TextEntry RailEdit = new("rail.edit", "Edit", kind: TextKind.Label);
 
+    /// <summary>The menu item that opens a copy of one of the person's own runbooks in the builder, not saved.</summary>
+    public static readonly TextEntry RailCopy = new("rail.copy", "Make a copy", kind: TextKind.Label);
+
     /// <summary>The menu item that deletes one of the person's own runbooks, once confirmed in the builder.</summary>
     public static readonly TextEntry RailDelete = new("rail.delete", "Delete...", kind: TextKind.Label);
 

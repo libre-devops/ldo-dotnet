@@ -365,6 +365,23 @@ own on the **My runbooks** page, without writing anything:
 - Drag a step from **Available steps** into the runbook, or choose it to add it after the step
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
   or use its arrows, which are off where the step has nowhere to go; the cross takes it out.
+- A new runbook with no steps offers runbooks to **Start from**, under the line that says to drag
+  a step in: **Morning check**, **Device investigation** (which asks for a device at Run),
+  **Weekly check** and **Shift handover**, the shapes the demo's runbooks have. Each puts its steps
+  in, not saved, with nothing of your tenant's chosen: the sign-in runs on any profile, and a PIM
+  step's role, a Jira issue or project and a workspace are left to pick. A hunt is the library's
+  hunt of the same id where the library has one (the team's own first), and otherwise is named
+  for what it looks for with its query left to write. A name, description or input you had
+  already typed is kept.
+- **Duplicate**, beside the cross on each step's card, puts a copy straight after the step: a new
+  id, the same settings, and its name followed by "(copy)". Its run condition and the columns it
+  is given are kept while the step they ask about is before both, and dropped otherwise. A
+  runbook's one sign-in can't be duplicated.
+- A step taken out can be put back: the line above the steps says what was removed, with
+  **Undo**, and so does a note in the corner. Undo puts the step back where it was, with its
+  settings, and the steps that ran only if it, or were given its columns, ask about it again.
+  Only the last step taken out can be put back, until another runbook is opened or started;
+  a sign-in taken out can't come back once another is added.
 - Everything on the page can be reached with the keyboard. A step's heading is a button that
   opens the step and closes it again, each of your runbooks on the left is a button that opens
   it, and each row of chips is a set of radio buttons, named for a screen reader with the row's
@@ -381,6 +398,12 @@ own on the **My runbooks** page, without writing anything:
   30 days and expects none, a hunt (new, or from the Hunting page) expects no results, so what it
   finds is a warning, and an expiry check looks 30 days ahead at the app registrations. A hunt
   read from a runbook keeps what it expects.
+- A hunt's **From library**, at the top of its card, lists the hunts of the Hunting page's library
+  (the team's own, then their runbooks') by name with what each is for. Picking one fills in the
+  step's name, description, query, time range and workspace, to change like any other; a
+  runbook's hunt comes as its step holds it, without the empty values Hunting declares for what
+  that runbook asks for at Run. Over a query you typed, the card asks first: **Replace** takes the
+  hunt picked, **Cancel** keeps your query. A query the library has, unchanged, is not asked about.
 - Every step has a **Description** under its name (a sign-in's under its profile): one line, which
   the runbook's page shows for the step. Left empty, the page describes the step by its kind.
 - A sign-in's **Profile** lists the settings file's Microsoft profiles, each with how it signs in
@@ -448,7 +471,9 @@ own on the **My runbooks** page, without writing anything:
   another, copying or importing one, closing the window, or Windows signing out or shutting down
   asks **Save**, **Don't save** or **Cancel**, on this page, wherever you were.
 - **Copy a team runbook** copies a team runbook as one of your own, to change as you like: the
-  team's stays as it is.
+  team's stays as it is. **Make a copy**, on the menu of one of your own runbooks on the left
+  (right-click, Shift+F10 or the menu key) and in the rail, opens a copy of it the same way: named
+  "(copy)", not saved, and saved under an id of its own.
 
 - **Inputs**, above the steps, lists what the runbook asks for. **Add input** opens
   the form: choose the kind with a chip, change the name if you like (it starts as the kind's own,
@@ -524,7 +549,7 @@ Under Runbooks, in order:
   it: your folders first, each opening and closing on a click, then those in no folder.
 
 Right-click a runbook to **Pin to top** or **Unpin** it, and one of your own to **Edit** it
-in the builder, to **Delete...** it (the builder opens on it and asks first, and its past runs
+in the builder, to **Make a copy** of it there, not saved, to **Delete...** it (the builder opens on it and asks first, and its past runs
 are kept), or to move it to a folder, to **Move to new folder** (whose name is then ready to type: Enter keeps it, Escape
 leaves it), or to take it out of its folder. Right-click a folder to **Rename** it or **Delete folder**;
 its runbooks stay, back under My runbooks. Right-click My runbooks or a folder for a **New
@@ -611,7 +636,9 @@ while the pointer or the keyboard is on it; a note about a failure stays until y
 most three show. Each says what the page it came from also says, so closing one loses nothing.
 
 A note about a page has an **Open** button that shows it: the run that ended, the runbook a shift
-start ran or offers, the runbook just saved in the builder, or PIM for a role about to end.
+start ran or offers, the runbook just saved in the builder, or PIM for a role about to end. A note
+about something that can be undone, a step taken out in the builder, has an **Undo** button too,
+which is off once it can no longer be undone.
 
 ## The runs kept
 

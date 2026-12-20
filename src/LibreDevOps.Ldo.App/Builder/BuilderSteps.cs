@@ -496,6 +496,17 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         UseName = string.Empty;
         UseSteps = UseStepsRow();
         StepChosen();
+
+        // Nothing is kept from the library: the step holds what a hunt picked filled in. The hunt it
+        // shows is the one whose query the step holds, or the one picked while the person is asked.
+        LibraryField = new PickField(
+            "BuilderHuntLibrary",
+            AppTexts.BuilderHuntLibrary.Format(),
+            [],
+            option => option.Item is HuntEntry entry && (Asking is { } asked ? ReferenceEquals(entry, asked) : IsFilledFrom(entry)),
+            () => null,
+            option => Pick(option.Item as HuntEntry),
+            new PickWords(AppTexts.BuilderHuntLibraryNone, AppTexts.BuilderHuntLibraryNone, AppTexts.BuilderHuntLibraryNone, AppTexts.BuilderHuntLibraryPrompt));
         Query = hunt?.Query ?? string.Empty;
         Workspace = hunt?.Workspace?.Value ?? string.Empty;
         WorkspaceField = Picked(WorkspacePick("BuilderHuntWorkspace", AppTexts.BuilderPickXdr.Format(), () => Workspace, workspace => Workspace = workspace), ofProfile: true);
@@ -505,6 +516,46 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
 
     /// <summary>The workspace, picked from the profile's: Defender XDR first.</summary>
     public PickField WorkspaceField { get; }
+
+    /// <summary>
+    /// The library's hunts, by name with what each is for: picking one fills in the step's name,
+    /// description, query, time range and workspace, to change as any other. A query typed in the
+    /// step is asked about before it is replaced.
+    /// </summary>
+    public PickField LibraryField { get; }
+
+    // The hunts it can be filled from: the team's own, then their runbooks'. The builder page gives
+    // the app's library; the card shows only the pick made from it.
+    internal HuntLibrary Library
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            field = value;
+            LibraryField.List = PickList.Known([.. value.Entries.Select(LibraryOption)]);
+            OnPropertyChanged(nameof(HasLibrary));
+        }
+    } = HuntLibrary.Empty;
+
+    /// <summary>Whether there are hunts to fill it from, so its card offers them.</summary>
+    public bool HasLibrary => Library.Entries.Count > 0;
+
+    /// <summary>The hunt picked from the library while the person is asked whether it may replace the query they typed; null when nothing is asked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReplaceText), nameof(IsAskingReplace))]
+    public partial HuntEntry? Asking { get; private set; }
+
+    /// <summary>What its card asks before a hunt from the library replaces the query typed; empty when nothing is asked.</summary>
+    public string ReplaceText => Asking is { } entry ? AppTexts.BuilderHuntReplaceAsk.Format(new TextValue("name", entry.Name)) : string.Empty;
+
+    /// <summary>Whether its card asks before a hunt from the library replaces the query typed.</summary>
+    public bool IsAskingReplace => Asking is not null;
 
     /// <summary>
     /// Which checks the query gets, as the Hunting page's: the app's own, or Microsoft's parser once
@@ -683,6 +734,66 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         CheckQuery();
         Touch();
+        LibraryField?.Refresh();
+    }
+
+    // A hunt from the library as its pick lists it: by name, with what it is for, or else where it is from.
+    private static PickOption LibraryOption(HuntEntry entry) => new(
+        entry.Runbook is { } runbook ? $"{runbook}/{entry.Id}" : entry.Id,
+        entry.Name,
+        entry.Purpose ?? (entry.Runbook is { } from ? AppTexts.HuntFromRunbook.Format(new TextValue("runbook", from)) : AppTexts.HuntFromTeam.Format()),
+        entry);
+
+    // Whether the step holds a hunt's query as the library has it.
+    private bool IsFilledFrom(HuntEntry entry) =>
+        Query.Trim().Length > 0 && string.Equals(entry.ForStep.Trim(), Query.Trim(), StringComparison.Ordinal);
+
+    // A hunt picked from the library fills in the step, unless a query typed here would be lost:
+    // that is asked about first. A query the library has, unchanged, is not the person's work.
+    private void Pick(HuntEntry? entry)
+    {
+        if (entry is null)
+        {
+            return;
+        }
+
+        if (Query.Trim().Length > 0 && !Library.Entries.Any(IsFilledFrom))
+        {
+            Asking = entry;
+            return;
+        }
+
+        Asking = null;
+        Fill(entry);
+    }
+
+    private void Fill(HuntEntry entry)
+    {
+        Name = entry.Name;
+        Purpose = entry.Purpose ?? string.Empty;
+        Query = entry.ForStep;
+        Workspace = entry.Workspace ?? string.Empty;
+        Window.ChooseCommand.Execute(Window.Choices.FirstOrDefault(choice => choice.Value == HuntWindows.Name(entry.Window)));
+        LibraryField.Refresh();
+    }
+
+    // The query typed gives way to the hunt picked.
+    [RelayCommand]
+    private void Replace()
+    {
+        if (Asking is { } entry)
+        {
+            Asking = null;
+            Fill(entry);
+        }
+    }
+
+    // The query typed stays, and the pick shows what it did before.
+    [RelayCommand]
+    private void KeepQuery()
+    {
+        Asking = null;
+        LibraryField.Refresh();
     }
 
     // The steps before it that list rows, the latest chosen: the one most likely wanted.

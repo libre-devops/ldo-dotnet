@@ -55,4 +55,7 @@ public static partial class AppTexts
 
     /// <summary>The name a screen reader gives a note's Open button, which shows the page it is about.</summary>
     public static readonly TextEntry SpokenOpenNote = new("spoken.open.note", "Open page for notification: {text}");
+
+    /// <summary>What a screen reader says for a note's Undo button, naming the note.</summary>
+    public static readonly TextEntry SpokenUndoNote = new("spoken.undo.note", "Undo for notification: {text}");
 }
