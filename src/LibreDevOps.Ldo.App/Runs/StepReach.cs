@@ -78,12 +78,9 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
             return found;
         }
 
-        foreach (StepSettings step in runbook.Steps)
+        foreach ((string id, StepReach? reach) in runbook.Steps.Select(step => (step.Basics.Id, Reach: Of(step, open.Auth))).Where(each => each.Reach is not null))
         {
-            if (Of(step, open.Auth) is { } reach)
-            {
-                found[step.Basics.Id] = reach;
-            }
+            found[id] = reach!;
         }
 
         return found;

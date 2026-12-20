@@ -510,12 +510,10 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         RunbookSettings start = shape.For(library);
         List<RunInput> inputs = [.. Inputs.Select(input => input.Input)];
-        foreach (RunInput input in start.Inputs ?? [])
+        // Read as the list grows, so the limit and the names already there count the inputs just added.
+        foreach (RunInput input in (start.Inputs ?? []).Where(input => inputs.Count < MostInputs && inputs.TrueForAll(kept => kept.Name != input.Name)))
         {
-            if (inputs.Count < MostInputs && inputs.TrueForAll(kept => kept.Name != input.Name))
-            {
-                inputs.Add(input);
-            }
+            inputs.Add(input);
         }
 
         Load(

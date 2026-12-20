@@ -56,7 +56,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     private string? runsOn;
 
     // The lists given, which know how each profile signs in.
-    private BuilderLists? lists;
+    private BuilderLists? given;
 
     /// <summary>Makes the step.</summary>
     /// <param name="block">Its kind.</param>
@@ -420,7 +420,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(lists);
         openProfile = lists.OpenProfile;
-        this.lists = lists;
+        given = lists;
 
         // Said before the lists are given, so a step just added never takes from another profile's list.
         Placed();
@@ -658,7 +658,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     // What its runbook's sign-in is known not to reach of it, as it is set up now: judged by the
     // profile the runbook's Sign in step names, as the run would be.
-    private StepReach? Reach() => StepReach.Of(ToSettings([], string.Empty), lists?.MethodOf(runsOn));
+    private StepReach? Reach() => StepReach.Of(ToSettings([], string.Empty), given?.MethodOf(runsOn));
 
     private void Reached()
     {
