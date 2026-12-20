@@ -1203,7 +1203,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         {
             JiraIssueStepSettings raise => [("summary", raise.Summary), ("description", raise.Description)],
             JiraStepSettings record => [("comment", record.Comment)],
-            HttpStepSettings http => [("path", http.Path), .. (http.Query ?? []).Select(parameter => ($"query.{parameter.Key}", (string?)parameter.Value))],
+            HttpStepSettings http => [("path", http.Path), .. (http.Query ?? []).Select(parameter => ($"query.{parameter.Key}", parameter.Value))],
             _ => [],
         };
         string[] names = [.. (inputs ?? []).Select(input => input.Name)];

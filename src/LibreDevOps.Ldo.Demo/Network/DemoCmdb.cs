@@ -101,9 +101,8 @@ public static class DemoCmdb
     private static Dictionary<string, string> QueryOf(Uri url)
     {
         Dictionary<string, string> query = new(StringComparer.Ordinal);
-        foreach (string pair in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string[] parts in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=', 2)))
         {
-            string[] parts = pair.Split('=', 2);
             query[Uri.UnescapeDataString(parts[0])] = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
         }
 

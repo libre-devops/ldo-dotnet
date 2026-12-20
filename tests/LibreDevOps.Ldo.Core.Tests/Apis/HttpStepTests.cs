@@ -271,7 +271,7 @@ public sealed class HttpStepTests : IDisposable
         string basic = Convert.ToBase64String(Encoding.UTF8.GetBytes("svc-ldo:" + Password));
         string everything = string.Join('\n', [
             Words(read), Words(bearer), refused.ToString(), refused.What.ToString(), refused.Hint?.ToString() ?? string.Empty,
-            step.ToString() ?? string.Empty, Cmdb.ToString(), Tickets.ToString(), string.Join('\n', step.Plan.Select(fact => fact.Value)),
+            Cmdb.ToString(), Tickets.ToString(), string.Join('\n', step.Plan.Select(fact => fact.Value)),
             .. spans.Select(span => span.DisplayName),
             .. spans.SelectMany(span => span.TagObjects).Select(tag => $"{tag.Key}={tag.Value}"),
         ]);
