@@ -10,6 +10,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -1050,6 +1051,10 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
     public AlertsStepViewModel(string id, AlertsStepSettings? alerts = null, string? purpose = null)
         : base(StepBlock.Of("alerts"), id, alerts?.Basics.Name, purpose)
     {
+        Source = Watched(new ChoiceRow(
+            [new("endpoint", AppTexts.BuilderAlertSourceEndpoint.Format()), new("all", AppTexts.BuilderAlertSourceAll.Format())],
+            alerts?.Source == AlertSource.All ? "all" : "endpoint",
+            AppTexts.BuilderAlertSource.Format()));
         Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(alerts?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
         Severity = Watched(new ChoiceRow(
             [
@@ -1067,6 +1072,9 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
             AppTexts.BuilderStatus.Format()));
         Expect = Watched(new ChoiceRow(Expects(), alerts is null ? "none" : RunbookJson.ExpectName(alerts.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
     }
+
+    /// <summary>Where it reads alerts from: Defender for Endpoint, or every service.</summary>
+    public ChoiceRow Source { get; }
 
     /// <summary>The window it reads.</summary>
     public ChoiceRow Window { get; }
@@ -1094,6 +1102,7 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
             string which = (Status.Value == "open" ? AppTexts.BuilderWhichUnresolved : AppTexts.BuilderWhichAll).Format();
             return Joined(
                 AppTexts.BuilderAlertsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
+                Source.Value == "all" ? AppTexts.BuilderAlertsAllServices.Format() : null,
                 Over(Window),
                 ExpectWords(Expect.Value));
         }
@@ -1105,7 +1114,10 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
         HuntWindows.FromName(Window.Value),
         Severity.Value.Length > 0 ? Severity.Value : null,
         Status.Value == "open",
-        ExpectOf(Expect.Value));
+        ExpectOf(Expect.Value))
+    {
+        Source = Source.Value == "all" ? AlertSource.All : AlertSource.Endpoint,
+    };
 }
 
 /// <summary>A step that lists the devices Defender for Endpoint has not seen lately.</summary>
@@ -1453,12 +1465,13 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel, IRun
         AppTexts.BuilderResults.Format());
 
     /// <inheritdoc />
-    public void Ask(string runbook, IReadOnlyList<string> inputs)
+    public void Ask(string runbook, IReadOnlyList<RunInput> inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
-        if (!inputs.SequenceEqual(asked, StringComparer.Ordinal))
+        IEnumerable<string> names = inputs.Select(input => input.Name);
+        if (!names.SequenceEqual(asked, StringComparer.Ordinal))
         {
-            asked = [.. inputs];
+            asked = [.. names];
             OnPropertyChanged(nameof(PlaceholdersText));
             OnPropertyChanged(nameof(HasPlaceholders));
         }
@@ -1522,9 +1535,11 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel, IRunT
     // written with, and says so when its project has no such type.
     private bool follows;
 
-    // The runbook's name and what it asks for at Run: the builder page says.
+    // The runbook's name and what it asks for at Run: the builder page says. The summary, one line,
+    // may name all of it but a note.
     private string runbook = string.Empty;
     private IReadOnlyList<string> asked = [];
+    private IReadOnlyList<string> oneLine = [];
 
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
@@ -1667,13 +1682,13 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel, IRunT
             // Without the lists there is no clock to date it by: the day is shown as its placeholder.
             string day = lists is null ? RunText.Placeholder(RunText.DateName) : lists.Clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             Dictionary<string, string> values = new(StringComparer.Ordinal) { [RunText.DateName] = day, [RunText.RunbookName] = runbook };
-            foreach (string input in asked)
+            foreach (string input in oneLine)
             {
                 values[input] = RunText.Placeholder(input);
             }
 
             JiraOnce once = Once.Value == "open" ? JiraOnce.WhileOpen : JiraOnce.PerDay;
-            return AppTexts.BuilderJiraPreview.Format(new TextValue("summary", JiraIssueStep.SummaryOf(runbook, IssueSummary, asked, values, day, once)));
+            return AppTexts.BuilderJiraPreview.Format(new TextValue("summary", JiraIssueStep.SummaryOf(runbook, IssueSummary, oneLine, values, day, once)));
         }
     }
 
@@ -1692,14 +1707,17 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel, IRunT
         : AppTexts.BuilderJiraNoProject.Format();
 
     /// <inheritdoc />
-    public void Ask(string runbook, IReadOnlyList<string> inputs)
+    public void Ask(string runbook, IReadOnlyList<RunInput> inputs)
     {
         ArgumentNullException.ThrowIfNull(runbook);
         ArgumentNullException.ThrowIfNull(inputs);
-        if (!string.Equals(runbook, this.runbook, StringComparison.Ordinal) || !inputs.SequenceEqual(asked, StringComparer.Ordinal))
+        IEnumerable<string> names = inputs.Select(input => input.Name);
+        IEnumerable<string> lines = inputs.Where(input => input.Kind != RunInputKind.Note).Select(input => input.Name);
+        if (!string.Equals(runbook, this.runbook, StringComparison.Ordinal) || !names.SequenceEqual(asked, StringComparer.Ordinal) || !lines.SequenceEqual(oneLine, StringComparer.Ordinal))
         {
             this.runbook = runbook;
-            asked = [.. inputs];
+            asked = [.. names];
+            oneLine = [.. lines];
             OnPropertyChanged(nameof(SummaryHint));
             OnPropertyChanged(nameof(SummaryPreview));
             OnPropertyChanged(nameof(HasSummaryPreview));
@@ -1737,7 +1755,13 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel, IRunT
             return Numbered(AppTexts.BuilderProblemSummary);
         }
 
-        if (JiraStepText.Unknown(Number, AppTexts.BuilderIssueSummary, IssueSummary, asked) is { } summary)
+        // A note is several lines: it goes in the description, never the summary.
+        if (RunText.Names(IssueSummary).FirstOrDefault(name => asked.Contains(name, StringComparer.Ordinal) && !oneLine.Contains(name, StringComparer.Ordinal)) is { } note)
+        {
+            return AppTexts.BuilderProblemNoteSummary.Format(new TextValue("number", Number), new TextValue("placeholder", RunText.Placeholder(note)));
+        }
+
+        if (JiraStepText.Unknown(Number, AppTexts.BuilderIssueSummary, IssueSummary, oneLine) is { } summary)
         {
             return summary;
         }

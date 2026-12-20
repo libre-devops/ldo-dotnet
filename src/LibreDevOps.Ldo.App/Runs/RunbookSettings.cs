@@ -76,13 +76,20 @@ public sealed record IncidentsStepSettings(StepBasics Basics, HuntWindow Window 
     public IReadOnlyList<string> Sources { get; init; } = [];
 }
 
-/// <summary>Reading Defender for Endpoint's alerts.</summary>
+/// <summary>Reading Defender for Endpoint's alerts, or those of every service Defender XDR gathers them from.</summary>
 /// <param name="Basics">What every step has.</param>
 /// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 24h when not given.</param>
 /// <param name="Severity">The least severe read, or null for every severity.</param>
 /// <param name="OpenOnly">Whether only alerts not resolved are read: open in the file, the default, or any.</param>
 /// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
-public sealed record AlertsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
+public sealed record AlertsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics)
+{
+    /// <summary>
+    /// Which services it reads alerts from: endpoint in the file, the default, for Defender for
+    /// Endpoint's own API, or all for every service's through Graph's security API.
+    /// </summary>
+    public AlertSource Source { get; init; }
+}
 
 /// <summary>Recording what the steps it waits for found, as a comment on a Jira issue.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -186,13 +193,19 @@ public sealed record ManualStepSettings(StepBasics Basics, string Instructions, 
 public sealed partial record RunbookSettings(string Id, string Name, string? Purpose, IReadOnlyList<StepSettings> Steps, IReadOnlyList<RunInput>? Inputs = null)
 {
     /// <summary>The words the settings file uses for the kinds of thing a runbook asks for, in order.</summary>
-    public static IReadOnlyList<string> InputKinds { get; } = ["device", "user", "ip", "incident", "hash", "text"];
+    public static IReadOnlyList<string> InputKinds { get; } = ["device", "user", "ip", "incident", "hash", "text", "note"];
 
     /// <summary>The settings file's table for runbooks.</summary>
     public const string Section = "runbooks";
 
     /// <summary>The id of the app's own runbook, which no runbook in the file may have.</summary>
     public const string SetupCheckId = "setup-check";
+
+    /// <summary>
+    /// The team runbook it was copied from, for one of the person's own: copied_from in their own
+    /// file, which no other file writes. Null for one not copied, or copied before it was kept.
+    /// </summary>
+    public CopiedFrom? CopiedFrom { get; init; }
 
     private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "manual", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
@@ -201,7 +214,8 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration", "ticket", "ticket_system"];
     private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
     private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect", "owner", "by", "sources"];
-    private static readonly string[] AlertsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
+    private static readonly string[] AlertsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect", "source"];
+    private static readonly string[] AlertSources = ["endpoint", "all"];
     private static readonly string[] Statuses = ["open", "any"];
     private static readonly string[] IncidentWindows = [.. HuntWindows.Names, "any"];
     private static readonly string[] Owners = ["anyone", "unassigned", "me"];
@@ -209,6 +223,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] OnlyIfKeys = ["step", "steps", "found", "needs_look"];
     private static readonly string[] UseKeys = ["step", "column", "as"];
     private static readonly string[] InputKeys = ["as", "kind", "optional"];
+    private static readonly string[] CopiedFromKeys = ["id", "name", "hash"];
     private const int MostInputs = 5;
     private const int MostUses = 5;
     private static readonly string[] Founds = ["some", "none"];
@@ -247,7 +262,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             throw new ConfigException(AppTexts.SettingsRunbookReserved.With(new TextValue("name", table.Key)), AppTexts.SettingsRunbookReservedHint.With());
         }
 
-        table.AllowOnly(["name", "purpose", "inputs", "steps"]);
+        table.AllowOnly(["name", "purpose", "copied_from", "inputs", "steps"]);
         string name = table.Required("name");
         List<RunInput>? inputs = AskedFor(table);
         IReadOnlyList<SettingsTable> written = table.TableList("steps") is { Count: > 0 } found ? found : throw table.Wrong("steps", "a list of one or more steps");
@@ -266,13 +281,41 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             }
         }
 
-        // A Jira step's text may name the runbook's inputs, which are read before its steps.
+        // A Jira step's text may name the runbook's inputs, which are read before its steps; a note
+        // only where the person's own words go.
         for (int place = 0; place < steps.Count; place++)
         {
             Placeholders(written[place], steps[place], inputs);
+            Notes(written[place], steps[place], inputs);
         }
 
-        return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs);
+        return new RunbookSettings(table.Key, name, table.Text("purpose"), steps, inputs) { CopiedFrom = Copied(table) };
+    }
+
+    // "copied_from": {"id": "daily", "name": "Daily checks", "hash": "..."}: the team runbook a
+    // person's own was copied from, and its hash then, as 64 lower-case hex digits.
+    private static CopiedFrom? Copied(SettingsTable table)
+    {
+        if (table.Table("copied_from") is not { } copied)
+        {
+            return null;
+        }
+
+        copied.AllowOnly(CopiedFromKeys);
+        string id = copied.Required("id");
+        if (!IdShape().IsMatch(id))
+        {
+            throw copied.Wrong("id", "a team runbook's id");
+        }
+
+        string name = copied.Required("name");
+        if (name.Any(char.IsControl))
+        {
+            throw copied.Wrong("name", "a team runbook's name, on one line");
+        }
+
+        string hash = copied.Required("hash");
+        return HashShape().IsMatch(hash) ? new CopiedFrom(id, name, hash) : throw copied.Wrong("hash", "a SHA-256 hash, as 64 lower-case hex digits");
     }
 
     // "inputs": [{"as": "device", "kind": "device"}, {"as": "ip", "kind": "ip", "optional": true}],
@@ -306,6 +349,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
                 "ip" => RunInputKind.Ip,
                 "incident" => RunInputKind.Incident,
                 "hash" => RunInputKind.Hash,
+                "note" => RunInputKind.Note,
                 _ => RunInputKind.Text,
             };
             inputs.Add(new RunInput(name, kind, each.Flag("optional") ?? false));
@@ -530,7 +574,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <summary>The columns a step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
     /// <param name="step">The step.</param>
     /// <returns>The columns, or null.</returns>
-    public static IReadOnlyList<string>? ColumnsOf(StepSettings step) => ColumnsOf(RunbookJson.KindOf(step));
+    public static IReadOnlyList<string>? ColumnsOf(StepSettings step) => step is AlertsStepSettings { Source: AlertSource.All }
+        ? AlertsStep.AllColumns
+        : ColumnsOf(RunbookJson.KindOf(step));
 
     /// <summary>The columns a kind of step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
     /// <param name="kind">The kind, as the settings file names it.</param>
@@ -621,7 +667,10 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             window is null ? HuntWindow.LastDay : HuntWindows.FromName(window),
             table.OneOf("severity", IncidentSeverities.Order),
             table.OneOf("status", Statuses) is not "any",
-            HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+            HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)))
+        {
+            Source = table.OneOf("source", AlertSources) is "all" ? AlertSource.All : AlertSource.Endpoint,
+        };
     }
 
     // A number of days, as the CLI's --older-than takes it: 30d, from 1 to 365.
@@ -840,8 +889,30 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
     }
 
+    // A note is several lines of the person's own words: it goes only into a Jira comment or a new
+    // issue's description, and the run report. A hunt is never given one, and a summary is one line.
+    private static void Notes(SettingsTable table, StepSettings step, IReadOnlyList<RunInput>? inputs)
+    {
+        const string Where = "a note input goes only in a Jira comment, a new issue's description or the run report";
+        foreach (string note in (inputs ?? []).Where(input => input.Kind == RunInputKind.Note).Select(input => input.Name))
+        {
+            if (step is HuntStepSettings hunt && HuntInput.IsNamedIn(hunt.Query, note))
+            {
+                throw table.Wrong("query", $"a query that doesn't use {note}: {Where}");
+            }
+
+            if (step is JiraIssueStepSettings { Summary: { } summary } && RunText.Names(summary).Contains(note, StringComparer.Ordinal))
+            {
+                throw table.Wrong("summary", $"a summary without {RunText.Placeholder(note)}: {Where}");
+            }
+        }
+    }
+
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z")]
     private static partial Regex IdShape();
+
+    [GeneratedRegex("^[0-9a-f]{64}\\z")]
+    private static partial Regex HashShape();
 
     [GeneratedRegex("^([0-9]{1,3})d\\z")]
     private static partial Regex DaysShape();

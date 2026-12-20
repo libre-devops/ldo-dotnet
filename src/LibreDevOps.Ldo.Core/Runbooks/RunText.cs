@@ -58,7 +58,7 @@ public static partial class RunText
 
     /// <summary>The text with each placeholder that has a value in its place; one that has none stays as written.</summary>
     /// <param name="template">The text as written.</param>
-    /// <param name="values">The values, by name (<see cref="Values" />).</param>
+    /// <param name="values">The values, by name (<see cref="Values(string, string, RunInputs)" />).</param>
     /// <returns>The text filled.</returns>
     public static string Fill(string template, IReadOnlyDictionary<string, string> values)
     {
@@ -72,13 +72,25 @@ public static partial class RunText
     /// <param name="day">The day of the run, as yyyy-MM-dd.</param>
     /// <param name="inputs">What the runbook asks for at Run, and what this run was given.</param>
     /// <returns>The values, by name.</returns>
-    public static IReadOnlyDictionary<string, string> Values(string runbook, string day, RunInputs inputs)
+    public static IReadOnlyDictionary<string, string> Values(string runbook, string day, RunInputs inputs) => Values(runbook, day, inputs, notes: true);
+
+    /// <summary>
+    /// The values a run gives its text, as <see cref="Values(string, string, RunInputs)" /> gives them,
+    /// a note among them or not: text of one line, such as an issue's summary, never takes a note, and
+    /// its placeholder there stays as written.
+    /// </summary>
+    /// <param name="runbook">The runbook's name.</param>
+    /// <param name="day">The day of the run, as yyyy-MM-dd.</param>
+    /// <param name="inputs">What the runbook asks for at Run, and what this run was given.</param>
+    /// <param name="notes">Whether a note is among them.</param>
+    /// <returns>The values, by name.</returns>
+    public static IReadOnlyDictionary<string, string> Values(string runbook, string day, RunInputs inputs, bool notes)
     {
         ArgumentNullException.ThrowIfNull(runbook);
         ArgumentNullException.ThrowIfNull(day);
         ArgumentNullException.ThrowIfNull(inputs);
         Dictionary<string, string> values = new(StringComparer.Ordinal) { [DateName] = day, [RunbookName] = runbook };
-        foreach (RunInput input in inputs.Asked)
+        foreach (RunInput input in inputs.Asked.Where(input => notes || input.Kind != RunInputKind.Note))
         {
             values[input.Name] = inputs.Values.GetValueOrDefault(input.Name) ?? string.Empty;
         }

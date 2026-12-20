@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -24,8 +25,9 @@ public static class RunbookJson
     /// <summary>The runbooks as a settings file holding only them.</summary>
     /// <param name="runbooks">The runbooks.</param>
     /// <param name="version">Whether to say the file's version, as the person's own file does.</param>
+    /// <param name="copiedFrom">Whether to write the team runbook each was copied from, as the person's own file alone does: never in the code the builder shows, nor in a file it exports.</param>
     /// <returns>The JSON.</returns>
-    public static string Write(IEnumerable<RunbookSettings> runbooks, bool version = false)
+    public static string Write(IEnumerable<RunbookSettings> runbooks, bool version = false, bool copiedFrom = false)
     {
         ArgumentNullException.ThrowIfNull(runbooks);
         ArrayBufferWriter<byte> buffer = new();
@@ -40,7 +42,7 @@ public static class RunbookJson
             json.WriteStartObject(RunbookSettings.Section);
             foreach (RunbookSettings runbook in runbooks)
             {
-                Runbook(json, runbook);
+                Runbook(json, runbook, copiedFrom);
             }
 
             json.WriteEndObject();
@@ -103,11 +105,20 @@ public static class RunbookJson
         IncidentOwner.Anyone or _ => null,
     };
 
-    private static void Runbook(Utf8JsonWriter json, RunbookSettings runbook)
+    private static void Runbook(Utf8JsonWriter json, RunbookSettings runbook, bool copiedFrom)
     {
         json.WriteStartObject(runbook.Id);
         json.WriteString("name", runbook.Name);
         Optional(json, "purpose", runbook.Purpose);
+        if (copiedFrom && runbook.CopiedFrom is { } copied)
+        {
+            json.WriteStartObject("copied_from");
+            json.WriteString("id", copied.Id);
+            json.WriteString("name", copied.Name);
+            json.WriteString("hash", copied.Hash);
+            json.WriteEndObject();
+        }
+
         if (runbook.Inputs is { Count: > 0 } inputs)
         {
             json.WriteStartArray("inputs");
@@ -241,6 +252,9 @@ public static class RunbookJson
                 Optional(json, "severity", alerts.Severity);
                 json.WriteString("status", alerts.OpenOnly ? "open" : "any");
                 Optional(json, "expect", ExpectName(alerts.Expect));
+
+                // Defender for Endpoint's alone, the default, is written as a step from before there was a choice.
+                Optional(json, "source", alerts.Source == AlertSource.All ? "all" : null);
                 break;
             case DevicesStepSettings devices:
                 json.WriteString("older_than", $"{devices.Days.ToString(CultureInfo.InvariantCulture)}d");

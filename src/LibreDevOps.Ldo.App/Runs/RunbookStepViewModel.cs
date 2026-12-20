@@ -150,10 +150,15 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         _ = waiting?.TrySetResult(answer);
     }
 
-    /// <summary>The id of the page that shows what it read and can act on it, such as the Alerts page for an alerts check; null when there is none.</summary>
+    /// <summary>
+    /// The id of the page that shows what it read and can act on it, such as the Alerts page for an
+    /// alerts check; null when there is none, as for an alerts check of every service, which the
+    /// Alerts page, of Defender for Endpoint's alone, can't show.
+    /// </summary>
     public string? PageId => Step switch
     {
         IncidentsStep => "incidents",
+        AlertsStep { Source: AlertSource.All } => null,
         AlertsStep => "alerts",
         DevicesStep => "devices",
         ExpiryStep => "expiry",

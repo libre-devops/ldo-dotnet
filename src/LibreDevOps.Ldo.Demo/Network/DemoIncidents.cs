@@ -10,17 +10,35 @@ namespace LibreDevOps.Ldo.Demo.Network;
 /// Graph's filter on the window (when each was created or last updated), the status, the
 /// severity and the owner is honoured, as far as the app writes one; anything else is refused, as
 /// Graph refuses a filter it cannot read. A change (a PATCH of the fields Graph takes, or a
-/// comment) is kept, and read back after.
+/// comment) is kept, and read back after. Graph's list of every service's alerts is answered too:
+/// each incident's alerts, in its status, and two more from Entra ID Protection and Defender for
+/// Identity in the password spray, filtered as the incidents are.
 /// </summary>
 public sealed class DemoIncidents
 {
     private const string Graph = "graph.microsoft.com";
     private const string List = "/v1.0/security/incidents";
+    private const string AlertList = "/v1.0/security/alerts_v2";
     private const string Endpoint = "microsoftDefenderForEndpoint";
+
+    // What sort of attack each alert points to, as Graph's alert says it.
+    private static readonly Dictionary<string, string> Categories = new(StringComparer.Ordinal)
+    {
+        ["da4127-1"] = "Execution",
+        ["da4127-2"] = "Execution",
+        ["sa4126-1"] = "CredentialAccess",
+        ["fa4124-1"] = "Exfiltration",
+        ["ca4121-1"] = "InitialAccess",
+        ["da4118-1"] = "UnwantedSoftware",
+        ["da4112-1"] = "Execution",
+        ["da4109-1"] = "Ransomware",
+        ["ca4101-1"] = "Exfiltration",
+    };
 
     private static readonly string[] Changeable = ["assignedTo", "status", "classification", "determination", "resolvingComment", "customTags"];
     private readonly Lock gate = new();
     private readonly List<JsonObject> incidents;
+    private readonly List<JsonObject> alertsAlone;
     private readonly List<string> changes = [];
     private readonly TimeProvider clock;
 
@@ -50,6 +68,13 @@ public sealed class DemoIncidents
             Incident(4101, "Suspicious activity in a cloud app", "medium", "resolved", now.AddDays(-6), now.AddDays(-5), "avery.quinn@contoso.example",
                 Alert("ca4101-1", "Mass download by a single user", "medium", "microsoftDefenderForCloudApps", "microsoftDefenderForCloudApps", now.AddDays(-6), User("sam.okafor")))
                 .Resolved("falsePositive", "notMalicious", "A planned export for the audit."),
+        ];
+
+        // Alerts of the password spray from services its incident doesn't list.
+        alertsAlone =
+        [
+            Listed(Alert("ia4126-2", "Unfamiliar sign-in properties", "medium", "azureAdIdentityProtection", "azureAdIdentityProtection", now.AddHours(-2).AddMinutes(-4), User("riley.chen")), "4126", "new", "InitialAccess"),
+            Listed(Alert("ra4126-3", "Suspected brute-force attack (Kerberos, NTLM)", "medium", "microsoftDefenderForIdentity", "microsoftDefenderForIdentity", now.AddHours(-2).AddMinutes(-8), Device("dc-con-01"), User("sam.okafor")), "4126", "new", "CredentialAccess"),
         ];
     }
 
@@ -97,6 +122,19 @@ public sealed class DemoIncidents
             return new DemoAnswer(200, new JsonObject { ["displayName"] = "Avery Quinn", ["userPrincipalName"] = "avery.quinn@contoso.example" }.ToJsonString());
         }
 
+        if (method == HttpMethod.Get && path == AlertList)
+        {
+            if (RefusesReads)
+            {
+                return new DemoAnswer(403, Error("Forbidden", "Missing role permissions on the request."));
+            }
+
+            lock (gate)
+            {
+                return Alerts(FixtureReplies.QueryOf(url).GetValueOrDefault("$filter") ?? string.Empty);
+            }
+        }
+
         if (!path.StartsWith(List, StringComparison.Ordinal))
         {
             return null;
@@ -135,6 +173,36 @@ public sealed class DemoIncidents
         }
 
         JsonArray value = [.. incidents.Where(incident => tests.All(test => test(incident))).Select(incident => incident.DeepClone())];
+        return new DemoAnswer(200, new JsonObject { ["value"] = value }.ToJsonString());
+    }
+
+    // Every service's alerts, filtered as the incidents are: each incident's, then those alone.
+    private DemoAnswer Alerts(string filter)
+    {
+        List<Func<JsonObject, bool>> tests = [];
+        foreach (string term in filter.Split(" and ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (Test(term) is not { } test)
+            {
+                return new DemoAnswer(400, Error("BadRequest", $"Invalid filter clause: {term}"));
+            }
+
+            tests.Add(test);
+        }
+
+        IEnumerable<JsonObject> every = incidents
+            .SelectMany(incident => (incident["alerts"] as JsonArray ?? []).OfType<JsonObject>().Select(alert => Listed(
+                (JsonObject)alert.DeepClone(),
+                FixtureReplies.Text(incident, "id"),
+                FixtureReplies.Text(incident, "status") switch
+                {
+                    "resolved" => "resolved",
+                    "active" => "new",
+                    _ => "inProgress",
+                },
+                Categories.GetValueOrDefault(FixtureReplies.Text(alert, "id"), "SuspiciousActivity"))))
+            .Concat(alertsAlone.Select(alert => (JsonObject)alert.DeepClone()));
+        JsonArray value = [.. every.Where(alert => tests.All(test => test(alert)))];
         return new DemoAnswer(200, new JsonObject { ["value"] = value }.ToJsonString());
     }
 
@@ -245,6 +313,17 @@ public sealed class DemoIncidents
         ["createdDateTime"] = Time(created),
         ["evidence"] = new JsonArray([.. evidence]),
     };
+
+    // An alert as Graph lists it on its own: with the incident it is in, its status, its category,
+    // and when it was last updated, which is when it was raised here.
+    private static JsonObject Listed(JsonObject alert, string incident, string status, string category)
+    {
+        alert["incidentId"] = incident;
+        alert["status"] = status;
+        alert["category"] = category;
+        alert["lastUpdateDateTime"] = alert["createdDateTime"]?.DeepClone();
+        return alert;
+    }
 
     private static JsonObject Device(string name) => new()
     {

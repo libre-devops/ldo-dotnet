@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
@@ -146,6 +147,40 @@ public sealed class RunbookJsonTests
         Assert.AreEqual((IncidentOwner.Me, true, "endpoint sentinel"), (again[0].Owner, again[0].ByUpdated, string.Join(' ', again[0].Sources)));
         Assert.AreEqual((IncidentOwner.Unassigned, true, false), (again[1].Owner, again[1].AnyTime, again[1].ByUpdated));
         Assert.AreEqual((IncidentOwner.Anyone, false, false, 0), (again[2].Owner, again[2].AnyTime, again[2].ByUpdated, again[2].Sources.Count));
+    }
+
+    // Every service's alerts are written so; Defender for Endpoint's, the default, as a step from before there was a choice.
+    [TestMethod]
+    public void An_alerts_steps_source_is_written_only_for_every_service_and_read_back()
+    {
+        const string Alerts = /*lang=json,strict*/ """
+            {"alerts": {"name": "Alerts", "steps": [
+              {"id": "every", "kind": "alerts", "source": "all"},
+              {"id": "endpoint", "kind": "alerts", "source": "endpoint"}
+            ]}}
+            """;
+
+        string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(Alerts))).ReplaceLineEndings("\n");
+        IReadOnlyList<AlertsStepSettings> again = [.. RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json")).Single().Steps.OfType<AlertsStepSettings>()];
+
+        Assert.Contains("\"id\": \"every\",\n          \"kind\": \"alerts\",\n          \"window\": \"24h\",\n          \"status\": \"open\",\n          \"source\": \"all\"\n        }", written);
+        Assert.Contains("\"id\": \"endpoint\",\n          \"kind\": \"alerts\",\n          \"window\": \"24h\",\n          \"status\": \"open\"\n        }", written);
+        Assert.AreEqual((AlertSource.All, AlertSource.Endpoint), (again[0].Source, again[1].Source));
+    }
+
+    // The team runbook a copy came from goes in the person's own file alone: never in the code the
+    // builder shows, nor in a file it exports.
+    [TestMethod]
+    public void A_copys_link_to_its_team_runbook_is_written_only_when_asked_for_and_read_back()
+    {
+        RunbookSettings team = RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks)).Single();
+        RunbookSettings copy = team with { Id = "my-daily", CopiedFrom = CopiedFrom.Of(team) };
+
+        string kept = RunbookJson.Write([copy], version: true, copiedFrom: true).ReplaceLineEndings("\n");
+
+        Assert.Contains($"\"purpose\": \"Checks the Windows 11 estate and records what it found.\",\n      \"copied_from\": {{\n        \"id\": \"windows-11-daily-checks\",\n        \"name\": \"Windows 11 daily checks\",\n        \"hash\": \"{copy.CopiedFrom!.Hash}\"\n      }},\n      \"steps\"", kept);
+        Assert.AreEqual(copy.CopiedFrom, RunbookSettings.AllFrom(SettingsFile.Parse(kept, "my-runbooks.json")).Single().CopiedFrom);
+        Assert.DoesNotContain("copied_from", RunbookJson.Write([copy], version: true), StringComparison.Ordinal);
     }
 
     // A Jira step's text: one line as a string, more as a list; only what differs from the defaults is written.

@@ -202,6 +202,13 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Whether the page names steps the sign-in can't run.</summary>
     public bool HasReach => ReachText.Length > 0;
 
+    /// <summary>
+    /// For one of the person's own runbooks copied from a team runbook, the note saying the team's
+    /// has changed since or been removed, shared with the builder; null for any other. Given as the
+    /// page is made.
+    /// </summary>
+    public CopyNoteViewModel? CopyNote { get; init; }
+
     /// <summary>What waits for the person's answer, said above the diagram while it does, such as Action required: Check the SOC mailbox.; empty at any other time.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAsking))]
@@ -779,7 +786,12 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     {
         string when = TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         TextValue seconds = new("seconds", Math.Round(took.TotalSeconds));
-        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), said, Steps, IsPreview);
+
+        // The notes the run was given go in its report, as the person wrote them.
+        IEnumerable<KeyValuePair<string, string>> notes = runbook.Inputs.Asked
+            .Where(input => input.Kind == RunInputKind.Note)
+            .Select(input => KeyValuePair.Create(input.Name, runbook.Inputs.Values.GetValueOrDefault(input.Name) ?? string.Empty));
+        return RunReport.Markdown(Title, AppTexts.RunsReportWhen.Format(new TextValue("when", when), seconds), said, Steps, IsPreview, notes);
     }
 
     private void Summarise()

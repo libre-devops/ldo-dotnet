@@ -195,6 +195,37 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Device check", false, false), (raise.SummaryHint, raise.HasPlaceholders, record.HasPlaceholders));
     }
 
+    // A note is offered with the other kinds: a Jira step may name it, a hunt is never given it, and
+    // a hunt that names it can't be saved.
+    [TestMethod]
+    public void A_note_is_offered_given_to_the_jira_steps_and_never_to_a_hunt()
+    {
+        BuilderPageViewModel page = Page();
+        page.DraftName = "Handover";
+        page.AddCommand.Execute(Block("hunt"));
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
+        hunt.Name = "Isolated";
+        hunt.Query = "DeviceInfo | where DeviceName == device";
+        page.AddCommand.Execute(Block("jira"));
+        JiraRecordStepViewModel record = (JiraRecordStepViewModel)page.Selected!;
+        record.Issue = "OPS-123";
+        record.Comment = "Handover:\n{handover}";
+        page.InputName = "device";
+        page.AddInputCommand.Execute(null);
+
+        page.InputKinds.ChooseCommand.Execute(page.InputKinds.Choices.Single(choice => choice.Value == "note"));
+        Assert.AreEqual(("note", "Note"), (page.InputName, page.InputKinds.Choices.Single(choice => choice.Value == "note").Text));
+        page.InputName = "handover";
+        page.AddInputCommand.Execute(null);
+
+        Assert.AreEqual(("handover: Note", "device"), (page.Inputs[1].Text, string.Join(' ', hunt.Asked)));
+        Assert.AreEqual(("Placeholders: {device}, {handover}, {date}, {runbook}", string.Empty), (record.PlaceholdersText, page.ProblemText));
+        StringAssert.Contains(page.CodeText.ReplaceLineEndings("\n"), "\"as\": \"handover\",\n          \"kind\": \"note\"", StringComparison.Ordinal);
+
+        hunt.Query = "DeviceInfo | where DeviceName == handover";
+        StringAssert.Contains(page.ProblemText, "query must be a query that doesn't use handover: a note input goes only in a Jira comment", StringComparison.Ordinal);
+    }
+
     // Only if the alerts found some, hunt deeper: saved as only_if, and moved above the alerts it
     // asks about, the runbook says so until another is chosen.
     [TestMethod]
@@ -642,6 +673,65 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual("windows-11-daily-checks-copy windows-11-daily-checks-2", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
         Assert.AreEqual("Checks the Windows 11 estate and records what it found.", own.Read().Runbooks[0].Purpose);
         Assert.AreEqual("Keeps the day's record.", own.Read().Runbooks[0].Steps[3].Basics.Purpose);
+    }
+
+    // A copy keeps which team runbook it came from and a hash of it as read, which the code and an
+    // export never show; saved again, whatever is typed, it keeps the link.
+    [TestMethod]
+    public void A_team_runbook_copied_keeps_which_it_was_and_its_hash_which_the_code_never_shows()
+    {
+        CopiedFrom link = CopiedFrom.Of(Team[0]);
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, copies: new CopiedRunbooks(own, Team));
+
+        page.CopyTeamCommand.Execute(page.Team[0]);
+        Assert.IsNull(page.CopyNote);
+        page.SaveCommand.Execute(null);
+
+        Assert.AreEqual(link, own.Read().Runbooks.Single().CopiedFrom);
+        Assert.AreEqual(link, shelf.Put.Single().CopiedFrom);
+        Assert.IsFalse(page.CopyNote!.IsShown);
+        Assert.DoesNotContain("copied_from", page.CodeText, StringComparison.Ordinal);
+        page.DraftName = "Morning checks";
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual(link, own.Read().Runbooks.Single().CopiedFrom);
+
+        page.CodeText = page.CodeText.Replace("Morning checks", "Evening checks", StringComparison.Ordinal);
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual(("Evening checks", link), (own.Read().Runbooks.Single().Name, own.Read().Runbooks.Single().CopiedFrom));
+
+        page.NewCommand.Execute(null);
+        page.AddCommand.Execute(Block("alerts"));
+        page.DraftName = "Alerts";
+        page.SaveCommand.Execute(null);
+        Assert.IsNull(own.Read().Runbooks[1].CopiedFrom);
+    }
+
+    // The builder with a copy open says what its run page says once the team's has changed: one
+    // note, so dismissed on the run page it goes here too, and Save keeps it dismissed.
+    [TestMethod]
+    public void A_copy_open_says_its_team_runbook_has_changed_and_a_note_dismissed_stays_so_when_it_is_saved()
+    {
+        RunbookSettings team = Team[0];
+        _ = own.Keep([team with { Id = "mine", Name = "Mine", CopiedFrom = CopiedFrom.Of(team) }]);
+        RunbookSettings changed = team with { Steps = [.. team.Steps.Take(3)] };
+        CopiedRunbooks copies = new(own, [changed]);
+        BuilderPageViewModel page = new(own, [changed], shelf, Copy, copies: copies);
+        CopyNoteViewModel runPage = copies.For(own.Read().Runbooks.Single());
+        Assert.IsNull(page.CopyNote);
+
+        page.OpenCommand.Execute(page.Mine[0]);
+
+        Assert.AreSame(runPage, page.CopyNote);
+        Assert.AreEqual(AppTexts.RunsCopiedChanged.Format(new TextValue("name", "Windows 11 daily checks")), runPage.Text);
+        page.DraftName = "Mine, changed";
+        runPage.DismissCommand.Execute(null);
+        Assert.AreEqual(("Mine", false), (own.Read().Runbooks.Single().Name, page.CopyNote!.IsShown));
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual(("Mine, changed", CopiedFrom.Of(changed)), (own.Read().Runbooks.Single().Name, own.Read().Runbooks.Single().CopiedFrom));
+        Assert.IsFalse(runPage.IsShown);
+
+        page.NewCommand.Execute(null);
+        Assert.IsNull(page.CopyNote);
     }
 
     // A step's description is its purpose in the file, which the run page shows for it; left

@@ -259,6 +259,36 @@ public sealed class JiraIssueStepTests : IDisposable
             Shape());
     }
 
+    // A note goes in the description as written, a paragraph a line of plain text: no link is made
+    // of an address in it, and nothing in it is markup. It is never in the summary, nor among what
+    // was given there.
+    [TestMethod]
+    public async Task A_note_goes_in_the_description_as_plain_text_and_never_in_the_summary()
+    {
+        RunInputs inputs = new([new RunInput("handover", RunInputKind.Note), new RunInput("device", RunInputKind.Device)]);
+        inputs.Give(new Dictionary<string, string> { ["handover"] = "Isolated, see https://contoso.example/kb\n*Waiting* on [OPS-123]", ["device"] = "pc-01" });
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, """{"id":"20052","key":"SOC-1052"}""");
+
+        _ = await Step(inputs: inputs, raise: Raise("soc") with { Description = "Handover:\n{handover}" }).RunAsync(Earlier(), CancellationToken.None);
+
+        Assert.AreEqual("Look into a device (pc-01), 2026-12-16", Sent("summary"));
+        Assert.StartsWith("paragraph: Handover:\nparagraph: Isolated, see https://contoso.example/kb\nparagraph: *Waiting* on [OPS-123]\nheading 3:", Shape());
+        using JsonDocument sent = JsonDocument.Parse(network.Sent.Single(sent => sent.Method == "POST").BodyText!);
+        JsonElement[] noted = [.. sent.RootElement.GetProperty("fields").GetProperty("description").GetProperty("content").EnumerateArray().Take(3).SelectMany(block => block.GetProperty("content").EnumerateArray())];
+        Assert.IsTrue(noted.All(node => node.GetProperty("type").GetString() == "text" && !node.TryGetProperty("marks", out _)), sent.RootElement.ToString());
+    }
+
+    // A summary that names a note, which a file never has, keeps its placeholder as written.
+    [TestMethod]
+    public void A_summary_never_takes_a_note()
+    {
+        RunInputs inputs = new([new RunInput("handover", RunInputKind.Note)]);
+        inputs.Give(new Dictionary<string, string> { ["handover"] = "Host isolated.\nOPS-123" });
+
+        Assert.AreEqual("Look into a device, 2026-12-16", Step(inputs: inputs).SummaryFor("2026-12-16"));
+        Assert.AreEqual("Handover {handover}, 2026-12-16", Step(inputs: inputs, raise: Raise("soc") with { Summary = "Handover {handover}" }).SummaryFor("2026-12-16"));
+    }
+
     // Without the results it records no check: its summary counts none, and it waits for every
     // check as any step does, so a check that fails skips it.
     [TestMethod]

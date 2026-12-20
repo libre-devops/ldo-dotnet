@@ -125,7 +125,7 @@ public static partial class AppTexts
     public static readonly TextEntry BlockAlertsName = new("block.alerts.name", "Check alerts");
 
     /// <summary>What an alerts step does.</summary>
-    public static readonly TextEntry BlockAlertsPurpose = new("block.alerts.purpose", "Lists Defender for Endpoint alerts and can warn when any are found. Read-only.");
+    public static readonly TextEntry BlockAlertsPurpose = new("block.alerts.purpose", "Lists alerts from Defender for Endpoint or every Defender XDR service, and can warn when any are found. Read-only.");
 
     /// <summary>An approvals step.</summary>
     public static readonly TextEntry BlockApprovalsName = new("block.approvals.name", "Check approvals");
@@ -152,7 +152,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderAsks = new("builder.asks", "Inputs", kind: TextKind.Label);
 
     /// <summary>What asking for something at Run does.</summary>
-    public static readonly TextEntry BuilderAsksTip = new("builder.asks.tip", "Asks for values before each run, checks each by its type, and passes each to the hunt queries as a string by name, for example where DeviceName =~ device.");
+    public static readonly TextEntry BuilderAsksTip = new("builder.asks.tip", "Asks for values before each run, checks each by its type, and passes each to the hunt queries as a string by name, for example where DeviceName =~ device. A note goes only in Jira text and the run report.");
 
     /// <summary>One thing the runbook asks for at Run, as its line shows it.</summary>
     public static readonly TextEntry BuilderAskWhat = new("builder.ask.what", "{name}: {kind}");
@@ -574,6 +574,21 @@ public static partial class AppTexts
     /// <summary>An alerts step's summary.</summary>
     public static readonly TextEntry BuilderAlertsSummary = new("builder.alerts.summary", "{which} alerts, {severity}");
 
+    /// <summary>The label of where an alerts step reads alerts from.</summary>
+    public static readonly TextEntry BuilderAlertSource = new("builder.alert.source", "Source", kind: TextKind.Label);
+
+    /// <summary>Alerts from Defender for Endpoint alone.</summary>
+    public static readonly TextEntry BuilderAlertSourceEndpoint = new("builder.alert.source.endpoint", "Defender for Endpoint");
+
+    /// <summary>Alerts from every service Defender XDR gathers them from.</summary>
+    public static readonly TextEntry BuilderAlertSourceAll = new("builder.alert.source.all", "All services");
+
+    /// <summary>What the Source chips do.</summary>
+    public static readonly TextEntry BuilderAlertSourceTip = new("builder.alert.source.tip", "All services adds alerts from Defender for Office 365, Defender for Identity, Defender for Cloud Apps, Entra ID Protection and other sources, read through Microsoft Graph with SecurityAlert.Read.All.");
+
+    /// <summary>An alerts step's summary's part for alerts from every service.</summary>
+    public static readonly TextEntry BuilderAlertsAllServices = new("builder.alerts.all.services", "all services");
+
     /// <summary>The choice of alerts not resolved.</summary>
     public static readonly TextEntry BuilderStatusUnresolved = new("builder.status.unresolved", "Unresolved");
 
@@ -774,6 +789,9 @@ public static partial class AppTexts
 
     /// <summary>A Jira step's text names a placeholder the runbook doesn't have.</summary>
     public static readonly TextEntry BuilderProblemPlaceholder = new("builder.problem.placeholder", "Step {number}: {field} uses {placeholder}, which isn't an input of this runbook. Available placeholders: {names}.");
+
+    /// <summary>A new issue's summary names a note, which goes only in its description.</summary>
+    public static readonly TextEntry BuilderProblemNoteSummary = new("builder.problem.note.summary", "Step {number}: Summary can't use {placeholder}, which is a note. Use it in the description.");
 
     /// <summary>A step that raises an issue is set to someone who can't be assigned its issues.</summary>
     public static readonly TextEntry BuilderProblemAssigneeMissing = new("builder.problem.assignee.missing", "Step {number}: The assignee can't be assigned issues in {project}. Select another assignee.");

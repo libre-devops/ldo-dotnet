@@ -123,6 +123,28 @@ public sealed class RunReportTests
         StringAssert.Contains(report, "| Check queue | Skipped | Skipped. |\n", StringComparison.Ordinal);
     }
 
+    // A note the run was given goes under the summary, under its name, its lines kept as the person
+    // wrote them, each escaped as any other line, so nothing in it is a heading, a link or formatting.
+    // One left empty says nothing.
+    [TestMethod]
+    public void A_note_the_run_was_given_is_in_the_report_line_by_line_and_never_a_link_or_formatting()
+    {
+        RunbookStepViewModel hunt = Step("hunt");
+        hunt.Apply(new StepReport("hunt", StepState.Succeeded, new StepOutcome(Found.With(), []), null, TimeSpan.Zero));
+        KeyValuePair<string, string>[] notes =
+        [
+            KeyValuePair.Create("handover_note", "# Host isolated\r\n\r\n  - see https://contoso.example/kb  \n1. *Waiting* on [OPS-123]\n==="),
+            KeyValuePair.Create("other", "  \n "),
+        ];
+
+        string report = RunReport.Markdown("Handover", "Run at 2026-12-16 11:00.", "Done.", [hunt], notes: notes).ReplaceLineEndings("\n");
+
+        Assert.StartsWith(
+            "# Handover\n\nRun at 2026-12-16 11:00. Done.\n\n**handover\\_note**\n\n\\# Host isolated  \n\\- see https\\://contoso.example/kb  \n1\\. \\*Waiting\\* on \\[OPS-123\\]  \n\\===\n\n| Step |",
+            report);
+        Assert.DoesNotContain("**other**", report);
+    }
+
     // A report goes to others, who may be anywhere: its times are as the service gave them, in UTC.
     [TestMethod]
     public void A_reports_times_are_in_utc_whatever_zone_the_page_shows_them_in()

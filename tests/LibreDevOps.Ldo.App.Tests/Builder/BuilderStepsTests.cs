@@ -10,10 +10,12 @@ using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using Microsoft.Extensions.Time.Testing;
 
@@ -227,6 +229,24 @@ public sealed class BuilderStepsTests
         Assert.IsTrue(written.IsCheck);
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.From(kept));
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("alerts"), "alerts-2"));
+    }
+
+    // Defender for Endpoint's alerts unless every service's are chosen, said in the summary, kept in
+    // the file, and read back; on an Azure CLI profile, every service's can't run.
+    [TestMethod]
+    public void An_alerts_step_reads_defender_for_endpoint_unless_every_service_is_chosen()
+    {
+        AlertsStepViewModel alerts = new("alerts") { Number = 2 };
+        Assert.AreEqual(("endpoint", "Source: Defender for Endpoint"), (alerts.Source.Value, alerts.Source.Choices.Single(choice => choice.IsChosen).Spoken));
+        Assert.AreEqual(AlertSource.Endpoint, ((AlertsStepSettings)alerts.ToSettings([], "here")).Source);
+
+        alerts.Source.ChooseCommand.Execute(alerts.Source.Choices.Single(choice => choice.Value == "all"));
+
+        Assert.AreEqual("Unresolved alerts, high · all services · last 24 hours · expects no results", alerts.Summary);
+        AlertsStepSettings kept = (AlertsStepSettings)alerts.ToSettings([], "here");
+        Assert.AreEqual(AlertSource.All, kept.Source);
+        Assert.AreEqual("all", ((AlertsStepViewModel)BuilderStepViewModel.From(kept)).Source.Value);
+        Assert.AreEqual(CloudTexts.AlertsAllHintScope.Format(), StepReach.Of(kept, SignInMethod.AzureCli)!.Why);
     }
 
     // A new incidents check reads anyone's open high incidents from any service created in the last
@@ -867,7 +887,7 @@ public sealed class BuilderStepsTests
         record.Comment = "Checked {device} for {runbook}.";
         Assert.AreEqual("Step 4: Comment uses {device}, which isn't an input of this runbook. Available placeholders: {date}, {runbook}.", record.Problem());
 
-        record.Ask("Device", ["device"]);
+        record.Ask("Device", [new RunInput("device", RunInputKind.Device)]);
         Assert.AreEqual((null, "Placeholders: {device}, {date}, {runbook}", true), (record.Problem(), record.PlaceholdersText, record.HasPlaceholders));
 
         record.Comment = "Bell\u0007";
@@ -894,7 +914,7 @@ public sealed class BuilderStepsTests
         JiraIssueStepViewModel raise = new("raise") { Number = 3 };
         Assert.AreEqual(("Optional", false), (raise.SummaryHint, raise.HasSummaryPreview));
 
-        raise.Ask("Look into a device", ["device"]);
+        raise.Ask("Look into a device", [new RunInput("device", RunInputKind.Device)]);
         Assert.AreEqual(("Look into a device", true), (raise.SummaryHint, raise.HasSummaryPreview));
         Assert.AreEqual("Preview: Look into a device ({device}), {date}", raise.SummaryPreview);
 
@@ -910,11 +930,33 @@ public sealed class BuilderStepsTests
         Assert.AreEqual("Preview: Investigate {device}, 2026-12-15", raise.SummaryPreview);
     }
 
+    // A note goes in the description, or a comment: the summary is one line, and its preview never
+    // names one among what was given.
+    [TestMethod]
+    public void A_note_is_a_placeholder_of_a_comment_and_a_description_but_never_of_a_summary()
+    {
+        RunInput[] inputs = [new RunInput("device", RunInputKind.Device), new RunInput("handover", RunInputKind.Note)];
+        JiraRecordStepViewModel record = new("jira", "OPS-1") { Number = 2, Comment = "Handover:\n{handover}" };
+        record.Ask("Device", inputs);
+        Assert.AreEqual((null, "Placeholders: {device}, {handover}, {date}, {runbook}"), (record.Problem(), record.PlaceholdersText));
+
+        JiraIssueStepViewModel raise = new("raise") { Number = 3, Project = "SOC" };
+        raise.Ask("Look into a device", inputs);
+        Assert.AreEqual("Preview: Look into a device ({device}), {date}", raise.SummaryPreview);
+
+        raise.IssueDescription = "Handover:\n{handover}";
+        Assert.IsNull(raise.Problem());
+        raise.IssueSummary = "Handover {handover}";
+        Assert.AreEqual("Step 3: Summary can't use {handover}, which is a note. Use it in the description.", raise.Problem());
+        raise.IssueSummary = "Handover {devise}";
+        Assert.AreEqual("Step 3: Summary uses {devise}, which isn't an input of this runbook. Available placeholders: {device}, {date}, {runbook}.", raise.Problem());
+    }
+
     [TestMethod]
     public void A_new_issue_s_summary_and_description_are_checked_as_they_are_typed()
     {
         JiraIssueStepViewModel raise = new("raise") { Number = 3, Project = "SOC" };
-        raise.Ask("Device", ["device"]);
+        raise.Ask("Device", [new RunInput("device", RunInputKind.Device)]);
 
         raise.IssueSummary = "Bell\u0007";
         Assert.AreEqual("Step 3: Summary must be one line of up to 255 characters.", raise.Problem());

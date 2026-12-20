@@ -1007,6 +1007,28 @@ public sealed class RunbookPageViewModelTests : IDisposable
             string.Join('|', shell.Toasts.Items.Select(toast => toast.Text)));
     }
 
+    // The note a run was given goes in its report as given at Run, though the box has changed since.
+    [TestMethod]
+    public async Task A_note_the_run_was_given_goes_in_its_report()
+    {
+        RunInputs inputs = new([new RunInput("device", RunInputKind.Device), new RunInput("handover", RunInputKind.Note, Optional: true)]);
+        Runbook book = new("look", FakeStep.Outcome("look").Summary, FakeStep.Outcome("look").Summary, [FakeStep.Passing("hunt")], inputs: inputs);
+        RunbookPageViewModel page = new(book, new RunbookRunner(clock), clock, history);
+        List<string> copied = [];
+        page.Connect(text => { copied.Add(text); return true; });
+        Assert.IsTrue(page.Inputs[1].IsNote);
+        page.Inputs[0].Text = "lt-con-0142";
+        page.Inputs[1].Text = "Host isolated.\r\nWaiting on OPS-123.";
+        await page.RunCommand.ExecuteAsync(null);
+        page.Inputs[1].Text = "Something else.";
+
+        page.CopyReportCommand.Execute(null);
+
+        string report = copied.Single().ReplaceLineEndings("\n");
+        StringAssert.Contains(report, "\n\n**handover**\n\nHost isolated.  \nWaiting on OPS-123.\n\n| Step |", StringComparison.Ordinal);
+        Assert.DoesNotContain("lt-con-0142", report);
+    }
+
     [TestMethod]
     public async Task A_report_the_clipboard_or_the_disk_would_not_take_says_so_and_a_cancelled_save_says_nothing()
     {

@@ -5,7 +5,9 @@ using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
+using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.Testing.Http;
 using Microsoft.Extensions.Time.Testing;
 
@@ -162,6 +164,56 @@ public sealed class AlertsStepTests : IDisposable
         Assert.AreEqual((HuntWindow.LastHour, "low", true, HuntExpect.Anything), (step.Window, step.Severity, step.OpenOnly, step.Expect));
     }
 
+    // Every service's alerts, read through Graph: Defender for Endpoint's reader is never asked, and
+    // each row names the service, its devices a list a later step takes one at a time.
+    [TestMethod]
+    public async Task Every_services_alerts_are_read_through_graph_and_each_row_names_its_service()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"value": [
+              {"id": "fa1", "title": "Forwarding rule", "severity": "medium", "status": "inProgress", "serviceSource": "microsoftDefenderForOffice365", "category": "Exfiltration",
+               "incidentId": "4124", "createdDateTime": "2026-12-16T09:00:00Z",
+               "evidence": [{"@odata.type": "#microsoft.graph.security.userEvidence", "userAccount": {"accountName": "riley.chen"}}]},
+              {"id": "ra1", "title": "Brute force", "severity": "high", "status": "new", "serviceSource": "microsoftDefenderForIdentity", "category": "CredentialAccess",
+               "incidentId": "4126", "createdDateTime": "2026-12-16T08:00:00Z",
+               "evidence": [{"@odata.type": "#microsoft.graph.security.deviceEvidence", "deviceDnsName": "dc-con-01.contoso.example"},
+                            {"@odata.type": "#microsoft.graph.security.deviceEvidence", "deviceDnsName": "lt-con-0142.contoso.example"}]}]}
+            """);
+        AlertsStep step = AllStep(HuntExpect.NoRows);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("/v1.0/security/alerts_v2", AlertSource.All), (network.Sent.Single().Url.AbsolutePath, step.Source));
+        Assert.AreEqual(("2 alerts found, expected none.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual("Id Severity Status Source Title Device Category Incident Created", string.Join(' ', outcome.Table!.Columns));
+        Assert.AreEqual("fa1|medium|inProgress|Office 365|Forwarding rule||Exfiltration|4124|2026-12-16T09:00:00Z", string.Join('|', outcome.Table.Rows[0]));
+        Assert.AreEqual("ra1|high|new|Identity|Brute force|dc-con-01.contoso.example, lt-con-0142.contoso.example|CredentialAccess|4126|2026-12-16T08:00:00Z", string.Join('|', outcome.Table.Rows[1]));
+        Assert.AreEqual("dc-con-01.contoso.example lt-con-0142.contoso.example", string.Join(' ', outcome.Table.Values(5)));
+        Assert.AreEqual(AlertSource.Endpoint, Step(HuntWindow.LastDay, null, openOnly: true, HuntExpect.Anything).Source);
+    }
+
+    // More than are kept: the newest are shown, and the summary says there are more.
+    [TestMethod]
+    public async Task Every_services_alerts_past_the_most_kept_say_there_may_be_more()
+    {
+        string many = string.Join(',', Enumerable.Range(0, AlertReader.Most + 1).Select(index =>
+            $$"""{"id": "a{{index.ToString(CultureInfo.InvariantCulture)}}", "severity": "high", "status": "new", "createdDateTime": "2026-12-16T08:00:00Z"}"""));
+        network.Answer(HttpStatusCode.OK, $$"""{"value": [{{many}}]}""");
+
+        StepOutcome outcome = await AllStep(HuntExpect.Anything).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(($"{AlertReader.Most} or more alerts.", true, AlertReader.Most), (outcome.Summary.ToString(), outcome.Incomplete, outcome.Table!.Rows.Count));
+        Assert.AreEqual("alert.step.capped.label", outcome.Facts.Single().Label.Code);
+    }
+
+    [TestMethod]
+    public void Its_plan_says_it_reads_every_service_first()
+    {
+        Assert.AreEqual(
+            "source all services (Defender XDR)|time range the last 24 hours|status unresolved (new or in progress)|severity all|expected none (warning if any found)",
+            string.Join('|', AllStep(HuntExpect.NoRows).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
+    }
+
     // A page of open alerts of one severity, raised at one time, and the address of the next page if there is one.
     private static string Page(int count, string severity, string created, bool next)
     {
@@ -177,4 +229,18 @@ public sealed class AlertsStepTests : IDisposable
 
     private AlertsStep Step(HuntWindow window, string? severity, bool openOnly, HuntExpect expect) =>
         new("alerts", CoreTexts.Written.With(new TextValue("text", "Q")), CoreTexts.Written.With(new TextValue("text", "P")), reader, [], window, severity, openOnly, expect);
+
+    // A step of every service's alerts, read through Graph on the same network.
+    private AlertsStep AllStep(HuntExpect expect) =>
+        new(
+            "alerts",
+            CoreTexts.Written.With(new TextValue("text", "Q")),
+            CoreTexts.Written.With(new TextValue("text", "P")),
+            reader,
+            [],
+            HuntWindow.LastDay,
+            null,
+            openOnly: true,
+            expect,
+            new SecurityAlertReader(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), clock));
 }

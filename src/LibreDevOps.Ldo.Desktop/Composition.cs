@@ -126,6 +126,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     private readonly IOwnRunbooks? own;
     private readonly IReadOnlyList<RunbookSettings> team = [];
 
+    // What the person's own runbooks copied from a team runbook say once the team's has changed since.
+    private readonly CopiedRunbooks? copies;
+
     // Where steps turned off are kept; the demo keeps none.
     private readonly AppFolders? folders;
 
@@ -158,6 +161,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         OwnRunbooksInMemory saved = new();
         _ = saved.Keep(RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), saved.Where)));
         own = saved;
+        copies = new CopiedRunbooks(saved, team);
         teamRunbooksFor = _ => [];
 
         // The made-up person's rail: the daily checks pinned, the weekly runbook in a folder.
@@ -214,6 +218,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         (this.clock, isDemo, profiles) = (shown, false, settings.Microsoft.Profiles);
         own = new OwnRunbookFile(folders.OwnRunbooksFile);
         team = settings.RunbooksProblem is null ? settings.Runbooks : [];
+
+        // A team runbook isn't said to be removed when the settings file's runbooks couldn't be read.
+        copies = new CopiedRunbooks(own, settings.RunbooksProblem is null ? settings.Runbooks : null);
         this.folders = folders;
         rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
         teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), session.Profile, folders, shown, runs);
@@ -419,8 +426,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook, folders is { } off ? () => TurnedOffFile.Read(off.TurnedOffFile, runbook.Id) : null);
         IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, session.Profile);
         return folders is { } kept
-            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook) { Reach = reach }
-            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, place: RailPlace.OwnRunbook) { Reach = reach };
+            ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook) { Reach = reach, CopyNote = copies?.For(runbook) }
+            : new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, place: RailPlace.OwnRunbook) { Reach = reach, CopyNote = copies?.For(runbook) };
     }
 
     private void StartProfile()
@@ -616,7 +623,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary);
+            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary, copies);
             pages.Add(builder);
             pages.AddRange(OwnPages(session));
             pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));

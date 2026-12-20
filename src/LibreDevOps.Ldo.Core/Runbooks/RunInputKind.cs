@@ -20,4 +20,11 @@ public enum RunInputKind
 
     /// <summary>A line of text, up to 256 letters.</summary>
     Text,
+
+    /// <summary>
+    /// A note in the person's own words, such as a handover: several lines, up to 4,000 characters.
+    /// It goes only where their own words go (a Jira comment or description, and the run report),
+    /// never into a hunt, a query, an issue's summary or a path.
+    /// </summary>
+    Note,
 }

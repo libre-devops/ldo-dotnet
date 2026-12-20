@@ -57,7 +57,7 @@ public sealed class OwnRunbookFile(string path) : IOwnRunbooks
         try
         {
             _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            File.WriteAllText(written, RunbookJson.Write(runbooks, version: true), new UTF8Encoding(false));
+            File.WriteAllText(written, RunbookJson.Write(runbooks, version: true, copiedFrom: true), new UTF8Encoding(false));
             File.Move(written, path, overwrite: true);
             return true;
         }

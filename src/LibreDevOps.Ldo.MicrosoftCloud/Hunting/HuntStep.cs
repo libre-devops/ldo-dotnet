@@ -18,7 +18,7 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 /// <param name="expect">What it expects to find; anything when not given.</param>
 /// <param name="workspace">The Log Analytics workspace it runs in, as named, to show in its plan; null for Defender XDR.</param>
 /// <param name="uses">The columns of earlier steps' tables it is given, each as a list before the query; none when not given.</param>
-/// <param name="inputs">What its runbook asks for when it is run, each given before the query as a string by name; nothing when not given.</param>
+/// <param name="inputs">What its runbook asks for when it is run, each given before the query as a string by name, but a note, which is never given to a hunt; nothing when not given.</param>
 public sealed class HuntStep(string id, Phrase name, Phrase purpose, string query, IHuntRunner runner, IReadOnlyList<string> dependsOn, HuntWindow window = HuntWindow.LastMonth, HuntExpect expect = HuntExpect.Anything, string? workspace = null, IReadOnlyList<HuntInput>? uses = null, RunInputs? inputs = null)
     : RunbookStep(id, StepKind.Query, name, purpose, dependsOn)
 {
@@ -29,7 +29,7 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
     public RunInputs Inputs { get; } = inputs ?? RunInputs.None;
 
     /// <summary>The query as it runs on its own: what its runbook asks for given as empty text, and each list declared empty; the query itself when it is given nothing.</summary>
-    public string Standalone => string.Concat(Inputs.Asked.Select(input => HuntInput.LetText(input.Name, string.Empty))) + string.Concat(Uses.Select(use => HuntInput.Let(use.Name, []))) + Query;
+    public string Standalone => string.Concat(Given().Select(input => HuntInput.LetText(input.Name, string.Empty))) + string.Concat(Uses.Select(use => HuntInput.Let(use.Name, []))) + Query;
 
     /// <summary>The KQL the step runs.</summary>
     public string Query { get; } = query;
@@ -59,7 +59,8 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
         ArgumentNullException.ThrowIfNull(earlier);
         List<StepFact> facts = [];
         StringBuilder lets = new();
-        foreach (RunInput input in Inputs.Asked)
+        List<RunInput> given = Given();
+        foreach (RunInput input in given)
         {
             string value = Inputs.Values.GetValueOrDefault(input.Name) ?? string.Empty;
             lets.Append(HuntInput.LetText(input.Name, value));
@@ -77,7 +78,7 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
         // What was sent, what it was given and all, so it can be read and opened on the Hunting
         // page as it ran.
         string sent = lets.Append(Query).ToString();
-        if (Inputs.Asked.Count + Uses.Count > 0)
+        if (given.Count + Uses.Count > 0)
         {
             facts.Add(new StepFact(CloudTexts.HuntingSent.With(), sent, IsCode: true));
         }
@@ -89,6 +90,10 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
         // Partial results may leave out the rows it looks for: the summary says so, and the read is incomplete.
         return new StepOutcome(result.Summary(met ? Summary(rows) : Unexpected(rows)), facts, new StepTable(result.Columns, result.Rows), NeedsAttention: !met, Incomplete: result.IsPartial);
     }
+
+    // What its runbook asks for that a hunt is given: all of it but a note, the person's own words,
+    // which never goes into a query, nor into what the step says it sent.
+    private List<RunInput> Given() => [.. Inputs.Asked.Where(input => input.Kind != RunInputKind.Note)];
 
     // The list for one column: its values once each, empty ones left out, the first thousand, each
     // escaped. A column whose cells hold lists, such as an incident's devices, gives each item as a

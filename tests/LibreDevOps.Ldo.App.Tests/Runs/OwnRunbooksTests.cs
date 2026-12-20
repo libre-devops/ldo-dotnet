@@ -31,6 +31,18 @@ public sealed class OwnRunbooksTests : IDisposable
         Assert.IsFalse(System.IO.File.Exists(File + ".new"));
     }
 
+    // The team runbook a copy came from is kept with it, so it can say when the team's has changed.
+    [TestMethod]
+    public void A_copy_kept_keeps_the_team_runbook_it_came_from()
+    {
+        RunbookSettings team = RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks)).Single();
+        OwnRunbookFile own = new(File);
+
+        Assert.IsTrue(own.Keep([team with { Id = "my-daily", CopiedFrom = CopiedFrom.Of(team) }]));
+
+        Assert.AreEqual(CopiedFrom.Of(team), own.Read().Runbooks.Single().CopiedFrom);
+    }
+
     [TestMethod]
     public void A_file_broken_by_hand_says_why_and_holds_none()
     {

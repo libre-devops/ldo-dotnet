@@ -109,6 +109,32 @@ public sealed class DemoIncidentsTests : IDisposable
         Assert.IsEmpty(network.Incidents.Changes);
     }
 
+    // Every service's alerts: each incident's in its incident's status, and two more of the password
+    // spray's from Entra ID Protection and Defender for Identity; the window, the status and the
+    // severity the reader asks for are honoured, and a read can be refused.
+    [TestMethod]
+    public async Task Every_services_alerts_honour_the_window_the_status_and_the_severity_the_reader_asks_for()
+    {
+        SecurityAlertReader alerts = sessions.For(DemoTenant.Profile).SecurityAlerts;
+
+        SecurityAlertList week = await alerts.ReadAsync(TimeSpan.FromDays(7), null, openOnly: false, CancellationToken.None);
+        SecurityAlertList open = await alerts.ReadAsync(TimeSpan.FromDays(7), null, openOnly: true, CancellationToken.None);
+        SecurityAlertList day = await alerts.ReadAsync(TimeSpan.FromDays(1), "medium", openOnly: true, CancellationToken.None);
+
+        Assert.AreEqual((11, 9, false), (week.Alerts.Count, open.Alerts.Count, week.Capped));
+        Assert.AreEqual(
+            "da4127-2 da4127-1 ia4126-2 ra4126-3 sa4126-1 fa4124-1 ca4121-1",
+            string.Join(' ', day.Alerts.Select(alert => alert.Alert.Id)));
+        SecurityAlert identity = day.Alerts.Single(alert => alert.Alert.Id == "ra4126-3");
+        Assert.AreEqual(("Identity", "CredentialAccess", "4126", "dc-con-01.contoso.example"), (identity.Alert.SourceName, identity.Category, identity.IncidentId, identity.Alert.Devices.Single()));
+        Assert.AreEqual(("inProgress", "resolved"), (day.Alerts.Single(alert => alert.Alert.Id == "fa4124-1").Alert.Status, week.Alerts.Single(alert => alert.Alert.Id == "da4109-1").Alert.Status));
+        Assert.AreEqual("Entra ID Protection", day.Alerts.Single(alert => alert.Alert.Id == "ia4126-2").Alert.SourceName);
+
+        network.Incidents.RefusesReads = true;
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => alerts.ReadAsync(TimeSpan.FromDays(1), null, openOnly: true, CancellationToken.None));
+        Assert.AreEqual(403, refused.Status);
+    }
+
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, string body)
     {
         using HttpRequestMessage request = new(method, $"https://graph.microsoft.com/v1.0/security/incidents/{path}") { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };

@@ -132,7 +132,7 @@ public sealed class JiraIssueStep : RunbookStep
     /// <param name="title">The runbook's name: the summary when none is written. It is never read for placeholders.</param>
     /// <param name="written">The summary as written, or null or blank for the runbook's name.</param>
     /// <param name="inputs">The names of what the runbook asks for at Run, in order.</param>
-    /// <param name="values">What fills each placeholder, by name (<see cref="RunText.Values" />), each input's among them.</param>
+    /// <param name="values">What fills each placeholder, by name (<see cref="RunText.Values(string, string, RunInputs)" />), each input's among them.</param>
     /// <param name="day">The day, as yyyy-MM-dd.</param>
     /// <param name="once">When the issue is created: once a day puts the day in the summary.</param>
     /// <returns>The summary.</returns>
@@ -189,11 +189,15 @@ public sealed class JiraIssueStep : RunbookStep
         return JiraNewIssues.Summary(Summary(Shorten.To(Filled(own, values, named, low, inputs), space), string.Empty, day, dated));
     }
 
-    /// <summary>The summary for a day, as it is sent (<see cref="SummaryOf" />), with what the run was given.</summary>
+    /// <summary>
+    /// The summary for a day, as it is sent (<see cref="SummaryOf" />), with what the run was given:
+    /// but a note, several lines of the person's own words, which goes in the description, never in
+    /// the summary nor among what was given.
+    /// </summary>
     /// <param name="day">The day, as yyyy-MM-dd.</param>
     /// <returns>The summary, as it is sent.</returns>
     internal string SummaryFor(string day) =>
-        SummaryOf(raise.Title, raise.Summary, [.. inputs.Asked.Select(input => input.Name)], RunText.Values(raise.Title, day, inputs), day, raise.Once);
+        SummaryOf(raise.Title, raise.Summary, [.. inputs.Asked.Where(input => input.Kind != RunInputKind.Note).Select(input => input.Name)], RunText.Values(raise.Title, day, inputs, notes: false), day, raise.Once);
 
     /// <summary>
     /// What the step gives once the change runner is done with the issue. What became of the issue

@@ -35,6 +35,9 @@ public static partial class AppTexts
     /// <summary>An alerts step's own purpose.</summary>
     public static readonly TextEntry StepAlertsPurpose = new("step.alerts.purpose", "Lists Defender for Endpoint alerts. Read-only.");
 
+    /// <summary>An alerts step's own purpose, when it reads every service's alerts.</summary>
+    public static readonly TextEntry StepAlertsAllPurpose = new("step.alerts.all.purpose", "Lists alerts from every Defender XDR service. Read-only.");
+
     /// <summary>An approvals step's own name.</summary>
     public static readonly TextEntry StepApprovalsName = new("step.approvals.name", "Pending approvals");
 

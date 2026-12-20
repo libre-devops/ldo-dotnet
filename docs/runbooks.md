@@ -49,7 +49,7 @@ ended a certain way (see [Only if](#only-if)).
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope`, `duration`, `ticket` and `ticket_system` | activates the role, unless it is active already or its activation is in progress; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d`, `1h`, or `any` for open incidents however old (only with `status` `open`); optional `by`: `created` (the default) or `updated`, the time the window is on (left out with `any`); optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `owner`: `anyone` (the default), `unassigned` or `me`, the account the profile signs in with; optional `sources`: a list of the services the incidents' alerts come from, each once, of `endpoint`, `identity`, `cloud-apps`, `office`, `xdr`, `entra`, `app-governance`, `dlp`, `cloud`, `sentinel` and `insider-risk` (any service when not given); optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look. Its table: Id, Severity, Status, Title, Owner, Sources, Devices, Users, Created, Updated |
-| `alerts` | the same keys as `incidents` but `by`, `owner` and `sources`, and with no `any` window: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
+| `alerts` | the same keys as `incidents` but `by`, `owner` and `sources`, and with no `any` window: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect`; optional `source`: `endpoint` (the default) or `all` | reads Defender for Endpoint's alerts, or with `source` `all` every Defender XDR service's (Office 365, Identity, Cloud Apps, Entra ID Protection and the rest) through Microsoft Graph's `alerts_v2`, with a Source column naming each alert's service before its title, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest and counted in the summary, and then it never counts as finding none |
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
@@ -337,8 +337,9 @@ Sign in step names, and so do the steps to add; they never stop Save.
 | `hunt`, without a `workspace` | can't run: hunting in Defender XDR needs `ThreatHunting.Read.All`; select a workspace, or use browser sign-in | runs, with `ThreatHunting.Read.All` |
 | `hunt`, in a `workspace` | runs | runs, with Log Analytics API |
 | `incidents` | can't run: reading incidents needs `SecurityIncident.Read.All` | runs, with `SecurityIncident.Read.All` |
+| `alerts`, `source` `all` | can't run: reading every service's alerts needs `SecurityAlert.Read.All` | runs, with `SecurityAlert.Read.All` |
 | `approvals` | reads Azure role requests only; Entra roles and groups are said not to be read | runs |
-| `alerts`, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
+| `alerts` from Defender for Endpoint, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
 | `jira`, `jira-check`, `jira-issue` | the Atlassian profile's API token, whatever the Microsoft sign-in | the same |
 
 Nothing is said for a profile with browser sign-in: what it reaches is what its app registration
@@ -466,8 +467,16 @@ hunt's `use` has), and `kind`, which says how what is typed is checked:
 | `incident` | an incident number: digits alone |
 | `hash`     | an MD5, SHA-1 or SHA-256 hash in hex, put in lower case as Defender's tables hold it |
 | `text`     | up to 256 letters on one line |
+| `note`     | up to 4,000 characters on several lines, a line break counting as one, with no control characters but tabs and line breaks |
 
 `optional: true` lets a run start with it left empty. A runbook asks for up to five.
+
+A note is your own words, such as a handover, and goes only where they do: a `jira` step's
+`comment`, a `jira-issue` step's `description`, and the run report, each line as typed, as plain
+text: nothing in it is read as formatting and no link is made from it. It is never given to a
+hunt, nor put in an issue's `summary`, which is one line: a file whose hunt's query or issue
+summary names one is refused when it is read, saying where. On the runbook's page its box takes
+several lines and grows with them.
 
 The runbook's page shows a field for each above **Run**, which says what is wrong as it is typed and
 waits until each is filled in as it should be. When the run starts, each value goes before every
@@ -652,7 +661,15 @@ own on the **My runbooks** page, without writing anything:
   another, copying or importing one, closing the window, or Windows signing out or shutting down
   asks **Save**, **Don't save** or **Cancel**, on this page, wherever you were.
 - **Copy a team runbook** copies a team runbook as one of your own, to change as you like: the
-  team's stays as it is. **Make a copy**, on the menu of one of your own runbooks on the left
+  team's stays as it is. The copy keeps which team runbook it came from and a hash of it as it
+  was copied (`copied_from` in `my-runbooks.json`, never in the JSON shown or exported), and keeps
+  them when saved again. Once the team's changes in anything a run does (anything but its name and
+  the descriptions of it and its steps), the copy's page and the builder with it open say "Copied
+  from {name}, which has changed since."; **Dismiss** keeps the team runbook's new hash, so it is
+  said again only after another change. Once the team runbook is no longer in the settings file,
+  they say so until dismissed, and then never again. A copy made before this has no
+  `copied_from` and says nothing, and nothing is said while the settings file's runbooks can't be
+  read. **Make a copy**, on the menu of one of your own runbooks on the left
   (right-click, Shift+F10 or the menu key) and in the rail, opens a copy of it the same way: named
   "(copy)", not saved, and saved under an id of its own.
 

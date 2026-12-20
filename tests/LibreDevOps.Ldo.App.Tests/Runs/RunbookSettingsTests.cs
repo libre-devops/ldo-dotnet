@@ -3,6 +3,7 @@ using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
@@ -104,6 +105,30 @@ public sealed class RunbookSettingsTests
         AlertsStepSettings all = (AlertsStepSettings)runbook.Steps[1];
         Assert.AreEqual((HuntWindow.LastHour, "high", false, HuntExpect.SomeRows), (high.Window, high.Severity, high.OpenOnly, high.Expect));
         Assert.AreEqual((HuntWindow.LastDay, null, true, HuntExpect.Anything), (all.Window, all.Severity, all.OpenOnly, all.Expect));
+        Assert.AreEqual((AlertSource.Endpoint, AlertSource.Endpoint), (high.Source, all.Source));
+    }
+
+    // Defender for Endpoint's alerts unless told every service's, whose table names each alert's
+    // service, which a hunt after it may be given.
+    [TestMethod]
+    public void An_alerts_step_reads_defender_for_endpoint_unless_told_every_service_and_a_hunt_may_take_the_source()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"a":{"name":"A","steps":[
+              {"id":"endpoint","kind":"alerts","source":"endpoint"},
+              {"id":"every","kind":"alerts","source":"all"},
+              {"id":"hunt","kind":"hunt","after":["every"],"query":"T","use":[{"step":"every","column":"Source","as":"sources"}]}]}}
+            """)).Single();
+
+        Assert.AreEqual((AlertSource.Endpoint, AlertSource.All), (((AlertsStepSettings)runbook.Steps[0]).Source, ((AlertsStepSettings)runbook.Steps[1]).Source));
+        Assert.AreEqual("Id Severity Status Source Title Device Category Incident Created", string.Join(' ', RunbookSettings.ColumnsOf(runbook.Steps[1])!));
+        Assert.AreEqual("Id Severity Status Title Device Category Incident Created", string.Join(' ', RunbookSettings.ColumnsOf(runbook.Steps[0])!));
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File("""{"a":{"name":"A","steps":[{"id":"x","kind":"alerts","source":"office"}]}}""")));
+        Assert.AreEqual("settings.bad.field", refused.Code);
+        Assert.Contains("runbooks.a.steps[0].source", refused.Message, StringComparison.Ordinal);
+        _ = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File("""
+            {"a":{"name":"A","steps":[{"id":"endpoint","kind":"alerts"},{"id":"hunt","kind":"hunt","after":["endpoint"],"query":"T","use":[{"step":"endpoint","column":"Source","as":"sources"}]}]}}
+            """)));
     }
 
     [TestMethod]
@@ -366,7 +391,62 @@ public sealed class RunbookSettingsTests
 
         Assert.AreEqual("device:Device user:User ip:Ip? incident:Incident file_hash:Hash", string.Join(' ', runbook.Inputs!.Select(input => $"{input.Name}:{input.Kind}{(input.Optional ? "?" : string.Empty)}")));
         Assert.IsNull(RunbookSettings.AllFrom(File("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"}]}}""")).Single().Inputs);
-        Assert.AreEqual("device user ip incident hash text", string.Join(' ', Enum.GetValues<RunInputKind>().Select(RunbookSettings.InputKindName)));
+        Assert.AreEqual("device user ip incident hash text note", string.Join(' ', Enum.GetValues<RunInputKind>().Select(RunbookSettings.InputKindName)));
+    }
+
+    // A note goes where the person's own words go: a comment, a new issue's description. Never into
+    // a hunt, which may still use another input, or a value of the same name in a string or a comment.
+    [TestMethod]
+    public void A_note_is_read_and_may_be_named_in_a_comment_or_a_description()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[{"as":"handover","kind":"note","optional":true},{"as":"device","kind":"device"}],
+              "steps":[
+                {"id":"a","kind":"hunt","query":["DeviceInfo // the handover", "| where DeviceName == device and Notes != \"handover\""]},
+                {"id":"b","kind":"jira","after":["a"],"issue":"OPS-123","comment":"Handover:\n{handover}"},
+                {"id":"c","kind":"jira-issue","after":["a"],"project":"SOC","summary":"Look into {device}","description":"{handover}"}]}}
+            """)).Single();
+
+        Assert.AreEqual("handover:Note? device:Device", string.Join(' ', runbook.Inputs!.Select(input => $"{input.Name}:{input.Kind}{(input.Optional ? "?" : string.Empty)}")));
+    }
+
+    // A note is several lines of the person's own words: a hunt is never given one, and a summary is one line.
+    [TestMethod]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"handover","kind":"note"}],"steps":[{"id":"a","kind":"hunt","query":"DeviceInfo | where DeviceName == handover"}]}}""", "runbooks.d.steps[0].query must be a query that doesn't use handover: a note input goes only in a Jira comment", DisplayName = "a note in a hunt")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"handover","kind":"note"}],"steps":[{"id":"a","kind":"alerts"},{"id":"b","kind":"jira-issue","after":["a"],"project":"SOC","summary":"Handover {handover}"}]}}""", "runbooks.d.steps[1].summary must be a summary without {handover}: a note input goes only in a Jira comment", DisplayName = "a note in a summary")]
+    public void A_note_anywhere_but_a_comment_or_a_description_is_refused_saying_where(string runbooks, string said)
+    {
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks)));
+
+        Assert.AreEqual("settings.bad.field", refused.Code);
+        Assert.Contains(said, refused.Message, StringComparison.Ordinal);
+    }
+
+    // The team runbook one of the person's own was copied from, and its hash then: kept with the copy alone.
+    [TestMethod]
+    public void A_copy_reads_the_team_runbook_it_came_from_and_one_from_before_says_none()
+    {
+        string hash = new('a', 64);
+
+        RunbookSettings copy = RunbookSettings.AllFrom(File($$$"""{"mine":{"name":"Mine","copied_from":{"id":"daily","name":"Daily checks","hash":"{{{hash}}}"},"steps":[{"id":"a","kind":"alerts"}]}}""")).Single();
+
+        Assert.AreEqual(new CopiedFrom("daily", "Daily checks", hash), copy.CopiedFrom);
+        Assert.IsNull(RunbookSettings.AllFrom(File(DailyChecks)).Single().CopiedFrom);
+    }
+
+    [TestMethod]
+    [DataRow("""{"id":"Daily checks","name":"Daily checks","hash":"HASH"}""", "copied_from.id must be a team runbook's id", DisplayName = "an id that isn't one")]
+    [DataRow("""{"id":"daily","name":"Daily\nchecks","hash":"HASH"}""", "copied_from.name must be a team runbook's name, on one line", DisplayName = "a name of two lines")]
+    [DataRow("""{"id":"daily","name":"Daily checks","hash":"ABC"}""", "copied_from.hash must be a SHA-256 hash, as 64 lower-case hex digits", DisplayName = "a hash that isn't one")]
+    [DataRow("""{"id":"daily","name":"Daily checks","hash":"HASH","when":"today"}""", "copied_from", DisplayName = "a key it doesn't have")]
+    [DataRow("""{"name":"Daily checks","hash":"HASH"}""", "copied_from is missing id", DisplayName = "no id")]
+    public void A_copys_link_to_a_team_runbook_that_cant_be_one_is_refused(string link, string said)
+    {
+        string runbooks = $$$"""{"mine":{"name":"Mine","copied_from":{{{link.Replace("HASH", new string('a', 64), StringComparison.Ordinal)}}},"steps":[{"id":"a","kind":"alerts"}]}}""";
+
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks)));
+
+        Assert.Contains(said, refused.Message, StringComparison.Ordinal);
     }
 
     // The kinds of check whose columns are known before they run.

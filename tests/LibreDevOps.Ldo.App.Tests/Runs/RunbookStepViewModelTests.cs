@@ -266,14 +266,17 @@ public sealed class RunbookStepViewModelTests
             new ApprovalsStep("w", words, words, session.Pim, []),
             new PimReadStep("p", words, words, [], session),
             FakeStep.Passing("f"),
+
+            // The Alerts page shows Defender for Endpoint's alone: every service's alerts lead nowhere.
+            new AlertsStep("x", words, words, session.Alerts, [], everyService: session.SecurityAlerts),
         ];
 
         RunbookStepViewModel[] shown = [.. steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1))];
 
         Assert.AreEqual(
-            "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM| ",
+            "incidents Open Incidents|alerts Open Alerts|devices Open Devices|expiry Open Expiry|approvals Open Approvals|pim Open PIM| | ",
             string.Join('|', shown.Select(step => $"{step.PageId} {step.OpenPageText}")));
-        Assert.AreEqual("True True True True True True False", string.Join(' ', shown.Select(step => step.HasPage)));
+        Assert.AreEqual("True True True True True True False False", string.Join(' ', shown.Select(step => step.HasPage)));
     }
 
     // The diagram draws each check's own icon, as the builder's blocks do; the rest go by their sort of work.

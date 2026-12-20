@@ -98,13 +98,14 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             AlertsStepSettings alerts => new AlertsStep(
                 basics.Id,
                 Named(basics, AppTexts.StepAlertsName.With()),
-                Meant(basics, AppTexts.StepAlertsPurpose.With()),
+                Meant(basics, (alerts.Source == AlertSource.All ? AppTexts.StepAlertsAllPurpose : AppTexts.StepAlertsPurpose).With()),
                 session.Alerts,
                 basics.After,
                 alerts.Window,
                 alerts.Severity,
                 alerts.OpenOnly,
-                alerts.Expect),
+                alerts.Expect,
+                alerts.Source == AlertSource.All ? session.SecurityAlerts : null),
             DevicesStepSettings devices => new DevicesStep(
                 basics.Id,
                 Named(basics, AppTexts.StepDevicesName.With()),

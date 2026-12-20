@@ -482,6 +482,17 @@
         <parts:PageTitle Grid.Row="1" Margin="0,4,0,0" About="{Binding Intro}" Title="{Binding Title}" />
         <StackPanel Grid.Row="2">
 
+          <!-- One of the person's own runbooks, copied from a team runbook that has changed since or been removed -->
+          <Border Margin="0,16,0,0" Padding="14,8" Background="{DynamicResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding CopyNote.IsShown, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <DockPanel>
+              <Button Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="RunCopiedDismiss" Command="{Binding CopyNote.DismissCommand}" Content="{m:Text runs.copied.dismiss}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" ToolTip="{Binding CopyNote.DismissTip}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock AutomationProperties.AutomationId="RunCopied" Style="{StaticResource Text.Body}" Text="{Binding CopyNote.Text}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Text.Body}" Text="{Binding CopyNote.Problem}" TextWrapping="Wrap" Visibility="{Binding CopyNote.HasProblem, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
           <!-- What it asks for before it runs, checked as it is typed: Run waits until each is right -->
           <Border Margin="0,16,0,0" Padding="18,12,18,14" Style="{StaticResource Card}" Visibility="{Binding HasInputs, Converter={StaticResource Show.WhenTrue}}">
             <StackPanel>
@@ -499,7 +510,31 @@
                         <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Label}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Column="1">
-                        <TextBox AutomationProperties.AutomationId="{Binding Name, StringFormat=RunInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Line}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                        <!-- A box of one line, or for a note one of several, which grows with its lines up to a point and then scrolls -->
+                        <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                          <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                              <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                  <DataTemplate>
+                                    <TextBox AutomationProperties.AutomationId="{Binding Name, StringFormat=RunInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Line}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                                  </DataTemplate>
+                                </Setter.Value>
+                              </Setter>
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNote}" Value="True">
+                                  <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                      <DataTemplate>
+                                        <TextBox MaxHeight="160" AutomationProperties.AutomationId="{Binding Name, StringFormat=RunInput_{0}}" AutomationProperties.Name="{Binding Label}" Style="{StaticResource Input.Lines}" Tag="{Binding Hint}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" VerticalScrollBarVisibility="Auto" />
+                                      </DataTemplate>
+                                    </Setter.Value>
+                                  </Setter>
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </ContentControl.Style>
+                        </ContentControl>
                         <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding Problem}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
                       </StackPanel>
                     </Grid>

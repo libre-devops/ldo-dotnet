@@ -171,7 +171,7 @@ public static partial class AppTexts
     public static readonly TextEntry RunsInputs = new("runs.inputs", "inputs", kind: TextKind.Label);
 
     /// <summary>Said under what a runbook asks for, before it runs.</summary>
-    public static readonly TextEntry RunsInputsTip = new("runs.inputs.tip", "Hunts in this runbook use these by name. Run is available once each required input is valid.");
+    public static readonly TextEntry RunsInputsTip = new("runs.inputs.tip", "Steps in this runbook use these by name. Run is available once each required input is valid.");
 
     /// <summary>One thing a runbook asks for, as a screen reader says it.</summary>
     public static readonly TextEntry RunsInputSpoken = new("runs.input.spoken", "{name}, {kind}");
@@ -197,6 +197,9 @@ public static partial class AppTexts
     /// <summary>Some text a runbook asks for.</summary>
     public static readonly TextEntry RunsInputText = new("runs.input.text", "Text");
 
+    /// <summary>A note a runbook asks for: several lines of the person's own words.</summary>
+    public static readonly TextEntry RunsInputNote = new("runs.input.note", "Note");
+
     /// <summary>What goes in a device field.</summary>
     public static readonly TextEntry RunsInputDeviceHint = new("runs.input.device.hint", "lt-con-0142");
 
@@ -215,6 +218,9 @@ public static partial class AppTexts
     /// <summary>What goes in a text field.</summary>
     public static readonly TextEntry RunsInputTextHint = new("runs.input.text.hint", "Up to 256 characters");
 
+    /// <summary>What goes in a note field.</summary>
+    public static readonly TextEntry RunsInputNoteHint = new("runs.input.note.hint", "Up to 4,000 characters, on several lines");
+
     /// <summary>Said when a device field holds something else.</summary>
     public static readonly TextEntry RunsInputDeviceProblem = new("runs.input.device.problem", "Enter a valid device name: letters, digits, hyphens and dots.");
 
@@ -232,6 +238,9 @@ public static partial class AppTexts
 
     /// <summary>Said when a text field holds something it cannot.</summary>
     public static readonly TextEntry RunsInputTextProblem = new("runs.input.text.problem", "Enter up to 256 characters on a single line.");
+
+    /// <summary>Said when a note field holds something it cannot.</summary>
+    public static readonly TextEntry RunsInputNoteProblem = new("runs.input.note.problem", "Enter up to 4,000 characters of plain text.");
 
     /// <summary>The run's summary while it waits for what it asks for.</summary>
     public static readonly TextEntry RunsSummaryWaitsForInputs = new("runs.summary.inputs", "Enter the required inputs to run.");
@@ -469,6 +478,24 @@ public static partial class AppTexts
 
     /// <summary>Said when a step is turned back on.</summary>
     public static readonly TextEntry RunsTurnedOn = new("runs.turned.on", "{step} enabled.");
+
+    /// <summary>Said on one of the person's own runbooks, and in the builder with it open, once the team runbook it was copied from has changed.</summary>
+    public static readonly TextEntry RunsCopiedChanged = new("runs.copied.changed", "Copied from {name}, which has changed since.");
+
+    /// <summary>Said on one of the person's own runbooks, and in the builder with it open, once the team runbook it was copied from is no longer in the settings file.</summary>
+    public static readonly TextEntry RunsCopiedGone = new("runs.copied.gone", "Copied from {name}, which has been removed from Team runbooks.");
+
+    /// <summary>The button that hides the note about the team runbook a runbook was copied from.</summary>
+    public static readonly TextEntry RunsCopiedDismiss = new("runs.copied.dismiss", "Dismiss");
+
+    /// <summary>The tip of Dismiss on a note about a team runbook that has changed.</summary>
+    public static readonly TextEntry RunsCopiedDismissTip = new("runs.copied.dismiss.tip", "Hides this note until the team runbook changes again.");
+
+    /// <summary>The tip of Dismiss on a note about a team runbook that has been removed.</summary>
+    public static readonly TextEntry RunsCopiedDismissGoneTip = new("runs.copied.dismiss.gone.tip", "Hides this note permanently.");
+
+    /// <summary>Said when the note can't be dismissed, as the person's own runbooks file couldn't be written.</summary>
+    public static readonly TextEntry RunsCopiedNotKept = new("runs.copied.unkept", "Couldn't dismiss the note: the file couldn't be written. Try again.");
 
     /// <summary>Why a scheduled runbook waits for a person to select Run: it changes something.</summary>
     public static readonly TextEntry ScheduleWaitsForChanges = new("runs.schedule.waits.changes", "makes changes (PIM activation, Jira comment or issue)");

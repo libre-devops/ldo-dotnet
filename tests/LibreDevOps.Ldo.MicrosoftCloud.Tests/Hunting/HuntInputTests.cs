@@ -33,4 +33,15 @@ public sealed class HuntInputTests
     [TestMethod]
     public void A_list_is_a_let_statement_on_a_line_of_its_own() =>
         Assert.AreEqual(("let a = dynamic([\"x\", \"y\"]);\n", "let b = dynamic([]);\n"), (HuntInput.Let("a", ["\"x\"", "\"y\""]), HuntInput.Let("b", [])));
+
+    // Only the name itself counts: in a string, in a comment, or as part of a longer name, it is text.
+    [TestMethod]
+    [DataRow("DeviceInfo | where DeviceName == handover", true)]
+    [DataRow("print strcat(handover, \"x\")", true)]
+    [DataRow("DeviceInfo | where DeviceName == \"handover\"", false, DisplayName = "in a string")]
+    [DataRow("DeviceInfo // handover\n| take 1", false, DisplayName = "in a comment")]
+    [DataRow("DeviceInfo | where DeviceName == handover_2", false, DisplayName = "part of a longer name")]
+    [DataRow("DeviceInfo | where DeviceName == Handover", false, DisplayName = "another case")]
+    public void A_query_calls_a_name_only_as_a_name_of_its_own(string query, bool calls) =>
+        Assert.AreEqual(calls, HuntInput.IsNamedIn(query, "handover"));
 }

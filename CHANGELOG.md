@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Runbooks: a Note input, several lines of up to 4,000 characters asked for at Run, such as a
+  handover. It goes only in a Jira comment, a new issue's description and the run report, as plain
+  text, never into a hunt or an issue's summary: a runbook file that puts it there is refused,
+  saying where. The run page's box for it grows with its lines, and the builder offers it.
+- Runbooks: the alerts check can read every Defender XDR service's alerts (Office 365, Identity,
+  Cloud Apps, Entra ID Protection and the rest) through Microsoft Graph, with a Source column, as
+  well as Defender for Endpoint's alone. The builder's card has chips for it (`source: all` in the
+  file); a runbook written before reads Defender for Endpoint's, as it did. Every service's alerts
+  need SecurityAlert.Read.All, so an Azure CLI profile says the step can't run.
+- Runbooks: a team runbook you copy is remembered, and once the team changes it, the copy's page
+  and the builder with it open say so, with Dismiss. A team runbook removed from the settings file
+  is said once the same way. Copies made before say nothing.
+
 ## 0.5.0
 
 - Runbooks: Preview, beside Run, runs every read of a runbook and shows what each change would

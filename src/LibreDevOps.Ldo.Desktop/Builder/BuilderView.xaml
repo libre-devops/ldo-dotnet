@@ -502,6 +502,14 @@
             <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.alert.source}" ToolTip="{m:Text builder.alert.source.tip}" />
+          <ContentControl Grid.Column="1" Content="{Binding Source}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
           <ContentControl Grid.Column="1" Content="{Binding Status}" Focusable="False" />
         </Grid>
@@ -1034,6 +1042,16 @@
           <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderProblem" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Reason}" TargetUpdated="OnSaid" Text="{Binding ProblemText, NotifyOnTargetUpdated=True}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
           <!-- Which steps Save will wait for other steps than the runbook had, as their order gives -->
           <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderWaitsChanged" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Reason}" TargetUpdated="OnSaid" Text="{Binding WaitsChangedText, NotifyOnTargetUpdated=True}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- The team runbook it was copied from has changed since, or been removed, as its run page says too -->
+          <Border Margin="0,12,0,0" Padding="14,8" Background="{DynamicResource Neutral.Tint}" CornerRadius="8" Visibility="{Binding CopyNote.IsShown, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+            <DockPanel>
+              <Button Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderCopiedDismiss" Command="{Binding CopyNote.DismissCommand}" Content="{m:Text runs.copied.dismiss}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" ToolTip="{Binding CopyNote.DismissTip}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock AutomationProperties.AutomationId="BuilderCopied" Style="{StaticResource Text.Body}" Text="{Binding CopyNote.Text}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Text.Body}" Text="{Binding CopyNote.Problem}" TextWrapping="Wrap" Visibility="{Binding CopyNote.HasProblem, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
           <TextBox AutomationProperties.Name="{m:Text builder.purpose.label}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
 

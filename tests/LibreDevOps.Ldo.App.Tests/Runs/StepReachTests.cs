@@ -60,6 +60,22 @@ public sealed class StepReachTests
         Assert.AreEqual((AppTexts.ReachBlockCant.Format(), AppTexts.ReachApprovals.Format()), (reach["xdr"].RunLine, reach["requests"].RunLine));
     }
 
+    // Every service's alerts are read through Graph's security API, as incidents are: the Azure
+    // CLI's token can't, and the run asks a token of Graph for them. Defender for Endpoint's alone
+    // are read with its own token, which az login --scope gives.
+    [TestMethod]
+    public void Alerts_from_every_service_cant_run_on_an_azure_cli_profile_and_ask_graph_for_a_token()
+    {
+        RunbookSettings runbook = Runbook("""{"r":{"name":"R","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"every","kind":"alerts","source":"all"},{"id":"endpoint","kind":"alerts"}]}}""");
+
+        IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
+
+        Assert.AreEqual("every", string.Join(' ', reach.Keys));
+        Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.AlertsAllHintScope.Format()), reach["every"]);
+        Assert.IsEmpty(StepReach.Of(runbook, DemoTenant.Profile));
+        Assert.AreEqual("Graph DefenderForEndpoint", Names(StepReach.ServicesOf(runbook, DemoTenant.CliProfile)));
+    }
+
     // A browser sign-in reaches what its app registration is given, which isn't known until asked.
     [TestMethod]
     public void On_a_profile_with_browser_sign_in_or_one_not_known_nothing_is_said_of_any_step()

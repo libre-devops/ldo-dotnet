@@ -11,6 +11,12 @@ public static partial class CloudTexts
     /// <summary>The alerts read: every status.</summary>
     public static readonly TextEntry AlertStepAny = new("alert.step.any", "all");
 
+    /// <summary>The label of where the alerts are read from.</summary>
+    public static readonly TextEntry AlertStepSource = new("alert.step.source", "source", kind: TextKind.Label);
+
+    /// <summary>The alerts read: from every service Defender XDR gathers them from.</summary>
+    public static readonly TextEntry AlertStepSourceAll = new("alert.step.source.all", "all services (Defender XDR)");
+
     /// <summary>What an alerts check expects: none.</summary>
     public static readonly TextEntry AlertStepExpectNone = new("alert.step.expect.none", "none (warning if any found)");
 

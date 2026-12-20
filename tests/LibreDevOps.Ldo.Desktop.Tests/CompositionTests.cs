@@ -274,6 +274,50 @@ public sealed class CompositionTests
         Assert.AreEqual(Path.Join(home, "settings", "my-runbooks.json"), folders.OwnRunbooksFile);
     }
 
+    // A copy of a team runbook that has changed since says so on its run page and in the builder,
+    // one note for both, and dismissed it is kept in the person's own file.
+    [TestMethod]
+    public void A_copy_of_a_team_runbook_that_has_changed_says_so_on_its_page_and_in_the_builder_alike()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"alerts","kind":"alerts","after":["sign-in"]}]}}}
+            """);
+        File.WriteAllText(folders.OwnRunbooksFile, CopiedFromEvening);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        RunbookPageViewModel mine = Mine(app.Shell);
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        builder.OpenCommand.Execute(builder.Mine.Single());
+        Assert.AreEqual(AppTexts.RunsCopiedChanged.Format(new TextValue("name", "Evening checks")), mine.CopyNote!.Text);
+        Assert.AreSame(mine.CopyNote, builder.CopyNote);
+        mine.CopyNote.DismissCommand.Execute(null);
+        Assert.IsFalse(builder.CopyNote!.IsShown);
+        Assert.DoesNotContain(new string('0', 64), File.ReadAllText(folders.OwnRunbooksFile), StringComparison.Ordinal);
+    }
+
+    // A settings file whose runbooks can't be read hasn't removed the one a copy came from.
+    [TestMethod]
+    public void A_copy_says_nothing_while_the_team_runbooks_cant_be_read()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "runbooks":{"evening":{"name":"Evening checks","steps":[{"id":"sign-in","kind":"nope"}]}}}
+            """);
+        File.WriteAllText(folders.OwnRunbooksFile, CopiedFromEvening);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        Assert.IsFalse(Mine(app.Shell).CopyNote!.IsShown);
+    }
+
+    // One of the person's own, copied from the team's evening checks as they were before a change.
+    private static readonly string CopiedFromEvening = """
+        {"version": 1, "runbooks": {
+          "mine": {"name": "Mine", "copied_from": {"id": "evening", "name": "Evening checks", "hash": "HASH"}, "steps": [{"id": "sign-in", "kind": "sign-in"}]}}}
+        """.Replace("HASH", new string('0', 64), StringComparison.Ordinal);
+
     [TestMethod]
     public async Task A_profile_is_not_switched_while_devices_are_watched()
     {

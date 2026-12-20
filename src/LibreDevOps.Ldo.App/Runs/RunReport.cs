@@ -7,10 +7,11 @@ namespace LibreDevOps.Ldo.App.Runs;
 
 /// <summary>
 /// A run written up for whoever comes next: in Markdown, which a ticket, a chat or a wiki draws as a
-/// page and which reads as plain text where it is not drawn. It holds the steps, how each went and
-/// what it said, then each step's table, the first rows of it as the step's panel shows them. A
-/// value in a step's table is a code span, and every other line is escaped, so nothing from the
-/// tenant becomes a link, a heading or formatting in GitHub-style Markdown.
+/// page and which reads as plain text where it is not drawn. It holds the notes the run was given,
+/// the steps, how each went and what it said, then each step's table, the first rows of it as the
+/// step's panel shows them. A value in a step's table is a code span, and every other line is
+/// escaped, so nothing from the tenant, nor anything in a note, becomes a link, a heading or
+/// formatting in GitHub-style Markdown.
 /// </summary>
 public static class RunReport
 {
@@ -20,8 +21,9 @@ public static class RunReport
     /// <param name="summary">How the run went, in a sentence.</param>
     /// <param name="steps">The steps, in the order the diagram draws them.</param>
     /// <param name="preview">Whether it was a preview, which sent nothing: the report says so at the top, and ends with what each change would have sent, word for word.</param>
+    /// <param name="notes">The notes the run was given (<see cref="Core.Runbooks.RunInputKind.Note" />), by the name each was asked for, in order: each goes under the summary, under its name, its lines kept. One left empty is left out; none when null.</param>
     /// <returns>The report.</returns>
-    public static string Markdown(string title, string when, string summary, IEnumerable<RunbookStepViewModel> steps, bool preview = false)
+    public static string Markdown(string title, string when, string summary, IEnumerable<RunbookStepViewModel> steps, bool preview = false, IEnumerable<KeyValuePair<string, string>>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(steps);
         List<RunbookStepViewModel> all = [.. steps];
@@ -33,6 +35,19 @@ public static class RunReport
         }
 
         _ = text.Append(TableText.MarkdownSafe(when)).Append(' ').AppendLine(TableText.MarkdownSafe(summary)).AppendLine();
+
+        // A note is the person's own words: its name in bold, then its lines, each escaped and
+        // ended by a hard break, so the lines they wrote stay lines where the report is drawn.
+        foreach ((string name, string note) in notes ?? [])
+        {
+            string[] lines = [.. note.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
+            if (lines.Length > 0)
+            {
+                _ = text.Append("**").Append(TableText.MarkdownSafe(name)).AppendLine("**").AppendLine();
+                _ = text.AppendJoin("  " + Environment.NewLine, lines.Select(TableText.MarkdownSafe)).AppendLine().AppendLine();
+            }
+        }
+
         _ = text.Append(TableText.Markdown(
             [AppTexts.RunsReportStep.Format(), AppTexts.RunsReportHow.Format(), AppTexts.RunsReportFound.Format()],
             all.Select(Line),

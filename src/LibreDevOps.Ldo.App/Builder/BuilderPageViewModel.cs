@@ -39,6 +39,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     private readonly IFileSaver? saver;
     private readonly IFilePicker? picker;
 
+    // The notes said on the person's own runbooks copied from a team runbook, shared with their run pages.
+    private readonly CopiedRunbooks? copies;
+
+    // The team runbook the runbook open was copied from, kept with it once it is saved as a new one:
+    // one saved already keeps the link its own file has, which a note dismissed may have changed.
+    private CopiedFrom? copiedFrom;
+
     // What to do once the person says their changes can go.
     private Action? pending;
 
@@ -83,9 +90,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <param name="checks">Which checks a hunt's query gets, as on the Hunting page; the app's own when not given.</param>
     /// <param name="lists">What steps pick their roles, workspaces and Jira issues from; none when not given.</param>
     /// <param name="library">The team's hunts, which a hunt step can be filled from; none when not given.</param>
-    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null, HuntLibrary? library = null)
+    /// <param name="copies">The notes on the person's own runbooks copied from a team runbook that has changed since, shared with their run pages; none said when not given.</param>
+    public BuilderPageViewModel(IOwnRunbooks own, IReadOnlyList<RunbookSettings> team, IRunbookShelf shelf, Func<string, bool> copy, IFileSaver? saver = null, IFilePicker? picker = null, KqlChecks? checks = null, BuilderLists? lists = null, HuntLibrary? library = null, CopiedRunbooks? copies = null)
         : base("builder", AppTexts.BuilderName.Format())
     {
+        this.copies = copies;
         this.lists = lists;
         this.library = library ?? HuntLibrary.Empty;
         this.checks = checks ?? new KqlChecks();
@@ -267,6 +276,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether the person's own file cannot be read.</summary>
     public bool HasFileProblem => FileProblem.Length > 0;
+
+    /// <summary>
+    /// For one of the person's own runbooks open and copied from a team runbook, the note saying
+    /// the team's has changed since or been removed, shared with its run page; null for any other.
+    /// </summary>
+    [ObservableProperty]
+    public partial CopyNoteViewModel? CopyNote { get; private set; }
 
     /// <summary>Whether it asks before deleting.</summary>
     [ObservableProperty]
@@ -463,7 +479,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     {
         if (item is not null)
         {
-            Leave(() => Load(item.Settings with { Name = AppTexts.BuilderCopyName.Format(new TextValue("name", item.Name)) }, null, dirty: true));
+            // The copy keeps which team runbook it came from, and a hash of it as read now.
+            Leave(() => Load(item.Settings with { Name = AppTexts.BuilderCopyName.Format(new TextValue("name", item.Name)), CopiedFrom = CopiedFrom.Of(item.Settings) }, null, dirty: true));
         }
     }
 
@@ -746,6 +763,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         int at = all.FindIndex(runbook => runbook.Id == id);
         if (at >= 0)
         {
+            draft = draft with { CopiedFrom = all[at].CopiedFrom };
             all[at] = draft;
         }
         else
@@ -762,6 +780,9 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         EditingId = id;
         IsDirty = false;
         cameWith = [];
+        copiedFrom = draft.CopiedFrom;
+        copies?.Saved(draft);
+        CopyNote = copies?.For(draft);
         Rewait(draft);
         ReadMine();
         shelf.Put(draft);
@@ -1065,6 +1086,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         DraftName = runbook?.Name ?? string.Empty;
         DraftPurpose = runbook?.Purpose ?? string.Empty;
         EditingId = id;
+
+        // JSON typed has no link to a team runbook, as the code shows none: the runbook open keeps its own.
+        if (!typing)
+        {
+            copiedFrom = runbook?.CopiedFrom;
+            CopyNote = id is not null && runbook is not null ? copies?.For(runbook) : null;
+        }
+
         loading = false;
         Recompute();
         IsDirty = dirty;
@@ -1237,17 +1266,19 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         OnPropertyChanged(nameof(SignsInWithAzureCli));
 
-        // Each hunt's query is checked with what the runbook asks for declared before it.
-        string[] asked = [.. Inputs.Select(input => input.Input.Name)];
+        // Each hunt's query is checked with what the runbook asks for declared before it: all of it
+        // but a note, which a hunt is never given.
+        string[] asked = [.. Inputs.Where(input => input.Input.Kind != RunInputKind.Note).Select(input => input.Input.Name)];
         foreach (HuntStepViewModel hunt in Steps.OfType<HuntStepViewModel>())
         {
             hunt.Ask(asked);
         }
 
         // A Jira step's text may name them too, and its summary is the runbook's name when none is written.
+        RunInput[] inputs = [.. Inputs.Select(input => input.Input)];
         foreach (IRunTextStep step in Steps.OfType<IRunTextStep>())
         {
-            step.Ask(DraftName.Trim(), asked);
+            step.Ask(DraftName.Trim(), inputs);
         }
 
         AddInputCommand.NotifyCanExecuteChanged();
@@ -1283,7 +1314,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             steps.Add(Steps[place].ToSettings(after[place], $"{RunbookSettings.Section}.{id}.steps[{place}]"));
         }
 
-        return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps, Inputs.Count > 0 ? [.. Inputs.Select(input => input.Input)] : null);
+        return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps, Inputs.Count > 0 ? [.. Inputs.Select(input => input.Input)] : null) { CopiedFrom = copiedFrom };
     }
 
     // The id the runbook is saved under: its own, or one made from its name.

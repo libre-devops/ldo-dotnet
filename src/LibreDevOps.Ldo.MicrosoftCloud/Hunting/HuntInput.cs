@@ -50,6 +50,17 @@ public sealed partial record HuntInput(string Name, string StepId, string Column
     /// <returns>Whether it may.</returns>
     public static bool IsName(string name) => name is not null && NameShape().IsMatch(name) && !Reserved.Contains(name);
 
+    /// <summary>Whether a query calls a name, as a name: not inside a string or a comment, nor as part of a longer name.</summary>
+    /// <param name="query">The query.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool IsNamedIn(string query, string name)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(name);
+        return KqlTokenizer.Tokenize(query).Any(token => token.Kind == KqlTokenKind.Identifier && query.AsSpan(token.Start, token.Length).Equals(name, StringComparison.Ordinal));
+    }
+
     [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,62}\\z")]
     private static partial Regex NameShape();
 }

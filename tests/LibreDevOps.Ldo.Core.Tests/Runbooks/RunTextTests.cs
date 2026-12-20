@@ -60,6 +60,21 @@ public sealed class RunTextTests
         Assert.AreEqual(("last week", "theirs"), (values["date"], values["runbook"]));
     }
 
+    // Text of one line never takes a note: its placeholder stays as written, and a built-in it hid is back.
+    [TestMethod]
+    public void A_note_is_a_value_only_where_notes_are_asked_for()
+    {
+        RunInputs inputs = new([new RunInput("handover", RunInputKind.Note), new RunInput("date", RunInputKind.Note), new RunInput("device", RunInputKind.Device)]);
+        inputs.Give(new Dictionary<string, string> { ["handover"] = "Host isolated.\nOPS-123", ["date"] = "Last night", ["device"] = "web01" });
+
+        IReadOnlyDictionary<string, string> all = RunText.Values("Mine", "2026-12-20", inputs);
+        IReadOnlyDictionary<string, string> line = RunText.Values("Mine", "2026-12-20", inputs, notes: false);
+
+        Assert.AreEqual(("Host isolated.\nOPS-123", "Last night", "web01"), (all["handover"], all["date"], all["device"]));
+        Assert.AreEqual((false, "2026-12-20", "web01"), (line.ContainsKey("handover"), line["date"], line["device"]));
+        Assert.AreEqual("{handover} on 2026-12-20", RunText.Fill("{handover} on {date}", line));
+    }
+
     [TestMethod]
     public void The_names_a_runbook_knows_are_its_inputs_then_the_two_built_in_each_once()
     {

@@ -14,6 +14,7 @@ public sealed class RunInputViewModelTests
     [DataRow(RunInputKind.Incident, "Incident", "4127", "INC-4127", "Enter an incident ID (digits only).")]
     [DataRow(RunInputKind.Hash, "File hash", "MD5, SHA-1 or SHA-256", "abc", "Enter an MD5, SHA-1 or SHA-256 hash (32, 40 or 64 hex characters)")]
     [DataRow(RunInputKind.Text, "Text", "256 characters", "two\nlines", "Enter up to 256 characters on a single line.")]
+    [DataRow(RunInputKind.Note, "Note", "4,000 characters", "a bell \u0007", "Enter up to 4,000 characters of plain text.")]
     public void Each_kind_is_named_says_what_goes_in_it_and_why_something_typed_is_not_one(RunInputKind kind, string name, string hinted, string wrong, string problem)
     {
         int changes = 0;
@@ -25,6 +26,17 @@ public sealed class RunInputViewModelTests
 
         Assert.AreEqual((false, true, 1), (field.IsReady, field.HasProblem, changes));
         Assert.StartsWith(problem, field.Problem);
+    }
+
+    // A note's box takes several lines, as a line break typed on Windows, and only a note's does.
+    [TestMethod]
+    public void A_note_takes_several_lines_and_no_other_kind_does()
+    {
+        RunInputViewModel note = new(new RunInput("handover", RunInputKind.Note), () => { }) { Text = "Host isolated.\r\nWaiting on OPS-123." };
+        RunInputViewModel text = new(new RunInput("phrase", RunInputKind.Text), () => { });
+
+        Assert.AreEqual((true, true, false), (note.IsNote, note.IsReady, note.HasProblem));
+        Assert.IsFalse(text.IsNote);
     }
 
     [TestMethod]

@@ -233,6 +233,28 @@ public sealed class HuntStepTests
         Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
     }
 
+    // A note is the person's own words: never sent in a query, nor said in what the step sent.
+    [TestMethod]
+    public async Task A_hunt_is_never_given_a_note_its_runbook_asked_for()
+    {
+        RunInputs inputs = new([new RunInput("handover", RunInputKind.Note), new RunInput("device", RunInputKind.Device)]);
+        inputs.Give(new Dictionary<string, string> { ["handover"] = "Host isolated.\nWaiting on OPS-123.", ["device"] = "lt-con-0142" });
+        StubRunner runner = new(0);
+        HuntStep step = new("hunt", Name.With(), Name.With(), Query, runner, [], inputs: inputs);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual("let device = \"lt-con-0142\";\n" + Query, runner.Asked);
+        Assert.AreEqual("let device = \"\";\n" + Query, step.Standalone);
+        Assert.IsFalse(outcome.Facts.Any(fact => fact.Value.Contains("OPS-123", StringComparison.Ordinal) || fact.Value.Contains("handover", StringComparison.Ordinal)));
+
+        RunInputs only = new([new RunInput("handover", RunInputKind.Note)]);
+        only.Give(new Dictionary<string, string> { ["handover"] = "Host isolated." });
+        StubRunner alone = new(0);
+        StepOutcome said = await new HuntStep("hunt", Name.With(), Name.With(), Query, alone, [], inputs: only).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+        Assert.AreEqual((Query, 0), (alone.Asked, said.Facts.Count));
+    }
+
     private const string DeviceQuery = "DeviceInfo | where DeviceName in (alerts_Device)";
 
     private const string UsersQuery = "DeviceLogonEvents | where AccountName in~ (incidents_Users)";

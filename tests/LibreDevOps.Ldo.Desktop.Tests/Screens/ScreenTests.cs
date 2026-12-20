@@ -35,6 +35,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
 using LibreDevOps.Ldo.Desktop.Markup;
@@ -43,6 +44,7 @@ using LibreDevOps.Ldo.Desktop.Runs;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.Desktop.Themes;
+using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
@@ -785,6 +787,58 @@ public sealed class ScreenTests
         Assert.AreEqual(($"{builder.Mine[0].Name} (copy)", null, true), (builder.DraftName, builder.EditingId, builder.IsDirty));
     });
 
+    // One of the person's own runbooks copied from a team runbook that has changed since: its run
+    // page and the builder with it open say so, each with Dismiss, dark and light. One note: dismissed
+    // on the run page, it goes from the builder too, and the copy keeps the team runbook's new hash.
+    [TestMethod]
+    public void A_copy_of_a_team_runbook_that_has_changed_says_so_on_its_page_and_in_the_builder() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, new DemoNetwork(clock, strict: false)));
+        RunbookSettings team = RunbookSettings.AllFrom(SettingsFile.Parse(DemoRunbooks.SavedRunbooks(), "settings.json")).Single(runbook => runbook.Id == DemoRunbooks.DailyChecksId);
+        RunbookSettings copy = team with { Id = "my-daily-checks", Name = $"{team.Name} (copy)", CopiedFrom = CopiedFrom.Of(team) };
+        RunbookSettings changed = team with { Steps = [.. team.Steps.SkipLast(1)] };
+        OwnRunbooksInMemory own = new();
+        _ = own.Keep([copy]);
+        CopiedRunbooks copies = new(own, [changed]);
+        RunbookPageViewModel page = new(new RunbookBuilder(sessions.For(DemoTenant.Profile), null, clock).Build(copy), new RunbookRunner(clock), clock, new RunHistory(null), place: RailPlace.OwnRunbook) { CopyNote = copies.For(copy) };
+        BuilderPageViewModel builder = new(own, [changed], new NoShelf(), _ => true, copies: copies);
+        ShellViewModel shell = new([page, builder], null, isDemo: true, "0.1.0", clock: clock);
+        builder.OpenCommand.Execute(builder.Mine.Single());
+
+        Picture run = Draw(shell, "copied-changed");
+        shell.CurrentPage = builder;
+        Picture building = Draw(shell, "builder-copied-changed");
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(Width, Height));
+        view.Arrange(new Rect(0, 0, Width, Height));
+        view.UpdateLayout();
+
+        string said = AppTexts.RunsCopiedChanged.Format(new Core.Words.TextValue("name", team.Name));
+        Assert.AreEqual(said, Find<TextBlock>(view, text => AutomationProperties.GetAutomationId(text) == "BuilderCopied").Text);
+        Assert.AreSame(page.CopyNote, builder.CopyNote);
+        Assert.AreEqual(AppTexts.RunsCopiedDismissTip.Format(), Find<Button>(view, button => AutomationProperties.GetAutomationId(button) == "BuilderCopiedDismiss").ToolTip);
+        AssertDrawn(run);
+        AssertDrawn(building);
+        Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Light, CodeColours.App));
+        try
+        {
+            AssertLight(Draw(shell, "light-builder-copied-changed"));
+            shell.CurrentPage = page;
+            AssertLight(Draw(shell, "light-copied-changed"));
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+
+        page.CopyNote!.DismissCommand.Execute(null);
+
+        Assert.IsFalse(builder.CopyNote!.IsShown);
+        Assert.AreEqual(CopiedFrom.Of(changed), own.Read().Runbooks.Single().CopiedFrom);
+    });
+
     // The runbook being built is drawn as a runbook's page draws one: a box for each step, in the
     // column of the stage it will run in, with lines from the steps it waits for. Each box is a
     // button named as its card's heading is; pressed, it opens that card, and it is ringed while
@@ -1109,6 +1163,58 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // Alerts from every Defender XDR service: the source chosen with chips on the alerts card, and
+    // once run, a Source column naming each alert's service, dark and light.
+    [TestMethod]
+    public void An_alerts_step_reading_every_service_is_set_up_with_chips_and_names_each_alerts_service_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "All alerts";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        alerts.Source.ChooseCommand.Execute(alerts.Source.Choices.Single(choice => choice.Value == "all"));
+        alerts.Window.ChooseCommand.Execute(alerts.Window.Choices.Single(choice => choice.Value == "7d"));
+        alerts.Severity.ChooseCommand.Execute(alerts.Severity.Choices.Single(choice => choice.Value == "medium"));
+        Picture building = Draw(app.Shell, "builder-alerts-all");
+
+        builder.SaveCommand.Execute(null);
+
+        // The note that it was saved would cover the step's panel.
+        foreach (ToastViewModel note in app.Shell.Toasts.Items.ToArray())
+        {
+            note.CloseCommand.Execute(null);
+        }
+
+        RunbookPageViewModel all = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/all-alerts");
+        app.Shell.CurrentPage = all;
+        all.RunCommand.Execute(null);
+        PassUntil(clock, all, "Succeeded Succeeded");
+        UiThreadHost.Until(() => all.History.Count == 1);
+        all.SelectedStep = all.Steps[1];
+        Picture run = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "alerts-all-step");
+
+        Assert.AreEqual("Id Severity Status Source Title Device Category Incident Created", string.Join(' ', all.Steps[1].Table!.Columns));
+        Assert.Contains("Identity", all.Steps[1].Table!.Rows.Select(row => row[3]));
+        AssertDrawn(building);
+        AssertDrawn(run);
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-alerts-all-step"));
+            app.Shell.CurrentPage = builder;
+            AssertLight(Draw(app.Shell, "light-builder-alerts-all"));
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
+    });
+
     // The open queue at any time, nobody's, from two services: set up with chips in the builder,
     // drawn dark, light and narrow, and once run, each incident with its devices, users and last update.
     [TestMethod]
@@ -1334,6 +1440,58 @@ public sealed class ScreenTests
         AssertDrawn(building);
         AssertDrawn(form);
         AssertDrawn(raised);
+    });
+
+    // A note asked for at Run: a box of several lines that grows with them, dark and light, and
+    // once run, the Jira comment it went into, line by line as typed.
+    [TestMethod]
+    public void A_runbook_that_asks_for_a_note_takes_several_lines_and_puts_them_in_its_jira_comment() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        builder.CodeText = """
+            {"runbooks": {"shift-handover": {"name": "Shift handover", "purpose": "Records the shift's handover on the SOC ticket.",
+              "inputs": [{"as": "handover", "kind": "note"}],
+              "steps": [
+                {"id": "sign-in", "kind": "sign-in"},
+                {"id": "incidents", "kind": "incidents", "after": ["sign-in"]},
+                {"id": "record", "kind": "jira", "after": ["incidents"], "issue": "SOC-1047", "results": false, "comment": ["Handover from the day shift:", "{handover}"]}]}}}
+            """;
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel handover = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/shift-handover");
+        app.Shell.CurrentPage = handover;
+        handover.Inputs[0].Text = "Isolated lt-con-0142 at 14:10, waiting on the user to call back.\nIncident 4127 is with Avery Quinn.\nNothing else open.";
+        ShellView view = new() { DataContext = app.Shell };
+        Picture asked = Picture.Of(view, Width, Height, "note-asks");
+        TextBox box = Find<TextBox>(view, text => AutomationProperties.GetAutomationId(text) == "RunInput_handover");
+
+        Assert.AreEqual((true, true), (box.AcceptsReturn, handover.RunCommand.CanExecute(null)));
+        Assert.IsGreaterThan(box.MinHeight, box.ActualHeight, "Three lines grow the box past its least.");
+        AssertDrawn(asked);
+
+        // The note that it was saved would cover the step's panel.
+        foreach (ToastViewModel note in app.Shell.Toasts.Items.ToArray())
+        {
+            note.CloseCommand.Execute(null);
+        }
+
+        handover.RunCommand.Execute(null);
+        PassUntil(clock, handover, "Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => handover.History.Count == 1);
+        handover.SelectedStep = handover.Steps.Single(step => step.Id == "record");
+        Picture recorded = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "note-recorded");
+        AssertDrawn(recorded);
+        using Appearance appearance = new(Application.Current.Resources, new LightWindows());
+        try
+        {
+            appearance.Follow(app.Settings.Appearance);
+            AssertLight(Draw(app.Shell, "light-note-asks"));
+        }
+        finally
+        {
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+        }
     });
 
     // A step that raises an issue when the alerts check found some: its own summary, previewed as

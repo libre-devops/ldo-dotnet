@@ -66,6 +66,23 @@ public sealed class JiraRecordStepTests : IDisposable
             (document.Text, findings, ran));
     }
 
+    // A note the run was given is the person's own words: a paragraph a line of plain text, with no
+    // link made of an address in it and nothing in it read as markup.
+    [TestMethod]
+    public void A_note_goes_in_the_comment_a_line_a_paragraph_as_plain_text()
+    {
+        RunInputs inputs = new([new RunInput("handover", RunInputKind.Note)]);
+        inputs.Give(new Dictionary<string, string> { ["handover"] = "Isolated, see https://contoso.example/kb\r\n*Waiting* on [OPS-123]" });
+        JiraRecordStep step = new("jira", Words("Add Jira comment"), Words("Records."), Record("OPS-7") with { Comment = "Handover:\n{handover}" }, Sites.Session(network, Sites.WithToken()), clock, inputs);
+
+        AdfDocument document = step.Record(Earlier()).Document;
+
+        Assert.StartsWith("Handover:\nIsolated, see https://contoso.example/kb\n*Waiting* on [OPS-123]\nWindows 11 daily checks, 2026-12-16", document.Text);
+        using JsonDocument sent = JsonDocument.Parse(document.Json());
+        JsonElement[] noted = [.. sent.RootElement.GetProperty("content").EnumerateArray().Take(3).SelectMany(block => block.GetProperty("content").EnumerateArray())];
+        Assert.IsTrue(noted.All(node => node.GetProperty("type").GetString() == "text" && !node.TryGetProperty("marks", out _)), sent.RootElement.ToString());
+    }
+
     // The record is dated today where the person is, by the clock's time zone, its {date} too: east
     // of UTC a run just after midnight is not dated the day before, nor one west of it just before
     // midnight the day after.

@@ -7,14 +7,18 @@ namespace LibreDevOps.Ldo.Core.Runbooks;
 
 /// <summary>
 /// Something a runbook asks for when it is run, such as the device to look at: checked as its kind
-/// says before the run starts, and given to the runbook's hunts by name.
+/// says before the run starts, and given to the runbook's hunts by name. A note is the exception:
+/// it goes only into the Jira steps' own text and the run report.
 /// </summary>
 /// <param name="Name">What the hunts call it: letters, digits and underscores.</param>
 /// <param name="Kind">What kind of thing it is.</param>
 /// <param name="Optional">Whether a run may start without it, when it is given as empty text.</param>
 public sealed partial record RunInput(string Name, RunInputKind Kind, bool Optional = false)
 {
-    /// <summary>The value as typed, made plain (trimmed; a hash in lower case; an address as .NET writes it), or null when it is not one of its kind. Empty text is null too.</summary>
+    /// <summary>The most characters a note holds, its line breaks counted as one each.</summary>
+    public const int LongestNote = 4_000;
+
+    /// <summary>The value as typed, made plain (trimmed; a hash in lower case; an address as .NET writes it; a note's line breaks \n), or null when it is not one of its kind. Empty text is null too.</summary>
     /// <param name="typed">What was typed.</param>
     /// <returns>The value, or null.</returns>
     public string? Check(string? typed)
@@ -35,8 +39,16 @@ public sealed partial record RunInput(string Name, RunInputKind Kind, bool Optio
                 : null,
             RunInputKind.Incident => IncidentShape().IsMatch(text) ? long.Parse(text, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : null,
             RunInputKind.Hash => HashShape().IsMatch(text) ? Lower(text) : null,
+            RunInputKind.Note => Note(text),
             RunInputKind.Text or _ => text.Length <= 256 && !text.Any(char.IsControl) ? text : null,
         };
+    }
+
+    // A line break typed on Windows is two characters: counted as one, as it is kept.
+    private static string? Note(string text)
+    {
+        string note = text.ReplaceLineEndings("\n");
+        return note.Length <= LongestNote && !note.Any(letter => char.IsControl(letter) && letter is not ('\t' or '\n')) ? note : null;
     }
 
     // Defender's tables hold hashes in lower case, and KQL's == tells cases apart, so a hash pasted

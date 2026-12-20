@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
+using LibreDevOps.Ldo.MicrosoftCloud.Defender;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
@@ -11,9 +12,9 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// What a profile's sign-in is known not to reach, for one step: said before a run, on the
 /// builder's card and the run page, and never a reason to stop either. It knows only what each
 /// step's own reader says when it is refused. The Azure CLI's token carries the Graph permissions
-/// Microsoft gave the Azure CLI's own app, and no others: not hunting through Graph, incidents, or
-/// PIM for Entra roles and groups, so those steps can't run on it, and the approvals check reads
-/// Azure roles alone. A service the Azure CLI signs in to one at a time with az login --scope,
+/// Microsoft gave the Azure CLI's own app, and no others: not hunting through Graph, incidents,
+/// alerts from every service, or PIM for Entra roles and groups, so those steps can't run on it,
+/// and the approvals check reads Azure roles alone. A service the Azure CLI signs in to one at a time with az login --scope,
 /// such as Defender for Endpoint, is not here: the runbook's Sign in step asks for its token as a
 /// run starts, and names it when it needs the person. A profile with browser sign-in reaches what
 /// its own app registration is given, which the app can't know until it asks.
@@ -38,6 +39,7 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
     {
         HuntStepSettings { Workspace: null } => Cant(AppTexts.ReachCantHunt, CloudTexts.HuntingHintScope),
         IncidentsStepSettings => Cant(AppTexts.ReachCant, CloudTexts.IncidentHintScope),
+        AlertsStepSettings { Source: AlertSource.All } => Cant(AppTexts.ReachCant, CloudTexts.AlertsAllHintScope),
 
         // The PIM read fails when any area can't be read, so it can't run either.
         PimStepSettings { Role.Area: not PimArea.Azure } or PimReadStepSettings => Cant(AppTexts.ReachCant, CloudTexts.PimHintScopes),
@@ -107,7 +109,7 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
     private static IEnumerable<CloudService> Uses(StepSettings step, TenantProfile profile) => step switch
     {
         PimStepSettings { Role.Area: PimArea.Azure } or DefenderForCloudStepSettings => [CloudService.ResourceManager],
-        PimStepSettings or IncidentsStepSettings or HuntStepSettings { Workspace: null } => [CloudService.Graph],
+        PimStepSettings or IncidentsStepSettings or AlertsStepSettings { Source: AlertSource.All } or HuntStepSettings { Workspace: null } => [CloudService.Graph],
         PimReadStepSettings or ApprovalsStepSettings => [CloudService.ResourceManager, CloudService.Graph],
         HuntStepSettings => [CloudService.LogAnalytics],
         AlertsStepSettings or DevicesStepSettings => [CloudService.DefenderForEndpoint],

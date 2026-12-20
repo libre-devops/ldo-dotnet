@@ -39,6 +39,9 @@ public sealed partial class RunInputViewModel : ObservableObject
     /// <summary>What goes in it, with an example, shown in the field while it is empty.</summary>
     public string Hint { get; }
 
+    /// <summary>Whether it is a note, several lines of the person's own words: its box takes line breaks, and grows with them.</summary>
+    public bool IsNote => Input.Kind == RunInputKind.Note;
+
     /// <summary>What is typed.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Problem))]
@@ -68,6 +71,7 @@ public sealed partial class RunInputViewModel : ObservableObject
         RunInputKind.Ip => AppTexts.RunsInputIp,
         RunInputKind.Incident => AppTexts.RunsInputIncident,
         RunInputKind.Hash => AppTexts.RunsInputHash,
+        RunInputKind.Note => AppTexts.RunsInputNote,
         RunInputKind.Text or _ => AppTexts.RunsInputText,
     }).Format();
 
@@ -82,6 +86,7 @@ public sealed partial class RunInputViewModel : ObservableObject
         RunInputKind.Ip => AppTexts.RunsInputIpHint,
         RunInputKind.Incident => AppTexts.RunsInputIncidentHint,
         RunInputKind.Hash => AppTexts.RunsInputHashHint,
+        RunInputKind.Note => AppTexts.RunsInputNoteHint,
         RunInputKind.Text or _ => AppTexts.RunsInputTextHint,
     };
 
@@ -92,6 +97,7 @@ public sealed partial class RunInputViewModel : ObservableObject
         RunInputKind.Ip => AppTexts.RunsInputIpProblem,
         RunInputKind.Incident => AppTexts.RunsInputIncidentProblem,
         RunInputKind.Hash => AppTexts.RunsInputHashProblem,
+        RunInputKind.Note => AppTexts.RunsInputNoteProblem,
         RunInputKind.Text or _ => AppTexts.RunsInputTextProblem,
     };
 

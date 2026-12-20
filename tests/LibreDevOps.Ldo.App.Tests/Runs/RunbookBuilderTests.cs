@@ -1,6 +1,7 @@
 using System.Text.Json;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Errors;
@@ -415,6 +416,25 @@ public sealed class RunbookBuilderTests : IDisposable
         StepOutcome found = run.Single(report => report.StepId == "queue").Outcome!;
         Assert.AreEqual(("2 incidents found, expected none.", true, 2), (found.Summary.ToString(), found.NeedsAttention, found.Table?.Rows.Count));
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // An alerts step of every service reads Graph's security API, and the made-up tenant answers it
+    // with alerts from Defender for Endpoint, Office 365, Identity, Cloud Apps and Entra ID Protection.
+    [TestMethod]
+    public async Task An_alerts_step_of_every_service_is_built_to_read_graph_and_names_each_alerts_service()
+    {
+        Runbook runbook = Build("""{"d":{"name":"D","steps":[{"id":"every","kind":"alerts","source":"all","window":"7d","status":"any"}]}}""", null);
+
+        AlertsStep every = Assert.IsInstanceOfType<AlertsStep>(runbook.Steps.Single());
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual((AlertSource.All, AppTexts.StepAlertsAllPurpose.Format()), (every.Source, every.Purpose.ToString()));
+        StepOutcome read = run.Single().Outcome!;
+        Assert.AreEqual("Source", read.Table!.Columns[3]);
+        Assert.AreEqual(
+            "Cloud Apps Endpoint Entra ID Protection Identity Office 365 Sentinel",
+            string.Join(' ', read.Table.Rows.Select(row => row[3]).Distinct().Order(StringComparer.Ordinal)));
+        Assert.IsTrue(network.Asked.Any(asked => asked.StartsWith("GET graph.microsoft.com/v1.0/security/alerts_v2?", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 
     // An incidents step's owner, time and services reach the step built, each service by Graph's

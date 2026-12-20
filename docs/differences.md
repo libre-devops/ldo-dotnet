@@ -137,7 +137,8 @@ or more.
 - **A runbook can ask for something at Run.** `inputs` asks for a device, a user, an IP address, an
   incident, a file hash or a line of text before each run, checked as its kind says, and gives it to
   every hunt as a KQL string by name (`let device = "...";`), where a script around the CLI would
-  take an argument and paste it into the query.
+  take an argument and paste it into the query. A note of several lines goes only in Jira text and
+  the run report, never to a hunt.
 
 - **A hunt can be given what an earlier step found.** `use` puts a column of an earlier step's table
   before a hunt's query as a KQL list (`let name = dynamic([...]);`), each value escaped, where a
@@ -201,7 +202,8 @@ or more.
   24 hours, 7 days or 30 days, from a least severity (low included), and those not resolved unless
   its `status` is `any`, for a check at the start of a shift that can expect none. It chooses by
   severity and status before it keeps the newest 1,000, and a read that may have left some out
-  says so in its summary and never counts as finding none.
+  says so in its summary and never counts as finding none. With `source` `all` it reads every
+  Defender XDR service's alerts through Microsoft Graph instead, which the Alerts page does not.
 
 ## Indicators
 
