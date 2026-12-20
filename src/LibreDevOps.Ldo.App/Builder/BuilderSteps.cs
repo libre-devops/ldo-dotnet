@@ -274,7 +274,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     // Set once the query and the workspace are both in place, so the first check sees them together.
     private readonly bool made;
 
-    /// <summary>Makes the step.</summary>
+    /// <summary>Makes the step: a new one hunts over the last day in Defender XDR, expecting no results.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="hunt">The hunt as written, or null for a new step.</param>
     /// <param name="purpose">What it is for, as written, or null.</param>
@@ -282,7 +282,9 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         : base(StepBlock.Of("hunt"), id, hunt?.Basics.Name, purpose)
     {
         Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
-        Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any", AppTexts.BuilderExpect.Format()));
+        // A new hunt expects no results, as every other check does, so what it finds is a warning;
+        // one read from a runbook keeps what it was written with.
+        Expect = Watched(new ChoiceRow(Expects(), hunt is null ? "none" : RunbookJson.ExpectName(hunt.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
         Findings = [];
         Uses = [.. (hunt?.Uses ?? []).Select(use => new HuntUseViewModel(use))];
         UseColumnTyped = string.Empty;
@@ -427,7 +429,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
             return Joined(
                 first ?? AppTexts.BuilderHuntNoQuery.Format(),
                 Workspace.Trim().Length > 0 ? AppTexts.BuilderInWorkspace.Format(new TextValue("workspace", Workspace.Trim())) : null,
-                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                Over(Window),
                 ExpectWords(Expect.Value));
         }
     }
@@ -636,7 +638,7 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
             string which = (Status.Value == "open" ? AppTexts.BuilderWhichOpen : AppTexts.BuilderWhichAll).Format();
             return Joined(
                 AppTexts.BuilderIncidentsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
-                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                Over(Window),
                 ExpectWords(Expect.Value));
         }
     }
@@ -704,7 +706,7 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
             string which = (Status.Value == "open" ? AppTexts.BuilderWhichUnresolved : AppTexts.BuilderWhichAll).Format();
             return Joined(
                 AppTexts.BuilderAlertsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
-                AppTexts.BuilderOver.Format(new TextValue("window", Window.Value)),
+                Over(Window),
                 ExpectWords(Expect.Value));
         }
     }

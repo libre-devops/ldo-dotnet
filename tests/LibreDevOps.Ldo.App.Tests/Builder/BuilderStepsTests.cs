@@ -128,6 +128,17 @@ public sealed class BuilderStepsTests
 
     // As a team's file has it; moved above the step it uses, the hunt says so.
     [TestMethod]
+    public void A_new_hunt_expects_no_results_and_one_read_from_a_file_keeps_what_it_expects()
+    {
+        RunbookSettings read = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","steps":[{"id":"any","kind":"hunt","name":"Any","query":"DeviceInfo"},{"id":"some","kind":"hunt","name":"Some","query":"DeviceInfo","expect":"some"}]}}
+            """)).Single();
+
+        Assert.AreEqual("none", new HuntStepViewModel("new").Expect.Value);
+        Assert.AreEqual("any some", string.Join(' ', read.Steps.Select(step => ((HuntStepViewModel)BuilderStepViewModel.From(step)).Expect.Value)));
+    }
+
+    [TestMethod]
     public void A_hunt_read_from_a_file_keeps_its_lists_and_one_from_a_step_no_longer_before_it_is_a_problem()
     {
         RunbookSettings read = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
@@ -185,14 +196,14 @@ public sealed class BuilderStepsTests
     public void An_alerts_step_starts_as_a_daily_check_and_keeps_what_it_was_given()
     {
         AlertsStepViewModel fresh = new("alerts");
-        Assert.AreEqual("Unresolved alerts, high · last 24h · expects no results", fresh.Summary);
+        Assert.AreEqual("Unresolved alerts, high · last 24 hours · expects no results", fresh.Summary);
         AlertsStepSettings made = (AlertsStepSettings)fresh.ToSettings(["sign-in"], "here");
         Assert.AreEqual((HuntWindow.LastDay, "high", true, HuntExpect.NoRows, "sign-in"), (made.Window, made.Severity, made.OpenOnly, made.Expect, made.Basics.After.Single()));
 
         AlertsStepViewModel written = new("alerts", new AlertsStepSettings(new StepBasics("alerts", "Mine", null, [], "here"), HuntWindow.LastWeek, null, OpenOnly: false, HuntExpect.Anything));
-        Assert.AreEqual(("Mine", "All alerts, any severity · last 7d"), (written.Name, written.Summary));
+        Assert.AreEqual(("Mine", "All alerts, any severity · last 7 days"), (written.Name, written.Summary));
         written.Severity.ChooseCommand.Execute(written.Severity.Choices.Single(choice => choice.Value == "medium"));
-        Assert.AreEqual("All alerts, medium and above · last 7d", written.Summary);
+        Assert.AreEqual("All alerts, medium and above · last 7 days", written.Summary);
         AlertsStepSettings kept = (AlertsStepSettings)written.ToSettings([], "here");
         Assert.AreEqual((HuntWindow.LastWeek, "medium", false, HuntExpect.Anything), (kept.Window, kept.Severity, kept.OpenOnly, kept.Expect));
         Assert.IsTrue(written.IsCheck);
@@ -622,8 +633,8 @@ public sealed class BuilderStepsTests
         PimStepViewModel pim = new("pim");
 
         Assert.AreEqual("Minimum severity: High", alerts.Severity.Choices.Single(choice => choice.IsChosen).Spoken);
-        Assert.AreEqual("Time range: 24h", alerts.Window.Choices.Single(choice => choice.IsChosen).Spoken);
-        Assert.AreEqual("Expected result: Any", hunt.Expect.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Time range: 24 hours", alerts.Window.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Expected result: No results", hunt.Expect.Choices.Single(choice => choice.IsChosen).Spoken);
         Assert.AreEqual("Not seen for: 30 days", devices.Days.Choices.Single(choice => choice.IsChosen).Spoken);
         Assert.AreEqual("Duration: Maximum", pim.Duration.Choices.Single(choice => choice.IsChosen).Spoken);
         Assert.AreEqual("Run condition: Always", alerts.OnlyIfSteps.Choices.Single(choice => choice.IsChosen).Spoken);

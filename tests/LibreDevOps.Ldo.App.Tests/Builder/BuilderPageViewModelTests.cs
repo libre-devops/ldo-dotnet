@@ -23,6 +23,21 @@ public sealed class BuilderPageViewModelTests
 
     private static IReadOnlyList<RunbookSettings> Team => RunbookSettings.AllFrom(RunbookSettingsTests.File(RunbookSettingsTests.DailyChecks));
 
+    // A team's runbook written by hand: each check waits for the one before it, and the record for the last alone.
+    private const string Chained = /*lang=json,strict*/ """
+        {
+          "chained": {
+            "name": "Chained checks",
+            "steps": [
+              { "id": "sign-in", "kind": "sign-in" },
+              { "id": "alerts", "kind": "alerts", "after": ["sign-in"] },
+              { "id": "incidents", "kind": "incidents", "after": ["alerts"] },
+              { "id": "record", "kind": "jira", "after": ["incidents"], "issue": "OPS-123" }
+            ]
+          }
+        }
+        """;
+
     [TestMethod]
     public void A_daily_mde_check_is_built_from_blocks_and_saved_to_the_rail()
     {
@@ -53,8 +68,8 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual("sign-in pim incidents hunt jira", string.Join(' ', page.Steps.Select(step => step.Id)));
         Assert.AreEqual("1 2 3 4 5", string.Join(' ', page.Steps.Select(step => step.Number)));
         Assert.AreEqual("Activates Security Reader in Entra roles", pim.Summary);
-        Assert.AreEqual("Open incidents, high · last 24h · expects no results", page.Steps[2].Summary);
-        Assert.AreEqual("DeviceTvmSecureConfigurationAssessment · last 24h · expects no results", hunt.Summary);
+        Assert.AreEqual("Open incidents, high · last 24 hours · expects no results", page.Steps[2].Summary);
+        Assert.AreEqual("DeviceTvmSecureConfigurationAssessment · last 24 hours · expects no results", hunt.Summary);
         Assert.Contains("\"morning-mde-check\": {", page.CodeText);
         Assert.Contains("\"after\": [\n            \"incidents\",\n            \"hunt\"\n          ],\n          \"issue\": \"OPS-7\"", page.CodeText.ReplaceLineEndings("\n"));
 
@@ -408,6 +423,15 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(page.Steps.OfType<JiraRecordStepViewModel>().Single().IssueField.StatusText.StartsWith("Add a Jira site", StringComparison.Ordinal));
     }
 
+    // Without a Jira site the Jira steps to add say where to add one; without lists, nothing is known.
+    [TestMethod]
+    public void On_a_profile_without_a_jira_site_the_jira_steps_to_add_say_so()
+    {
+        Assert.IsTrue(new BuilderPageViewModel(own, Team, shelf, Copy, lists: new BuilderLists(workspaces: _ => Task.FromResult(new PickRead([])))).LacksJira);
+        Assert.IsFalse(new BuilderPageViewModel(own, Team, shelf, Copy, lists: new BuilderLists(issueTypes: (_, _) => Task.FromResult(new PickRead([])))).LacksJira);
+        Assert.IsFalse(Page().LacksJira);
+    }
+
     [TestMethod]
     public void A_jira_record_needs_a_good_key_and_a_check_before_it()
     {
@@ -441,11 +465,65 @@ public sealed class BuilderPageViewModelTests
         page.DiscardCommand.Execute(null);
         Assert.AreEqual(("Mine", "mine", false, "Saved"), (page.DraftName, page.EditingId, page.IsDirty, page.StateText));
         Assert.AreEqual("sign-in pim updates jira", Ids(page));
-        Assert.AreEqual(("Devices behind on updates", "DeviceTvmSoftwareVulnerabilities · last 7d · expects no results"), (page.Steps[2].Title, page.Steps[2].Summary));
+        Assert.AreEqual(("Devices behind on updates", "DeviceTvmSoftwareVulnerabilities · last 7 days · expects no results"), (page.Steps[2].Title, page.Steps[2].Summary));
 
         page.OpenCommand.Execute(page.Mine.Single());
         page.NewCommand.Execute(null);
         Assert.AreEqual(("", null, 0), (page.DraftName, page.EditingId, page.Steps.Count));
+    }
+
+    // As Windows asks it: Save, Don't save, Cancel. The window waits for the answer.
+    [TestMethod]
+    public void Closing_the_window_with_changes_not_saved_asks_first_and_closes_only_once_they_are_let_go()
+    {
+        BuilderPageViewModel page = Page();
+        int closed = 0;
+        Assert.IsFalse(page.AsksBeforeClosing(() => closed++), "Nothing to lose: it closes at once.");
+
+        page.DraftName = "Half done";
+        Assert.IsTrue(page.AsksBeforeClosing(() => closed++));
+        Assert.AreEqual(("Save changes to Half done before closing?", 0), (page.UnsavedText, closed));
+
+        page.KeepEditingCommand.Execute(null);
+        Assert.AreEqual((false, 0, "Half done"), (page.HasUnsaved, closed, page.DraftName));
+
+        Assert.IsTrue(page.AsksBeforeClosing(() => closed++));
+        page.DiscardCommand.Execute(null);
+        Assert.AreEqual((1, false), (closed, page.HasUnsaved));
+        Assert.IsFalse(page.AsksBeforeClosing(() => closed++), "Once let go, the window closing after it is not asked about again.");
+        Assert.IsEmpty(own.Read().Runbooks);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => page.AsksBeforeClosing(null!));
+    }
+
+    [TestMethod]
+    public void Save_in_the_question_saves_then_goes_on_and_a_runbook_that_cant_be_saved_stays_with_the_question()
+    {
+        BuilderPageViewModel page = Page();
+        int closed = 0;
+        page.DraftName = "Nearly";
+        Assert.IsTrue(page.AsksBeforeClosing(() => closed++));
+        Assert.IsFalse(page.SaveAndGoOnCommand.CanExecute(null), "With no steps it can't be saved.");
+        int told = 0;
+        page.SaveAndGoOnCommand.CanExecuteChanged += (_, _) => told++;
+
+        page.AddCommand.Execute(Block("sign-in"));
+        Assert.IsGreaterThan(0, told, "Its button is told it can save now.");
+        Assert.IsTrue(page.SaveAndGoOnCommand.CanExecute(null));
+        own.Fails = true;
+        page.SaveAndGoOnCommand.Execute(null);
+        Assert.AreEqual((0, true, true), (closed, page.HasUnsaved, page.IsDirty));
+
+        own.Fails = false;
+        page.SaveAndGoOnCommand.Execute(null);
+        Assert.AreEqual((1, false, false), (closed, page.HasUnsaved, page.IsDirty));
+        Assert.AreEqual("Nearly", own.Read().Runbooks.Single().Name);
+
+        // Leaving for another runbook asks the same way.
+        page.DraftPurpose = "Changed";
+        page.NewCommand.Execute(null);
+        Assert.AreEqual("Nearly has unsaved changes.", page.UnsavedText);
+        page.SaveAndGoOnCommand.Execute(null);
+        Assert.AreEqual(("Changed", "", false), (own.Read().Runbooks.Single().Purpose, page.DraftName, page.HasUnsaved));
     }
 
     [TestMethod]
@@ -466,6 +544,27 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual("windows-11-daily-checks-copy windows-11-daily-checks-2", string.Join(' ', own.Read().Runbooks.Select(runbook => runbook.Id)));
         Assert.AreEqual("Checks the Windows 11 estate and records what it found.", own.Read().Runbooks[0].Purpose);
         Assert.AreEqual("Keeps the day's record.", own.Read().Runbooks[0].Steps[3].Basics.Purpose);
+    }
+
+    // A step's description is its purpose in the file, which the run page shows for it; left
+    // empty, the run page describes it by its kind.
+    [TestMethod]
+    public void Each_step_takes_a_description_that_is_saved_as_its_purpose_and_an_empty_one_is_left_out()
+    {
+        BuilderPageViewModel page = Page();
+        page.CopyTeamCommand.Execute(page.Team[0]);
+        Assert.AreEqual("|||Keeps the day's record.", string.Join('|', page.Steps.Select(step => step.Purpose)));
+        page.SaveCommand.Execute(null);
+
+        page.Steps[2].Purpose = "  Finds devices more than 25 CVEs behind. ";
+        Assert.IsTrue(page.IsDirty);
+        page.Steps[3].Purpose = " ";
+        page.Steps[0].Purpose = "Signs in to the SOC tenant.";
+        page.SaveCommand.Execute(null);
+
+        RunbookSettings saved = own.Read().Runbooks.Single();
+        Assert.AreEqual("Signs in to the SOC tenant.||Finds devices more than 25 CVEs behind.|", string.Join('|', saved.Steps.Select(step => step.Basics.Purpose)));
+        Assert.DoesNotContain("Keeps the day's record.", page.CodeText);
     }
 
     [TestMethod]
@@ -678,6 +777,108 @@ public sealed class BuilderPageViewModelTests
         Assert.Contains("\"window\": \"1h\"", page.CodeText);
     }
 
+    // A team's runbook may wait otherwise than the builder's order gives. The order wins, as the
+    // workflow draws it and Save writes it, and the page says which steps that changes.
+    [TestMethod]
+    public void A_runbook_whose_steps_wait_otherwise_than_their_order_says_which_steps_save_changes()
+    {
+        BuilderPageViewModel page = new(own, [RunbookSettings.AllFrom(RunbookSettingsTests.File(Chained)).Single()], shelf, Copy);
+
+        page.CopyTeamCommand.Execute(page.Team[0]);
+
+        Assert.AreEqual("Saving changes what steps 3 and 4 wait for, to follow the order of the steps.", page.WaitsChangedText);
+        Assert.AreEqual("||Waits for step 1 once saved, not step 2.|Waits for steps 2 and 3 once saved, not step 3.", string.Join('|', page.Steps.Select(step => step.WaitsNote)));
+        Assert.AreEqual(("sign-in", "alerts incidents"), (Waits(page, "incidents"), Waits(page, "record")), "The workflow draws what Save writes.");
+        Assert.Contains("\"after\": [\n            \"alerts\",\n            \"incidents\"\n          ]", page.CodeText.ReplaceLineEndings("\n"));
+
+        page.SaveCommand.Execute(null);
+
+        RunbookSettings saved = own.Read().Runbooks.Single();
+        Assert.AreEqual("sign-in|alerts incidents", $"{string.Join(' ', saved.Steps[2].Basics.After)}|{string.Join(' ', saved.Steps[3].Basics.After)}");
+        Assert.AreEqual((false, false, false), (page.HasWaitsChanged, page.Steps[2].HasWaitsNote, page.Steps[3].HasWaitsNote));
+
+        // Saved, the runbook waits as its order gives, so moving a step says nothing more.
+        page.DownCommand.Execute(page.Steps[1]);
+        Assert.IsFalse(page.HasWaitsChanged);
+    }
+
+    // A step waits for the step it runs only if, as the builder writes it: nothing to say there,
+    // and nothing once Always is chosen in its place, as for any runbook the builder saved.
+    [TestMethod]
+    public void A_step_that_waits_for_the_step_it_runs_only_if_says_nothing_of_it()
+    {
+        own.Keep(RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"mine":{"name":"Mine","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"]},
+              {"id":"incidents","kind":"incidents","after":["sign-in","alerts"],"only_if":{"step":"alerts","found":"some"}}]}}
+            """)));
+        BuilderPageViewModel page = Page();
+        page.OpenCommand.Execute(page.Mine.Single());
+        Assert.AreEqual(("", false), (page.WaitsChangedText, page.IsDirty));
+
+        page.Steps[2].OnlyIfSteps.ChooseCommand.Execute(page.Steps[2].OnlyIfSteps.Choices[0]);
+
+        Assert.AreEqual(("", "sign-in"), (page.WaitsChangedText, Waits(page, "incidents")));
+    }
+
+    [TestMethod]
+    public void A_step_taken_out_is_not_waited_for_and_a_note_goes_once_save_would_write_what_the_runbook_had()
+    {
+        BuilderPageViewModel page = new(own, [RunbookSettings.AllFrom(RunbookSettingsTests.File(Chained)).Single()], shelf, Copy);
+        page.CopyTeamCommand.Execute(page.Team[0]);
+
+        page.RemoveCommand.Execute(page.Steps[1]);
+
+        Assert.AreEqual(("", "||"), (page.WaitsChangedText, string.Join('|', page.Steps.Select(step => step.WaitsNote))));
+    }
+
+    [TestMethod]
+    public void Json_typed_that_save_would_write_otherwise_says_so_and_can_show_what_save_writes()
+    {
+        BuilderPageViewModel page = Page();
+        Assert.IsFalse(page.CodeDiffers);
+
+        page.CodeText = /*lang=json,strict*/ """
+            {"runbooks":{"typed":{"name":"Typed","steps":[
+              {"id":"alerts","kind":"alerts"},
+              {"id":"incidents","kind":"incidents","after":["alerts"]},
+              {"id":"devices","kind":"devices"}]}}}
+            """;
+
+        Assert.IsTrue(page.CodeDiffers);
+        Assert.AreEqual("Saving changes what step 2 waits for, to follow the order of the steps.", page.WaitsChangedText);
+        Assert.AreEqual("|Doesn't wait for step 1 once saved.|", string.Join('|', page.Steps.Select(step => step.WaitsNote)));
+
+        page.ShowWrittenCommand.Execute(null);
+        Assert.IsFalse(page.CodeDiffers);
+        Assert.DoesNotContain("\"after\"", page.CodeText);
+
+        page.SaveCommand.Execute(null);
+        Assert.AreEqual(RunbookJson.Write([own.Read().Runbooks.Single()]), page.CodeText, "The JSON shown is what Save wrote.");
+
+        // JSON that Save writes as it is says nothing; JSON that can't be read says why instead.
+        page.CodeText = page.CodeText.Replace("\"Typed\"", "\"Typed again\"", StringComparison.Ordinal);
+        Assert.AreEqual((false, ""), (page.CodeDiffers, page.WaitsChangedText));
+        page.CodeText = "{";
+        Assert.AreEqual((false, true), (page.CodeDiffers, page.HasCodeProblem));
+    }
+
+    [TestMethod]
+    public void A_step_that_waited_for_nothing_says_what_it_will_wait_for()
+    {
+        BuilderPageViewModel page = Page();
+
+        page.CodeText = /*lang=json,strict*/ """
+            {"runbooks":{"my-runbook":{"name":"Loose","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts"}]}}}
+            """;
+
+        Assert.AreEqual(("Saving changes what step 2 waits for, to follow the order of the steps.", "Waits for step 1 once saved."), (page.WaitsChangedText, page.Steps[1].WaitsNote));
+        Assert.IsTrue(page.CodeDiffers);
+    }
+
     [TestMethod]
     public void Json_typed_that_reads_as_one_runbook_becomes_the_blocks_and_the_text_stays_as_typed()
     {
@@ -690,6 +891,8 @@ public sealed class BuilderPageViewModelTests
         Assert.AreSame(typed, page.CodeText);
         Assert.IsTrue(page.IsDirty);
         Assert.IsTrue(page.SaveCommand.CanExecute(null));
+        Assert.IsTrue(page.CodeDiffers, "Save writes it under a key made from its name, not the team's.");
+        Assert.IsFalse(page.HasWaitsChanged);
 
         page.SaveCommand.Execute(null);
         RunbookSettings saved = own.Read().Runbooks.Single();
@@ -864,7 +1067,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Step 1: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.", false), (page.ProblemText, page.SaveCommand.CanExecute(null)));
 
         hunt.Workspace = "law-soc";
-        Assert.AreEqual(("", "SigninLogs · in law-soc · last 24h"), (page.ProblemText, hunt.Summary));
+        Assert.AreEqual(("", "SigninLogs · in law-soc · last 24 hours · expects no results"), (page.ProblemText, hunt.Summary));
         Assert.Contains("\"workspace\": \"law-soc\"", page.CodeText);
 
         page.SaveCommand.Execute(null);
@@ -888,6 +1091,7 @@ public sealed class BuilderPageViewModelTests
         HuntStepViewModel hunt = (HuntStepViewModel)page.Selected!;
         Assert.AreSame(page.Steps[^1], hunt);
         Assert.AreEqual(("SigninLogs\n| take 5", HuntWindows.Name(HuntWindow.LastWeek), "law-soc"), (hunt.Query, hunt.Window.Value, hunt.Workspace));
+        Assert.AreEqual("none", hunt.Expect.Value, "A hunt from Hunting expects no results, as a new one does.");
 
         page.AddHunt("DeviceInfo | take 1", HuntWindow.LastHour, null);
         Assert.AreEqual((HuntWindows.Name(HuntWindow.LastHour), string.Empty), (((HuntStepViewModel)page.Selected!).Window.Value, ((HuntStepViewModel)page.Selected!).Workspace));
@@ -988,7 +1192,7 @@ public sealed class BuilderPageViewModelTests
         incidents.IsSelected = true;
 
         Assert.IsNull(page.Selected);
-        Assert.AreEqual("1. Check alerts, Unresolved alerts, high · last 24h · expects no results", alerts.HeaderName);
+        Assert.AreEqual("1. Check alerts, Unresolved alerts, high · last 24 hours · expects no results", alerts.HeaderName);
     }
 
     // The reason is said where the button is: a greyed button alone leaves the person guessing.

@@ -154,6 +154,28 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Asked as the window closes, or Windows ends the session: whether it may close now. A page
+    /// holding work not saved is shown, asking Save, Don't save or Cancel, and the window stays
+    /// open; once the person has answered, the page calls <paramref name="close" /> itself.
+    /// </summary>
+    /// <param name="close">Closes the window.</param>
+    /// <returns>Whether nothing would be lost, so it may close at once.</returns>
+    public bool MayClose(Action close)
+    {
+        ArgumentNullException.ThrowIfNull(close);
+        foreach (PageViewModel page in shown)
+        {
+            if (page is IAsksBeforeClosing asks && asks.AsksBeforeClosing(close))
+            {
+                CurrentPage = page;
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private int IndexOf(string id)
     {
         for (int at = 0; at < shown.Count; at++)

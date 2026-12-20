@@ -29,9 +29,6 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>What a screen reader says for its card's heading, which opens and closes it: its number, its name and what it is set up to do.</summary>
     public string HeaderName => AppTexts.BuilderStepSpoken.Format(new TextValue("number", Number), new TextValue("title", Title), new TextValue("summary", Summary));
 
-    // Kept as it was written in a team's file, though the builder does not edit it.
-    private readonly string? purpose;
-
     // What it may ask of the step it runs only if: all four of a step that lists rows, and only
     // whether to look of one that does not, so a chip never offers what the file would refuse.
     private readonly ChoiceRow foundTests;
@@ -59,7 +56,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(block);
         Block = block;
         Id = id;
-        this.purpose = purpose;
+        Purpose = purpose ?? string.Empty;
         Name = name ?? string.Empty;
         foundTests = Watched(new ChoiceRow(
         [
@@ -101,6 +98,25 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>What its card says it is.</summary>
     public string Title => Name.Trim() is { Length: > 0 } own ? own : Block.Name;
+
+    /// <summary>
+    /// What it is for, in the person's own words: its purpose in the file, which the run page shows
+    /// for it. Empty for its kind's own description.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Purpose { get; set; }
+
+    /// <summary>
+    /// What its card says, in the warning colour, when it came in waiting for other steps than its
+    /// place in the order gives, such as "Waits for step 2 once saved, not step 1."; empty when Save
+    /// writes what it waited for. The builder page says it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWaitsNote))]
+    public partial string WaitsNote { get; private set; } = string.Empty;
+
+    /// <summary>Whether its card says what it will wait for.</summary>
+    public bool HasWaitsNote => WaitsNote.Length > 0;
 
     /// <summary>What it is set up to do, in a line.</summary>
     public abstract string Summary { get; }
@@ -243,7 +259,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         // A step waits for the step it runs only if, as the file would have it.
         StepCondition? onlyIf = Condition();
         IReadOnlyList<string> waits = onlyIf is null || after.Contains(onlyIf.StepId, StringComparer.Ordinal) ? after : [.. after, onlyIf.StepId];
-        return Settings(new StepBasics(Id, Name.Trim() is { Length: > 0 } own ? own : null, purpose, waits, place, onlyIf));
+        return Settings(new StepBasics(Id, Name.Trim() is { Length: > 0 } own ? own : null, Purpose.Trim() is { Length: > 0 } meant ? meant : null, waits, place, onlyIf));
     }
 
     /// <summary>What it runs only if, or null when it always runs.</summary>
@@ -304,6 +320,10 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         OnlyIfSteps = StepsRow();
         Asked();
     }
+
+    /// <summary>Says on its card what it will wait for once saved, when that is not what it waited for as it came in.</summary>
+    /// <param name="note">The words, or empty.</param>
+    internal void Rewaited(string note) => WaitsNote = note;
 
     /// <summary>What is missing before it can be saved, or null.</summary>
     /// <returns>The problem, or null.</returns>
@@ -432,15 +452,24 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <returns>The text.</returns>
     protected string Numbered(TextEntry words) => words.Format(new TextValue("number", Number));
 
-    /// <summary>The chips for a window.</summary>
+    /// <summary>The chips for a window, in hours and days as the builder's other chips are.</summary>
     /// <returns>The chips.</returns>
     protected static IEnumerable<BuilderChoice> Windows() =>
     [
-        new(HuntWindows.Name(HuntWindow.LastHour), AppTexts.HuntWindowHour.Format()),
-        new(HuntWindows.Name(HuntWindow.LastDay), AppTexts.HuntWindowDay.Format()),
-        new(HuntWindows.Name(HuntWindow.LastWeek), AppTexts.HuntWindowWeek.Format()),
-        new(HuntWindows.Name(HuntWindow.LastMonth), AppTexts.HuntWindowMonth.Format()),
+        new(HuntWindows.Name(HuntWindow.LastHour), AppTexts.BuilderHoursChip.FormatCount(1)),
+        new(HuntWindows.Name(HuntWindow.LastDay), AppTexts.BuilderHoursChip.FormatCount(24)),
+        new(HuntWindows.Name(HuntWindow.LastWeek), AppTexts.BuilderDaysChip.FormatCount(7)),
+        new(HuntWindows.Name(HuntWindow.LastMonth), AppTexts.BuilderDaysChip.FormatCount(30)),
     ];
+
+    /// <summary>A summary's words for the window chosen, as its chip says it: "last 24 hours".</summary>
+    /// <param name="window">The window's chips.</param>
+    /// <returns>The words.</returns>
+    protected static string Over(ChoiceRow window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return AppTexts.BuilderOver.Format(new TextValue("window", window.Choices.FirstOrDefault(choice => choice.IsChosen)?.Text ?? window.Value));
+    }
 
     /// <summary>A chip's words for a number of days: "30 days", and a number written by hand the same way.</summary>
     /// <param name="days">The number, as the chip keeps it.</param>
@@ -519,6 +548,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     protected static string Joined(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
 
     partial void OnNameChanged(string value) => Touch();
+
+    partial void OnPurposeChanged(string value) => Touch();
 
     // Where the runbook runs, or the open profile, changed: each list read from the open profile says whose it is.
     private void Placed()

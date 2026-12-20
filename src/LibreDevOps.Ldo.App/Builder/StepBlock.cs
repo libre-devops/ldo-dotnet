@@ -12,6 +12,9 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
     /// <returns>Its words.</returns>
     public override string ToString() => Name;
 
+    /// <summary>Whether it runs on the profile's Jira site: a check of its API token, a comment or a new issue.</summary>
+    public bool NeedsJira => Kind is "jira-check" or "jira" or "jira-issue";
+
     /// <summary>Every kind, in the order a runbook usually takes them.</summary>
     public static IReadOnlyList<StepBlock> All { get; } =
     [

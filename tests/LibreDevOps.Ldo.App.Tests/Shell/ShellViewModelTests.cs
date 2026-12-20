@@ -206,6 +206,27 @@ public sealed class ShellViewModelTests
         Assert.AreEqual("one", demo.CurrentPage.Id);
     }
 
+    // The window asks the frame as it closes: a page with work not saved is shown, and closes the
+    // window itself once the person has answered.
+    [TestMethod]
+    public void The_window_closes_at_once_unless_a_page_asks_first_and_that_page_is_shown()
+    {
+        AskingPage asking = new();
+        ShellViewModel shell = new([new StubPage("one", "Page one"), asking], null, isDemo: false, "1.2.3");
+        int closed = 0;
+
+        Assert.IsTrue(shell.MayClose(() => closed++));
+        Assert.AreEqual(("one", 0), (shell.CurrentPage.Id, closed));
+
+        asking.Asks = true;
+        Assert.IsFalse(shell.MayClose(() => closed++));
+        Assert.AreSame(asking, shell.CurrentPage);
+        asking.Answer();
+
+        Assert.AreEqual(1, closed);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() => shell.MayClose(null!));
+    }
+
     private static ShellViewModel Shell(bool isDemo)
     {
         using DemoNetwork network = new(TimeProvider.System, strict: true);
@@ -217,5 +238,20 @@ public sealed class ShellViewModelTests
     private sealed class StubPage(string id, string name) : PageViewModel(id, name)
     {
         public void Say(ToastEventArgs note) => Toast(note);
+    }
+
+    private sealed class AskingPage() : PageViewModel("asking", "Asking"), IAsksBeforeClosing
+    {
+        private Action? close;
+
+        public bool Asks { get; set; }
+
+        public bool AsksBeforeClosing(Action close)
+        {
+            this.close = close;
+            return Asks;
+        }
+
+        public void Answer() => close?.Invoke();
     }
 }

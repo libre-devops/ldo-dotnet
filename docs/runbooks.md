@@ -325,7 +325,11 @@ own on the **My runbooks** page, without writing anything:
   issue type (Task until changed) and its labels, apart by spaces. Each starts as a daily check
   would want it: an incidents check reads the last day's open high incidents and an alerts check the last
   day's high alerts not resolved, each expecting none, a devices check lists those not seen for
-  30 days and expects none, and an expiry check looks 30 days ahead at the app registrations.
+  30 days and expects none, a hunt (new, or from the Hunting page) expects no results, so what it
+  finds is a warning, and an expiry check looks 30 days ahead at the app registrations. A hunt
+  read from a runbook keeps what it expects.
+- Every step has a **Description** under its name (a sign-in's under its profile): one line, which
+  the runbook's page shows for the step. Left empty, the page describes the step by its kind.
 - A sign-in's **Profile** lists the settings file's Microsoft profiles, each with how it signs in
   and its tenant or subscription. A new sign-in is set to the profile that is open, so the
   runbook runs there and nowhere else; pick **Any profile** for one that should run on whichever
@@ -343,6 +347,10 @@ own on the **My runbooks** page, without writing anything:
   projects and **Issue type** that project's types. An empty box says what to pick. Each list is
   read when a step first needs it, and **Refresh** reads it again; one that could not be read
   (you were signed out, or Jira had no API token yet) is read again by itself once you sign in.
+  A list that is closed never changes at a key: Up, Down, Home, End or a letter opens it, the
+  letter moves to the first choice it starts, Enter takes the choice and Esc leaves it as it was.
+  On a profile with no Jira site, the Jira steps under **Available steps** say to add one in
+  Settings.
 - Where there is only one thing to pick, a new step takes it: the one role you're eligible for,
   the one workspace, the one Jira project. A raised issue starts on **Task** where its project
   has that type and on the project's first type where it does not, and a type the project does
@@ -362,7 +370,9 @@ own on the **My runbooks** page, without writing anything:
   stop it running keeps the runbook from being saved. A warning does not.
 - **Save** keeps it, and it joins the rail under My runbooks at once, on every profile opened,
   to run like any other. Saving again changes it; **Delete...** asks first, and its past runs
-  are kept. Changes not saved are only let go once you say so.
+  are kept. Changes not saved are only let go once you say so: starting a new runbook, opening
+  another, copying or importing one, closing the window, or Windows signing out or shutting down
+  asks **Save**, **Don't save** or **Cancel**, on this page, wherever you were.
 - **Copy a team runbook** copies a team runbook as one of your own, to change as you like: the
   team's stays as it is.
 
@@ -386,6 +396,13 @@ or raised issue waits for every hunt and every check that lists rows before it (
 devices, expiry, approvals, stale tables and Defender for Cloud), and adds what each found. A
 sign-in is always first, and only once.
 
+A runbook written by hand may wait otherwise: a team runbook copied, one imported or typed as JSON,
+or your own file changed by hand. **Save** writes it with what its order gives, as the workflow draws
+it. Until it is saved, a line under its name names the steps that changes ("Saving changes what
+steps 3 and 4 wait for"), and each of their cards says what it will wait for and what it waited for
+("Waits for step 1 once saved, not step 2."). Move the steps so the order gives what they had, or
+save it as the order gives it.
+
 **Workflow**, across the top of the page, draws the runbook as its own page will once it is saved:
 a box for each step in the column it runs in, the steps that run side by side one above the
 other, and an arrow to each step from every step it waits for. It is drawn from what **Save**
@@ -403,7 +420,10 @@ in the settings file, so **Copy** and paste it there to share a runbook with the
 or paste into it too: once what is there reads as one runbook, by the settings file's rules, the
 steps become what it says, and until then the problem is said under the box and the runbook
 cannot be saved. Your text stays as you typed it until you change the steps, when it is written
-again from them. The runbook keeps the id the builder gave it, whatever id the JSON has.
+again from them. The runbook keeps the id the builder gave it, whatever id the JSON has. When
+**Save** would write the runbook otherwise than the JSON typed (another id, steps that wait for
+other steps than their order gives, a value the builder keeps another way), the panel says so,
+and **Show what Save writes** puts that in place of your text.
 
 **Export...**, beside **Copy**, saves the runbook to a JSON file of its own, laid out as
 `my-runbooks.json` is, for someone else to open with **Import...**, beside **New runbook** under

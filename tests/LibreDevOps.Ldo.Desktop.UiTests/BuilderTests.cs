@@ -216,7 +216,8 @@ public sealed class BuilderTests : DemoTest
     }
 
     // A choice in a list, picked with the keyboard as a person can: the list given the keyboard once
-    // it is read, then the start of the choice's name typed.
+    // it is read, opened (a closed list never changes at a key), the start of the choice's name
+    // typed, and Enter to take it.
     private void Pick(string id, string start)
     {
         AutomationElement refresh = App.Find(DemoApp.Id(id + "Refresh"), $"the list {id}'s Refresh");
@@ -224,7 +225,9 @@ public sealed class BuilderTests : DemoTest
         AutomationElement box = App.InSight(App.Find(DemoApp.Id(id), $"the list {id}"));
         box.SetFocus();
         _ = App.WaitForKeyboard(id);
-        App.Type(start, $"typing {start} to pick it");
+        App.Keys("{DOWN}", $"opening the list {id}");
+        App.Type(start, $"typing {start} to find it");
+        App.Keys("{ENTER}", $"taking {start}");
     }
 
     // A new runbook, with no steps.

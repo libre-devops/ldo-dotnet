@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Hunt;
@@ -22,7 +23,7 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// can be typed instead: read by the same rules, it becomes the blocks. A runbook can be exported
 /// to a file, and one exported opened again, not saved until the person has looked it over.
 /// </summary>
-public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions, IEditsRunbooks
+public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteActions, IEditsRunbooks, IAsksBeforeClosing
 {
     // As many as the settings file takes.
     private const int MostInputs = 5;
@@ -39,6 +40,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     // What to do once the person says their changes can go.
     private Action? pending;
+
+    // Set once the person has said the window may close with their changes not saved, so the
+    // window closing after it is not asked about again.
+    private bool letGo;
+
+    // What steps of the runbook as it came in (opened, copied, imported or typed as JSON) waited
+    // for, by id, where that is not what their order gives: Save writes the order's, and says so.
+    private Dictionary<string, IReadOnlyList<string>> cameWith = [];
 
     // Set while a runbook is put in the builder, so its steps going in are not changes.
     private bool loading;
@@ -179,7 +188,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Whether it has changes not saved.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndGoOnCommand))]
     public partial bool IsDirty { get; private set; }
 
     /// <summary>"Saved" or "Not saved", or empty for a runbook not started.</summary>
@@ -199,7 +208,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Why the JSON typed cannot be read as a runbook, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCodeProblem))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndGoOnCommand), nameof(ExportCommand))]
     public partial string CodeProblem { get; private set; } = string.Empty;
 
     /// <summary>Whether the JSON typed cannot be read.</summary>
@@ -211,7 +220,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>What keeps it from being saved, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProblem))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndGoOnCommand), nameof(ExportCommand))]
     public partial string ProblemText { get; private set; } = string.Empty;
 
     /// <summary>Whether something keeps it from being saved.</summary>
@@ -224,7 +233,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>Why the person's own file cannot be read, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFileProblem))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndGoOnCommand))]
     public partial string FileProblem { get; private set; } = string.Empty;
 
     /// <summary>Whether the person's own file cannot be read.</summary>
@@ -245,6 +254,28 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
     /// <summary>Whether it asks about changes not saved.</summary>
     public bool HasUnsaved => UnsavedText.Length > 0;
+
+    /// <summary>
+    /// Under Save, when steps of the runbook as it came in (opened, copied, imported or typed as
+    /// JSON) waited for other steps than their order gives, naming them: Save writes what the order
+    /// gives, as the workflow draws it. Empty otherwise; each such step's card says what changes.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWaitsChanged))]
+    public partial string WaitsChangedText { get; private set; } = string.Empty;
+
+    /// <summary>Whether Save changes what steps wait for.</summary>
+    public bool HasWaitsChanged => WaitsChangedText.Length > 0;
+
+    /// <summary>
+    /// Whether the JSON typed reads as a runbook but Save would write it otherwise, as the steps
+    /// hold it: what the builder cannot keep, such as what a step waits for, is said under the JSON.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CodeDiffers { get; private set; }
+
+    /// <summary>Whether the profile has no Jira site, so the Jira steps to add say where to add one.</summary>
+    public bool LacksJira => lists is { HasJira: false };
 
     /// <summary>Whether a step dragged over the runbook would go at its end.</summary>
     [ObservableProperty]
@@ -395,7 +426,22 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     }
 
     [RelayCommand]
-    private void Discard()
+    private void Discard() => GoOn();
+
+    // Save, from the question about changes not saved: once saved, what waited goes ahead. A
+    // runbook that can't be saved stays, and the question with it.
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void SaveAndGoOn()
+    {
+        Save();
+        if (!IsDirty)
+        {
+            GoOn();
+        }
+    }
+
+    // What waited for the person's answer goes ahead.
+    private void GoOn()
     {
         Action? next = pending;
         pending = null;
@@ -515,6 +561,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         EditingId = id;
         IsDirty = false;
+        cameWith = [];
+        Rewait(draft);
         ReadMine();
         shelf.Put(draft);
         Toast(new ToastEventArgs(AppTexts.BuilderSaved.Format(new TextValue("name", draft.Name)), opens: RunbookPageViewModel.IdFor(id)));
@@ -610,6 +658,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         CodeProblem = problem ?? string.Empty;
         if (runbook is null)
         {
+            CodeDiffers = false;
             IsDirty = true;
             return;
         }
@@ -623,7 +672,26 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             typing = false;
         }
+
+        CodeDiffers = Written(runbook) != Written(Draft(DraftId));
     }
+
+    // What Save would write in place of the JSON typed.
+    [RelayCommand]
+    private void ShowWritten()
+    {
+        writingCode = true;
+        CodeText = RunbookJson.Write([Draft(DraftId)]);
+        writingCode = false;
+        CodeDiffers = false;
+    }
+
+    // A runbook as Save writes it, with what each step waits for in one order, so that two that
+    // wait for the same steps read the same.
+    private static string Written(RunbookSettings runbook) => RunbookJson.Write(
+    [
+        runbook with { Steps = [.. runbook.Steps.Select(step => step with { Basics = step.Basics with { After = [.. step.Basics.After.Order(StringComparer.Ordinal)] } })] },
+    ]);
 
     [RelayCommand(CanExecute = nameof(IsSaved))]
     private void Delete() => IsAskingDelete = true;
@@ -663,6 +731,25 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         ReadMine();
         Load(null, null, dirty: false);
         Toast(new ToastEventArgs(AppTexts.BuilderDeleted.Format(new TextValue("name", name)), false));
+    }
+
+    /// <inheritdoc />
+    public bool AsksBeforeClosing(Action close)
+    {
+        ArgumentNullException.ThrowIfNull(close);
+        if (!IsDirty || letGo)
+        {
+            return false;
+        }
+
+        IsAskingDelete = false;
+        pending = () =>
+        {
+            letGo = true;
+            close();
+        };
+        UnsavedText = AppTexts.BuilderUnsavedClosing.Format(new TextValue("name", DraftTitle));
+        return true;
     }
 
     // Changes not saved are only let go once the person says so.
@@ -762,6 +849,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         {
             Steps.Add(Watch(BuilderStepViewModel.From(step), profile));
         }
+
+        cameWith = CameWith(runbook);
 
         Inputs.Clear();
         foreach (RunInput input in runbook?.Inputs ?? [])
@@ -885,6 +974,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         Recompute();
         SaveCommand.NotifyCanExecuteChanged();
+        SaveAndGoOnCommand.NotifyCanExecuteChanged();
     }
 
     private void OnStepChanged(object? sender, EventArgs e) => Changed();
@@ -955,9 +1045,11 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             CodeText = RunbookJson.Write([draft]);
             writingCode = false;
             CodeProblem = string.Empty;
+            CodeDiffers = false;
         }
 
         ProblemText = ProblemOf(draft) ?? string.Empty;
+        Rewait(draft);
 
         // Kept as it is while the shape is the same, as when a name is typed, so its boxes stay.
         IReadOnlyList<BuilderDiagramStep> diagram = BuilderDiagramStep.Of(Steps, draft.Steps);
@@ -978,6 +1070,77 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
 
         return new RunbookSettings(id, DraftName.Trim(), DraftPurpose.Trim() is { Length: > 0 } purpose ? purpose : null, steps, Inputs.Count > 0 ? [.. Inputs.Select(input => input.Input)] : null);
     }
+
+    // The id the runbook is saved under: its own, or one made from its name.
+    private string DraftId => EditingId ?? StepOrder.IdFor(DraftName, Taken());
+
+    // What the steps of a runbook coming in wait for, where it is not what Save would write: their
+    // order's, and the step each runs only if. Read before anything else changes them; a sign-in
+    // waits for nothing, whatever a file says.
+    private Dictionary<string, IReadOnlyList<string>> CameWith(RunbookSettings? runbook)
+    {
+        Dictionary<string, IReadOnlyList<string>> waited = [];
+        IReadOnlyList<IReadOnlyList<string>> order = StepOrder.After(Steps);
+        for (int place = 0; place < Steps.Count && runbook is not null; place++)
+        {
+            IReadOnlyList<string> was = runbook.Steps[place].Basics.After;
+            IReadOnlyList<string> saved = Steps[place].ToSettings(order[place], runbook.Steps[place].Basics.Place).Basics.After;
+            if (Steps[place].Kind != "sign-in" && !was.ToHashSet(StringComparer.Ordinal).SetEquals(saved))
+            {
+                _ = waited.TryAdd(Steps[place].Id, was);
+            }
+        }
+
+        return waited;
+    }
+
+    // Each step that came in waiting for other steps than its order gives says on its card what
+    // it will wait for, and the page names them. A step it waited for that the person has taken
+    // out can't be waited for, so is not counted; nor is a step once its order gives what it had.
+    private void Rewait(RunbookSettings draft)
+    {
+        Dictionary<string, int> numbers = [];
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            _ = numbers.TryAdd(Steps[place].Id, place + 1);
+        }
+
+        List<int> changed = [];
+        for (int place = 0; place < Steps.Count; place++)
+        {
+            string note = string.Empty;
+            if (cameWith.TryGetValue(Steps[place].Id, out IReadOnlyList<string>? was))
+            {
+                List<string> still = [.. was.Where(numbers.ContainsKey)];
+                IReadOnlyList<string> now = draft.Steps[place].Basics.After;
+                if ((still.Count > 0 || was.Count == 0) && !still.ToHashSet(StringComparer.Ordinal).SetEquals(now))
+                {
+                    note = still.Count == 0 ? AppTexts.BuilderWaitsAdded.Format(new TextValue("now", Numbered(now, numbers)))
+                        : now.Count == 0 ? AppTexts.BuilderWaitsDropped.Format(new TextValue("was", Numbered(still, numbers)))
+                        : AppTexts.BuilderWaitsStep.Format(new TextValue("now", Numbered(now, numbers)), new TextValue("was", Numbered(still, numbers)));
+                    changed.Add(place + 1);
+                }
+            }
+
+            Steps[place].Rewaited(note);
+        }
+
+        WaitsChangedText = changed.Count == 0 ? string.Empty : AppTexts.BuilderWaitsChanged.FormatCount(changed.Count, new TextValue("steps", Listed(changed)));
+    }
+
+    // Steps by their numbers: step 2, steps 1 and 3.
+    private static string Numbered(IEnumerable<string> ids, Dictionary<string, int> numbers)
+    {
+        List<int> listed = [.. ids.Select(id => numbers[id]).Order()];
+        return AppTexts.BuilderWaitsSteps.FormatCount(listed.Count, new TextValue("steps", Listed(listed)));
+    }
+
+    // Numbers as a sentence lists them: 3, 3 and 4, or 2, 3 and 5.
+    private static string Listed(List<int> numbers) => numbers.Count == 1
+        ? numbers[0].ToString(CultureInfo.InvariantCulture)
+        : AppTexts.BuilderListAnd.Format(
+            new TextValue("rest", string.Join(", ", numbers.Take(numbers.Count - 1).Select(number => number.ToString(CultureInfo.InvariantCulture)))),
+            new TextValue("last", numbers[^1].ToString(CultureInfo.InvariantCulture)));
 
     private List<string> Taken() => [RunbookSettings.SetupCheckId, .. team.Select(runbook => runbook.Id), .. Mine.Select(item => item.Settings.Id).Where(id => id != EditingId)];
 

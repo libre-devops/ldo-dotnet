@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using LibreDevOps.Ldo.App.Builder;
@@ -69,6 +71,32 @@ public sealed partial class BuilderView : UserControl
         if (sender is FrameworkElement { DataContext: BuilderStepViewModel step })
         {
             _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ShowCard(step));
+        }
+    }
+
+    // What keeps the runbook from being saved, or what Save will change, is read out as it changes:
+    // a screen reader on the name box would not hear it otherwise. An element with no automation
+    // peer cannot be read out, and is left alone.
+    private void OnSaid(object sender, DataTransferEventArgs e)
+    {
+        if (sender is TextBlock { Text.Length: > 0 } said && UIElementAutomationPeer.CreatePeerForElement(said) is { } peer)
+        {
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+    }
+
+    // The question about changes not saved is brought into sight, with the keyboard on Save (or
+    // Cancel, while the runbook can't be saved), wherever the page was scrolled to: it is asked as
+    // the window closes, too, from wherever the person was.
+    private void OnUnsavedAsked(object sender, DataTransferEventArgs e)
+    {
+        if (sender is TextBlock { Text.Length: > 0 })
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                Unsaved.BringIntoView();
+                _ = (UnsavedSave.IsEnabled ? UnsavedSave : UnsavedCancel).Focus();
+            });
         }
     }
 

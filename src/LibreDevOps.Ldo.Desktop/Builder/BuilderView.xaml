@@ -145,7 +145,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <ComboBox AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.HelpText="{Binding Prompt}" AutomationProperties.Name="{Binding Label}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text" ToolTip="{Binding Chosen}">
+          <ComboBox m:ClosedPick.OpensList="True" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.HelpText="{Binding Prompt}" AutomationProperties.Name="{Binding Label}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text" ToolTip="{Binding Chosen}">
             <ComboBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel>
@@ -164,29 +164,46 @@
     </DataTemplate>
 
     <!-- Each kind's fields, shown on its card while it is chosen -->
-    <DataTemplate x:Key="NameField">
+    <!-- What the step is for, which the run page shows; left empty, its kind's own description -->
+    <DataTemplate x:Key="PurposeField">
       <Grid Style="{StaticResource Field}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="{DynamicResource Column.128}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
-        <TextBox AutomationProperties.Name="{m:Text builder.step.name}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.step.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.purpose}" />
+        <TextBox AutomationProperties.AutomationId="BuilderStepPurpose" AutomationProperties.Name="{m:Text builder.step.purpose}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.step.purpose.hint}" Text="{Binding Purpose, UpdateSourceTrigger=PropertyChanged}" />
       </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="NameField">
+      <StackPanel>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
+          <TextBox AutomationProperties.Name="{m:Text builder.step.name}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.step.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PurposeField}" Focusable="False" />
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:PlainStepViewModel}">
       <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
     </DataTemplate>
-    <!-- A sign-in has one setting, picked: its profile. No name box, which on a sign-in reads as asking for a user name -->
+    <!-- A sign-in is set by its profile, picked, and a description. No name box, which on a sign-in reads as asking for a user name -->
     <DataTemplate DataType="{x:Type b:SignInStepViewModel}">
-      <Grid Style="{StaticResource Field}">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="{DynamicResource Column.128}" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.profile}" />
-        <ContentControl Grid.Column="1" Content="{Binding ProfileField}" Focusable="False" />
-      </Grid>
+      <StackPanel>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.profile}" />
+          <ContentControl Grid.Column="1" Content="{Binding ProfileField}" Focusable="False" />
+        </Grid>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PurposeField}" Focusable="False" />
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:PimStepViewModel}">
       <StackPanel>
@@ -227,6 +244,7 @@
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
           <TextBox AutomationProperties.HelpText="{m:Text builder.hunt.name.hint}" AutomationProperties.Name="{m:Text builder.step.name}" Grid.Column="1" Style="{StaticResource Input.Line}" Tag="{m:Text builder.hunt.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PurposeField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{DynamicResource Column.128}" />
@@ -739,8 +757,10 @@
               <TextBox AutomationProperties.AutomationId="BuilderName" AutomationProperties.Name="{m:Text builder.name.label}" FontSize="{DynamicResource Size.16}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
           </DockPanel>
-          <!-- Why it can't be saved as it stands: whole, under the name and Save -->
-          <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderProblem" Style="{StaticResource Reason}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- Why it can't be saved as it stands: whole, under the name and Save, and read out as it changes -->
+          <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderProblem" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Reason}" TargetUpdated="OnSaid" Text="{Binding ProblemText, NotifyOnTargetUpdated=True}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- Which steps Save will wait for other steps than the runbook had, as their order gives -->
+          <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderWaitsChanged" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Reason}" TargetUpdated="OnSaid" Text="{Binding WaitsChangedText, NotifyOnTargetUpdated=True}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
           <TextBox AutomationProperties.Name="{m:Text builder.purpose.label}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -773,14 +793,15 @@
             <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.asks.tip}" TextWrapping="Wrap" />
           </StackPanel>
 
-          <!-- What it asks before letting changes go, or deleting -->
-          <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">
+          <!-- What it asks before letting changes go, as Windows asks it: Save, Don't save, Cancel; or before deleting -->
+          <Border x:Name="Unsaved" Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasUnsaved, Converter={StaticResource Show.WhenTrue}}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Margin="8,0,0,0" Command="{Binding KeepEditingCommand}" Content="{m:Text builder.keep.editing}" Style="{StaticResource Button.Row}" />
-                <Button Margin="8,0,0,0" Command="{Binding DiscardCommand}" Content="{m:Text builder.discard}" Style="{StaticResource Button.Row}" />
+                <Button x:Name="UnsavedSave" Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUnsavedSave" AutomationProperties.HelpText="{Binding ProblemText}" Command="{Binding SaveAndGoOnCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
+                <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUnsavedDiscard" Command="{Binding DiscardCommand}" Content="{m:Text builder.discard}" Style="{StaticResource Button.Row}" />
+                <Button x:Name="UnsavedCancel" Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUnsavedCancel" Command="{Binding KeepEditingCommand}" Content="{m:Text builder.keep.editing}" Style="{StaticResource Button.Row}" />
               </StackPanel>
-              <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding UnsavedText}" TextWrapping="Wrap" />
+              <TextBlock VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderUnsaved" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" TargetUpdated="OnUnsavedAsked" Text="{Binding UnsavedText, NotifyOnTargetUpdated=True}" TextWrapping="Wrap" />
             </DockPanel>
           </Border>
           <Border Margin="0,14,0,0" Padding="14,10" Background="{DynamicResource Danger.Tint}" CornerRadius="8" Visibility="{Binding IsAskingDelete, Converter={StaticResource Show.WhenTrue}}">
@@ -829,6 +850,8 @@
                               <TextBlock AutomationProperties.AutomationId="BuilderOnlyIfLine" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Caption}" Text="{Binding OnlyIfSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlyIfSummary}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
                               <!-- What is kept in it that the profile does not have, said whether the card is open or not -->
                               <TextBlock AutomationProperties.AutomationId="BuilderStepWarning" Style="{StaticResource Reason}" Text="{Binding Warning}" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}" />
+                              <!-- What it will wait for once saved, where that is not what the runbook had -->
+                              <TextBlock AutomationProperties.AutomationId="BuilderStepWaits" Style="{StaticResource Reason}" Text="{Binding WaitsNote}" Visibility="{Binding HasWaitsNote, Converter={StaticResource Show.WhenTrue}}" />
                             </StackPanel>
                           </ToggleButton>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
@@ -941,8 +964,25 @@
                     </Grid.ColumnDefinitions>
                     <Path Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,2,0,0" Style="{StaticResource KindMark}" />
                     <StackPanel Grid.Column="1">
-                      <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" />
+                      <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="None" TextWrapping="Wrap" />
                       <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding Purpose}" TextWrapping="Wrap" />
+                      <!-- A Jira step, on a profile with no Jira site: where to add one -->
+                      <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderBlockNoJira" Text="{m:Text builder.block.no.jira}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource Reason}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                  <Condition Binding="{Binding NeedsJira}" Value="True" />
+                                  <Condition Binding="{Binding DataContext.LacksJira, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                              </MultiDataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
                     </StackPanel>
                   </Grid>
                 </Button>
@@ -961,9 +1001,14 @@
             <Button Margin="0,0,8,0" AutomationProperties.AutomationId="BuilderExport" Command="{Binding ExportCommand}" Content="{m:Text builder.export}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" ToolTip="{m:Text builder.export.tip}" Visibility="{Binding HasFiles, Converter={StaticResource Show.WhenTrue}}" />
             <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.code.label}" />
           </DockPanel>
-          <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.show.code.tip}" TextWrapping="Wrap" />
+          <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.code.hint}" TextWrapping="Wrap" />
           <!-- Why what was typed cannot be read: under the box, as the box fills the rest -->
           <TextBlock Margin="0,8,0,0" DockPanel.Dock="Bottom" AutomationProperties.AutomationId="BuilderCodeProblem" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding CodeProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+          <!-- What was typed reads as a runbook, but Save writes it otherwise, as the steps hold it -->
+          <DockPanel Margin="0,8,0,0" DockPanel.Dock="Bottom" Visibility="{Binding CodeDiffers, Converter={StaticResource Show.WhenTrue}}">
+            <Button Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.AutomationId="BuilderCodeRewrite" Command="{Binding ShowWrittenCommand}" Content="{m:Text builder.code.rewrite}" DockPanel.Dock="Right" Style="{StaticResource Button.Row}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderCodeDiffers" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Reason}" Text="{m:Text builder.code.differs}" />
+          </DockPanel>
           <!-- Typed into, it is read a moment after the typing stops, not at every key -->
           <TextBox Padding="8,6" AcceptsReturn="True" AutomationProperties.AutomationId="BuilderCode" AutomationProperties.Name="{m:Text builder.code.label}" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CaretBrush="{DynamicResource Text.Primary}" FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12.5}" Foreground="{DynamicResource Syntax.Text}" HorizontalScrollBarVisibility="Auto" SelectionBrush="{DynamicResource Accent}" Text="{Binding CodeText, UpdateSourceTrigger=PropertyChanged, Delay=400}" VerticalScrollBarVisibility="Auto" />
         </DockPanel>

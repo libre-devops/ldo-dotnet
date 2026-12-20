@@ -80,6 +80,10 @@ internal static class Program
         using SettingsWatcher? watcher = demo ? null : new SettingsWatcher(folders.SettingsFile, TimeProvider.System);
         watcher?.Changed += (_, _) => host.SettingsFileChanged();
         window.ContentRendered += (_, _) => host.Current.StartExport();
+
+        // Windows signing out or shutting down does not close the window first: it asks the app,
+        // which asks the person about work not saved as closing the window does.
+        app.SessionEnding += (_, ending) => ending.Cancel = !window.MayClose();
         return app.Run(window);
     }
 

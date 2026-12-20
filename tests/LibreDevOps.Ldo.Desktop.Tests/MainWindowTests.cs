@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using Microsoft.Extensions.Time.Testing;
 
@@ -47,6 +48,35 @@ public sealed class MainWindowTests
         List<int> sizes = [.. icon.Decoder.Frames.Select(frame => frame.PixelWidth).Order()];
 
         CollectionAssert.AreEqual(Sizes, sizes);
+    });
+
+    // Closing with a runbook not saved: the window stays open on the builder, which asks Save,
+    // Don't save or Cancel, and closes the window itself once the changes are let go. Windows
+    // ending the session asks the window the same question through MayClose.
+    [TestMethod]
+    public void Closing_with_a_runbook_not_saved_shows_the_builder_asking_and_closes_once_the_changes_are_let_go() => UiThreadHost.Run(() =>
+    {
+        using AppHost host = new(_ => Composition.Demo(clock, TimeSpan.Zero));
+        MainWindow window = new(host.Shell);
+        BuilderPageViewModel builder = host.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        int closing = 0;
+        int closed = 0;
+        window.Closing += (_, _) => closing++;
+        window.Closed += (_, _) => closed++;
+        Assert.IsTrue(window.MayClose(), "Nothing to lose.");
+
+        builder.DraftName = "Half done";
+        window.Close();
+
+        Assert.AreEqual((1, 0), (closing, closed));
+        Assert.AreSame(builder, host.Shell.CurrentPage);
+        Assert.AreEqual("Save changes to Half done before closing?", builder.UnsavedText);
+
+        builder.KeepEditingCommand.Execute(null);
+        Assert.IsFalse(window.MayClose());
+        builder.DiscardCommand.Execute(null);
+
+        Assert.AreEqual((2, 1), (closing, closed));
     });
 
     private static readonly int[] Sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];

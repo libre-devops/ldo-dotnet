@@ -333,7 +333,8 @@ public sealed class ScreenTests
         Assert.AreEqual(Visibility.Collapsed, note.Visibility);
         Assert.IsFalse(
             Descendants(page).OfType<TextBox>().Any(box => AutomationProperties.GetName(box) == AppTexts.BuilderStepName.Format()),
-            "A sign-in's card has no box to type in.");
+            "A sign-in's card has no name box, which would read as asking for a user name.");
+        Assert.IsTrue(ClosedPick.GetOpensList(profile), "A closed pick box opens its list at a key rather than change its value.");
 
         signIn.ProfileField.Chosen = signIn.ProfileField.Choices[2];
         ShellView again = new() { DataContext = app.Shell };
@@ -860,6 +861,91 @@ public sealed class ScreenTests
             Assert.IsGreaterThan(narrow ? 280 : 200, name.ActualWidth, $"The name box at {width}");
             Assert.IsTrue(File.Exists(picture.Path));
         }
+    });
+
+    // Closing the window with a runbook not saved: the builder is shown asking, as Windows asks it,
+    // with its three buttons and the question whole at the narrowest the window may be.
+    [TestMethod]
+    public void Closing_with_a_runbook_not_saved_shows_the_builder_asking_save_dont_save_or_cancel() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        builder.DraftName = "Morning MDE check";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+
+        Assert.IsFalse(app.Shell.MayClose(() => { }));
+        Assert.AreSame(builder, app.Shell.CurrentPage);
+
+        foreach (int width in new[] { Width, 960 })
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, width, Height, width == Width ? "builder-closing" : $"builder-closing-{width}");
+            BuilderView page = Find<BuilderView>(view);
+            List<Button> asked = [.. Descendants(page).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button).StartsWith("BuilderUnsaved", StringComparison.Ordinal))];
+            TextBlock question = Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderUnsaved");
+
+            Assert.AreEqual("Save|Don't save|Cancel", string.Join('|', asked.Select(button => button.Content)), $"At {width}");
+            Assert.IsTrue(asked.All(button => button.IsEnabled), $"At {width}");
+            Assert.AreEqual("Save changes to Morning MDE check before closing?", question.Text);
+            Assert.IsGreaterThan(150, question.ActualWidth, $"The question at {width}");
+            AssertDrawn(picture);
+        }
+    });
+
+    // A runbook typed as JSON whose steps wait otherwise than their order gives: the page says
+    // which steps Save changes, each of their cards says how, and the JSON that Save writes it
+    // otherwise. A card open shows its description.
+    [TestMethod]
+    public void A_runbook_that_waits_otherwise_than_its_order_says_what_save_changes() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.ShowsCode = true;
+        builder.CodeText = /*lang=json,strict*/ """
+            {"runbooks":{"chained-checks":{"name":"Chained checks","steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"alerts","kind":"alerts","after":["sign-in"]},
+              {"id":"incidents","kind":"incidents","after":["alerts"],"purpose":"Open incidents left from the night shift."},
+              {"id":"record","kind":"jira","after":["incidents"],"issue":"OPS-123"}]}}}
+            """;
+        builder.ChooseCommand.Execute(builder.Steps[2]);
+
+        ShellView view = new() { DataContext = app.Shell };
+        Picture picture = Picture.Of(view, Width, Height, "builder-waits");
+        BuilderView page = Find<BuilderView>(view);
+        string Said(string id) => string.Join('|', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == id && text.Visibility == Visibility.Visible).Select(text => text.Text));
+
+        Assert.AreEqual("Saving changes what steps 3 and 4 wait for, to follow the order of the steps.", Said("BuilderWaitsChanged"));
+        Assert.AreEqual("Waits for step 1 once saved, not step 2.|Waits for steps 2 and 3 once saved, not step 3.", Said("BuilderStepWaits"));
+        Assert.AreEqual(AppTexts.BuilderCodeDiffers.Format(), Said("BuilderCodeDiffers"));
+        Assert.AreEqual("Open incidents left from the night shift.", Find<TextBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderStepPurpose").Text);
+        AssertDrawn(picture);
+    });
+
+    // Without a Jira site, the Jira steps to add say where to add one. The page is drawn alone:
+    // the made-up tenant has a Jira site.
+    [TestMethod]
+    public void On_a_profile_without_a_jira_site_the_jira_steps_to_add_say_where_to_add_one() => UiThreadHost.Run(() =>
+    {
+        BuilderPageViewModel builder = new(new OwnRunbooksInMemory(), [], new NoShelf(), _ => true, lists: new BuilderLists(workspaces: _ => Task.FromResult(new PickRead([]))));
+        BuilderView page = new() { DataContext = builder };
+        Border framed = new() { Child = page };
+        framed.SetResourceReference(Border.BackgroundProperty, "Bg.Base");
+
+        // Tall enough for every step to add, the Jira steps last.
+        Picture picture = Picture.Of(framed, Width - 216, 1800, "builder-no-jira");
+        List<string> marked = [.. Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockNoJira" && text.Visibility == Visibility.Visible).Select(text => ((StepBlock)text.DataContext).Kind)];
+
+        Assert.AreEqual("jira-check jira jira-issue", string.Join(' ', marked));
+        Assert.IsTrue(File.Exists(picture.Path));
+
+        using ComposedApp app = Compose();
+        app.Shell.CurrentPage = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        ShellView demo = new() { DataContext = app.Shell };
+        _ = Picture.Of(demo, Width, Height, "builder-jira");
+        Assert.IsFalse(Descendants(demo).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockNoJira" && text.Visibility == Visibility.Visible), "The made-up tenant has a Jira site.");
     });
 
     [TestMethod]
@@ -1989,6 +2075,20 @@ public sealed class ScreenTests
         // out from the dim. (A point at a card's edge landed on whatever the page had behind it.)
         Assert.AreNotEqual(DimmedPageColour, picture.ColourAt(216 + ((Width - 216) / 2), Height / 2));
         Assert.IsGreaterThan(200, picture.Colours);
+    }
+
+    // A rail with nothing on it and nothing running, for a builder drawn alone.
+    private sealed class NoShelf : IRunbookShelf
+    {
+        public bool IsRunning(string id) => false;
+
+        public void Put(RunbookSettings runbook)
+        {
+        }
+
+        public void Take(string id)
+        {
+        }
     }
 
     private sealed class DarkWindows : IWindowsLook

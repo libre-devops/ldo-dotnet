@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- My runbooks: closing the window, or Windows signing out or shutting down, with a runbook not
+  saved now asks Save, Don't save or Cancel on the page, as starting or opening another runbook
+  does. It used to close and lose the changes. The question has a Save button of its own, and
+  Discard and Keep editing are now Don't save and Cancel.
+- My runbooks: a runbook that waits otherwise than its order gives (a team runbook copied, one
+  imported or typed as JSON) says which steps Save changes, beside Save and on each of their
+  cards, before it is saved. JSON typed that Save would write differently says so, with Show what
+  Save writes. They used to be changed without a word.
+- My runbooks: every step has a Description, saved as its purpose and shown on the runbook's page.
+  A team runbook's step descriptions were kept but could not be changed.
+- My runbooks: a new hunt, or one sent from Hunting, starts on No results, as the other checks do,
+  so what it finds is a warning. It started on Any.
+- My runbooks: a closed list (a role, a workspace, a profile) no longer changes at Up, Down or a
+  letter: the key opens the list, and Enter takes the choice.
+- My runbooks: time ranges say 1 hour, 24 hours, 7 days and 30 days, as the other chips do; the
+  Jira steps to add say to add a Jira site on a profile without one; a long step name to add
+  wraps rather than being cut; and what keeps a runbook from being saved is read out by a screen
+  reader as it changes.
 - Runbooks: a check that couldn't read everything (an approvals area, a key vault or a
   subscription it couldn't read, an alerts check that stopped at 1,000, partial results from Log
   Analytics, or no subscription to read) now always ends with a warning and never counts as

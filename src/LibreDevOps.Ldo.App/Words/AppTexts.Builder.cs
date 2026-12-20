@@ -70,11 +70,32 @@ public static partial class AppTexts
     /// <summary>How the steps wait for each other.</summary>
     public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or PIM step wait for it to finish, then checks run in parallel. Jira steps wait for every hunt and check before them and add their results.");
 
+    /// <summary>Beside Save, when steps of a runbook that came in (copied, imported, opened or typed as JSON) waited for other steps than their order gives.</summary>
+    public static readonly TextEntry BuilderWaitsChanged = new("builder.waits.changed", "Saving changes what step {steps} waits for, to follow the order of the steps.", "Saving changes what steps {steps} wait for, to follow the order of the steps.");
+
+    /// <summary>On a step's card, when it waited for other steps than its order gives: what it will wait for, and what it waited for.</summary>
+    public static readonly TextEntry BuilderWaitsStep = new("builder.waits.step", "Waits for {now} once saved, not {was}.");
+
+    /// <summary>On a step's card, when it waited for no step and its order gives one.</summary>
+    public static readonly TextEntry BuilderWaitsAdded = new("builder.waits.added", "Waits for {now} once saved.");
+
+    /// <summary>On a step's card, when it waited for steps and its order gives none.</summary>
+    public static readonly TextEntry BuilderWaitsDropped = new("builder.waits.dropped", "Doesn't wait for {was} once saved.");
+
+    /// <summary>The steps a step waits for, by number, on its card.</summary>
+    public static readonly TextEntry BuilderWaitsSteps = new("builder.waits.steps", "step {steps}", "steps {steps}");
+
+    /// <summary>The last two of a list, such as 3 and 4, or 2, 3 and 5.</summary>
+    public static readonly TextEntry BuilderListAnd = new("builder.list.and", "{rest} and {last}");
+
     /// <summary>The label over the steps to add.</summary>
     public static readonly TextEntry BuilderBlocksLabel = new("builder.blocks.label", "Available steps", kind: TextKind.Label);
 
     /// <summary>How to add one.</summary>
     public static readonly TextEntry BuilderBlocksHint = new("builder.blocks.hint", "Drag a step into the runbook, or select it to add it after the selected step.");
+
+    /// <summary>Under a Jira step to add, on a profile with no Jira site.</summary>
+    public static readonly TextEntry BuilderBlockNoJira = new("builder.block.no.jira", "Add a Jira site in Settings to run this step.");
 
     /// <summary>A sign-in step.</summary>
     public static readonly TextEntry BlockSignInName = new("block.sign.in.name", "Sign in");
@@ -125,7 +146,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderAsks = new("builder.asks", "Inputs", kind: TextKind.Label);
 
     /// <summary>What asking for something at Run does.</summary>
-    public static readonly TextEntry BuilderAsksTip = new("builder.asks.tip", "Values entered before each run, validated by type and passed to each hunt query as a string by name, for example where DeviceName =~ device.");
+    public static readonly TextEntry BuilderAsksTip = new("builder.asks.tip", "Asks for values before each run, checks each by its type, and passes each to the hunt queries as a string by name, for example where DeviceName =~ device.");
 
     /// <summary>One thing the runbook asks for at Run, as its line shows it.</summary>
     public static readonly TextEntry BuilderAskWhat = new("builder.ask.what", "{name}: {kind}");
@@ -324,6 +345,12 @@ public static partial class AppTexts
 
     /// <summary>A step's name hint.</summary>
     public static readonly TextEntry BuilderStepNameHint = new("builder.step.name.hint", "Optional");
+
+    /// <summary>A step's description label: its purpose in the file, which the run page shows.</summary>
+    public static readonly TextEntry BuilderStepPurpose = new("builder.step.purpose", "Description", kind: TextKind.Label);
+
+    /// <summary>A step's description hint: left empty, the step's type describes it.</summary>
+    public static readonly TextEntry BuilderStepPurposeHint = new("builder.step.purpose.hint", "Optional");
 
     /// <summary>A hunt's name hint: it needs one.</summary>
     public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Failed sign-ins");
@@ -556,17 +583,23 @@ public static partial class AppTexts
     /// <summary>Changes not saved, on leaving.</summary>
     public static readonly TextEntry BuilderUnsaved = new("builder.unsaved", "{name} has unsaved changes.");
 
-    /// <summary>Discard them.</summary>
-    public static readonly TextEntry BuilderDiscard = new("builder.discard", "Discard");
+    /// <summary>Changes not saved, as the window closes or Windows ends the session.</summary>
+    public static readonly TextEntry BuilderUnsavedClosing = new("builder.unsaved.closing", "Save changes to {name} before closing?");
 
-    /// <summary>Keep editing.</summary>
-    public static readonly TextEntry BuilderKeepEditing = new("builder.keep.editing", "Keep editing");
+    /// <summary>Let the changes go, and go on.</summary>
+    public static readonly TextEntry BuilderDiscard = new("builder.discard", "Don't save");
+
+    /// <summary>Stay, with the changes as they are.</summary>
+    public static readonly TextEntry BuilderKeepEditing = new("builder.keep.editing", "Cancel");
 
     /// <summary>The code toggle.</summary>
     public static readonly TextEntry BuilderShowCode = new("builder.show.code", "JSON");
 
     /// <summary>The code toggle's tip.</summary>
-    public static readonly TextEntry BuilderShowCodeTip = new("builder.show.code.tip", "View and edit the runbook as JSON; the steps update once the JSON is valid. To share it, paste it into a team settings file or use Export.");
+    public static readonly TextEntry BuilderShowCodeTip = new("builder.show.code.tip", "Shows the runbook as JSON, to edit, copy or export.");
+
+    /// <summary>What the code panel is for, under its label.</summary>
+    public static readonly TextEntry BuilderCodeHint = new("builder.code.hint", "Edit the JSON and the steps update once it's valid. To share the runbook, paste it into a team settings file or use Export.");
 
     /// <summary>The code panel's label.</summary>
     public static readonly TextEntry BuilderCodeLabel = new("builder.code.label", "Runbook JSON", kind: TextKind.Label);
@@ -585,6 +618,12 @@ public static partial class AppTexts
 
     /// <summary>JSON that holds more or fewer runbooks than one.</summary>
     public static readonly TextEntry BuilderCodeOne = new("builder.code.one", "The JSON must hold exactly one runbook. It holds {count}.");
+
+    /// <summary>Under JSON typed that reads as a runbook, when Save would write it otherwise, as the steps have it.</summary>
+    public static readonly TextEntry BuilderCodeDiffers = new("builder.code.differs", "Save writes this runbook as the steps show it, which differs from this JSON.");
+
+    /// <summary>Puts what Save would write in place of the JSON typed.</summary>
+    public static readonly TextEntry BuilderCodeRewrite = new("builder.code.rewrite", "Show what Save writes");
 
     /// <summary>The export button.</summary>
     public static readonly TextEntry BuilderExport = new("builder.export", "Export...");
@@ -650,7 +689,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderPickRefresh = new("builder.pick.refresh", "Refresh");
 
     /// <summary>What the refresh button does, for a screen reader.</summary>
-    public static readonly TextEntry BuilderPickRefreshTip = new("builder.pick.refresh.tip", "Reload the list from the profile.");
+    public static readonly TextEntry BuilderPickRefreshTip = new("builder.pick.refresh.tip", "Reloads the list.");
 
     /// <summary>Under a list read from the open profile when the runbook's sign-in names another.</summary>
     public static readonly TextEntry BuilderPickElsewhere = new("builder.pick.elsewhere", "Read from {open}. This runbook runs on {profile}.");
