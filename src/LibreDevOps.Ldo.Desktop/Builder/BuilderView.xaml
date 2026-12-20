@@ -705,7 +705,8 @@
 
     <!-- The runbook as it will run, drawn as a runbook's page draws it, from what a save would write: a box pressed opens its step's card.
          Across the page, as on a runbook's page, so a runbook of four stages fits, and in sight while the steps below are edited.
-         Put away with no steps, and while the code is shown, to give the runbook and its code the room -->
+         Put away with no steps, while the code is shown, and on a short page, to give the runbook and its code the room;
+         never more than a share of the page's height (set as the page's size changes), past which it scrolls -->
     <Border x:Name="Workflow" Grid.Row="2" Margin="0,20,0,0" Padding="18,12,18,18">
       <Border.Style>
         <Style TargetType="Border" BasedOn="{StaticResource Card}">
@@ -716,11 +717,15 @@
             <DataTrigger Binding="{Binding ShowsCode}" Value="True">
               <Setter Property="Visibility" Value="Collapsed" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding IsShort, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <StackPanel>
-        <TextBlock Margin="0,0,0,10" Style="{StaticResource Text.Label}" Text="{m:Text builder.workflow}" />
+      <!-- A dock, not a stack, so the drawing below the label gets what the panel's height leaves, and scrolls in it -->
+      <DockPanel>
+        <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text builder.workflow}" />
         <!-- Wider than the page, it scrolls sideways (Shift with the wheel); taller than a few steps side by side, it scrolls down, so the editor keeps its room -->
         <ScrollViewer MaxHeight="{DynamicResource Height.300}" m:Wheel.PassOn="True" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <ItemsControl HorizontalAlignment="Center" AutomationProperties.AutomationId="BuilderWorkflow" AutomationProperties.Name="{m:Text builder.workflow}" Focusable="False" ItemsSource="{Binding Diagram}">
@@ -767,7 +772,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-      </StackPanel>
+      </DockPanel>
     </Border>
 
     <Grid Grid.Row="3" Margin="0,20,0,0">

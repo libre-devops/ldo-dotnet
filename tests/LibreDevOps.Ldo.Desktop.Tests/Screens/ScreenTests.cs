@@ -569,6 +569,51 @@ public sealed class ScreenTests
         static string Rings(List<Button> boxes) => string.Join('|', boxes.Select(box => ((Border)box.Template.FindName("Ring", box)).Visibility));
     });
 
+    // A runbook of four checks side by side draws a tall workflow. On a short page, as on a laptop
+    // or CI's screen, it is put away so the runbook's steps and the steps to add keep their room;
+    // on a taller page it takes no more than its share of the height, and scrolls in it.
+    [TestMethod]
+    public void The_builders_workflow_gives_way_to_the_steps_on_a_short_page_and_keeps_to_its_share_on_a_tall_one() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Morning triage";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("pim"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        builder.AddCommand.Execute(StepBlock.Of("devices"));
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.ChooseCommand.Execute(builder.Steps[0]);
+        foreach ((int width, int height, string name) in new[] { (1040, 700, "builder-short"), (Width, 1000, "builder-tall") })
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            Picture picture = Picture.Of(view, width, height, name);
+            BuilderView page = Find<BuilderView>(view);
+            Border workflow = Find<Border>(page, box => box.Name == "Workflow");
+            ScrollViewer editor = (ScrollViewer)page.FindName("Editor");
+            Button block = Descendants(page).OfType<Button>().First(button => AutomationProperties.GetAutomationId(button) == "BuilderBlock");
+            ScrollViewer blocks = Ancestor<ScrollViewer>(block);
+            if (page.ActualHeight < BuilderView.ShortBelow)
+            {
+                Assert.AreEqual(Visibility.Collapsed, workflow.Visibility, $"At {width} by {height}");
+            }
+            else
+            {
+                Assert.AreEqual(Visibility.Visible, workflow.Visibility, $"At {width} by {height}");
+                // A pixel over at most, as layout rounds to whole pixels.
+                Assert.IsLessThanOrEqualTo((page.ActualHeight * BuilderView.WorkflowShare) + 1, workflow.ActualHeight, $"At {width} by {height}");
+                Assert.IsGreaterThan(0, Find<ScrollViewer>(workflow).ScrollableHeight, "Four checks side by side scroll in the workflow's share.");
+            }
+
+            // Room to work in, and a whole step to add in sight, as a person (and the UI tests) need.
+            Assert.IsGreaterThan(300, editor.ViewportHeight, $"At {width} by {height}");
+            Assert.IsGreaterThan(block.ActualHeight, blocks.ViewportHeight, $"At {width} by {height}");
+            AssertDrawn(picture);
+        }
+    });
+
     // An empty pick box says what to pick, its Refresh button names its list, and what a step
     // holds that the profile doesn't have is said on its card whether the card is open or not.
     [TestMethod]
@@ -2093,6 +2138,21 @@ public sealed class ScreenTests
         where T : DependencyObject =>
         Descendants(under).OfType<T>().FirstOrDefault(found => matches?.Invoke(found) ?? true)
         ?? throw new AssertFailedException($"There is no {typeof(T).Name} drawn.");
+
+    // The nearest element of a type that holds this one, as UI Automation finds the scroller around an element.
+    private static T Ancestor<T>(DependencyObject under)
+        where T : DependencyObject
+    {
+        for (DependencyObject? up = VisualTreeHelper.GetParent(under); up is not null; up = VisualTreeHelper.GetParent(up))
+        {
+            if (up is T found)
+            {
+                return found;
+            }
+        }
+
+        throw new AssertFailedException($"There is no {typeof(T).Name} around it.");
+    }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject under)
     {

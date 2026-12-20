@@ -76,7 +76,9 @@
   runbook's own page does: a box for each step in the column it runs in, with arrows from the
   steps it waits for. It is drawn from what Save writes, so it shows the order the runbook will
   run in, and it changes as steps are added, moved or taken out and run conditions are set.
-  Choosing a box opens that step.
+  Choosing a box opens that step. It takes no more than about a third of the page's height and
+  scrolls past that; in a window too short for it and the steps, as on a small laptop screen, it
+  is hidden, and each step's card still shows its number and run condition.
 - The status bar no longer says "The settings file has changed." about the file the welcome
   page's form has just written and opened, or after a save that changed nothing. It says so only
   while the file holds something other than what the app was opened on, and stops when a change

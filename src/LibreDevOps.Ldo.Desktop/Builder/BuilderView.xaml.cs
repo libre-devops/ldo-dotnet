@@ -24,8 +24,21 @@ public sealed partial class BuilderView : UserControl
     /// </summary>
     public const double NarrowBelow = 1000;
 
+    /// <summary>
+    /// Below this height the page is short, as on a laptop's screen or a window not maximised: the
+    /// workflow is put away, so the runbook's steps and the steps to add keep their room. Each
+    /// step's card says its number, and what it runs only if, as the workflow would.
+    /// </summary>
+    public const double ShortBelow = 700;
+
+    /// <summary>The most of the page's height the workflow takes: past it, the workflow scrolls.</summary>
+    public const double WorkflowShare = 0.35;
+
     /// <summary>Whether the page is narrow.</summary>
     public static readonly DependencyProperty IsNarrowProperty = DependencyProperty.Register(nameof(IsNarrow), typeof(bool), typeof(BuilderView));
+
+    /// <summary>Whether the page is short.</summary>
+    public static readonly DependencyProperty IsShortProperty = DependencyProperty.Register(nameof(IsShort), typeof(bool), typeof(BuilderView));
 
     private readonly DragStart drag = new();
 
@@ -33,7 +46,12 @@ public sealed partial class BuilderView : UserControl
     public BuilderView()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => IsNarrow = e.NewSize.Width < NarrowBelow;
+        SizeChanged += (_, e) =>
+        {
+            IsNarrow = e.NewSize.Width < NarrowBelow;
+            IsShort = e.NewSize.Height < ShortBelow;
+            Workflow.MaxHeight = e.NewSize.Height * WorkflowShare;
+        };
     }
 
     /// <summary>Gets whether the page is narrow, which the layout follows.</summary>
@@ -41,6 +59,13 @@ public sealed partial class BuilderView : UserControl
     {
         get => (bool)GetValue(IsNarrowProperty);
         private set => SetValue(IsNarrowProperty, value);
+    }
+
+    /// <summary>Gets whether the page is short, which puts the workflow away.</summary>
+    public bool IsShort
+    {
+        get => (bool)GetValue(IsShortProperty);
+        private set => SetValue(IsShortProperty, value);
     }
 
     private BuilderPageViewModel? Page => DataContext as BuilderPageViewModel;
