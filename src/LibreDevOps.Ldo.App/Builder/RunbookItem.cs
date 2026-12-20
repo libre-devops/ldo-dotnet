@@ -22,6 +22,9 @@ public sealed partial class RunbookItem(RunbookSettings settings) : ObservableOb
     /// <summary>How many steps it has.</summary>
     public string StepsText => AppTexts.BuilderStepsCount.FormatCount(Settings.Steps.Count);
 
+    /// <summary>What a screen reader says for a team's runbook, which is copied when pressed.</summary>
+    public string CopyName => AppTexts.BuilderTeamCopy.Format(new TextValue("name", Settings.Name));
+
     /// <summary>The team's copy tip.</summary>
     public string CopyTip => AppTexts.BuilderTeamTip.Format(new TextValue("name", Settings.Name));
 

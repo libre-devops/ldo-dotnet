@@ -76,5 +76,78 @@ public sealed class PickListTests
         await part.WantAsync();
 
         Assert.AreEqual((true, "Couldn't load Azure roles: denied.", true), (part.IsRead, part.ProblemText, part.HasStatus));
+        Assert.AreEqual((false, false), (refused.IsWhole, part.IsWhole));
+    }
+
+    // Signed out, every list fails. Nobody should have to press Refresh on each one after signing in.
+    [TestMethod]
+    public async Task A_list_that_could_not_be_read_is_read_again_the_next_time_a_step_wants_it()
+    {
+        int reads = 0;
+        PickList list = new(_ => ++reads == 1
+            ? throw new AuthException(CloudTexts.HuntingEmpty.With())
+            : Task.FromResult(new PickRead([new PickOption("SOC", "SOC", "Security Operations")])));
+
+        await list.WantAsync();
+
+        Assert.AreEqual((1, false, false), (reads, list.IsRead, list.IsWhole));
+
+        await list.WantAsync();
+
+        Assert.AreEqual((2, true, true, string.Empty), (reads, list.IsRead, list.IsWhole, list.StatusText));
+
+        await list.WantAsync();
+
+        Assert.AreEqual(2, reads, "Read, it is not read again for being wanted.");
+    }
+
+    [TestMethod]
+    public async Task Reading_again_after_signing_in_reads_only_a_list_that_was_wanted_and_is_not_all_there()
+    {
+        int reads = 0;
+        string? warning = "Couldn't load Azure roles: denied.";
+        PickList list = new(_ =>
+        {
+            reads++;
+            return Task.FromResult(new PickRead([new PickOption("x", "x", string.Empty)], warning));
+        });
+
+        await list.AgainAsync();
+
+        Assert.AreEqual(0, reads, "No step has wanted it: there is nobody to read it for.");
+
+        await list.WantAsync();
+        warning = null;
+        await list.AgainAsync();
+
+        Assert.AreEqual((2, true, string.Empty), (reads, list.IsWhole, list.StatusText));
+
+        await list.AgainAsync();
+
+        Assert.AreEqual(2, reads, "All there, it is left alone.");
+
+        PickList known = PickList.Known([new PickOption("soc", "soc", "Azure CLI")]);
+        await known.AgainAsync();
+        Assert.AreEqual((true, true), (known.IsRead, known.IsWhole));
+    }
+
+    [TestMethod]
+    public async Task Reading_again_while_it_is_being_read_waits_for_that_read()
+    {
+        int reads = 0;
+        TaskCompletionSource<PickRead> answer = new();
+        PickList list = new(_ =>
+        {
+            reads++;
+            return answer.Task;
+        });
+
+        Task first = list.WantAsync();
+        Task again = list.AgainAsync();
+        answer.SetResult(new PickRead([]));
+        await again;
+        await first;
+
+        Assert.AreEqual((1, true), (reads, list.IsRead));
     }
 }

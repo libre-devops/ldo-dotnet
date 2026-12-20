@@ -54,16 +54,39 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- A field's label: a long one wraps under itself rather than being cut -->
     <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Soft}">
       <Setter Property="FontSize" Value="{DynamicResource Size.13}" />
       <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Margin" Value="0,7,0,0" />
+      <Setter Property="Margin" Value="0,7,10,0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextTrimming" Value="None" />
     </Style>
     <Style x:Key="ChipLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
-      <Setter Property="Margin" Value="0,5,0,0" />
+      <Setter Property="Margin" Value="0,5,10,0" />
+    </Style>
+    <!-- Why something can't be added or saved as it stands -->
+    <Style x:Key="Reason" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+      <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextTrimming" Value="None" />
     </Style>
     <Style x:Key="Field" TargetType="Grid">
       <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <!-- A step's card heading: pressed, it opens the step's settings, and again closes them -->
+    <Style x:Key="CardHeader" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent">
+              <ContentPresenter />
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <!-- A small square button on a step's card -->
     <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource Button.Row}">
@@ -72,7 +95,7 @@
       <Setter Property="Margin" Value="4,0,0,0" />
     </Style>
 
-    <!-- A row of chips, one chosen -->
+    <!-- A row of chips, one chosen: radio buttons, so pressing the one chosen leaves it chosen. Each says its row's label first, for a screen reader -->
     <DataTemplate DataType="{x:Type b:ChoiceRow}">
       <ItemsControl Focusable="False" ItemsSource="{Binding Choices}">
         <ItemsControl.ItemsPanel>
@@ -82,7 +105,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <ToggleButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Text}" Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsChosen, Mode=OneWay}" Style="{StaticResource Chip}" />
+            <RadioButton Margin="0,0,6,6" AutomationProperties.Name="{Binding Spoken}" Content="{Binding Text}" IsChecked="{Binding IsChosen}" Style="{StaticResource Chip}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -96,7 +119,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <ComboBox AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Label}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text">
+          <ComboBox AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.HelpText="{Binding Prompt}" AutomationProperties.Name="{Binding Label}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" Style="{StaticResource Input.Pick}" TextSearch.TextPath="Text" ToolTip="{Binding Chosen}">
             <ComboBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel>
@@ -106,7 +129,9 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}Refresh}" AutomationProperties.HelpText="{m:Text builder.pick.refresh.tip}" Command="{Binding List.RefreshCommand}" Content="{m:Text builder.pick.refresh}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.pick.refresh.tip}" Visibility="{Binding CanRefresh, Converter={StaticResource Show.WhenTrue}}" />
+          <!-- What to do with an empty box, said in it -->
+          <TextBlock Margin="12,0,32,0" FontSize="{DynamicResource Size.14}" Foreground="{DynamicResource Text.Muted}" IsHitTestVisible="False" Style="{StaticResource Text.Body}" Text="{Binding Prompt}" Visibility="{Binding ShowsPrompt, Converter={StaticResource Show.WhenTrue}}" />
+          <Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}Refresh}" AutomationProperties.HelpText="{m:Text builder.pick.refresh.tip}" AutomationProperties.Name="{Binding RefreshName}" Command="{Binding List.RefreshCommand}" Content="{m:Text builder.pick.refresh}" Style="{StaticResource Button.Quiet}" ToolTip="{m:Text builder.pick.refresh.tip}" Visibility="{Binding CanRefresh, Converter={StaticResource Show.WhenTrue}}" />
         </Grid>
         <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding StatusText}" TextWrapping="Wrap" Visibility="{Binding HasStatus, Converter={StaticResource Show.WhenTrue}}" />
       </StackPanel>
@@ -116,7 +141,7 @@
     <DataTemplate x:Key="NameField">
       <Grid Style="{StaticResource Field}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="{DynamicResource Column.96}" />
+          <ColumnDefinition Width="{DynamicResource Column.128}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
@@ -130,14 +155,11 @@
     <DataTemplate DataType="{x:Type b:SignInStepViewModel}">
       <Grid Style="{StaticResource Field}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="{DynamicResource Column.96}" />
+          <ColumnDefinition Width="{DynamicResource Column.128}" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.profile}" />
-        <StackPanel Grid.Column="1">
-          <ContentControl Content="{Binding ProfileField}" Focusable="False" />
-          <TextBlock Margin="0,4,0,0" AutomationProperties.AutomationId="BuilderSignInNote" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProfileNote}" TextWrapping="Wrap" Visibility="{Binding HasProfileNote, Converter={StaticResource Show.WhenTrue}}" />
-        </StackPanel>
+        <ContentControl Grid.Column="1" Content="{Binding ProfileField}" Focusable="False" />
       </Grid>
     </DataTemplate>
     <DataTemplate DataType="{x:Type b:PimStepViewModel}">
@@ -145,7 +167,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.role}" />
@@ -153,7 +175,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.reason}" />
@@ -161,7 +183,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.duration}" />
@@ -173,7 +195,7 @@
       <StackPanel>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.step.name}" />
@@ -181,7 +203,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.query}" />
@@ -190,7 +212,7 @@
         <!-- What the checks found in the query, as the Hunting page lists it -->
         <Grid Style="{StaticResource Field}" Visibility="{Binding HasFindings, Converter={StaticResource Show.WhenTrue}}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <ItemsControl Grid.Column="1" Focusable="False" ItemTemplate="{StaticResource KqlFinding}" ItemsSource="{Binding Findings}" />
@@ -198,7 +220,7 @@
         <!-- The columns of earlier steps the query is given, each a list it calls by name -->
         <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsUses, Converter={StaticResource Show.WhenTrue}}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.uses}" ToolTip="{m:Text builder.uses.tip}" />
@@ -221,14 +243,15 @@
               <TextBox Margin="0,0,0,6" AutomationProperties.AutomationId="BuilderUseColumn" AutomationProperties.Name="{m:Text builder.use.column}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.column.hint}" Text="{Binding UseColumnTyped, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TypesColumn, Converter={StaticResource Show.WhenTrue}}" />
               <DockPanel>
                 <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderUseAdd" Command="{Binding AddUseCommand}" Content="{m:Text builder.use.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
-                <TextBox AutomationProperties.AutomationId="BuilderUseName" AutomationProperties.Name="{m:Text builder.use.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.name}" Text="{Binding UseName, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox AutomationProperties.AutomationId="BuilderUseName" AutomationProperties.Name="{m:Text builder.use.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.use.name.hint}" Text="{Binding UseName, UpdateSourceTrigger=PropertyChanged}" />
               </DockPanel>
+              <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderUseProblem" Style="{StaticResource Reason}" Text="{Binding UseProblem}" Visibility="{Binding HasUseProblem, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
           </StackPanel>
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
@@ -236,7 +259,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
@@ -244,7 +267,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -257,7 +280,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
@@ -265,7 +288,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
@@ -273,7 +296,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
@@ -281,7 +304,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -294,7 +317,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.status}" />
@@ -302,7 +325,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
@@ -310,7 +333,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
@@ -318,7 +341,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -331,7 +354,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.days}" />
@@ -339,7 +362,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
@@ -352,7 +375,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.within}" />
@@ -360,7 +383,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.apps}" />
@@ -373,7 +396,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.severity}" />
@@ -386,7 +409,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.workspace}" />
@@ -394,7 +417,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.looks.back}" />
@@ -402,7 +425,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.quiet.after}" />
@@ -415,7 +438,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue}" />
@@ -428,7 +451,7 @@
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.project}" />
@@ -436,7 +459,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.issue.type}" />
@@ -444,7 +467,7 @@
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{DynamicResource Column.96}" />
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.labels}" />
@@ -476,21 +499,31 @@
       </Style.Triggers>
     </Style>
 
-    <!-- A runbook in the lists on the left -->
-    <Style x:Key="ListRow" TargetType="Border">
-      <Setter Property="Padding" Value="10,7" />
-      <Setter Property="Margin" Value="0,0,0,2" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Background" Value="Transparent" />
+    <!-- A runbook in the lists on the left: a button, so the keyboard reaches it -->
+    <Style x:Key="ListRow" TargetType="Button">
       <Setter Property="Cursor" Value="Hand" />
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="{DynamicResource Bg.Subtle}" />
-        </Trigger>
-        <DataTrigger Binding="{Binding IsOpen}" Value="True">
-          <Setter Property="Background" Value="{DynamicResource Accent.Tint}" />
-        </DataTrigger>
-      </Style.Triggers>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Row" Margin="0,0,0,2" Padding="9,6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+              </Trigger>
+              <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent.Tint}" />
+              </DataTrigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
   </UserControl.Resources>
 
@@ -542,15 +575,12 @@
           <ItemsControl Focusable="False" ItemsSource="{Binding Mine}" Style="{StaticResource YoursList}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Style="{StaticResource ListRow}">
-                  <Border.InputBindings>
-                    <MouseBinding Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                  </Border.InputBindings>
+                <Button AutomationProperties.AutomationId="BuilderMine" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource ListRow}">
                   <StackPanel>
                     <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
                   </StackPanel>
-                </Border>
+                </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -574,15 +604,12 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding Team}" Style="{StaticResource YoursList}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Style="{StaticResource ListRow}" ToolTip="{Binding CopyTip}">
-                    <Border.InputBindings>
-                      <MouseBinding Command="{Binding DataContext.CopyTeamCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                    </Border.InputBindings>
+                  <Button AutomationProperties.AutomationId="BuilderTeam" AutomationProperties.HelpText="{Binding CopyTip}" AutomationProperties.Name="{Binding CopyName}" Command="{Binding DataContext.CopyTeamCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource ListRow}" ToolTip="{Binding CopyTip}">
                     <StackPanel>
                       <TextBlock Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StepsText}" />
                     </StackPanel>
-                  </Border>
+                  </Button>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -592,7 +619,8 @@
 
       <!-- The runbook being built -->
       <ScrollViewer x:Name="Editor" Grid.Row="1" Grid.Column="1" Style="{StaticResource Scroll.Overlay}">
-        <StackPanel Margin="0,0,8,24">
+        <!-- The right margin clears the scroll bar, which is drawn over the content: a card's edge is never under it -->
+        <StackPanel Margin="0,0,14,24">
           <DockPanel>
             <!-- Beside the name, or above it when the page is narrow, so the name keeps its room -->
             <StackPanel VerticalAlignment="Top" Orientation="Horizontal">
@@ -611,13 +639,15 @@
               <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{Binding StateText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
               <ToggleButton Margin="0,0,8,0" Content="{m:Text builder.show.code}" IsChecked="{Binding ShowsCode}" Style="{StaticResource Chip}" ToolTip="{m:Text builder.show.code.tip}" />
               <Button Margin="0,0,8,0" Command="{Binding DeleteCommand}" Content="{m:Text builder.delete}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsSaved, Converter={StaticResource Show.WhenTrue}}" />
-              <Button Command="{Binding SaveCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
+              <Button AutomationProperties.HelpText="{Binding ProblemText}" Command="{Binding SaveCommand}" Content="{m:Text builder.save}" Style="{StaticResource Button.Primary}" />
             </StackPanel>
             <StackPanel Margin="0,0,16,0">
               <TextBlock Margin="0,0,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.name.label}" />
               <TextBox AutomationProperties.AutomationId="BuilderName" AutomationProperties.Name="{m:Text builder.name.label}" FontSize="{DynamicResource Size.16}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.name.hint}" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
           </DockPanel>
+          <!-- Why it can't be saved as it stands: whole, under the name and Save -->
+          <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="BuilderProblem" Style="{StaticResource Reason}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
           <TextBlock Margin="0,12,0,6" Style="{StaticResource Text.Label}" Text="{m:Text builder.purpose.label}" />
           <TextBox AutomationProperties.Name="{m:Text builder.purpose.label}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.purpose.hint}" Text="{Binding DraftPurpose, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -644,8 +674,9 @@
               <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskCancel" Command="{Binding CloseAskCommand}" Content="{m:Text builder.ask.cancel}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
               <Button Margin="8,0,0,0" AutomationProperties.AutomationId="BuilderAskAdd" Command="{Binding AddInputCommand}" Content="{m:Text builder.ask.add}" DockPanel.Dock="Right" Style="{StaticResource Button.Quiet}" />
               <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderAskOptional" Content="{m:Text builder.ask.optional}" DockPanel.Dock="Right" IsChecked="{Binding InputOptional}" Style="{StaticResource Tick}" />
-              <TextBox AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBox AutomationProperties.AutomationId="BuilderAskName" AutomationProperties.Name="{m:Text builder.ask.name}" FontFamily="{DynamicResource Font.Mono}" Style="{StaticResource Input.Line}" Tag="{m:Text builder.ask.name.hint}" Text="{Binding InputName, UpdateSourceTrigger=PropertyChanged}" />
             </DockPanel>
+            <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderAskProblem" Style="{StaticResource Reason}" Text="{Binding InputProblem}" Visibility="{Binding HasInputProblem, Converter={StaticResource Show.WhenTrue}}" />
             <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.asks.tip}" TextWrapping="Wrap" />
           </StackPanel>
 
@@ -673,10 +704,7 @@
           </Border>
 
           <!-- The steps, in order, and where a step dragged in would go -->
-          <DockPanel Margin="0,20,0,8">
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Caption}" Text="{Binding ProblemText}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProblemText}" />
-          </DockPanel>
+          <TextBlock Margin="0,20,0,8" Style="{StaticResource Text.Label}" Text="{m:Text builder.steps.label}" />
           <StackPanel x:Name="Flow" AllowDrop="True" Background="Transparent" DragLeave="OnFlowDragLeave" DragOver="OnFlowDragOver" Drop="OnFlowDrop">
             <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}" Style="{StaticResource Items.HideEmpty}">
               <ItemsControl.ItemTemplate>
@@ -699,16 +727,17 @@
                           <Border Grid.Column="1" Width="26" Height="26" HorizontalAlignment="Left" Background="{DynamicResource Accent.Tint}" CornerRadius="7">
                             <Path Width="14" Height="14" Style="{StaticResource KindMark}" />
                           </Border>
-                          <StackPanel Grid.Column="2" Margin="6,8,8,8" VerticalAlignment="Center" Background="Transparent" Cursor="Hand">
-                            <StackPanel.InputBindings>
-                              <MouseBinding Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                            </StackPanel.InputBindings>
-                            <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis">
-                              <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
-                            <TextBlock AutomationProperties.AutomationId="BuilderOnlyIfLine" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Caption}" Text="{Binding OnlyIfSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlyIfSummary}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
-                          </StackPanel>
+                          <ToggleButton Grid.Column="2" Margin="6,8,8,8" VerticalAlignment="Center" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="BuilderStepHeader" AutomationProperties.Name="{Binding HeaderName}" IsChecked="{Binding IsSelected}" Style="{StaticResource CardHeader}">
+                            <StackPanel>
+                              <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis">
+                                <Run Foreground="{DynamicResource Text.Muted}" Text="{Binding Number, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
+                              </TextBlock>
+                              <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Caption}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+                              <TextBlock AutomationProperties.AutomationId="BuilderOnlyIfLine" Foreground="{DynamicResource Text.Accent}" Style="{StaticResource Text.Caption}" Text="{Binding OnlyIfSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlyIfSummary}" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+                              <!-- What is kept in it that the profile does not have, said whether the card is open or not -->
+                              <TextBlock AutomationProperties.AutomationId="BuilderStepWarning" Style="{StaticResource Reason}" Text="{Binding Warning}" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}" />
+                            </StackPanel>
+                          </ToggleButton>
                           <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
                             <Button AutomationProperties.Name="{Binding UpName}" Command="{Binding DataContext.UpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.up}">
                               <Path Data="{StaticResource Icon.Up}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
@@ -726,7 +755,7 @@
                           <!-- What the step runs only if: a step before it, then what is asked of it -->
                           <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsOnlyIf, Converter={StaticResource Show.WhenTrue}}">
                             <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="{DynamicResource Column.96}" />
+                              <ColumnDefinition Width="{DynamicResource Column.128}" />
                               <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.only.if}" ToolTip="{m:Text builder.only.if.tip}" />
@@ -754,8 +783,17 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Rectangle Height="3" Margin="0,6,0,0" Fill="{DynamicResource Accent}" RadiusX="1.5" RadiusY="1.5" Visibility="{Binding IsDropAtEnd, Converter={StaticResource Show.WhenTrue}}" />
-            <Border Margin="0,12,0,0" Padding="16,14" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8">
-              <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" />
+            <Border x:Name="NoSteps" Margin="0,12,0,0" Padding="16,14" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasSteps}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.empty}" TextWrapping="Wrap" />
             </Border>
             <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.order.note}" TextWrapping="Wrap" />
           </StackPanel>
@@ -784,7 +822,7 @@
           <TextBlock Margin="0,0,8,0" DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text builder.blocks.label}" />
           <TextBlock Margin="0,4,8,10" DockPanel.Dock="Top" Foreground="{DynamicResource Text.Muted}" Style="{StaticResource Text.Caption}" Text="{m:Text builder.blocks.hint}" TextWrapping="Wrap" />
           <ScrollViewer Style="{StaticResource Scroll.Overlay}">
-          <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Blocks}">
+          <ItemsControl Margin="0,0,14,0" Focusable="False" ItemsSource="{Binding Blocks}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Button Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="BuilderBlock" AutomationProperties.Name="{Binding Name}" Click="OnBlockClick" Cursor="SizeAll" PreviewMouseLeftButtonDown="OnBlockDown" PreviewMouseMove="OnBlockMove" ToolTip="{Binding Purpose}">

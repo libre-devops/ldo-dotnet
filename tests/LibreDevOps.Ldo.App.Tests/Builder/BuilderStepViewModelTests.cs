@@ -8,6 +8,36 @@ namespace LibreDevOps.Ldo.App.Tests.Builder;
 [TestClass]
 public sealed class BuilderStepViewModelTests
 {
+    // A chip is a radio button: pressed, the view sets it chosen, which chooses it in its row.
+    // Pressing the one chosen, or anything clearing it, leaves the row with its choice.
+    [TestMethod]
+    public void A_chip_set_chosen_is_chosen_in_its_row_and_clearing_one_does_nothing()
+    {
+        ChoiceRow row = new([new BuilderChoice("a", "A"), new BuilderChoice("b", "B")], "a", "Letter");
+        int changed = 0;
+        row.Changed += (_, _) => changed++;
+        List<string?> said = [];
+        row.Choices[0].PropertyChanged += (_, e) => said.Add(e.PropertyName);
+
+        row.Choices[1].IsChosen = true;
+
+        Assert.AreEqual(("b", 1, false, true), (row.Value, changed, row.Choices[0].IsChosen, row.Choices[1].IsChosen));
+        Assert.Contains(nameof(BuilderChoice.IsChosen), said);
+
+        row.Choices[1].IsChosen = true;
+        row.Choices[1].IsChosen = false;
+        row.Choices[0].IsChosen = false;
+
+        Assert.AreEqual(("b", 1, false, true), (row.Value, changed, row.Choices[0].IsChosen, row.Choices[1].IsChosen));
+        Assert.AreEqual(("Letter: A", "B", "B"), (row.Choices[0].Spoken, row.Choices[1].Text, row.Choices[1].ToString()));
+
+        // A chip in no row has nothing to tell, and a value written by hand gets its own chip, in words.
+        BuilderChoice alone = new("x", "X") { IsChosen = true };
+        ChoiceRow hours = new([new BuilderChoice("6", "6 hours")], "200", null, value => $"{value} hours");
+
+        Assert.AreEqual((false, "X", "200 hours", "200 hours"), (alone.IsChosen, alone.Spoken, hours.Choices[1].Text, hours.Choices[1].Spoken));
+    }
+
     // Only if the alerts found some, hunt deeper: chosen with chips, written to the file, waited for.
     [TestMethod]
     public void A_step_offers_the_steps_before_it_but_a_sign_in_and_runs_only_if_the_one_chosen()
@@ -32,7 +62,7 @@ public sealed class BuilderStepViewModelTests
         Assert.AreEqual((true, 1), (deep.HasOnlyIf, changed));
         Assert.AreEqual("Has results|No results|Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("alerts", StepTest.FoundSome), deep.Condition());
-        Assert.AreEqual("Runs only if Check alerts has results", deep.OnlyIfSummary);
+        Assert.AreEqual("Runs only if step 2 (Check alerts) has results", deep.OnlyIfSummary);
         deep.OnlyIfTests.ChooseCommand.Execute(deep.OnlyIfTests.Choices[1]);
         Assert.AreEqual((new StepCondition("alerts", StepTest.FoundNone), 2), (deep.Condition(), changed));
 
@@ -40,7 +70,7 @@ public sealed class BuilderStepViewModelTests
         deep.OnlyIfSteps.ChooseCommand.Execute(deep.OnlyIfSteps.Choices[2]);
         Assert.AreEqual("Warning|Passed", string.Join('|', deep.OnlyIfTests.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(new StepCondition("roles", StepTest.NeedsLook), deep.Condition());
-        Assert.AreEqual("Runs only if List PIM roles has a warning", deep.OnlyIfSummary);
+        Assert.AreEqual("Runs only if step 3 (List PIM roles) has a warning", deep.OnlyIfSummary);
 
         // The file has it wait for the step it asks about, once.
         StepSettings settings = deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");

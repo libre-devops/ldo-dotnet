@@ -30,6 +30,23 @@ public sealed class StepOrderTests
             string.Join('|', after.Select(ids => string.Join(' ', ids))));
     }
 
+    // A Jira step records what every step that lists rows found: a stale tables check and a
+    // Defender for Cloud check as much as a hunt. One it did not wait for would run beside it and
+    // be left out of the record.
+    [TestMethod]
+    public void A_record_waits_for_every_kind_of_step_that_lists_rows()
+    {
+        string[] checks = ["hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud"];
+        BuilderStepViewModel[] steps = [Step("sign-in", "sign-in"), .. checks.Select(kind => Step(kind, kind)), Step("pim-read", "roles"), Step("jira-check", "token"), Step("jira", "jira"), Step("jira-issue", "raise")];
+
+        IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);
+
+        Assert.AreEqual(string.Join(' ', checks), string.Join(' ', after[^2]));
+        Assert.AreEqual(string.Join(' ', checks), string.Join(' ', after[^1]));
+        Assert.IsTrue(steps.Where(step => checks.Contains(step.Kind)).All(step => step.IsCheck && step.FindsRows));
+        Assert.IsFalse(steps.Where(step => !checks.Contains(step.Kind)).Any(step => step.IsCheck));
+    }
+
     [TestMethod]
     [DataRow("Morning MDE check", "", "morning-mde-check")]
     [DataRow("  Défense & co!! ", "", "d-fense-co")]

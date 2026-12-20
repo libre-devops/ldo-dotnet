@@ -1,20 +1,27 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Words;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
 /// <summary>
 /// A step's setting picked from what the profile has, never typed: the choices are those the app
 /// offers itself, then the list as read. A value already kept that the list doesn't hold, as in a
-/// runbook made on another profile, stays, marked, until another is picked.
+/// runbook made on another profile, stays, marked, until another is picked. It is marked only when
+/// somebody has looked: the list was read in full, and the runbook runs on the profile it was read
+/// from.
 /// </summary>
 public sealed partial class PickField : ObservableObject
 {
-    private readonly IReadOnlyList<PickOption> offered;
     private readonly Func<PickOption, bool> isCurrent;
     private readonly Func<string?> current;
     private readonly Action<PickOption> choose;
-    private readonly PickWords words;
+
+    // What the app offers before the list.
+    private IReadOnlyList<PickOption> offered;
+
+    private PickWords words;
 
     // The value held when the list doesn't hold it, shown as the choice.
     private PickOption? kept;
@@ -39,11 +46,59 @@ public sealed partial class PickField : ObservableObject
         Choices = Listed();
     }
 
+    /// <summary>Raised when its list has been read, or it is given one read already: the step looks at what it holds against it.</summary>
+    public event EventHandler? ListRead;
+
     /// <summary>What UI Automation finds it by.</summary>
     public string AutomationId { get; }
 
     /// <summary>What it is, as its label says.</summary>
     public string Label { get; }
+
+    /// <summary>What a screen reader says for its Refresh button, naming the list: a card may hold two.</summary>
+    public string RefreshName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderPickRefresh.Format()), new TextValue("item", Label));
+
+    /// <summary>What its box says while nothing is picked, such as "Select a role".</summary>
+    public string Prompt => Words.Prompt.Format();
+
+    /// <summary>Whether nothing is picked, so the box shows its prompt.</summary>
+    public bool ShowsPrompt => Chosen is null;
+
+    /// <summary>What it says of its list; changed when what it has no list for changes, as without a Jira site.</summary>
+    public PickWords Words
+    {
+        get => words;
+        set
+        {
+            words = value ?? throw new ArgumentNullException(nameof(value));
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Whether, while the step holds nothing, it takes the list's one entry when the list has just
+    /// the one: for a step just added, never for one read from a runbook, whose values are its own.
+    /// </summary>
+    public bool TakesTheOnlyOne { get; set; }
+
+    /// <summary>
+    /// What to say under it when the runbook runs on another profile than the one its list is read
+    /// from; empty when it runs on this one. Nothing it holds is then said to be missing, and
+    /// nothing is taken for it: the list is not the runbook's own.
+    /// </summary>
+    public string Elsewhere
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (!string.Equals(field, value, StringComparison.Ordinal))
+            {
+                field = value;
+                Refresh();
+            }
+        }
+    } = string.Empty;
 
     /// <summary>The list it picks from; its first read starts when it is given.</summary>
     public PickList? List
@@ -63,6 +118,10 @@ public sealed partial class PickField : ObservableObject
             }
 
             field = value;
+
+            // A list read before it was given says nothing more: what it holds is looked at now.
+            // One read from here on says so itself, even when its read ends at once.
+            bool read = value is { IsRead: true };
             if (value is not null)
             {
                 value.Read += OnRead;
@@ -73,7 +132,14 @@ public sealed partial class PickField : ObservableObject
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasList));
             OnPropertyChanged(nameof(CanRefresh));
-            Refresh();
+            if (read)
+            {
+                Arrived();
+            }
+            else
+            {
+                Refresh();
+            }
         }
     }
 
@@ -101,15 +167,42 @@ public sealed partial class PickField : ObservableObject
         }
     }
 
-    /// <summary>What to say under the field: no list, loading, couldn't load, or nothing in it.</summary>
-    public string StatusText =>
-        List is null ? words.NoList.Format()
-        : List.StatusText.Length > 0 ? List.StatusText
-        : List.IsRead && List.Options.Count == 0 ? words.Empty.Format()
-        : string.Empty;
+    /// <summary>Whether the step holds a value that its list, read in full for the profile the runbook runs on, doesn't have.</summary>
+    public bool IsMissing => kept is not null && Looked;
+
+    /// <summary>What to say of a value held that the list doesn't have; empty when it has it, or nobody has looked.</summary>
+    public string MissingText => IsMissing ? Words.Missing.Format() : string.Empty;
+
+    /// <summary>What to say under the field: no list, loading, couldn't load, or nothing in it; then that the list is another profile's.</summary>
+    public string StatusText
+    {
+        get
+        {
+            if (List is null)
+            {
+                return Words.NoList.Format();
+            }
+
+            string said = List.StatusText.Length > 0 ? List.StatusText
+                : List.IsRead && List.Options.Count == 0 ? Words.Empty.Format()
+                : string.Empty;
+            return string.Join(' ', new[] { said, Elsewhere }.Where(part => part.Length > 0));
+        }
+    }
 
     /// <summary>Whether there is anything to say under the field.</summary>
     public bool HasStatus => StatusText.Length > 0;
+
+    // Whether anybody has looked for what it holds: the list was read, all of it, for the runbook's own profile.
+    private bool Looked => List is { IsRead: true, IsWhole: true } && Elsewhere.Length == 0;
+
+    /// <summary>Changes what the app offers before the list, as when the profile's own workspace becomes known.</summary>
+    /// <param name="choices">What the app offers, in order.</param>
+    public void Offer(IReadOnlyList<PickOption> choices)
+    {
+        offered = choices ?? throw new ArgumentNullException(nameof(choices));
+        Refresh();
+    }
 
     /// <summary>Lists the choices again, as when the value held changed.</summary>
     public void Refresh()
@@ -117,15 +210,19 @@ public sealed partial class PickField : ObservableObject
         Choices = Listed();
         OnPropertyChanged(nameof(Choices));
         OnPropertyChanged(nameof(Chosen));
+        OnPropertyChanged(nameof(ShowsPrompt));
+        OnPropertyChanged(nameof(Prompt));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(HasStatus));
+        OnPropertyChanged(nameof(IsMissing));
+        OnPropertyChanged(nameof(MissingText));
     }
 
     private List<PickOption> Listed()
     {
         List<PickOption> all = [.. offered, .. List?.Options ?? []];
         kept = !all.Any(isCurrent) && current() is { Length: > 0 } held
-            ? new PickOption(held, held, List?.IsRead == true ? words.Missing.Format() : string.Empty)
+            ? new PickOption(held, held, Looked ? Words.Missing.Format() : string.Empty)
             : null;
         if (kept is not null)
         {
@@ -135,7 +232,19 @@ public sealed partial class PickField : ObservableObject
         return all;
     }
 
-    private void OnRead(object? sender, EventArgs e) => Refresh();
+    // The list is read: a step just added that holds nothing takes its one entry, as a person would have to.
+    private void Arrived()
+    {
+        if (TakesTheOnlyOne && Looked && offered.Count == 0 && string.IsNullOrEmpty(current()) && List is { Options: [PickOption only] })
+        {
+            choose(only);
+        }
+
+        Refresh();
+        ListRead?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnRead(object? sender, EventArgs e) => Arrived();
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {

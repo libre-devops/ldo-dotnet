@@ -65,7 +65,7 @@ open. The name is compared as written, capitals included.
 A hunt that is a check says what it expects: `"expect": "none"` for a query where any row is a
 finding (a new local administrator, a device with protection off), `"expect": "some"` for one
 where no rows means something stopped reporting. A step that finds otherwise still does its part,
-so the steps after it run, but it is marked amber with "Needs a look", its summary says what it
+so the steps after it run, but it is marked amber with "Warning", its summary says what it
 found against what it expected, and that summary is what the `jira` step records. The run's
 summary counts the steps to look at.
 
@@ -159,7 +159,7 @@ again" runs it. The run's summary and the runs kept say how many steps were turn
 ## Only if
 
 A step can run only when a step before it ended a certain way: hunt deeper only if the alerts
-check found some, or note in Jira only if the hunt needs a look.
+check found some, or note in Jira only if the hunt ended with a warning.
 
 ```json
 { "id": "deep", "kind": "hunt", "after": ["sign-in"], "only_if": { "step": "alerts", "found": "some" },
@@ -171,7 +171,7 @@ check found some, or note in Jira only if the hunt needs a look.
 - `"found": "some"` or `"found": "none"`: whether that step's table has any rows. Only a step that
   lists rows can be asked this: a hunt, or an `incidents`, `alerts`, `devices`, `expiry`,
   `approvals`, `ingestion` or `defender-for-cloud` check.
-- `"needs_look": true` or `false`: whether that step was marked "Needs a look". Any step can be
+- `"needs_look": true` or `false`: whether that step ended with a warning. Any step can be
   asked this.
 
 The step waits for the step it asks about, whether `after` names it or not. When the answer is
@@ -290,7 +290,11 @@ own on the **My runbooks** page, without writing anything:
 
 - Drag a step from **Available steps** into the runbook, or choose it to add it after the step
   chosen (at the end, with none chosen). Drag a step's grip (the dots on its left) to move it,
-  or use its arrows; the cross takes it out.
+  or use its arrows, which are off where the step has nowhere to go; the cross takes it out.
+- Everything on the page can be reached with the keyboard. A step's heading is a button that
+  opens the step and closes it again, each of your runbooks on the left is a button that opens
+  it, and each row of chips is a set of radio buttons, named for a screen reader with the row's
+  label first ("Minimum severity: High").
 - Choose a step to set it up: a sign-in's profile; a PIM step's role, reason and how long; a hunt's name, query,
   workspace, window and what it expects; an incidents or alerts check's window, least severity,
   open (not resolved, for alerts) or all, and what it expects; an expiry check's days ahead and
@@ -313,10 +317,23 @@ own on the **My runbooks** page, without writing anything:
   activates that one); a hunt's or a stale tables check's **Workspace** lists the Log Analytics
   workspaces you can read, after Defender XDR or the profile's own; a Jira record's **Issue**
   lists the 50 most recently updated open issues; a raised issue's **Project** lists Jira's
-  projects and **Issue type** that project's types. Each list is read once, when a step first
-  needs it; **Refresh** reads it again. A value in a runbook made on another profile stays until
-  you pick another, marked "Not eligible on this profile", "Not found on this profile" or the
-  like.
+  projects and **Issue type** that project's types. An empty box says what to pick. Each list is
+  read when a step first needs it, and **Refresh** reads it again; one that could not be read
+  (you were signed out, or Jira had no API token yet) is read again by itself once you sign in.
+- Where there is only one thing to pick, a new step takes it: the one role you're eligible for,
+  the one workspace, the one Jira project. A raised issue starts on **Task** where its project
+  has that type and on the project's first type where it does not, and a type the project does
+  not have keeps the runbook from being saved until you pick one it has. A stale tables check's
+  **Profile default** shows the workspace it stands for; a profile with no workspace of its own
+  does not offer it, and a step left on it there keeps the runbook from being saved until a
+  workspace is picked. Its **Stale after** has to be shorter than its **Time range**: a longer
+  one written by hand moves to the longest chip that fits when you change either.
+- A value in a runbook made on another profile stays until you pick another. It is marked "Not
+  eligible on this profile", "Not found on this profile" or the like, under its box and on the
+  step's card whether the card is open or not, but only once its list has been read in full: a
+  list read in part (one area of PIM could not be read) marks nothing. When the runbook's
+  sign-in names another profile than the one open, nothing is marked either, and each list says
+  whose it is ("Read from contoso. This runbook runs on fabrikam.").
 - A hunt's query is checked as you type, as on the Hunting page (with Microsoft's parser too, once
   it is turned on in Settings): what the checks find is listed under it, and a mistake that would
   stop it running keeps the runbook from being saved. A warning does not.
@@ -335,15 +352,19 @@ own on the **My runbooks** page, without writing anything:
   **Add**. The list's name starts as the step's id and the column, such as `alerts_Device`, to
   change if you like; the query is checked with it. The cross takes it out.
 - Under a step opened, **Run condition** lists **Always** and each step before it but the sign-in:
-  choose one, then what it should have ended with (**Has results**, **No results**, **Needs a
-  look** or **Looks fine**; the first two only for a step that lists rows). The step's card says
-  what it runs only if. A step moved above the one it asks about keeps the choice, and the
-  runbook says so until you choose another, or Always.
+  choose one, then what it should have ended with (**Has results**, **No results**, **Warning**
+  or **Passed**; the first two only for a step that lists rows). The step's card says what it
+  runs only if, such as "Runs only if step 2 (Check alerts) has results". A step moved above the
+  one it asks about keeps the choice, and the runbook says so until you choose another, or Always.
 
 You never say what a step waits for: it comes from the order. A step waits for the sign-in or PIM
 step before it, so the checks after a role run side by side once it is active, and a Jira record
-or raised issue waits for every hunt, incidents, alerts, devices, expiry and approvals check before it. A sign-in is always first, and only
-once.
+or raised issue waits for every hunt and every check that lists rows before it (incidents, alerts,
+devices, expiry, approvals, stale tables and Defender for Cloud), and adds what each found. A
+sign-in is always first, and only once.
+
+What keeps a runbook from being saved is said in full under its name, beside **Save**: the step,
+the setting and what to do about it.
 
 **JSON** shows the JSON behind the runbook as you build it: the same `runbooks` table a team writes
 in the settings file, so **Copy** and paste it there to share a runbook with the team. You can type
@@ -353,8 +374,8 @@ cannot be saved. Your text stays as you typed it until you change the steps, whe
 again from them. The runbook keeps the id the builder gave it, whatever id the JSON has.
 
 **Export...**, beside **Copy**, saves the runbook to a JSON file of its own, laid out as
-`my-runbooks.json` is, for someone else to open with **Import...**, beside **New** under your
-runbooks. A runbook imported opens in the builder as a new one, not
+`my-runbooks.json` is, for someone else to open with **Import...**, beside **New runbook** under
+your runbooks. A runbook imported opens in the builder as a new one, not
 saved: nothing from a file is kept or put on the rail to be run until you have looked it over and
 pressed **Save**. A file must hold exactly one runbook, and one over 1 MB is not read. Your own
 are kept in `my-runbooks.json`, beside the settings file (`%APPDATA%\ldo-dotnet`, or `settings`

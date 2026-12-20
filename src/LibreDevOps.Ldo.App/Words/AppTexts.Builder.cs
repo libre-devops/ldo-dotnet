@@ -34,6 +34,9 @@ public static partial class AppTexts
     /// <summary>A team runbook's tip.</summary>
     public static readonly TextEntry BuilderTeamTip = new("builder.team.tip", "Copies {name} to My runbooks to edit; the team runbook isn't changed.");
 
+    /// <summary>What a screen reader says for a team's runbook in the list, which is copied when pressed.</summary>
+    public static readonly TextEntry BuilderTeamCopy = new("builder.team.copy", "Copy {name}");
+
     /// <summary>A copy's name.</summary>
     public static readonly TextEntry BuilderCopyName = new("builder.copy.name", "{name} (copy)");
 
@@ -58,8 +61,11 @@ public static partial class AppTexts
     /// <summary>No steps yet.</summary>
     public static readonly TextEntry BuilderEmpty = new("builder.empty", "No steps. Drag a step here, or select one on the right.");
 
+    /// <summary>What a screen reader says for a step's card heading: its number, its name and what it is set up to do.</summary>
+    public static readonly TextEntry BuilderStepSpoken = new("builder.step.spoken", "{number}. {title}, {summary}");
+
     /// <summary>How the steps wait for each other.</summary>
-    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or PIM step wait for it to finish, then checks run in parallel. Jira steps wait for the checks before them and add their results.");
+    public static readonly TextEntry BuilderOrderNote = new("builder.order.note", "Steps after a sign-in or PIM step wait for it to finish, then checks run in parallel. Jira steps wait for every hunt and check before them and add their results.");
 
     /// <summary>The label over the steps to add.</summary>
     public static readonly TextEntry BuilderBlocksLabel = new("builder.blocks.label", "Available steps", kind: TextKind.Label);
@@ -124,6 +130,21 @@ public static partial class AppTexts
     /// <summary>The field for the name hunts call what is asked for.</summary>
     public static readonly TextEntry BuilderAskName = new("builder.ask.name", "Input name");
 
+    /// <summary>The example shown in the input's name box while it is empty.</summary>
+    public static readonly TextEntry BuilderAskNameHint = new("builder.ask.name.hint", "device");
+
+    /// <summary>What a screen reader says before each chip for the kind of input.</summary>
+    public static readonly TextEntry BuilderAskKind = new("builder.ask.kind", "Input type", kind: TextKind.Label);
+
+    /// <summary>Under Add while a runbook already asks for as much as it may.</summary>
+    public static readonly TextEntry BuilderAskFull = new("builder.ask.full", "A runbook has at most {count} inputs.");
+
+    /// <summary>Under Add while the name typed is not one a query can call.</summary>
+    public static readonly TextEntry BuilderNameShape = new("builder.name.shape", "Use letters, digits and underscores, starting with a letter. KQL keywords can't be used.");
+
+    /// <summary>Under Add while the name typed is an input's or a list's already.</summary>
+    public static readonly TextEntry BuilderNameTaken = new("builder.name.taken", "{name} is already used in this runbook.");
+
     /// <summary>The switch that lets a run start without it.</summary>
     public static readonly TextEntry BuilderAskOptional = new("builder.ask.optional", "Optional");
 
@@ -137,7 +158,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderAskAdd = new("builder.ask.add", "Add");
 
     /// <summary>What the Uses row is for.</summary>
-    public static readonly TextEntry BuilderUsesTip = new("builder.uses.tip", "Passes a column from an earlier step's results to the query as a named list, for example where DeviceName in (alerts_Device); values are declared and escaped, never inserted into the query text.");
+    public static readonly TextEntry BuilderUsesTip = new("builder.uses.tip", "Passes a column from an earlier step's results to the query as a named list, for example where DeviceName in (alerts_Device).");
 
     /// <summary>The hint in the box for a column of a hunt, whose columns are its query's.</summary>
     public static readonly TextEntry BuilderUseColumnHint = new("builder.use.column.hint", "DeviceName");
@@ -147,6 +168,15 @@ public static partial class AppTexts
 
     /// <summary>What a screen reader says for the box naming the list.</summary>
     public static readonly TextEntry BuilderUseName = new("builder.use.name", "List name");
+
+    /// <summary>The example shown in the list's name box while it is empty.</summary>
+    public static readonly TextEntry BuilderUseNameHint = new("builder.use.name.hint", "alerts_Device");
+
+    /// <summary>Under Add while a hunt is already given as many columns as it may be.</summary>
+    public static readonly TextEntry BuilderUseFull = new("builder.use.full", "A hunt takes at most {count} columns.");
+
+    /// <summary>Under Add while the column typed is longer than a column's name may be.</summary>
+    public static readonly TextEntry BuilderUseColumnLong = new("builder.use.column.long", "Column: use at most {count} characters.");
 
     /// <summary>The button that gives the hunt the column chosen.</summary>
     public static readonly TextEntry BuilderUseAdd = new("builder.use.add", "Add");
@@ -171,6 +201,9 @@ public static partial class AppTexts
 
     /// <summary>A step card's line saying what it runs only if.</summary>
     public static readonly TextEntry BuilderOnlyIfSummary = new("builder.only.if.summary", "Runs only if {condition}");
+
+    /// <summary>The step a run condition asks about, by its number and name, in the card's line.</summary>
+    public static readonly TextEntry BuilderOnlyIfAsked = new("builder.only.if.asked", "step {number} ({step})");
 
     /// <summary>The label for how far ahead an expiry step looks.</summary>
     public static readonly TextEntry BuilderWithin = new("builder.within", "Expires within", kind: TextKind.Label);
@@ -206,7 +239,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderDays = new("builder.days", "Not seen for", kind: TextKind.Label);
 
     /// <summary>A number of days, on a chip.</summary>
-    public static readonly TextEntry BuilderDaysChip = new("builder.days.chip", "{days} days");
+    public static readonly TextEntry BuilderDaysChip = new("builder.days.chip", "{count} day", "{count} days");
 
     /// <summary>A devices step's summary.</summary>
     public static readonly TextEntry BuilderDevicesSummary = new("builder.devices.summary", "Not seen for {days} days");
@@ -242,13 +275,16 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderQuietAfter = new("builder.quiet.after", "Stale after", kind: TextKind.Label);
 
     /// <summary>A number of hours, on a chip.</summary>
-    public static readonly TextEntry BuilderHoursChip = new("builder.hours.chip", "{hours} hours");
+    public static readonly TextEntry BuilderHoursChip = new("builder.hours.chip", "{count} hour", "{count} hours");
 
     /// <summary>An ingestion step's summary.</summary>
     public static readonly TextEntry BuilderIngestionSummary = new("builder.ingestion.summary", "No data for {hours} hours, last {days} days");
 
     /// <summary>An ingestion step's workspace that names none.</summary>
     public static readonly TextEntry BuilderProblemIngestionWorkspace = new("builder.problem.ingestion.workspace", "Step {number}: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.");
+
+    /// <summary>What stops a save when a stale tables check is left to the profile's own workspace and the profile has none.</summary>
+    public static readonly TextEntry BuilderProblemNoDefaultWorkspace = new("builder.problem.no.default.workspace", "Step {number}: Workspace is required. This profile has no default workspace.");
 
     /// <summary>A hunt step.</summary>
     public static readonly TextEntry BlockHuntName = new("block.hunt.name", "Run hunting query");
@@ -281,7 +317,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderStepNameHint = new("builder.step.name.hint", "Optional");
 
     /// <summary>A hunt's name hint: it needs one.</summary>
-    public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Defender switched off");
+    public static readonly TextEntry BuilderHuntNameHint = new("builder.hunt.name.hint", "Failed sign-ins");
 
     /// <summary>Entra roles.</summary>
     public static readonly TextEntry BuilderAreaEntra = new("builder.area.entra", "Entra roles");
@@ -290,7 +326,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderAreaGroups = new("builder.area.groups", "PIM for Groups");
 
     /// <summary>Azure roles.</summary>
-    public static readonly TextEntry BuilderAreaAzure = new("builder.area.azure", "Azure");
+    public static readonly TextEntry BuilderAreaAzure = new("builder.area.azure", "Azure roles");
 
     /// <summary>The role label.</summary>
     public static readonly TextEntry BuilderRole = new("builder.role", "Role", kind: TextKind.Label);
@@ -434,7 +470,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderProblemQuery = new("builder.problem.query", "Step {number}: Query is required.");
 
     /// <summary>A hunt whose query has a mistake the checks found, which would stop it running.</summary>
-    public static readonly TextEntry BuilderProblemQueryMistake = new("builder.problem.query.mistake", "Step {number}: query error at {position}: {problem}");
+    public static readonly TextEntry BuilderProblemQueryMistake = new("builder.problem.query.mistake", "Step {number}: Query has an error at {position}: {problem}");
 
     /// <summary>A hunt step's workspace that names none.</summary>
     public static readonly TextEntry BuilderProblemWorkspace = new("builder.problem.workspace", "Step {number}: Workspace isn't a valid workspace name, resource ID or workspace ID. Select one from the list.");
@@ -454,17 +490,20 @@ public static partial class AppTexts
     /// <summary>A step that raises an issue has no kind of issue.</summary>
     public static readonly TextEntry BuilderProblemIssueType = new("builder.problem.issue.type", "Step {number}: Issue type is required.");
 
+    /// <summary>What stops a save when the project picked has no issue type of the name held.</summary>
+    public static readonly TextEntry BuilderProblemTypeMissing = new("builder.problem.type.missing", "Step {number}: {project} has no issue type {type}. Select another issue type.");
+
     /// <summary>A step that raises an issue has a label Jira would not take, or too many.</summary>
-    public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: up to 10 labels, with no spaces in a label.");
+    public static readonly TextEntry BuilderProblemLabels = new("builder.problem.labels", "Step {number}: Labels: use at most 10, each up to 255 characters.");
 
     /// <summary>A problem: a hunt uses a column of a step that is no longer before it.</summary>
-    public static readonly TextEntry BuilderProblemUse = new("builder.problem.use", "Step {number} uses a column from a step that's no longer before it. Remove the column, or reorder the steps.");
+    public static readonly TextEntry BuilderProblemUse = new("builder.problem.use", "Step {number}: a column comes from a step that's no longer before it. Remove the column, or reorder the steps.");
 
     /// <summary>A problem: a step runs only if a step that is no longer before it.</summary>
     public static readonly TextEntry BuilderProblemOnlyIf = new("builder.problem.only.if", "Step {number}: the run condition refers to a step that's no longer before it. Choose another step, or Always.");
 
     /// <summary>A Jira record with nothing to record.</summary>
-    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira step needs an earlier check to report on, such as a hunt or Check incidents.");
+    public static readonly TextEntry BuilderProblemRecord = new("builder.problem.record", "Step {number}: a Jira step needs an earlier hunt or check to report on, such as Check incidents.");
 
     /// <summary>Something the settings file's own rules refuse.</summary>
     public static readonly TextEntry BuilderProblemRules = new("builder.problem.rules", "This runbook isn't valid: {problem}");
@@ -536,7 +575,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderCodeWhere = new("builder.code.where", "the JSON editor");
 
     /// <summary>JSON that holds more or fewer runbooks than one.</summary>
-    public static readonly TextEntry BuilderCodeOne = new("builder.code.one", "The runbooks table must contain exactly one runbook; found {count}.");
+    public static readonly TextEntry BuilderCodeOne = new("builder.code.one", "The JSON must hold exactly one runbook. It holds {count}.");
 
     /// <summary>The export button.</summary>
     public static readonly TextEntry BuilderExport = new("builder.export", "Export...");
@@ -604,6 +643,27 @@ public static partial class AppTexts
     /// <summary>What the refresh button does, for a screen reader.</summary>
     public static readonly TextEntry BuilderPickRefreshTip = new("builder.pick.refresh.tip", "Reload the list from the profile.");
 
+    /// <summary>Under a list read from the open profile when the runbook's sign-in names another.</summary>
+    public static readonly TextEntry BuilderPickElsewhere = new("builder.pick.elsewhere", "Read from {open}. This runbook runs on {profile}.");
+
+    /// <summary>In the role box while no role is picked.</summary>
+    public static readonly TextEntry BuilderPickRolePrompt = new("builder.pick.role.prompt", "Select a role");
+
+    /// <summary>In a workspace box while no workspace is picked.</summary>
+    public static readonly TextEntry BuilderPickWorkspacePrompt = new("builder.pick.workspace.prompt", "Select a workspace");
+
+    /// <summary>In the project box while no project is picked.</summary>
+    public static readonly TextEntry BuilderPickProjectPrompt = new("builder.pick.project.prompt", "Select a project");
+
+    /// <summary>In the issue type box while no issue type is picked.</summary>
+    public static readonly TextEntry BuilderPickTypePrompt = new("builder.pick.type.prompt", "Select an issue type");
+
+    /// <summary>In the issue box while no issue is picked.</summary>
+    public static readonly TextEntry BuilderPickIssuePrompt = new("builder.pick.issue.prompt", "Select an issue");
+
+    /// <summary>In the profile box while no profile is picked.</summary>
+    public static readonly TextEntry BuilderPickProfilePrompt = new("builder.pick.profile.prompt", "Select a profile");
+
     /// <summary>Under the role list when the profile has no eligible role.</summary>
     public static readonly TextEntry BuilderPickRolesNone = new("builder.pick.roles.none", "No eligible roles on this profile.");
 
@@ -635,7 +695,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderPickNoJira = new("builder.pick.no.jira", "Add a Jira site in Settings to load this list.");
 
     /// <summary>Under a list when the profile has nothing to read it from.</summary>
-    public static readonly TextEntry BuilderPickNoProfile = new("builder.pick.no.profile", "Sign in to a profile to load this list.");
+    public static readonly TextEntry BuilderPickNoProfile = new("builder.pick.no.profile", "Sign in to load this list.");
 
     /// <summary>Under the project list when there are none.</summary>
     public static readonly TextEntry BuilderPickProjectsNone = new("builder.pick.projects.none", "No Jira projects found.");
@@ -656,7 +716,7 @@ public static partial class AppTexts
     public static readonly TextEntry BuilderPickIssuesNone = new("builder.pick.issues.none", "No open issues found.");
 
     /// <summary>Beside an issue kept in the runbook that isn't among the open issues.</summary>
-    public static readonly TextEntry BuilderPickIssueMissing = new("builder.pick.issue.missing", "Not in the open issues");
+    public static readonly TextEntry BuilderPickIssueMissing = new("builder.pick.issue.missing", "Not in the most recently updated open issues");
 
     /// <summary>The profile label on a sign-in step.</summary>
     public static readonly TextEntry BuilderProfile = new("builder.profile", "Profile", kind: TextKind.Label);

@@ -1,6 +1,9 @@
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Atlassian.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
+using LibreDevOps.Ldo.MicrosoftCloud.SignIn;
 
 namespace LibreDevOps.Ldo.App.Builder;
 
@@ -21,6 +24,7 @@ public sealed class BuilderLists
     /// <param name="issueTypes">Reads a project's issue types; null without a Jira site.</param>
     /// <param name="profiles">The app's own profiles, which a sign-in is set to; null for none.</param>
     /// <param name="openProfile">The name of the profile the builder is open on; null when there is none to name.</param>
+    /// <param name="defaultWorkspace">The open profile's own Log Analytics workspace, as its settings name it; null when it has none.</param>
     public BuilderLists(
         Func<CancellationToken, Task<PickRead>>? roles = null,
         Func<CancellationToken, Task<PickRead>>? workspaces = null,
@@ -28,7 +32,8 @@ public sealed class BuilderLists
         Func<CancellationToken, Task<PickRead>>? issues = null,
         Func<string, CancellationToken, Task<PickRead>>? issueTypes = null,
         IReadOnlyList<PickOption>? profiles = null,
-        string? openProfile = null)
+        string? openProfile = null,
+        string? defaultWorkspace = null)
     {
         Roles = roles is null ? null : new PickList(roles);
         Workspaces = workspaces is null ? null : new PickList(workspaces);
@@ -37,6 +42,7 @@ public sealed class BuilderLists
         this.issueTypes = issueTypes;
         Profiles = profiles is null ? null : PickList.Known(profiles);
         OpenProfile = openProfile;
+        DefaultWorkspace = defaultWorkspace is { Length: > 0 } ? defaultWorkspace : null;
     }
 
     /// <summary>The app's own profiles, as the settings file names them: known, so never read.</summary>
@@ -44,6 +50,9 @@ public sealed class BuilderLists
 
     /// <summary>The name of the profile the builder is open on, which a new sign-in is set to; null when there is none to name.</summary>
     public string? OpenProfile { get; }
+
+    /// <summary>The open profile's own Log Analytics workspace, which a step set to the profile's default runs in; null when the profile has none.</summary>
+    public string? DefaultWorkspace { get; }
 
     /// <summary>The PIM roles the person is eligible for.</summary>
     public PickList? Roles { get; }
@@ -73,8 +82,8 @@ public sealed class BuilderLists
         TenantProfile open = session.Profile;
         IReadOnlyList<TenantProfile> all = profiles is null ? [open] : profiles.Any(each => each.Name == open.Name) ? profiles : [open, .. profiles];
         IReadOnlyList<PickOption> listed = BuilderReads.Profiles(all);
-        return atlassian is null
-            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name)
+        BuilderLists lists = atlassian is null
+            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value)
             : new BuilderLists(
                 token => BuilderReads.RolesAsync(session.Pim, token),
                 token => BuilderReads.WorkspacesAsync(session.Workspaces, token),
@@ -82,7 +91,68 @@ public sealed class BuilderLists
                 token => BuilderReads.IssuesAsync(atlassian.Jira, token),
                 (project, token) => BuilderReads.IssueTypesAsync(atlassian.Jira, project, token),
                 listed,
-                open.Name);
+                open.Name,
+                open.Workspace?.Value);
+
+        // A list that could not be read before the person signed in is read again once they have,
+        // on the thread the lists were made on: the sign-in says it changed on whichever thread did.
+        // A check of a sign-in that was good already (signed in, checking, signed in) reads nothing.
+        UiThread home = new();
+        bool microsoft = session.SignIn.Status.State == SignInState.SignedIn;
+        session.SignIn.StatusChanged += (_, _) =>
+        {
+            SignInState state = session.SignIn.Status.State;
+            if (state is SignInState.Checking or SignInState.SigningIn)
+            {
+                return;
+            }
+
+            bool before = microsoft;
+            microsoft = state == SignInState.SignedIn;
+            if (microsoft && !before)
+            {
+                home.Run(lists.ReadMicrosoftAgain);
+            }
+        };
+        if (atlassian is not null)
+        {
+            bool jira = atlassian.SignIn.Status.State == AtlassianState.SignedIn;
+            atlassian.SignIn.StatusChanged += (_, _) =>
+            {
+                AtlassianState state = atlassian.SignIn.Status.State;
+                if (state == AtlassianState.Checking)
+                {
+                    return;
+                }
+
+                bool before = jira;
+                jira = state == AtlassianState.SignedIn;
+                if (jira && !before)
+                {
+                    home.Run(lists.ReadJiraAgain);
+                }
+            };
+        }
+
+        return lists;
+    }
+
+    /// <summary>Reads again the profile's lists that a step wanted and that could not be read, or only in part: its roles and workspaces.</summary>
+    public void ReadMicrosoftAgain()
+    {
+        _ = Roles?.AgainAsync();
+        _ = Workspaces?.AgainAsync();
+    }
+
+    /// <summary>Reads again Jira's lists that a step wanted and that could not be read: its projects, each one's issue types, and its open issues.</summary>
+    public void ReadJiraAgain()
+    {
+        _ = Projects?.AgainAsync();
+        _ = Issues?.AgainAsync();
+        foreach (PickList list in types.Values)
+        {
+            _ = list.AgainAsync();
+        }
     }
 
     /// <summary>The issue types a project offers, read once for each project.</summary>

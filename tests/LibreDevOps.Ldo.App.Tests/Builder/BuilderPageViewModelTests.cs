@@ -148,7 +148,7 @@ public sealed class BuilderPageViewModelTests
         hunt.UseColumns!.ChooseCommand.Execute(hunt.UseColumns.Choices.Single(choice => choice.Value == "Id"));
         hunt.UseName = "y";
 
-        Assert.AreEqual(("y", false), (hunt.Asked.Single(), hunt.AddUseCommand.CanExecute(null)));
+        Assert.AreEqual(("y", false, "y is already used in this runbook."), (hunt.Asked.Single(), hunt.AddUseCommand.CanExecute(null), hunt.UseProblem));
         hunt.UseName = "z";
         Assert.IsTrue(hunt.AddUseCommand.CanExecute(null));
     }
@@ -265,7 +265,7 @@ public sealed class BuilderPageViewModelTests
         Assert.Contains("\"area\": \"azure\"", page.CodeText);
         Assert.Contains("\"scope\": \"/subscriptions/0000\"", page.CodeText);
         Assert.Contains("\"duration\": \"4h\"", page.CodeText);
-        Assert.AreEqual("Activates Reader (/subscriptions/0000) in Azure", pim.Summary);
+        Assert.AreEqual("Activates Reader (/subscriptions/0000) in Azure roles", pim.Summary);
     }
 
     // Each step that picks from the profile is given its list as it goes in, added or copied, and
@@ -301,7 +301,7 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual(("Step 1: Issue is required.", "No issue set"), (page.ProblemText, jira.Summary));
 
         jira.Issue = "OPS-1";
-        Assert.AreEqual(("Step 1: a Jira step needs an earlier check to report on, such as a hunt or Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
+        Assert.AreEqual(("Step 1: a Jira step needs an earlier hunt or check to report on, such as Check incidents.", "Comments on OPS-1"), (page.ProblemText, jira.Summary));
 
         page.Drop(Block("incidents"), 0);
         page.Steps[0].Name = "Queue";
@@ -338,6 +338,7 @@ public sealed class BuilderPageViewModelTests
         Assert.IsTrue(page.HasTeam);
         Assert.AreEqual(("Windows 11 daily checks", "4 steps"), (page.Team[0].Name, page.Team[0].StepsText));
         Assert.StartsWith("Copies Windows 11 daily checks to My runbooks to edit", page.Team[0].CopyTip);
+        Assert.AreEqual("Copy Windows 11 daily checks", page.Team[0].CopyName);
 
         page.CopyTeamCommand.Execute(page.Team[0]);
         page.SaveCommand.Execute(null);
@@ -522,16 +523,26 @@ public sealed class BuilderPageViewModelTests
     }
 
     [TestMethod]
-    public void A_quiet_time_written_by_hand_as_long_as_a_shorter_window_chosen_is_kept_an_hour_under_it()
+    public void A_quiet_time_written_by_hand_that_a_shorter_window_chosen_has_no_room_for_becomes_the_longest_chip_that_fits()
     {
         RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"tables","kind":"ingestion","window":"30d","quiet_after":"200h"}]}}""")).Single();
         IngestionStepViewModel ingestion = (IngestionStepViewModel)BuilderStepViewModel.From(saved.Steps.Single());
-        Assert.AreEqual("6 hours 24 hours 48 hours 200", string.Join(' ', ingestion.QuietAfter.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("6 hours 24 hours 48 hours 200 hours", string.Join(' ', ingestion.QuietAfter.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Time range: 30 days|Stale after: 200 hours", $"{ingestion.Days.Choices[1].Spoken}|{ingestion.QuietAfter.Choices[3].Spoken}");
 
+        // Seven days have no room for 200 hours without data: the card, the chips and the file all say 48.
         ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[0]);
         IngestionStepSettings written = (IngestionStepSettings)ingestion.ToSettings([], "runbooks.d.steps[0]");
 
-        Assert.AreEqual((7, 167), (written.Days, written.QuietHours));
+        Assert.AreEqual((7, 48, "48"), (written.Days, written.QuietHours, ingestion.QuietAfter.Value));
+        StringAssert.Contains(ingestion.Summary, "48 hours", StringComparison.Ordinal);
+
+        // With room again, what was written can be chosen again.
+        ingestion.Days.ChooseCommand.Execute(ingestion.Days.Choices[1]);
+        ingestion.QuietAfter.ChooseCommand.Execute(ingestion.QuietAfter.Choices[3]);
+        written = (IngestionStepSettings)ingestion.ToSettings([], "runbooks.d.steps[0]");
+
+        Assert.AreEqual((30, 200), (written.Days, written.QuietHours));
     }
 
     [TestMethod]
@@ -580,10 +591,10 @@ public sealed class BuilderPageViewModelTests
         Assert.AreEqual((before, true, false, false), (Ids(page), page.IsDirty, page.SaveCommand.CanExecute(null), page.ExportCommand.CanExecute(null)));
 
         page.CodeText = "{ \"runbooks\": { } }";
-        Assert.AreEqual("The runbooks table must contain exactly one runbook; found 0.", page.CodeProblem);
+        Assert.AreEqual("The JSON must hold exactly one runbook. It holds 0.", page.CodeProblem);
 
         page.CodeText = RunbookJson.Write([.. Team, Team[0] with { Id = "again" }]);
-        Assert.AreEqual("The runbooks table must contain exactly one runbook; found 2.", page.CodeProblem);
+        Assert.AreEqual("The JSON must hold exactly one runbook. It holds 2.", page.CodeProblem);
 
         page.CodeText = RunbookJson.Write(Team);
         Assert.AreEqual(("", "sign-in pim updates jira"), (page.CodeProblem, Ids(page)));
@@ -803,6 +814,168 @@ public sealed class BuilderPageViewModelTests
         SpokenLines.AssertEachSaysWhatItIs(page);
     }
 
+    // A button that does nothing when pressed should not look as if it would.
+    [TestMethod]
+    public void Move_up_and_move_down_are_off_where_a_step_has_nowhere_to_go()
+    {
+        BuilderPageViewModel page = Page();
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("alerts"));
+        (BuilderStepViewModel signIn, BuilderStepViewModel incidents, BuilderStepViewModel alerts) = (page.Steps[0], page.Steps[1], page.Steps[2]);
+
+        Assert.AreEqual((false, false), (page.UpCommand.CanExecute(signIn), page.DownCommand.CanExecute(signIn)), "A sign-in stays first.");
+        Assert.AreEqual((false, true), (page.UpCommand.CanExecute(incidents), page.DownCommand.CanExecute(incidents)), "Nothing goes above the sign-in.");
+        Assert.AreEqual((true, false), (page.UpCommand.CanExecute(alerts), page.DownCommand.CanExecute(alerts)));
+        Assert.AreEqual((false, false), (page.UpCommand.CanExecute(null), page.DownCommand.CanExecute(null)));
+        Assert.AreEqual((false, false), (page.UpCommand.CanExecute(new PlainStepViewModel(Block("pim-read"), "elsewhere")), page.DownCommand.CanExecute(new PlainStepViewModel(Block("pim-read"), "elsewhere"))));
+
+        int up = 0;
+        int down = 0;
+        page.UpCommand.CanExecuteChanged += (_, _) => up++;
+        page.DownCommand.CanExecuteChanged += (_, _) => down++;
+        page.DownCommand.Execute(incidents);
+
+        Assert.AreEqual("sign-in alerts incidents", Ids(page));
+        Assert.IsGreaterThan(0, up);
+        Assert.IsGreaterThan(0, down);
+        Assert.AreEqual((true, false), (page.UpCommand.CanExecute(incidents), page.DownCommand.CanExecute(incidents)));
+
+        // Without a sign-in the first step is the top.
+        page.RemoveCommand.Execute(signIn);
+
+        Assert.AreEqual((false, true), (page.UpCommand.CanExecute(alerts), page.DownCommand.CanExecute(alerts)));
+    }
+
+    // A card's heading is a button: pressed, it opens its step and closes the one that was open; pressed again, it closes.
+    [TestMethod]
+    public void A_cards_heading_pressed_opens_its_step_and_pressed_again_closes_it()
+    {
+        BuilderPageViewModel page = Page();
+        page.AddCommand.Execute(Block("incidents"));
+        page.AddCommand.Execute(Block("alerts"));
+        (BuilderStepViewModel incidents, BuilderStepViewModel alerts) = (page.Steps[0], page.Steps[1]);
+        Assert.AreSame(alerts, page.Selected);
+
+        incidents.IsSelected = true;
+
+        Assert.AreSame(incidents, page.Selected);
+        Assert.AreEqual((true, false), (incidents.IsSelected, alerts.IsSelected));
+
+        incidents.IsSelected = false;
+
+        Assert.IsNull(page.Selected);
+
+        // A step taken out is no longer listened to.
+        page.RemoveCommand.Execute(incidents);
+        incidents.IsSelected = true;
+
+        Assert.IsNull(page.Selected);
+        Assert.AreEqual("1. Check alerts, Unresolved alerts, high · last 24h · expects no results", alerts.HeaderName);
+    }
+
+    // The reason is said where the button is: a greyed button alone leaves the person guessing.
+    [TestMethod]
+    public void Add_input_says_why_it_is_off()
+    {
+        BuilderPageViewModel page = Page();
+        page.OpenAskCommand.Execute(null);
+        List<string?> said = [];
+        page.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+        Assert.AreEqual((string.Empty, false, true), (page.InputProblem, page.HasInputProblem, page.AddInputCommand.CanExecute(null)));
+
+        page.InputName = "2nd device";
+
+        Assert.AreEqual(("Use letters, digits and underscores, starting with a letter. KQL keywords can't be used.", true, false), (page.InputProblem, page.HasInputProblem, page.AddInputCommand.CanExecute(null)));
+        Assert.Contains(nameof(BuilderPageViewModel.InputProblem), said);
+
+        page.InputName = "where";
+
+        Assert.AreEqual("Use letters, digits and underscores, starting with a letter. KQL keywords can't be used.", page.InputProblem);
+
+        page.InputName = " ";
+
+        Assert.AreEqual((string.Empty, false), (page.InputProblem, page.AddInputCommand.CanExecute(null)), "Nothing typed yet: the empty box says enough.");
+
+        page.InputName = "device";
+        page.AddInputCommand.Execute(null);
+        page.OpenAskCommand.Execute(null);
+        page.InputName = "device";
+
+        Assert.AreEqual(("device is already used in this runbook.", false), (page.InputProblem, page.AddInputCommand.CanExecute(null)));
+        Assert.AreEqual("Input type: Device", page.InputKinds.Choices[0].Spoken);
+    }
+
+    // The lists are the open profile's. A step is told which profile its runbook runs on before
+    // it is given them, and again when the sign-in is set to another.
+    [TestMethod]
+    public void Each_step_is_told_the_profile_its_runbook_runs_on_and_a_step_taken_out_lets_go_of_the_lists()
+    {
+        int reads = 0;
+        BuilderLists lists = new(
+            workspaces: _ =>
+            {
+                reads++;
+                return Task.FromResult(new PickRead([new PickOption("law-a", "law-a", "rg-soc")]));
+            },
+            profiles: [new PickOption("soc", "soc", "Azure CLI"), new PickOption("lab", "lab", "Interactive")],
+            openProfile: "soc");
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, lists: lists) { DraftName = "Morning" };
+        page.AddCommand.Execute(Block("sign-in"));
+        page.AddCommand.Execute(Block("hunt"));
+        SignInStepViewModel signIn = (SignInStepViewModel)page.Steps[0];
+        HuntStepViewModel hunt = (HuntStepViewModel)page.Steps[1];
+        hunt.Name = "Hunt";
+        hunt.Query = "Heartbeat";
+
+        Assert.AreEqual((string.Empty, string.Empty), (hunt.WorkspaceField.StatusText, signIn.Warning));
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices.Single(choice => choice.Value == "lab");
+
+        Assert.AreEqual("Read from soc. This runbook runs on lab.", hunt.WorkspaceField.StatusText);
+        Assert.AreEqual(("Runs on lab only. Lists on this page are read from the open profile, soc.", true), (signIn.Warning, signIn.HasWarning));
+
+        // A step added to it is told before it is given the lists.
+        page.AddCommand.Execute(Block("ingestion"));
+        IngestionStepViewModel tables = (IngestionStepViewModel)page.Steps[2];
+
+        Assert.AreEqual((string.Empty, "Read from soc. This runbook runs on lab.", string.Empty), (tables.Workspace, tables.WorkspaceField.StatusText, page.ProblemText));
+
+        signIn.ProfileField.Chosen = signIn.ProfileField.Choices[0];
+
+        Assert.AreEqual((string.Empty, string.Empty), (hunt.WorkspaceField.StatusText, signIn.Warning));
+
+        // Taken out, or put away when another runbook is opened, a step no longer hears the lists.
+        page.RemoveCommand.Execute(hunt);
+        page.NewCommand.Execute(null);
+        page.DiscardCommand.Execute(null);
+
+        Assert.AreEqual((false, false, 1), (hunt.WorkspaceField.HasList, tables.WorkspaceField.HasList, reads));
+    }
+
+    // A list read later can change what stops the save. The runbook itself has not changed.
+    [TestMethod]
+    public void A_list_read_after_a_runbook_is_opened_checks_it_again_without_marking_it_as_changed()
+    {
+        TaskCompletionSource<PickRead> types = new();
+        BuilderLists lists = new(
+            projects: _ => Task.FromResult(new PickRead([new PickOption("SOC", "SOC", "Security Operations")])),
+            issues: _ => Task.FromResult(new PickRead([])),
+            issueTypes: (_, _) => types.Task);
+        RunbookSettings saved = RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"alerts","kind":"alerts"},{"id":"raise","kind":"jira-issue","after":["alerts"],"project":"SOC","type":"Epic"}]}}""")).Single();
+        own.Keep([saved]);
+        BuilderPageViewModel page = new(own, Team, shelf, Copy, lists: lists);
+        page.OpenCommand.Execute(page.Mine.Single());
+        string code = page.CodeText;
+
+        Assert.AreEqual((string.Empty, false), (page.ProblemText, page.IsDirty));
+
+        types.SetResult(new PickRead([new PickOption("Task", "Task", string.Empty), new PickOption("Incident", "Incident", string.Empty)]));
+
+        Assert.AreEqual(("Step 2: SOC has no issue type Epic. Select another issue type.", false, code), (page.ProblemText, page.IsDirty, page.CodeText));
+        Assert.AreEqual("Epic", ((JiraIssueStepViewModel)page.Steps[1]).Type, "What the runbook says is kept until the person picks another.");
+    }
+
     private static StepBlock Block(string kind) => StepBlock.Of(kind);
 
     private static string Ids(BuilderPageViewModel page) => string.Join(' ', page.Steps.Select(step => step.Id));
@@ -834,7 +1007,7 @@ public sealed class BuilderPageViewModelTests
 
         Assert.AreSame(checks, hunt.Checks);
         Assert.AreEqual("kql.kusto", hunt.Findings.Single().Code);
-        Assert.StartsWith("Step 1: query error at 2:", page.ProblemText);
+        Assert.StartsWith("Step 1: Query has an error at 2:", page.ProblemText);
         Assert.IsFalse(page.IsDirty, "Only the checks changed, not the runbook.");
 
         hunt.Query = "DeviceLogonEvents\n| where ActionType == \"LogonFailed\"";

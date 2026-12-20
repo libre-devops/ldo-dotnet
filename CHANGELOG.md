@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- My runbooks: a Jira comment or issue waits for a stale tables or a Defender for Cloud check
+  before it and adds what it found, as it does for the other checks. It used to start beside
+  them and leave them out of what it wrote.
+- My runbooks can be worked with the keyboard and a screen reader. A step's heading and each
+  runbook on the left are buttons, and a row of chips is a set of radio buttons named with the
+  row's label ("Minimum severity: High"). Pressing the chip already chosen leaves it chosen,
+  where it used to look unchosen while still being the one used. Move up and Move down are off
+  where a step has nowhere to go.
+- My runbooks: an empty list says what to pick ("Select a role"), and a new step takes the only
+  choice where there is just one role, workspace or Jira project. A list that could not be read
+  because you were signed out, or Jira had no API token, is read again once you sign in. A value
+  is marked as missing only when its list was read in full: a list read in part marks nothing,
+  and a runbook whose sign-in names another profile says whose lists the page shows. What a
+  step holds that the profile lacks is said on its card, open or not.
+- My runbooks: a raised issue's type has to be one its project has. Picking a project sets the
+  type to Task, or to the project's first type when it has no Task, and a type the project lacks
+  keeps the runbook from being saved, where it used to fail when run. A stale tables check's
+  **Profile default** shows the workspace it stands for and is not offered on a profile without
+  one; a step left on it there keeps the runbook from being saved. A **Stale after** written by
+  hand that the time range has no room for moves to the longest chip that fits, where an hour
+  under the range was saved without saying.
+- My runbooks: what keeps a runbook from being saved is shown in full under its name, where it
+  was cut short, and Add input and a hunt's Add say why they are off (a name already used, a KQL
+  keyword, no room for more). A step's card names the step it depends on by number ("Runs only
+  if step 2 (Check alerts) has results"). Labels have room for their words, a value too long for
+  its box shows whole in a tooltip, and the box that says a runbook has no steps goes once it
+  has one.
 - My runbooks: a Sign in step has a **Profile** list in place of a name box. It lists the settings
   file's Microsoft profiles and is set to the open one when the step is added, so a runbook made
   for one tenant runs there and nowhere else: with another profile open, its sign-in fails saying

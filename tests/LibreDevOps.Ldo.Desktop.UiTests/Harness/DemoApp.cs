@@ -215,6 +215,15 @@ internal sealed class DemoApp : IDisposable
         Click(Centre(button), $"pressing {name}");
     }
 
+    /// <summary>Chooses the radio button of a name with the mouse, as a person does, once it is in sight, and waits until it shows chosen.</summary>
+    public void Choose(string name)
+    {
+        AutomationElement choice = InSight(Find(All(Of(ControlType.RadioButton), Named(name)), $"the choice '{name}'"));
+        choice.SetFocus();
+        Click(Centre(choice), $"choosing {name}");
+        WaitUntil(() => choice.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object pattern) && ((SelectionItemPattern)pattern).Current.IsSelected, $"{name} chosen");
+    }
+
     /// <summary>Ticks the box of a name with the mouse and waits until it shows ticked.</summary>
     public void Tick(string name)
     {

@@ -67,13 +67,13 @@ public sealed class BuilderTests : DemoTest
             Thread.Sleep(800);
         }
 
-        App.Press("2. Check alerts");
-        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts has results", "the card's Only if line");
-        App.Press("No results");
-        App.WaitUntil(() => OnlyIfLines() == "Runs only if Check alerts has no results", "the card's line saying has no results");
+        App.Choose("Run condition: 2. Check alerts");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if step 2 (Check alerts) has results", "the card's Only if line");
+        App.Choose("Run condition: No results");
+        App.WaitUntil(() => OnlyIfLines() == "Runs only if step 2 (Check alerts) has no results", "the card's line saying has no results");
         Picture("only-if");
 
-        App.Press("Always");
+        App.Choose("Run condition: Always");
         App.WaitUntil(() => OnlyIfLines().Length == 0, "the card's Only if line gone");
     }
 
@@ -91,7 +91,7 @@ public sealed class BuilderTests : DemoTest
             Thread.Sleep(800);
         }
 
-        App.Press("Device");
+        App.Choose("Column: Device");
         Press("BuilderUseAdd", "adding the list");
         App.WaitUntil(() => App.FindAll(DemoApp.Id("BuilderUseRemove")).Count == 1, "the list given to the hunt");
         Picture("use");

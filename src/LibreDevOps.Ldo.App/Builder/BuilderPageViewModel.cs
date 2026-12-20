@@ -77,7 +77,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         this.picker = picker;
         Team = [.. this.team.Select(runbook => new RunbookItem(runbook))];
         Steps.CollectionChanged += OnStepsChanged;
-        InputKinds = new ChoiceRow(RunbookSettings.InputKinds.Select((word, kind) => new BuilderChoice(word, RunInputViewModel.KindName((RunInputKind)kind))), RunbookSettings.InputKinds[0]);
+        InputKinds = new ChoiceRow(RunbookSettings.InputKinds.Select((word, kind) => new BuilderChoice(word, RunInputViewModel.KindName((RunInputKind)kind))), RunbookSettings.InputKinds[0], AppTexts.BuilderAskKind.Format());
         InputKinds.Changed += OnInputKindChanged;
         InputName = NameFor(InputKinds.Value);
         Inputs.CollectionChanged += OnInputsChanged;
@@ -121,7 +121,19 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     /// <summary>The name hunts will call the next thing asked for: the kind's own until it is typed over.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddInputCommand))]
+    [NotifyPropertyChangedFor(nameof(InputProblem), nameof(HasInputProblem))]
     public partial string InputName { get; set; }
+
+    /// <summary>Why the input can't be added as it stands, said under Add while it is disabled; empty when it can, or no name is typed yet.</summary>
+    public string InputProblem =>
+        Inputs.Count >= MostInputs ? AppTexts.BuilderAskFull.Format(new TextValue("count", MostInputs))
+        : InputName.Trim().Length == 0 ? string.Empty
+        : !HuntInput.IsName(InputName.Trim()) ? AppTexts.BuilderNameShape.Format()
+        : NameTaken(InputName.Trim()) ? AppTexts.BuilderNameTaken.Format(new TextValue("name", InputName.Trim()))
+        : string.Empty;
+
+    /// <summary>Whether there is a reason to show under Add.</summary>
+    public bool HasInputProblem => InputProblem.Length > 0;
 
     /// <summary>Whether a run may start with the next thing asked for left empty.</summary>
     [ObservableProperty]
@@ -247,7 +259,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             index = 0;
         }
 
-        BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Steps.Select(step => step.Id), block.Kind)));
+        BuilderStepViewModel added = Watch(BuilderStepViewModel.New(block, StepOrder.IdFor(block.Kind, Steps.Select(step => step.Id), block.Kind)), RunsOn());
         Steps.Insert(Math.Clamp(index, First, Steps.Count), added);
         Selected = added;
     }
@@ -399,7 +411,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanUp))]
     private void Up(BuilderStepViewModel? step)
     {
         if (step is not null)
@@ -408,7 +420,10 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
     }
 
-    [RelayCommand]
+    // Not a sign-in, which stays first, nor the step under one, nor the first.
+    private bool CanUp(BuilderStepViewModel? step) => step is not null && step.Kind != "sign-in" && Steps.IndexOf(step) > First;
+
+    [RelayCommand(CanExecute = nameof(CanDown))]
     private void Down(BuilderStepViewModel? step)
     {
         if (step is not null)
@@ -416,6 +431,9 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             Move(step, Steps.IndexOf(step) + 2);
         }
     }
+
+    // Not a sign-in, which stays first, nor the last.
+    private bool CanDown(BuilderStepViewModel? step) => step is not null && step.Kind != "sign-in" && Steps.IndexOf(step) is var at && at >= 0 && at < Steps.Count - 1;
 
     [RelayCommand]
     private void Remove(BuilderStepViewModel? step)
@@ -425,7 +443,7 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             return;
         }
 
-        step.Changed -= OnStepChanged;
+        Unwatch(step);
         if (Selected == step)
         {
             Selected = null;
@@ -706,6 +724,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         OnPropertyChanged(nameof(HasInputs));
         OnPropertyChanged(nameof(CanOpenAsk));
         AddInputCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(InputProblem));
+        OnPropertyChanged(nameof(HasInputProblem));
         Changed();
     }
 
@@ -715,13 +735,14 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         Selected = null;
         foreach (BuilderStepViewModel step in Steps)
         {
-            step.Changed -= OnStepChanged;
+            Unwatch(step);
         }
 
         Steps.Clear();
+        string? profile = runbook?.Steps.OfType<SignInStepSettings>().FirstOrDefault()?.Profile;
         foreach (StepSettings step in runbook?.Steps ?? [])
         {
-            Steps.Add(Watch(BuilderStepViewModel.From(step)));
+            Steps.Add(Watch(BuilderStepViewModel.From(step), profile));
         }
 
         Inputs.Clear();
@@ -773,20 +794,66 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
     }
 
-    private BuilderStepViewModel Watch(BuilderStepViewModel step)
+    // A step joining the runbook: told the profile the runbook runs on before it is given the
+    // lists, so one just added never takes a value from another profile's list.
+    private BuilderStepViewModel Watch(BuilderStepViewModel step, string? profile)
     {
         if (step is HuntStepViewModel hunt)
         {
             hunt.Checks = checks;
         }
 
+        step.RunsOn(profile);
         if (lists is not null)
         {
             step.Use(lists);
         }
 
         step.Changed += OnStepChanged;
+        step.Rechecked += OnStepRechecked;
+        step.PropertyChanged += OnStepOpened;
         return step;
+    }
+
+    // A step leaving the runbook lets go of the lists, which outlive it.
+    private void Unwatch(BuilderStepViewModel step)
+    {
+        step.Changed -= OnStepChanged;
+        step.Rechecked -= OnStepRechecked;
+        step.PropertyChanged -= OnStepOpened;
+        step.Release();
+    }
+
+    // A card's heading pressed opens its step, or closes it: the step chosen follows, and with it
+    // the step that was open closes.
+    private void OnStepOpened(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuilderStepViewModel.IsSelected) || sender is not BuilderStepViewModel step)
+        {
+            return;
+        }
+
+        if (step.IsSelected && Selected != step)
+        {
+            Selected = step;
+        }
+        else if (!step.IsSelected && Selected == step)
+        {
+            Selected = null;
+        }
+    }
+
+    // The profile the runbook's sign-in names, or null for whichever is open.
+    private string? RunsOn() => Steps.OfType<SignInStepViewModel>().FirstOrDefault()?.Profile is { Length: > 0 } named ? named : null;
+
+    // A list a step is checked against was read: what stops the save may have changed, the
+    // runbook has not, so it is not marked as changed and its JSON is left as it is.
+    private void OnStepRechecked(object? sender, EventArgs e)
+    {
+        if (!loading)
+        {
+            ProblemText = ProblemOf(Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()))) ?? string.Empty;
+        }
     }
 
     // The choice of checks changed: what they find changes, and so may what stops a save, but
@@ -807,6 +874,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
     private void OnStepsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasSteps));
+        UpCommand.NotifyCanExecuteChanged();
+        DownCommand.NotifyCanExecuteChanged();
         Changed();
     }
 
@@ -844,6 +913,13 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
             Steps[place].Offer([.. Steps.Take(place)]);
         }
 
+        // The lists are the open profile's: each step is told when the sign-in names another.
+        string? profile = RunsOn();
+        foreach (BuilderStepViewModel step in Steps)
+        {
+            step.RunsOn(profile);
+        }
+
         // Each hunt's query is checked with what the runbook asks for declared before it.
         string[] asked = [.. Inputs.Select(input => input.Input.Name)];
         foreach (HuntStepViewModel hunt in Steps.OfType<HuntStepViewModel>())
@@ -852,6 +928,8 @@ public sealed partial class BuilderPageViewModel : PageViewModel, IPaletteAction
         }
 
         AddInputCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(InputProblem));
+        OnPropertyChanged(nameof(HasInputProblem));
         RunbookSettings draft = Draft(EditingId ?? StepOrder.IdFor(DraftName, Taken()));
         if (!typing)
         {

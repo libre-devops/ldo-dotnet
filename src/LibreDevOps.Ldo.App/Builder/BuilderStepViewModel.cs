@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Words;
@@ -25,6 +26,9 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>What a screen reader says for its Move down button, naming the step.</summary>
     public string DownName => AppTexts.SpokenAct.Format(new TextValue("action", AppTexts.BuilderDown.Format()), new TextValue("item", Title));
 
+    /// <summary>What a screen reader says for its card's heading, which opens and closes it: its number, its name and what it is set up to do.</summary>
+    public string HeaderName => AppTexts.BuilderStepSpoken.Format(new TextValue("number", Number), new TextValue("title", Title), new TextValue("summary", Summary));
+
     // Kept as it was written in a team's file, though the builder does not edit it.
     private readonly string? purpose;
 
@@ -35,6 +39,15 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     // The steps before it it may run only if: id, number, name and kind.
     private List<(string Id, int Number, string Title, string Kind)> offered = [];
+
+    // Its settings picked from a list, let go of with the step. Those read from the open profile
+    // (roles, workspaces) are told when the runbook runs on another; those that warn say so on the card.
+    private readonly List<(PickField Field, bool OfProfile, bool Warns)> picks = [];
+
+    // The profile the builder is open on, once the lists are given, and the one the runbook's
+    // sign-in names, or null for whichever is open.
+    private string? openProfile;
+    private string? runsOn;
 
     /// <summary>Makes the step.</summary>
     /// <param name="block">Its kind.</param>
@@ -54,17 +67,23 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             new("none", AppTexts.BuilderOnlyIfFoundNone.Format()),
             new("look", AppTexts.BuilderOnlyIfNeedsLook.Format()),
             new("fine", AppTexts.BuilderOnlyIfLooksFine.Format()),
-        ], "some"));
+        ], "some", AppTexts.BuilderOnlyIf.Format()));
         lookTests = Watched(new ChoiceRow(
         [
             new("look", AppTexts.BuilderOnlyIfNeedsLook.Format()),
             new("fine", AppTexts.BuilderOnlyIfLooksFine.Format()),
-        ], "look"));
+        ], "look", AppTexts.BuilderOnlyIf.Format()));
         OnlyIfSteps = StepsRow();
     }
 
     /// <summary>Raised when anything about it changes.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>
+    /// Raised when what keeps it from being saved may have changed though the step has not: a list
+    /// it is checked against was read. The runbook looks again, and is not marked as changed.
+    /// </summary>
+    public event EventHandler? Rechecked;
 
     /// <summary>Its kind.</summary>
     public StepBlock Block { get; }
@@ -77,7 +96,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Its own name, or empty for its kind's.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(HeaderName), nameof(RemoveName), nameof(UpName), nameof(DownName))]
     public partial string Name { get; set; }
 
     /// <summary>What its card says it is.</summary>
@@ -88,7 +107,20 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Its place in the runbook, from 1.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderName))]
     public partial int Number { get; set; }
+
+    /// <summary>
+    /// What its card says in the warning colour, open or closed: the first of its settings that the
+    /// open profile doesn't have, such as a role the person isn't eligible for. Empty when it has
+    /// them all, or nobody has looked.
+    /// </summary>
+    public virtual string Warning => picks.FirstOrDefault(pick => pick.Warns && pick.Field.IsMissing).Field is { } lacking
+        ? AppTexts.SpokenFact.Format(new TextValue("label", lacking.Label), new TextValue("value", lacking.MissingText))
+        : string.Empty;
+
+    /// <summary>Whether its card has a warning to show.</summary>
+    public bool HasWarning => Warning.Length > 0;
 
     /// <summary>Whether it is the step chosen, opened to set it up.</summary>
     [ObservableProperty]
@@ -101,8 +133,8 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <summary>Whether others wait for it: a sign-in or a role.</summary>
     public bool IsGate => Kind is "sign-in" or "pim";
 
-    /// <summary>Whether a Jira record records what it found: a hunt, an incidents, alerts, devices, expiry or approvals check.</summary>
-    public bool IsCheck => Kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals";
+    /// <summary>Whether a Jira record waits for it and records what it found: every step that lists rows, a hunt or a check.</summary>
+    public bool IsCheck => FindsRowsOf(Kind);
 
     /// <summary>Whether it records what the checks before it found in Jira: a comment on an issue, or a new issue.</summary>
     public bool IsRecord => Kind is "jira" or "jira-issue";
@@ -128,8 +160,14 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>What it runs only if, in a line for its card, or empty when it always runs.</summary>
     public string OnlyIfSummary => Condition() is { } condition
-        ? AppTexts.BuilderOnlyIfSummary.Format(new TextValue("condition", RunbookPageViewModel.ConditionWords(condition.Test, offered.FirstOrDefault(each => each.Id == condition.StepId).Title ?? condition.StepId)))
+        ? AppTexts.BuilderOnlyIfSummary.Format(new TextValue("condition", RunbookPageViewModel.ConditionWords(condition.Test, Asked(condition.StepId))))
         : string.Empty;
+
+    // The step a condition asks about, by its number and name as its chip has them, so two steps
+    // of one kind are told apart; by its id when it is no longer before this one.
+    private string Asked(string id) => offered.FirstOrDefault(each => each.Id == id) is { Id: not null } step
+        ? AppTexts.BuilderOnlyIfAsked.Format(new TextValue("number", step.Number), new TextValue("step", step.Title))
+        : id;
 
     // Whether the step it asks about lists rows; until the steps before it are known, as read.
     private bool AsksRows { get; set; } = true;
@@ -263,9 +301,77 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     /// <summary>Gives the step the profile's lists, for those of its settings picked from one.</summary>
     /// <param name="lists">The lists.</param>
-    public virtual void Use(BuilderLists lists)
+    public void Use(BuilderLists lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        openProfile = lists.OpenProfile;
+
+        // Said before the lists are given, so a step just added never takes from another profile's list.
+        Placed();
+        Take(lists);
+    }
+
+    /// <summary>
+    /// Tells it the profile its runbook's sign-in names, or null for whichever is open. The lists
+    /// are the open profile's: of a runbook set to another, nothing is said to be missing, and
+    /// each list says whose it is.
+    /// </summary>
+    /// <param name="profile">The profile's name, or null.</param>
+    public void RunsOn(string? profile)
+    {
+        if (!string.Equals(runsOn, profile, StringComparison.Ordinal))
+        {
+            runsOn = profile;
+            Placed();
+        }
+    }
+
+    /// <summary>Lets go of the profile's lists, when the step leaves the runbook: a list outlives the steps that pick from it, and would keep telling each one it was read.</summary>
+    public void Release()
+    {
+        foreach ((PickField field, _, _) in picks)
+        {
+            field.List = null;
+        }
+    }
+
+    /// <summary>Takes the lists its settings are picked from.</summary>
+    /// <param name="lists">The lists.</param>
+    protected virtual void Take(BuilderLists lists)
     {
     }
+
+    /// <summary>Whether its runbook runs on another profile than the one the builder is open on, whose lists it picks from.</summary>
+    protected bool IsElsewhere => runsOn is { Length: > 0 } named && openProfile is { Length: > 0 } here && !string.Equals(named, here, StringComparison.Ordinal);
+
+    /// <summary>A setting of its picked from a list, to be let go of with the step.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="ofProfile">Whether its list is read from the open profile, as roles and workspaces are, and Jira's are not.</param>
+    /// <param name="warns">Whether a value the list doesn't have is a warning on the card: not for a list that only holds the latest, as the open issues.</param>
+    /// <returns>The field.</returns>
+    protected PickField Picked(PickField field, bool ofProfile = false, bool warns = true)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        picks.Add((field, ofProfile, warns));
+        field.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PickField.IsMissing))
+            {
+                Warned();
+            }
+        };
+        return field;
+    }
+
+    /// <summary>Says its card's warning may have changed.</summary>
+    protected void Warned()
+    {
+        OnPropertyChanged(nameof(Warning));
+        OnPropertyChanged(nameof(HasWarning));
+    }
+
+    /// <summary>Says what keeps it from being saved may have changed, though the step has not.</summary>
+    protected void Recheck() => Rechecked?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The step as the settings file writes it.</summary>
     /// <param name="basics">What every step has.</param>
@@ -286,10 +392,16 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     {
     }
 
+    /// <summary>Told when the profile its runbook runs on, or the one the builder is open on, changed, for a step that offers something of the profile's own.</summary>
+    protected virtual void Moved()
+    {
+    }
+
     /// <summary>Says it changed: its summary, and to the runbook.</summary>
     protected void Touch()
     {
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(HeaderName));
         OnPropertyChanged(nameof(OnlyIfSummary));
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -318,6 +430,18 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         new(HuntWindows.Name(HuntWindow.LastWeek), AppTexts.HuntWindowWeek.Format()),
         new(HuntWindows.Name(HuntWindow.LastMonth), AppTexts.HuntWindowMonth.Format()),
     ];
+
+    /// <summary>A chip's words for a number of days: "30 days", and a number written by hand the same way.</summary>
+    /// <param name="days">The number, as the chip keeps it.</param>
+    /// <returns>The words.</returns>
+    protected static string DaysWords(string days) =>
+        int.TryParse(days, NumberStyles.None, CultureInfo.InvariantCulture, out int count) ? AppTexts.BuilderDaysChip.FormatCount(count) : days;
+
+    /// <summary>A chip's words for a number of hours: "24 hours", and a number written by hand the same way.</summary>
+    /// <param name="hours">The number, as the chip keeps it.</param>
+    /// <returns>The words.</returns>
+    protected static string HoursWords(string hours) =>
+        int.TryParse(hours, NumberStyles.None, CultureInfo.InvariantCulture, out int count) ? AppTexts.BuilderHoursChip.FormatCount(count) : hours;
 
     /// <summary>The chips for what a check expects.</summary>
     /// <returns>The chips.</returns>
@@ -356,7 +480,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
         option => IsWorkspace(option, held().Trim()),
         () => held().Trim(),
         option => choose(option.Value),
-        new PickWords(AppTexts.BuilderPickWorkspaceMissing, AppTexts.BuilderPickWorkspacesNone, AppTexts.BuilderPickNoProfile));
+        new PickWords(AppTexts.BuilderPickWorkspaceMissing, AppTexts.BuilderPickWorkspacesNone, AppTexts.BuilderPickNoProfile, AppTexts.BuilderPickWorkspacePrompt));
 
     /// <summary>A workspace as typed, or null when none is or it names none: the step's problem says which.</summary>
     /// <param name="text">What was typed.</param>
@@ -385,6 +509,23 @@ public abstract partial class BuilderStepViewModel : ObservableObject
 
     partial void OnNameChanged(string value) => Touch();
 
+    // Where the runbook runs, or the open profile, changed: each list read from the open profile says whose it is.
+    private void Placed()
+    {
+        string note = IsElsewhere
+            ? AppTexts.BuilderPickElsewhere.Format(new TextValue("open", openProfile!), new TextValue("profile", runsOn!))
+            : string.Empty;
+        foreach ((PickField field, bool ofProfile, _) in picks)
+        {
+            if (ofProfile)
+            {
+                field.Elsewhere = note;
+            }
+        }
+
+        Moved();
+    }
+
     private static void Pick(ChoiceRow row, string value)
     {
         if (row.Choices.FirstOrDefault(choice => choice.Value == value) is { } choice)
@@ -397,7 +538,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     // its chip, by its id, until another is chosen, and the runbook's problem says so.
     private ChoiceRow StepsRow()
     {
-        ChoiceRow row = new([new(string.Empty, AppTexts.BuilderOnlyIfAlways.Format()), .. offered.Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))], OnlyIfStep);
+        ChoiceRow row = new([new(string.Empty, AppTexts.BuilderOnlyIfAlways.Format()), .. offered.Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))], OnlyIfStep, AppTexts.BuilderOnlyIf.Format());
         row.Changed += (_, _) =>
         {
             OnlyIfStep = row.Value;
@@ -422,6 +563,16 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     }
 
     // Whether a choice is the workspace held, which may be kept by its name, resource ID or Workspace ID.
+    /// <summary>The name of a workspace the profile's settings give by any of its names, once the list is read and holds it; as given until then.</summary>
+    /// <param name="field">The field whose list is looked in.</param>
+    /// <param name="held">The workspace, by its name, resource ID or workspace ID.</param>
+    /// <returns>The name.</returns>
+    protected static string WorkspaceName(PickField field, string held)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return field.List?.Options.FirstOrDefault(option => IsWorkspace(option, held))?.Text ?? held;
+    }
+
     private static bool IsWorkspace(PickOption option, string held) =>
         held.Length == 0
             ? option.Value.Length == 0

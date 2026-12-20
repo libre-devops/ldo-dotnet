@@ -1,7 +1,10 @@
 using LibreDevOps.Ldo.App.Builder;
 using LibreDevOps.Ldo.App.Tests.Pim;
+using LibreDevOps.Ldo.App.Tests.Shell;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Demo;
+using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using Microsoft.Extensions.Time.Testing;
@@ -70,5 +73,71 @@ public sealed class BuilderListsTests : IDisposable
         await lists.Projects!.WantAsync();
         await lists.Issues!.WantAsync();
         Assert.AreEqual(("Task", 2, 7), (soc.Options[0].Value, lists.Projects.Options.Count, lists.Issues.Options.Count));
+    }
+
+    // The profile's own workspace is what a stale tables check left to "Profile default" runs in.
+    [TestMethod]
+    public void The_open_profiles_own_workspace_is_known_and_a_profile_without_one_has_none()
+    {
+        Assert.AreEqual(DemoTenant.WorkspaceId, BuilderLists.For(sessions.For(DemoTenant.Profile), null).DefaultWorkspace);
+        Assert.IsNull(BuilderLists.For(sessions.For(DemoTenant.Profile with { Name = "bare", Workspace = null }), null).DefaultWorkspace);
+        Assert.AreEqual((null, null), (new BuilderLists().DefaultWorkspace, new BuilderLists(defaultWorkspace: string.Empty).DefaultWorkspace));
+    }
+
+    // The builder is often opened before the person has signed in, when every list fails. Signing
+    // in reads again what a step wanted, so nobody has to press Refresh on each list.
+    [TestMethod]
+    public async Task Signing_in_reads_again_the_lists_a_step_wanted_and_could_not_have()
+    {
+        ScriptedCredentials credentials = new(clock, network.Me, TokenAnswer.NeedsPerson);
+        using ProfileSessions signedOut = new(DemoTenant.Parts(clock, network) with { Credentials = credentials });
+        ProfileSession session = signedOut.For(DemoTenant.Profile);
+        _ = await session.SignIn.CheckAsync(CancellationToken.None);
+        BuilderLists lists = BuilderLists.For(session, null);
+
+        await lists.Roles!.WantAsync();
+
+        // Each area says it could not be read, so the list is there, empty and not whole.
+        Assert.AreEqual((false, 0, true), (lists.Roles.IsWhole, lists.Roles.Options.Count, lists.Roles.HasStatus));
+
+        // Still signed out after a check: nothing is read for that.
+        _ = await session.SignIn.CheckAsync(CancellationToken.None);
+
+        Assert.AreEqual((false, false), (lists.Roles.IsLoading, lists.Roles.IsWhole));
+
+        _ = await session.SignIn.SignInAsync(null, CancellationToken.None);
+
+        Assert.IsTrue(lists.Roles.IsLoading || lists.Roles.IsWhole, "Signing in started the read: nobody asked for it again.");
+        await lists.Roles.WantAsync();
+        Assert.AreEqual((true, 12, string.Empty), (lists.Roles.IsWhole, lists.Roles.Options.Count, lists.Roles.StatusText));
+        Assert.IsFalse(lists.Workspaces!.IsRead, "No step wanted the workspaces: they are not read for a sign-in.");
+
+        // Signed in already, a check that finds the same reads nothing again.
+        int asked = network.Asked.Count;
+        _ = await session.SignIn.CheckAsync(CancellationToken.None);
+        lists.ReadMicrosoftAgain();
+
+        Assert.IsEmpty(network.Asked.Skip(asked).Where(url => url.Contains("roleEligibility", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [TestMethod]
+    public async Task A_jira_token_added_reads_again_the_jira_lists_a_step_wanted_and_could_not_have()
+    {
+        AtlassianSession jira = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network) with { Secrets = new MemorySecretStore() });
+        BuilderLists lists = BuilderLists.For(sessions.For(DemoTenant.Profile), jira);
+        PickList types = lists.IssueTypes("SOC")!;
+
+        await lists.Projects!.WantAsync();
+        await types.WantAsync();
+
+        Assert.AreEqual((false, false), (lists.Projects.IsRead, types.IsRead));
+
+        _ = await jira.SignIn.UseTokenAsync(DemoJiraSite.Token, CancellationToken.None);
+
+        Assert.IsTrue(lists.Projects.IsLoading || lists.Projects.IsRead, "The token started the read: nobody asked for it again.");
+        Assert.IsTrue(types.IsLoading || types.IsRead, "And each project's issue types with it.");
+        await lists.Projects.AgainAsync();
+        await types.AgainAsync();
+        Assert.AreEqual((2, "Task", false), (lists.Projects.Options.Count, types.Options[0].Value, lists.Issues!.IsRead));
     }
 }

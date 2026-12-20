@@ -57,14 +57,14 @@ public sealed partial class SignInStepViewModel : BuilderStepViewModel
     {
         isNew = signIn is null;
         Profile = signIn?.Profile ?? string.Empty;
-        ProfileField = new PickField(
+        ProfileField = Picked(new PickField(
             "BuilderSignInProfile",
             AppTexts.BuilderProfile.Format(),
             [new PickOption(string.Empty, AppTexts.BuilderPickAnyProfile.Format(), AppTexts.BuilderPickAnyProfileDetail.Format())],
             option => string.Equals(option.Value, Profile, StringComparison.Ordinal),
             () => Profile,
             option => Profile = option.Value,
-            new PickWords(AppTexts.BuilderPickProfileMissing, AppTexts.BuilderPickProfilesNone, AppTexts.BuilderPickNoProfile));
+            new PickWords(AppTexts.BuilderPickProfileMissing, AppTexts.BuilderPickProfilesNone, AppTexts.BuilderPickNoProfile, AppTexts.BuilderPickProfilePrompt)));
     }
 
     /// <summary>The profile, picked from the app's own: Any profile first.</summary>
@@ -83,6 +83,9 @@ public sealed partial class SignInStepViewModel : BuilderStepViewModel
     /// <summary>Whether there is anything to say under the profile.</summary>
     public bool HasProfileNote => ProfileNote.Length > 0;
 
+    /// <summary>What its card says in the warning colour: a profile the settings file doesn't have, or that it runs on another profile than the one open.</summary>
+    public override string Warning => base.Warning is { Length: > 0 } missing ? missing : ProfileNote;
+
     /// <inheritdoc />
     public override string Summary => Profile.Length > 0
         ? AppTexts.BuilderSignInSummary.Format(new TextValue("profile", Profile))
@@ -92,7 +95,7 @@ public sealed partial class SignInStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics) => new SignInStepSettings(basics, Profile.Length > 0 ? Profile : null);
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
         open = lists.OpenProfile;
@@ -107,12 +110,14 @@ public sealed partial class SignInStepViewModel : BuilderStepViewModel
         ProfileField.List = lists.Profiles;
         OnPropertyChanged(nameof(ProfileNote));
         OnPropertyChanged(nameof(HasProfileNote));
+        Warned();
     }
 
     partial void OnProfileChanged(string value)
     {
         Touch();
         ProfileField?.Refresh();
+        Warned();
     }
 }
 
@@ -141,18 +146,25 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
                 new("4h", AppTexts.BuilderDurationHours.FormatCount(4)),
                 new("8h", AppTexts.BuilderDurationHours.FormatCount(8)),
             ],
-            role?.Duration ?? string.Empty));
+            role?.Duration ?? string.Empty,
+            AppTexts.BuilderDuration.Format()));
         Role = role?.Role ?? string.Empty;
         Scope = role?.Scope ?? string.Empty;
         Reason = role?.Reason ?? AppTexts.BuilderDefaultReason.Format();
-        RoleField = new PickField(
-            "BuilderPimRole",
-            AppTexts.BuilderRole.Format(),
-            [],
-            IsRole,
-            Held,
-            Choose,
-            new PickWords(AppTexts.BuilderPickRoleMissing, AppTexts.BuilderPickRolesNone, AppTexts.BuilderPickNoProfile));
+        RoleField = Picked(
+            new PickField(
+                "BuilderPimRole",
+                AppTexts.BuilderRole.Format(),
+                [],
+                IsRole,
+                Held,
+                Choose,
+                new PickWords(AppTexts.BuilderPickRoleMissing, AppTexts.BuilderPickRolesNone, AppTexts.BuilderPickNoProfile, AppTexts.BuilderPickRolePrompt))
+            {
+                // With one eligible role there is nothing else a new step could activate.
+                TakesTheOnlyOne = role is null,
+            },
+            ofProfile: true);
     }
 
     /// <summary>The role, picked from those the person is eligible for.</summary>
@@ -202,7 +214,7 @@ public sealed partial class PimStepViewModel : BuilderStepViewModel
     }
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
         RoleField.List = lists.Roles;
@@ -256,6 +268,9 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     // The most columns a hunt is given, as the settings file allows.
     private const int MostUses = 5;
 
+    // The longest a column's name may be, as the settings file allows.
+    private const int LongestColumn = 128;
+
     // Set once the query and the workspace are both in place, so the first check sees them together.
     private readonly bool made;
 
@@ -266,8 +281,8 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     public HuntStepViewModel(string id, HuntStepSettings? hunt = null, string? purpose = null)
         : base(StepBlock.Of("hunt"), id, hunt?.Basics.Name, purpose)
     {
-        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay)));
-        Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any"));
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(hunt?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
+        Expect = Watched(new ChoiceRow(Expects(), RunbookJson.ExpectName(hunt?.Expect ?? HuntExpect.Anything) ?? "any", AppTexts.BuilderExpect.Format()));
         Findings = [];
         Uses = [.. (hunt?.Uses ?? []).Select(use => new HuntUseViewModel(use))];
         UseColumnTyped = string.Empty;
@@ -276,7 +291,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         StepChosen();
         Query = hunt?.Query ?? string.Empty;
         Workspace = hunt?.Workspace?.Value ?? string.Empty;
-        WorkspaceField = WorkspacePick("BuilderHuntWorkspace", AppTexts.BuilderPickXdr.Format(), () => Workspace, workspace => Workspace = workspace);
+        WorkspaceField = Picked(WorkspacePick("BuilderHuntWorkspace", AppTexts.BuilderPickXdr.Format(), () => Workspace, workspace => Workspace = workspace), ofProfile: true);
         made = true;
         CheckQuery();
     }
@@ -341,7 +356,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
         {
             Asked = [.. names];
             CheckQuery();
-            AddUseCommand.NotifyCanExecuteChanged();
+            CanAddChanged();
         }
     }
 
@@ -365,15 +380,29 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     /// <summary>The column typed, for a hunt.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddUseCommand))]
+    [NotifyPropertyChangedFor(nameof(UseProblem), nameof(HasUseProblem))]
     public partial string UseColumnTyped { get; set; }
 
     /// <summary>What the query will call the list.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddUseCommand))]
+    [NotifyPropertyChangedFor(nameof(UseProblem), nameof(HasUseProblem))]
     public partial string UseName { get; set; }
 
     // The column chosen or typed.
     private string UseColumn => UseColumns?.Value ?? UseColumnTyped.Trim();
+
+    /// <summary>Why the column can't be added as it stands, said under Add while it is disabled; empty when it can, or nothing is typed yet.</summary>
+    public string UseProblem =>
+        Uses.Count >= MostUses ? AppTexts.BuilderUseFull.Format(new TextValue("count", MostUses))
+        : UseSteps.Value.Length == 0 || UseColumn.Length == 0 || UseName.Trim().Length == 0 ? string.Empty
+        : UseColumn.Length > LongestColumn ? AppTexts.BuilderUseColumnLong.Format(new TextValue("count", LongestColumn))
+        : !HuntInput.IsName(UseName.Trim()) ? AppTexts.BuilderNameShape.Format()
+        : Uses.Any(use => use.Use.Name == UseName.Trim()) || Asked.Contains(UseName.Trim(), StringComparer.Ordinal) ? AppTexts.BuilderNameTaken.Format(new TextValue("name", UseName.Trim()))
+        : string.Empty;
+
+    /// <summary>Whether there is a reason to show under Add.</summary>
+    public bool HasUseProblem => UseProblem.Length > 0;
 
     /// <summary>The Log Analytics (or Sentinel) workspace it runs in, by any of its names; empty for Defender XDR.</summary>
     [ObservableProperty]
@@ -454,7 +483,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         List<BuilderChoice> steps = [.. Earlier.Where(step => FindsRowsOf(step.Kind)).Select(step => new BuilderChoice(step.Id, StepChip(step.Number, step.Title)))];
         string chosen = UseSteps is { } row && steps.Any(step => step.Value == row.Value) ? row.Value : steps.LastOrDefault()?.Value ?? string.Empty;
-        ChoiceRow chips = new(steps, chosen);
+        ChoiceRow chips = new(steps, chosen, AppTexts.BuilderUses.Format());
         chips.Changed += (_, _) => StepChosen();
         return chips;
     }
@@ -475,7 +504,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
             return null;
         }
 
-        ChoiceRow row = new(columns.Select(column => new BuilderChoice(column, column)), columns[0]);
+        ChoiceRow row = new(columns.Select(column => new BuilderChoice(column, column)), columns[0], AppTexts.BuilderUseColumn.Format());
         row.Changed += (_, _) => Default();
         return row;
     }
@@ -485,13 +514,21 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     {
         string joined = new([.. $"{UseSteps.Value}_{UseColumn}".Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')]);
         UseName = joined.Length > 0 && char.IsAsciiDigit(joined[0]) ? "_" + joined : joined;
-        AddUseCommand.NotifyCanExecuteChanged();
+        CanAddChanged();
     }
 
     private bool CanAddUse() =>
-        UseSteps.Value.Length > 0 && UseColumn.Length > 0 && UseColumn.Length <= 128 && Uses.Count < MostUses
+        UseSteps.Value.Length > 0 && UseColumn.Length > 0 && UseColumn.Length <= LongestColumn && Uses.Count < MostUses
         && HuntInput.IsName(UseName.Trim()) && Uses.All(use => use.Use.Name != UseName.Trim())
         && !Asked.Contains(UseName.Trim(), StringComparer.Ordinal);
+
+    // Whether Add can be pressed changed, and so may the reason it can't.
+    private void CanAddChanged()
+    {
+        AddUseCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(UseProblem));
+        OnPropertyChanged(nameof(HasUseProblem));
+    }
 
     [RelayCommand(CanExecute = nameof(CanAddUse))]
     private void AddUse()
@@ -515,7 +552,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     private void Used()
     {
         OnPropertyChanged(nameof(ShowsUses));
-        AddUseCommand.NotifyCanExecuteChanged();
+        CanAddChanged();
         CheckQuery();
         Touch();
     }
@@ -538,7 +575,7 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
     }
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
         WorkspaceField.List = lists.Workspaces;
@@ -555,7 +592,7 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
     public IncidentsStepViewModel(string id, IncidentsStepSettings? incidents = null, string? purpose = null)
         : base(StepBlock.Of("incidents"), id, incidents?.Basics.Name, purpose)
     {
-        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(incidents?.Window ?? HuntWindow.LastDay)));
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(incidents?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
         Severity = Watched(new ChoiceRow(
             [
                 new("high", IncidentWords.Severity("high")),
@@ -563,11 +600,14 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
                 new("low", IncidentWords.Severity("low")),
                 new(string.Empty, AppTexts.BuilderSeverityAny.Format()),
             ],
-            incidents is null ? "high" : incidents.Severity ?? string.Empty));
+            incidents is null ? "high" : incidents.Severity ?? string.Empty,
+            AppTexts.BuilderSeverity.Format(),
+            IncidentWords.Severity));
         Status = Watched(new ChoiceRow(
             [new("open", AppTexts.BuilderStatusOpen.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
-            incidents?.OpenOnly is false ? "any" : "open"));
-        Expect = Watched(new ChoiceRow(Expects(), incidents is null ? "none" : RunbookJson.ExpectName(incidents.Expect) ?? "any"));
+            incidents?.OpenOnly is false ? "any" : "open",
+            AppTexts.BuilderStatus.Format()));
+        Expect = Watched(new ChoiceRow(Expects(), incidents is null ? "none" : RunbookJson.ExpectName(incidents.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
     }
 
     /// <summary>The window it reads.</summary>
@@ -620,7 +660,7 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
     public AlertsStepViewModel(string id, AlertsStepSettings? alerts = null, string? purpose = null)
         : base(StepBlock.Of("alerts"), id, alerts?.Basics.Name, purpose)
     {
-        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(alerts?.Window ?? HuntWindow.LastDay)));
+        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(alerts?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
         Severity = Watched(new ChoiceRow(
             [
                 new("high", IncidentWords.Severity("high")),
@@ -628,11 +668,14 @@ public sealed class AlertsStepViewModel : BuilderStepViewModel
                 new("low", IncidentWords.Severity("low")),
                 new(string.Empty, AppTexts.BuilderSeverityAny.Format()),
             ],
-            alerts is null ? "high" : alerts.Severity ?? string.Empty));
+            alerts is null ? "high" : alerts.Severity ?? string.Empty,
+            AppTexts.BuilderSeverity.Format(),
+            IncidentWords.Severity));
         Status = Watched(new ChoiceRow(
             [new("open", AppTexts.BuilderStatusUnresolved.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
-            alerts?.OpenOnly is false ? "any" : "open"));
-        Expect = Watched(new ChoiceRow(Expects(), alerts is null ? "none" : RunbookJson.ExpectName(alerts.Expect) ?? "any"));
+            alerts?.OpenOnly is false ? "any" : "open",
+            AppTexts.BuilderStatus.Format()));
+        Expect = Watched(new ChoiceRow(Expects(), alerts is null ? "none" : RunbookJson.ExpectName(alerts.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
     }
 
     /// <summary>The window it reads.</summary>
@@ -687,8 +730,10 @@ public sealed class DevicesStepViewModel : BuilderStepViewModel
     {
         Days = Watched(new ChoiceRow(
             [Chip(7), Chip(30), Chip(90)],
-            (devices?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
-        Expect = Watched(new ChoiceRow(Expects(), devices is null ? "none" : RunbookJson.ExpectName(devices.Expect) ?? "any"));
+            (devices?.Days ?? 30).ToString(CultureInfo.InvariantCulture),
+            AppTexts.BuilderDays.Format(),
+            DaysWords));
+        Expect = Watched(new ChoiceRow(Expects(), devices is null ? "none" : RunbookJson.ExpectName(devices.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
     }
 
     /// <summary>How many days without a report makes a device stale.</summary>
@@ -704,7 +749,7 @@ public sealed class DevicesStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics) =>
         new DevicesStepSettings(basics, int.Parse(Days.Value, CultureInfo.InvariantCulture), ExpectOf(Expect.Value));
 
-    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), DaysWords(days.ToString(CultureInfo.InvariantCulture)));
 }
 
 /// <summary>A step that finds the app secrets and certificates, and the profile's vault items, that have ended or end soon.</summary>
@@ -719,13 +764,16 @@ public sealed class ExpiryStepViewModel : BuilderStepViewModel
     {
         Days = Watched(new ChoiceRow(
             [Chip(7), Chip(30), Chip(90)],
-            (expiry?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
+            (expiry?.Days ?? 30).ToString(CultureInfo.InvariantCulture),
+            AppTexts.BuilderWithin.Format(),
+            DaysWords));
         Apps = Watched(new ChoiceRow(
             [
                 new("registrations", AppTexts.BuilderAppsRegistrations.Format()),
                 new("enterprise", AppTexts.BuilderAppsEnterprise.Format()),
             ],
-            expiry?.ServicePrincipals == true ? "enterprise" : "registrations"));
+            expiry?.ServicePrincipals == true ? "enterprise" : "registrations",
+            AppTexts.BuilderApps.Format()));
     }
 
     /// <summary>How many days ahead counts as ending soon.</summary>
@@ -743,7 +791,7 @@ public sealed class ExpiryStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics) =>
         new ExpiryStepSettings(basics, int.Parse(Days.Value, CultureInfo.InvariantCulture), Apps.Value == "enterprise");
 
-    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+    private static BuilderChoice Chip(int days) => new(days.ToString(CultureInfo.InvariantCulture), DaysWords(days.ToString(CultureInfo.InvariantCulture)));
 }
 
 /// <summary>A step that reads how each subscription stands in Defender for Cloud.</summary>
@@ -761,7 +809,8 @@ public sealed class DefenderForCloudStepViewModel : BuilderStepViewModel
                 new("medium", AppTexts.BuilderCloudMedium.Format()),
                 new("low", AppTexts.BuilderCloudAny.Format()),
             ],
-            cloud?.Severity ?? "high"));
+            cloud?.Severity ?? "high",
+            AppTexts.BuilderSeverity.Format()));
 
     /// <summary>The least severe counted.</summary>
     public ChoiceRow Severity { get; }
@@ -790,13 +839,31 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
     {
         Days = Watched(new ChoiceRow(
             [DaysChip(7), DaysChip(30), DaysChip(90)],
-            (ingestion?.Days ?? 30).ToString(CultureInfo.InvariantCulture)));
+            (ingestion?.Days ?? 30).ToString(CultureInfo.InvariantCulture),
+            AppTexts.BuilderLooksBack.Format(),
+            DaysWords));
         QuietAfter = Watched(new ChoiceRow(
             [HoursChip(6), HoursChip(24), HoursChip(48)],
-            (ingestion?.QuietHours ?? 24).ToString(CultureInfo.InvariantCulture)));
+            (ingestion?.QuietHours ?? 24).ToString(CultureInfo.InvariantCulture),
+            AppTexts.BuilderQuietAfter.Format(),
+            HoursWords));
+        Days.Changed += (_, _) => Fit();
+        QuietAfter.Changed += (_, _) => Fit();
         Workspace = ingestion?.Workspace?.Value ?? string.Empty;
-        WorkspaceField = WorkspacePick("BuilderIngestionWorkspace", AppTexts.BuilderPickProfileWorkspace.Format(), () => Workspace, workspace => Workspace = workspace);
+        WorkspaceField = Picked(WorkspacePick("BuilderIngestionWorkspace", AppTexts.BuilderPickProfileWorkspace.Format(), () => Workspace, workspace => Workspace = workspace), ofProfile: true);
+
+        // With no workspace of the profile's own and one to pick, a new step takes it.
+        WorkspaceField.TakesTheOnlyOne = ingestion is null;
+
+        // The profile's own workspace is said by its name once the list that has it is read.
+        WorkspaceField.ListRead += (_, _) => Moved();
     }
+
+    // The open profile's own workspace, once the lists are given: null when it has none.
+    private string? profileWorkspace;
+
+    // Whether the lists were given, so it is known whether the open profile has a workspace of its own.
+    private bool given;
 
     /// <summary>The workspace, picked from the profile's: the profile's own first.</summary>
     public PickField WorkspaceField { get; }
@@ -818,7 +885,12 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
 
     /// <inheritdoc />
     public override string? Problem() =>
-        Workspace.Trim().Length > 0 && WorkspaceFrom(Workspace) is null ? Numbered(AppTexts.BuilderProblemIngestionWorkspace) : null;
+        Workspace.Trim().Length > 0 && WorkspaceFrom(Workspace) is null ? Numbered(AppTexts.BuilderProblemIngestionWorkspace)
+        : Workspace.Trim().Length == 0 && NoDefault ? Numbered(AppTexts.BuilderProblemNoDefaultWorkspace)
+        : null;
+
+    // Whether it is left to the profile's own workspace on a profile known to have none: it would fail at every run.
+    private bool NoDefault => given && profileWorkspace is null && !IsElsewhere;
 
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics)
@@ -829,15 +901,49 @@ public sealed partial class IngestionStepViewModel : BuilderStepViewModel
         return new IngestionStepSettings(basics, WorkspaceFrom(Workspace), days, hours);
     }
 
-    private static BuilderChoice DaysChip(int days) => new(days.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderDaysChip.Format(new TextValue("days", days)));
+    private static BuilderChoice DaysChip(int days) => new(days.ToString(CultureInfo.InvariantCulture), DaysWords(days.ToString(CultureInfo.InvariantCulture)));
 
-    private static BuilderChoice HoursChip(int hours) => new(hours.ToString(CultureInfo.InvariantCulture), AppTexts.BuilderHoursChip.Format(new TextValue("hours", hours)));
+    private static BuilderChoice HoursChip(int hours) => new(hours.ToString(CultureInfo.InvariantCulture), HoursWords(hours.ToString(CultureInfo.InvariantCulture)));
+
+    // A quiet time as long as the window could never be met. When the window is made shorter than
+    // the quiet time, or a quiet time longer than the window is picked, the longest chip that fits
+    // is chosen, so the card, the chips and the file all say the same.
+    private void Fit()
+    {
+        int limit = (int.Parse(Days.Value, CultureInfo.InvariantCulture) * 24) - 1;
+        if (int.Parse(QuietAfter.Value, CultureInfo.InvariantCulture) > limit
+            && QuietAfter.Choices.Where(choice => int.Parse(choice.Value, CultureInfo.InvariantCulture) <= limit).MaxBy(choice => int.Parse(choice.Value, CultureInfo.InvariantCulture)) is { } fits)
+        {
+            QuietAfter.ChooseCommand.Execute(fits);
+        }
+    }
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
+        given = true;
+        profileWorkspace = lists.DefaultWorkspace;
+        Moved();
         WorkspaceField.List = lists.Workspaces;
+    }
+
+    /// <inheritdoc />
+    protected override void Moved()
+    {
+        // "Profile default" names the open profile's own workspace when the runbook runs there. On
+        // a profile with none it is not offered, as it would name nothing. Of a runbook set to
+        // another profile it is offered bare: that profile's workspace is not this one's.
+        if (WorkspaceField is not { } field)
+        {
+            return;
+        }
+
+        string first = AppTexts.BuilderPickProfileWorkspace.Format();
+        field.Offer(
+            !given || IsElsewhere ? [new PickOption(string.Empty, first, string.Empty)]
+            : profileWorkspace is { } own ? [new PickOption(string.Empty, first, WorkspaceName(field, own))]
+            : []);
     }
 
     partial void OnWorkspaceChanged(string value)
@@ -859,14 +965,17 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
         : base(StepBlock.Of("jira"), id, name, purpose)
     {
         Issue = issue ?? string.Empty;
-        IssueField = new PickField(
-            "BuilderJiraIssue",
-            AppTexts.BuilderIssue.Format(),
-            [],
-            option => string.Equals(option.Value, Issue.Trim(), StringComparison.OrdinalIgnoreCase),
-            () => Issue.Trim().ToUpperInvariant(),
-            option => Issue = option.Value,
-            new PickWords(AppTexts.BuilderPickIssueMissing, AppTexts.BuilderPickIssuesNone, AppTexts.BuilderPickNoJira));
+        // The list holds only the open issues updated most lately, so an issue it lacks is no warning.
+        IssueField = Picked(
+            new PickField(
+                "BuilderJiraIssue",
+                AppTexts.BuilderIssue.Format(),
+                [],
+                option => string.Equals(option.Value, Issue.Trim(), StringComparison.OrdinalIgnoreCase),
+                () => Issue.Trim().ToUpperInvariant(),
+                option => Issue = option.Value,
+                new PickWords(AppTexts.BuilderPickIssueMissing, AppTexts.BuilderPickIssuesNone, AppTexts.BuilderPickNoJira, AppTexts.BuilderPickIssuePrompt)),
+            warns: false);
     }
 
     /// <summary>The issue, picked from the open issues.</summary>
@@ -899,7 +1008,7 @@ public sealed partial class JiraRecordStepViewModel : BuilderStepViewModel
     protected override StepSettings Settings(StepBasics basics) => new JiraStepSettings(basics, Issue.Trim().ToUpperInvariant());
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         ArgumentNullException.ThrowIfNull(lists);
         IssueField.List = lists.Issues;
@@ -921,6 +1030,11 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
     // The profile's lists, once the builder gives them: a project picked asks them for its issue types.
     private BuilderLists? lists;
 
+    // Whether the issue type follows the project: for a step just added, whose Task nobody chose,
+    // and once the person picks a project here. A step read from a runbook keeps the type it was
+    // written with, and says so when its project has no such type.
+    private bool follows;
+
     /// <summary>Makes the step.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="raise">The step as written, or null for a new step.</param>
@@ -928,25 +1042,35 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
     public JiraIssueStepViewModel(string id, JiraIssueStepSettings? raise = null, string? purpose = null)
         : base(StepBlock.Of("jira-issue"), id, raise?.Basics.Name, purpose)
     {
+        follows = raise is null;
         Project = raise?.Project ?? string.Empty;
         Type = raise?.Type ?? JiraIssueStepSettings.DefaultType;
         Labels = string.Join(' ', raise?.Labels ?? []);
-        ProjectField = new PickField(
+        ProjectField = Picked(new PickField(
             "BuilderJiraProject",
             AppTexts.BuilderProject.Format(),
             [],
             option => string.Equals(option.Value, Project.Trim(), StringComparison.OrdinalIgnoreCase),
             () => Project.Trim().ToUpperInvariant(),
-            option => Project = option.Value,
-            new PickWords(AppTexts.BuilderPickProjectMissing, AppTexts.BuilderPickProjectsNone, AppTexts.BuilderPickNoJira));
-        TypeField = new PickField(
+            option =>
+            {
+                follows = true;
+                Project = option.Value;
+            },
+            new PickWords(AppTexts.BuilderPickProjectMissing, AppTexts.BuilderPickProjectsNone, AppTexts.BuilderPickNoJira, AppTexts.BuilderPickProjectPrompt))
+        {
+            // With one project the account can see there is nowhere else a new step could create its issue.
+            TakesTheOnlyOne = raise is null,
+        });
+        TypeField = Picked(new PickField(
             "BuilderJiraType",
             AppTexts.BuilderIssueType.Format(),
             [],
             option => string.Equals(option.Value, Type.Trim(), StringComparison.OrdinalIgnoreCase),
             () => Type.Trim(),
             option => Type = option.Value,
-            new PickWords(AppTexts.BuilderPickTypeMissing, AppTexts.BuilderPickTypesNone, AppTexts.BuilderPickTypesNoProject));
+            new PickWords(AppTexts.BuilderPickTypeMissing, AppTexts.BuilderPickTypesNone, AppTexts.BuilderPickTypesNoProject, AppTexts.BuilderPickTypePrompt)));
+        TypeField.ListRead += (_, _) => TypeRead();
     }
 
     /// <summary>The project, picked from those the account can see.</summary>
@@ -989,6 +1113,12 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
             return Numbered(AppTexts.BuilderProblemIssueType);
         }
 
+        // The project's issue types are read as the run reads them: a type it lacks fails every run.
+        if (TypeField.IsMissing)
+        {
+            return AppTexts.BuilderProblemTypeMissing.Format(new TextValue("number", Number), new TextValue("project", Project.Trim().ToUpperInvariant()), new TextValue("type", Type.Trim()));
+        }
+
         string[] labels = LabelList();
         return labels.Length > MostLabels || !labels.All(JiraNewIssues.IsLabel) ? Numbered(AppTexts.BuilderProblemLabels) : null;
     }
@@ -1005,11 +1135,27 @@ public sealed partial class JiraIssueStepViewModel : BuilderStepViewModel
     private string[] LabelList() => Labels.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     /// <inheritdoc />
-    public override void Use(BuilderLists lists)
+    protected override void Take(BuilderLists lists)
     {
         this.lists = lists ?? throw new ArgumentNullException(nameof(lists));
+
+        // Without a Jira site there is no project to pick first: the type says what the project does.
+        TypeField.Words = TypeField.Words with { NoList = lists.HasJira ? AppTexts.BuilderPickTypesNoProject : AppTexts.BuilderPickNoJira };
         ProjectField.List = lists.Projects;
         TypeField.List = lists.IssueTypes(Project);
+    }
+
+    // The project's issue types are read. A type that follows the project and that the project
+    // lacks becomes Task where it has one, else its first; one that was written stays, and what
+    // stops the save is looked at again either way.
+    private void TypeRead()
+    {
+        if (follows && TypeField.IsMissing && TypeField.List is { Options: [PickOption first, ..] types })
+        {
+            Type = (types.FirstOrDefault(type => string.Equals(type.Value, JiraIssueStepSettings.DefaultType, StringComparison.OrdinalIgnoreCase)) ?? first).Value;
+        }
+
+        Recheck();
     }
 
     partial void OnProjectChanged(string value)

@@ -9,8 +9,9 @@ namespace LibreDevOps.Ldo.App.Builder;
 
 /// <summary>
 /// What the profile has of one kind, such as its eligible roles, read once when a step first wants
-/// it and shared by every step that picks from it. A list the app knows without asking a service,
-/// such as its own profiles, is made with <see cref="Known" />: it is never read.
+/// it and shared by every step that picks from it. A read that failed is tried again the next time
+/// a step wants it. A list the app knows without asking a service, such as its own profiles, is
+/// made with <see cref="Known" />: it is never read.
 /// </summary>
 public sealed partial class PickList : ObservableObject
 {
@@ -27,7 +28,7 @@ public sealed partial class PickList : ObservableObject
     public static PickList Known(IReadOnlyList<PickOption> options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        PickList list = new(_ => Task.FromResult(new PickRead(options))) { IsKnown = true, IsRead = true, reading = Task.CompletedTask };
+        PickList list = new(_ => Task.FromResult(new PickRead(options))) { IsKnown = true, IsRead = true, IsWhole = true, reading = Task.CompletedTask };
         foreach (PickOption option in options)
         {
             list.Options.Add(option);
@@ -48,6 +49,12 @@ public sealed partial class PickList : ObservableObject
     /// <summary>Whether it has been read at least once.</summary>
     public bool IsRead { get; private set; }
 
+    /// <summary>
+    /// Whether the last read gave all of it. When part could not be read (the Azure roles, say)
+    /// the list is short, and a value it lacks cannot be said to be missing.
+    /// </summary>
+    public bool IsWhole { get; private set; }
+
     /// <summary>Whether it is being read.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(HasStatus))]
@@ -65,9 +72,19 @@ public sealed partial class PickList : ObservableObject
     /// <summary>Whether there is anything to say under the list.</summary>
     public bool HasStatus => StatusText.Length > 0;
 
-    /// <summary>Starts the first read, if none has started: every step that wants it shares it.</summary>
+    /// <summary>
+    /// Starts the first read, if none has started: every step that wants it shares it. A read that
+    /// ended without the list, as before the person signed in, is started again.
+    /// </summary>
     /// <returns>The read.</returns>
-    public Task WantAsync() => reading ??= ReadAsync();
+    public Task WantAsync() => reading is null || (reading.IsCompleted && !IsRead) ? reading = ReadAsync() : reading;
+
+    /// <summary>
+    /// Reads it again when a step has wanted it and it could not be read, or only in part: called
+    /// once the person has signed in, so nobody has to press Refresh on each list.
+    /// </summary>
+    /// <returns>The read, or one already ended when there is nothing to read again.</returns>
+    public Task AgainAsync() => !IsKnown && reading is { IsCompleted: true } && !(IsRead && IsWhole) ? reading = ReadAsync() : reading ?? Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private Task RefreshAsync() => reading = ReadAsync();
@@ -89,6 +106,7 @@ public sealed partial class PickList : ObservableObject
 
             ProblemText = got.Warning ?? string.Empty;
             IsRead = true;
+            IsWhole = got.Warning is null;
         }
         catch (LdoException error)
         {

@@ -4,12 +4,14 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Tests.Pim;
 using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
+using LibreDevOps.Ldo.MicrosoftCloud.Words;
 using Microsoft.Extensions.Time.Testing;
 
 namespace LibreDevOps.Ldo.App.Tests.Builder;
@@ -28,7 +30,7 @@ public sealed class BuilderStepsTests
 
         HuntFindingViewModel open = hunt.Findings.Single();
         Assert.AreEqual(("kql.literal.open", true), (open.Code, open.IsError));
-        Assert.AreEqual($"Step 2: query error at 2:23: {open.Message}", hunt.Problem());
+        Assert.AreEqual($"Step 2: Query has an error at 2:23: {open.Message}", hunt.Problem());
 
         hunt.Query = "DeviceInfo\n| where DeviceName == \"web01\"";
         Assert.IsFalse(hunt.HasFindings);
@@ -53,8 +55,9 @@ public sealed class BuilderStepsTests
         Assert.AreEqual("2. Check alerts", string.Join('|', deep.UseSteps.Choices.Select(choice => choice.Text)), "Reading PIM roles lists no rows.");
         Assert.AreEqual("Id Severity Status Title Device Category Incident Created", string.Join(' ', deep.UseColumns!.Choices.Select(choice => choice.Text)));
         Assert.AreEqual(("alerts_Id", false), (deep.UseName, deep.TypesColumn));
+        Assert.AreEqual(("Columns from earlier steps: 2. Check alerts", "Column: Device"), (deep.UseSteps.Choices[0].Spoken, deep.UseColumns.Choices[4].Spoken));
         deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == "Device"));
-        Assert.AreEqual("alerts_Device", deep.UseName);
+        Assert.AreEqual(("alerts_Device", string.Empty, false), (deep.UseName, deep.UseProblem, deep.HasUseProblem));
         int changed = 0;
         deep.Changed += (_, _) => changed++;
 
@@ -64,10 +67,14 @@ public sealed class BuilderStepsTests
         Assert.AreEqual("Remove alerts_Device: Device column from 2. Check alerts", deep.Uses.Single().RemoveName);
         Assert.IsFalse(deep.HasFindings, string.Join('\n', deep.Findings.Select(finding => finding.Message)));
         Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "A name is used once.");
+        Assert.AreEqual(("alerts_Device is already used in this runbook.", true), (deep.UseProblem, deep.HasUseProblem));
         HuntStepSettings settings = (HuntStepSettings)deep.ToSettings(["sign-in"], "runbooks.d.steps[3]");
         Assert.AreEqual(("sign-in alerts", new HuntUse("alerts", "Device", "alerts_Device")), (string.Join(' ', settings.Basics.After), settings.Uses!.Single()));
         deep.UseName = "where";
         Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "KQL's own words are not names.");
+        Assert.AreEqual("Use letters, digits and underscores, starting with a letter. KQL keywords can't be used.", deep.UseProblem);
+        deep.UseName = " ";
+        Assert.AreEqual((string.Empty, false), (deep.UseProblem, deep.AddUseCommand.CanExecute(null)), "Nothing typed yet: the empty box says enough.");
 
         // Five at most, as the file allows.
         foreach (string column in new[] { "Id", "Title", "Status", "Category" })
@@ -77,7 +84,7 @@ public sealed class BuilderStepsTests
         }
 
         deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == "Severity"));
-        Assert.AreEqual((5, false), (deep.Uses.Count, deep.AddUseCommand.CanExecute(null)));
+        Assert.AreEqual((5, false, "A hunt takes at most 5 columns."), (deep.Uses.Count, deep.AddUseCommand.CanExecute(null), deep.UseProblem));
 
         foreach (HuntUseViewModel use in deep.Uses.ToList())
         {
@@ -101,12 +108,17 @@ public sealed class BuilderStepsTests
 
         Assert.AreEqual((true, null), (deep.TypesColumn, deep.UseColumns));
         Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "No column typed yet.");
+        Assert.AreEqual(string.Empty, deep.UseProblem);
+        List<string?> said = [];
+        deep.PropertyChanged += (_, e) => said.Add(e.PropertyName);
         deep.UseColumnTyped = "Device Name";
+        Assert.Contains(nameof(HuntStepViewModel.UseProblem), said);
         Assert.AreEqual("seen_Device_Name", deep.UseName);
         deep.AddUseCommand.Execute(null);
         Assert.AreEqual(new HuntUse("seen", "Device Name", "seen_Device_Name"), deep.Uses.Single().Use);
         deep.UseColumnTyped = new string('x', 129);
         Assert.IsFalse(deep.AddUseCommand.CanExecute(null), "A column name past 128 letters is not one.");
+        Assert.AreEqual("Column: use at most 128 characters.", deep.UseProblem);
 
         HuntStepViewModel numbered = new("deep-2") { Name = "Deep", Number = 2, Query = "T" };
         numbered.Offer([new HuntStepViewModel("2-day") { Number = 1, Query = "T" }]);
@@ -128,7 +140,7 @@ public sealed class BuilderStepsTests
 
         deep.Offer([]);
         Assert.AreEqual("a_D: Device column from alerts", deep.Uses.Single().Text);
-        Assert.AreEqual("Step 1 uses a column from a step that's no longer before it. Remove the column, or reorder the steps.", deep.Problem());
+        Assert.AreEqual("Step 1: a column comes from a step that's no longer before it. Remove the column, or reorder the steps.", deep.Problem());
         Assert.IsTrue(deep.ShowsUses);
 
         deep.Number = 2;
@@ -232,7 +244,7 @@ public sealed class BuilderStepsTests
         Assert.AreEqual("Step 5: Issue type is required.", raise.Problem());
         raise.Type = "Bug";
         raise.Labels = string.Join(' ', Enumerable.Range(1, 11).Select(number => $"l{number}"));
-        Assert.AreEqual("Step 5: up to 10 labels, with no spaces in a label.", raise.Problem());
+        Assert.AreEqual("Step 5: Labels: use at most 10, each up to 255 characters.", raise.Problem());
         raise.Labels = "  device-review   weekly ";
 
         Assert.IsNull(raise.Problem());
@@ -358,7 +370,7 @@ public sealed class BuilderStepsTests
         signIn.Use(new BuilderLists());
 
         Assert.AreEqual((string.Empty, "Any profile", string.Empty), (signIn.Profile, signIn.ProfileField.Chosen!.Text, signIn.ProfileNote));
-        Assert.AreEqual("Sign in to a profile to load this list.", signIn.ProfileField.StatusText);
+        Assert.AreEqual("Sign in to load this list.", signIn.ProfileField.StatusText);
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => signIn.Use(null!));
     }
 
@@ -408,15 +420,238 @@ public sealed class BuilderStepsTests
     }
 
     [TestMethod]
-    public void Without_a_jira_site_a_jira_step_says_where_to_add_one_and_issue_types_wait_for_a_project()
+    public void Without_a_jira_site_every_pick_of_a_jira_step_says_where_to_add_one()
     {
         JiraIssueStepViewModel raise = new("raise");
         JiraRecordStepViewModel record = new("jira");
+
+        // Before the builder gives it the lists, an issue type waits for its project.
+        Assert.AreEqual("Select a project first.", raise.TypeField.StatusText);
+
         raise.Use(new BuilderLists());
 
+        // With no site there is no project to select first.
         Assert.AreEqual("Add a Jira site in Settings to load this list.", record.IssueField.StatusText);
-        Assert.AreEqual(("Add a Jira site in Settings to load this list.", "Select a project first."), (raise.ProjectField.StatusText, raise.TypeField.StatusText));
+        Assert.AreEqual(("Add a Jira site in Settings to load this list.", "Add a Jira site in Settings to load this list."), (raise.ProjectField.StatusText, raise.TypeField.StatusText));
+        Assert.AreEqual(("Select a project", "Select an issue", true), (raise.ProjectField.Prompt, record.IssueField.Prompt, raise.ProjectField.ShowsPrompt));
     }
+
+    // A step just added on a site with one project has nothing to choose between, and Task is
+    // only the type to start on where the project has it.
+    [TestMethod]
+    public void A_new_jira_issue_step_takes_the_only_project_and_an_issue_type_that_project_has()
+    {
+        BuilderLists lists = Lists(projects: [Project("SOC")], types: _ => [Kind("Bug"), Kind("Incident")]);
+        JiraIssueStepViewModel raise = Assert.IsInstanceOfType<JiraIssueStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("jira-issue"), "raise"));
+        raise.Number = 2;
+
+        raise.Use(lists);
+
+        Assert.AreEqual(("SOC", "Bug", null, string.Empty), (raise.Project, raise.Type, raise.Problem(), raise.Warning));
+        Assert.AreEqual("Creates a Bug in SOC", raise.Summary);
+    }
+
+    [TestMethod]
+    public void A_new_jira_issue_step_with_projects_to_choose_between_takes_none_and_starts_on_task()
+    {
+        BuilderLists lists = Lists(projects: [Project("OPS"), Project("SOC")], types: _ => [Kind("Task"), Kind("Bug")]);
+        JiraIssueStepViewModel raise = Assert.IsInstanceOfType<JiraIssueStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("jira-issue"), "raise"));
+        raise.Number = 2;
+
+        raise.Use(lists);
+
+        Assert.AreEqual((string.Empty, "Task", "Step 2: Project is required.", true), (raise.Project, raise.Type, raise.Problem(), raise.ProjectField.ShowsPrompt));
+
+        raise.ProjectField.Chosen = raise.ProjectField.Choices[1];
+
+        Assert.AreEqual(("SOC", "Task", null), (raise.Project, raise.Type, raise.Problem()));
+    }
+
+    // Written by hand or made on another site, the type is the runbook's own: it is kept, and the
+    // runbook can't be saved to fail at every run. A project picked here takes a type of its own.
+    [TestMethod]
+    public void An_issue_type_the_project_does_not_have_stops_the_save_until_a_type_or_another_project_is_picked()
+    {
+        BuilderLists lists = Lists(
+            projects: [Project("OPS"), Project("SOC")],
+            types: project => project == "SOC" ? [Kind("Task"), Kind("Incident")] : [Kind("Change"), Kind("Problem")]);
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "soc", "Epic", null)) { Number = 3 };
+        int rechecked = 0;
+        raise.Rechecked += (_, _) => rechecked++;
+
+        raise.Use(lists);
+
+        Assert.AreEqual(("Epic", "Step 3: SOC has no issue type Epic. Select another issue type."), (raise.Type, raise.Problem()));
+        Assert.AreEqual(("Issue type: Not an issue type in this project", true), (raise.Warning, raise.HasWarning));
+        Assert.IsGreaterThan(0, rechecked, "The page is told to look again once the types are read.");
+
+        raise.TypeField.Chosen = raise.TypeField.Choices.Single(choice => choice.Value == "Incident");
+
+        Assert.AreEqual(("Incident", null, string.Empty), (raise.Type, raise.Problem(), raise.Warning));
+
+        // OPS has no Incident and no Task: its first type.
+        raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "OPS");
+
+        Assert.AreEqual(("OPS", "Change", null), (raise.Project, raise.Type, raise.Problem()));
+
+        // SOC has no Change: Task, which it has.
+        raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "SOC");
+
+        Assert.AreEqual(("SOC", "Task", null), (raise.Project, raise.Type, raise.Problem()));
+    }
+
+    // A type the project has is kept when the project is picked, and one whose list could not be
+    // read is never said to be missing.
+    [TestMethod]
+    public void An_issue_type_is_left_alone_when_the_project_has_it_or_its_types_could_not_be_read()
+    {
+        BuilderLists lists = Lists(projects: [Project("OPS"), Project("SOC")], types: project => project == "SOC" ? [Kind("Task"), Kind("Incident")] : null);
+        JiraIssueStepViewModel raise = new("raise", new JiraIssueStepSettings(new StepBasics("raise", "Raise", null, [], "here"), "OPS", "Incident", null)) { Number = 3 };
+
+        raise.Use(lists);
+
+        Assert.AreEqual(("Incident", null, string.Empty), (raise.Type, raise.Problem(), raise.Warning));
+        Assert.StartsWith("Couldn't load the list: ", raise.TypeField.StatusText);
+
+        raise.ProjectField.Chosen = raise.ProjectField.Choices.Single(choice => choice.Value == "SOC");
+
+        Assert.AreEqual(("SOC", "Incident", null), (raise.Project, raise.Type, raise.Problem()));
+    }
+
+    // Left to the profile's own workspace on a profile that has none, the check would fail at every run.
+    [TestMethod]
+    public void A_stale_tables_check_cannot_be_left_to_the_profiles_workspace_on_a_profile_without_one()
+    {
+        BuilderLists lists = Lists(workspaces: [Space("law-a"), Space("law-b")]);
+        IngestionStepViewModel tables = new("tables", new IngestionStepSettings(new StepBasics("tables", null, null, [], "here"), null, 30, 24)) { Number = 2 };
+
+        Assert.AreEqual(("Profile default", null), (tables.WorkspaceField.Chosen!.Text, tables.Problem()));
+
+        tables.Use(lists);
+
+        Assert.AreEqual("Step 2: Workspace is required. This profile has no default workspace.", tables.Problem());
+        Assert.AreEqual(("law-a|law-b", null, true), (string.Join('|', tables.WorkspaceField.Choices.Select(choice => choice.Text)), tables.WorkspaceField.Chosen, tables.WorkspaceField.ShowsPrompt));
+
+        tables.WorkspaceField.Chosen = tables.WorkspaceField.Choices[1];
+
+        Assert.AreEqual(("law-b", null, "No data for 24 hours, last 30 days · in law-b"), (tables.Workspace, tables.Problem(), tables.Summary));
+    }
+
+    [TestMethod]
+    public void A_new_stale_tables_check_takes_the_only_workspace_when_the_profile_has_none_of_its_own()
+    {
+        IngestionStepViewModel alone = Assert.IsInstanceOfType<IngestionStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("ingestion"), "tables"));
+        IngestionStepViewModel written = new("written", new IngestionStepSettings(new StepBasics("written", null, null, [], "here"), null, 30, 24));
+
+        alone.Use(Lists(workspaces: [Space("law-a")]));
+        written.Use(Lists(workspaces: [Space("law-a")]));
+
+        Assert.AreEqual(("law-a", null), (alone.Workspace, alone.Problem()));
+        Assert.AreEqual(string.Empty, written.Workspace, "A step read from a runbook is never changed for being opened.");
+    }
+
+    // The profile's own workspace is named, by its name once the list that has it is read, so
+    // Profile default says where the check will run.
+    [TestMethod]
+    public void On_a_profile_with_a_workspace_of_its_own_profile_default_names_it()
+    {
+        BuilderLists lists = Lists(workspaces: [Space("law-a"), Space("law-soc")], workspace: "/subscriptions/0000/resourceGroups/rg-soc/providers/Microsoft.OperationalInsights/workspaces/law-soc");
+        IngestionStepViewModel tables = Assert.IsInstanceOfType<IngestionStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("ingestion"), "tables"));
+
+        tables.Use(lists);
+
+        Assert.AreEqual(("Profile default", "law-soc", string.Empty, null), (tables.WorkspaceField.Chosen!.Text, tables.WorkspaceField.Chosen.Detail, tables.Workspace, tables.Problem()));
+        Assert.AreEqual("Profile default|law-a|law-soc", string.Join('|', tables.WorkspaceField.Choices.Select(choice => choice.Text)));
+    }
+
+    // The lists are the open profile's. A runbook whose sign-in names another profile is judged
+    // against nothing: no value is called missing, none is taken, and each list says whose it is.
+    [TestMethod]
+    public void Of_a_runbook_that_runs_on_another_profile_nothing_is_called_missing_and_each_list_says_whose_it_is()
+    {
+        BuilderLists lists = Lists(workspaces: [Space("law-a")], open: "soc");
+        IngestionStepViewModel tables = Assert.IsInstanceOfType<IngestionStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("ingestion"), "tables"));
+        HuntStepViewModel hunt = new("hunt") { Name = "Hunt", Query = "Heartbeat", Workspace = "law-lab" };
+        tables.RunsOn("lab");
+        hunt.RunsOn("lab");
+
+        tables.Use(lists);
+        hunt.Use(lists);
+
+        Assert.AreEqual((string.Empty, "Profile default", string.Empty, null), (tables.Workspace, tables.WorkspaceField.Chosen!.Text, tables.WorkspaceField.Chosen.Detail, tables.Problem()));
+        Assert.AreEqual("Read from soc. This runbook runs on lab.", tables.WorkspaceField.StatusText);
+        Assert.AreEqual(("law-lab", string.Empty, string.Empty), (hunt.WorkspaceField.Chosen!.Text, hunt.WorkspaceField.Chosen.Detail, hunt.Warning));
+
+        // Set to the open profile, or to any, the lists are its own again.
+        hunt.RunsOn("soc");
+        tables.RunsOn(null);
+
+        Assert.AreEqual(("Not found on this profile", "Workspace: Not found on this profile", string.Empty), (hunt.WorkspaceField.Chosen!.Detail, hunt.Warning, hunt.WorkspaceField.StatusText));
+        Assert.AreEqual("Step 0: Workspace is required. This profile has no default workspace.", tables.Problem());
+    }
+
+    // A list outlives the steps that pick from it: a step taken out lets go of it.
+    [TestMethod]
+    public void A_step_that_leaves_the_runbook_lets_go_of_its_lists()
+    {
+        int reads = 0;
+        BuilderLists lists = new(workspaces: _ =>
+        {
+            reads++;
+            return Task.FromResult(new PickRead([Space("law-a")]));
+        });
+        HuntStepViewModel hunt = new("hunt");
+        hunt.Use(lists);
+
+        hunt.Release();
+        int told = 0;
+        hunt.WorkspaceField.PropertyChanged += (_, _) => told++;
+        lists.Workspaces!.RefreshCommand.Execute(null);
+
+        Assert.AreEqual((2, 0, false), (reads, told, hunt.WorkspaceField.HasList));
+    }
+
+    // A chip row says its label before each chip, so that Any under Minimum severity is not the
+    // Any under Expected result to somebody who cannot see which row it is in.
+    [TestMethod]
+    public void Each_chip_says_its_rows_label_first_for_a_screen_reader()
+    {
+        AlertsStepViewModel alerts = new("alerts");
+        HuntStepViewModel hunt = new("hunt");
+        DevicesStepViewModel devices = new("devices");
+        PimStepViewModel pim = new("pim");
+
+        Assert.AreEqual("Minimum severity: High", alerts.Severity.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Time range: 24h", alerts.Window.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Expected result: Any", hunt.Expect.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Not seen for: 30 days", devices.Days.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Duration: Maximum", pim.Duration.Choices.Single(choice => choice.IsChosen).Spoken);
+        Assert.AreEqual("Run condition: Always", alerts.OnlyIfSteps.Choices.Single(choice => choice.IsChosen).Spoken);
+    }
+
+    private static PickOption Project(string key) => new(key, key, $"{key} project");
+
+    private static PickOption Kind(string name) => new(name, name, string.Empty);
+
+    private static PickOption Space(string name) =>
+        new(name, name, "rg-soc", new Workspace(name, $"/subscriptions/0000/resourceGroups/rg-soc/providers/Microsoft.OperationalInsights/workspaces/{name}", $"00000000-0000-0000-0000-{name.Length:D12}"));
+
+    // Lists read at once from what a test gives, with no service behind them. A project whose
+    // types are null could not be read.
+    private static BuilderLists Lists(
+        IReadOnlyList<PickOption>? workspaces = null,
+        IReadOnlyList<PickOption>? projects = null,
+        Func<string, IReadOnlyList<PickOption>?>? types = null,
+        string? open = null,
+        string? workspace = null) => new(
+            workspaces: workspaces is null ? null : _ => Task.FromResult(new PickRead(workspaces)),
+            projects: projects is null ? null : _ => Task.FromResult(new PickRead(projects)),
+            issues: projects is null ? null : _ => Task.FromResult(new PickRead([])),
+            issueTypes: types is null ? null : (project, _) => types(project.ToUpperInvariant()) is { } found
+                ? Task.FromResult(new PickRead(found))
+                : throw new ApiException(CloudTexts.HuntingEmpty.With()) { Api = "Jira", Status = 404 },
+            openProfile: open,
+            defaultWorkspace: workspace);
 
     // The made-up tenant and its Jira site, for the steps that pick from them.
     private sealed class Demo : IDisposable

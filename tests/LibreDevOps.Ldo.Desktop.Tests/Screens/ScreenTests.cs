@@ -1,7 +1,10 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Alerts;
 using LibreDevOps.Ldo.App.Analyzer;
@@ -318,7 +321,7 @@ public sealed class ScreenTests
         Picture open = Picture.Of(view, Width, Height, "builder-sign-in");
         BuilderView page = Find<BuilderView>(view);
         ComboBox profile = Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderSignInProfile");
-        TextBlock note = Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderSignInNote");
+        TextBlock note = Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderStepWarning");
 
         Assert.AreEqual("Any profile|contoso-demo|contoso-demo-cli", string.Join('|', profile.Items.Cast<PickOption>().Select(option => option.Text)));
         Assert.AreEqual(("contoso-demo", "Profile"), (((PickOption)profile.SelectedItem).Text, AutomationProperties.GetName(profile)));
@@ -331,12 +334,135 @@ public sealed class ScreenTests
         signIn.ProfileField.Chosen = signIn.ProfileField.Choices[2];
         ShellView again = new() { DataContext = app.Shell };
         Picture other = Picture.Of(again, Width, Height, "builder-sign-in-other");
-        TextBlock said = Find<TextBlock>(again, text => AutomationProperties.GetAutomationId(text) == "BuilderSignInNote");
+        TextBlock said = Find<TextBlock>(again, text => AutomationProperties.GetAutomationId(text) == "BuilderStepWarning");
 
         Assert.AreEqual((Visibility.Visible, "Runs on contoso-demo-cli only. Lists on this page are read from the open profile, contoso-demo."), (said.Visibility, said.Text));
         Assert.AreEqual("", builder.ProblemText);
         AssertDrawn(open);
         AssertDrawn(other);
+    });
+
+    // The builder is worked with the keyboard and a screen reader as well as the mouse. A card's
+    // heading and a runbook on the left are buttons; a chip is a radio button that says its row's
+    // label and stays chosen when pressed again; a button that would do nothing is disabled.
+    [TestMethod]
+    public void The_builders_cards_rows_and_chips_are_buttons_that_say_what_they_are() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        ShellView bare = new() { DataContext = app.Shell };
+        Picture none = Picture.Of(bare, Width, Height, "builder-no-steps");
+
+        // With no steps the page says so, and each runbook on the left is a button of its name.
+        Assert.AreEqual(Visibility.Visible, Find<Border>(bare, box => box.Name == "NoSteps").Visibility);
+        Assert.AreEqual(
+            string.Join('|', builder.Mine.Select(runbook => runbook.Name)),
+            string.Join('|', Descendants(bare).OfType<Button>().Where(row => AutomationProperties.GetAutomationId(row) == "BuilderMine").Select(AutomationProperties.GetName)));
+        Assert.AreEqual(
+            string.Join('|', builder.Team.Select(runbook => $"Copy {runbook.Name}")),
+            string.Join('|', Descendants(bare).OfType<Button>().Where(row => AutomationProperties.GetAutomationId(row) == "BuilderTeam").Select(AutomationProperties.GetName)));
+        Assert.IsNotEmpty(builder.Mine);
+
+        builder.DraftName = "Morning";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        builder.AddCommand.Execute(StepBlock.Of("alerts"));
+        AlertsStepViewModel alerts = (AlertsStepViewModel)builder.Selected!;
+        ShellView view = new() { DataContext = app.Shell };
+        Picture cards = Picture.Of(view, Width, Height, "builder-cards");
+        BuilderView page = Find<BuilderView>(view);
+
+        // The box that says there are no steps is gone once there are.
+        Assert.AreEqual(Visibility.Collapsed, Find<Border>(page, box => box.Name == "NoSteps").Visibility);
+
+        // Each card's heading is a button the keyboard stops on, pressed while its step is open.
+        List<ToggleButton> headings = [.. Descendants(page).OfType<ToggleButton>().Where(heading => AutomationProperties.GetAutomationId(heading) == "BuilderStepHeader")];
+        Assert.AreEqual(
+            string.Join('|', builder.Steps.Select(step => step.HeaderName)),
+            string.Join('|', headings.Select(AutomationProperties.GetName)));
+        Assert.StartsWith("3. Check alerts, ", alerts.HeaderName);
+        Assert.AreEqual("False|False|True", string.Join('|', headings.Select(heading => heading.IsChecked)));
+        Assert.IsTrue(headings.TrueForAll(heading => heading.Focusable && heading.IsTabStop && heading.IsEnabled));
+
+        // A screen reader presses it as a toggle, which raises no click: the step opens all the same.
+        ((IToggleProvider)new ToggleButtonAutomationPeer(headings[1])).Toggle();
+
+        Assert.AreSame(builder.Steps[1], builder.Selected);
+        Assert.AreEqual("False|True|False", string.Join('|', headings.Select(heading => heading.IsChecked)));
+
+        ((IToggleProvider)new ToggleButtonAutomationPeer(headings[1])).Toggle();
+
+        Assert.IsNull(builder.Selected);
+        builder.ChooseCommand.Execute(alerts);
+        Assert.AreEqual("False|False|True", string.Join('|', headings.Select(heading => heading.IsChecked)));
+
+        // Move up and Move down are off where the step has nowhere to go.
+        Assert.AreEqual(
+            "Move up Sign in:False|Move down Sign in:False|Move up Check incidents:False|Move down Check incidents:True|Move up Check alerts:True|Move down Check alerts:False",
+            string.Join('|', Descendants(page).OfType<Button>().Where(button => AutomationProperties.GetName(button).StartsWith("Move ", StringComparison.Ordinal)).Select(button => $"{AutomationProperties.GetName(button)}:{button.IsEnabled}")));
+
+        // A chip is a radio button named with its row's label.
+        UiThreadHost.Until(() => Descendants(page).OfType<RadioButton>().Any());
+        RadioButton Chip(string value) => Descendants(page).OfType<RadioButton>().Single(chip => ReferenceEquals(chip.DataContext, alerts.Severity.Choices.Single(choice => choice.Value == value)));
+        RadioButton high = Chip("high");
+        RadioButton medium = Chip("medium");
+        Assert.IsEmpty(Descendants(page).OfType<ToggleButton>().Where(chip => chip is not RadioButton && chip.Content is "High"));
+        Assert.AreEqual(("Minimum severity: High", "Minimum severity: Medium"), (AutomationProperties.GetName(high), AutomationProperties.GetName(medium)));
+        Assert.AreEqual((true, false, "High"), (high.IsChecked, medium.IsChecked, high.Content));
+
+        // Pressed again, the chosen chip stays chosen, by the mouse and by a screen reader.
+        Press(high);
+        ((ISelectionItemProvider)new RadioButtonAutomationPeer(high)).Select();
+
+        Assert.AreEqual((true, false, "high"), (high.IsChecked, medium.IsChecked, alerts.Severity.Value));
+
+        Press(medium);
+
+        Assert.AreEqual((false, true, "medium"), (high.IsChecked, medium.IsChecked, alerts.Severity.Value));
+
+        ((ISelectionItemProvider)new RadioButtonAutomationPeer(high)).Select();
+
+        Assert.AreEqual((true, false, "high"), (high.IsChecked, medium.IsChecked, alerts.Severity.Value));
+        AssertDrawn(none);
+        AssertDrawn(cards);
+    });
+
+    // An empty pick box says what to pick, its Refresh button names its list, and what a step
+    // holds that the profile doesn't have is said on its card whether the card is open or not.
+    [TestMethod]
+    public void A_pick_box_in_the_builder_says_what_to_pick_and_a_card_says_what_its_profile_lacks() => UiThreadHost.Run(() =>
+    {
+        using ComposedApp app = Compose();
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Roles";
+        builder.AddCommand.Execute(StepBlock.Of("pim"));
+        PimStepViewModel pim = (PimStepViewModel)builder.Selected!;
+        UiThreadHost.Until(() => pim.RoleField.List is { IsRead: true });
+        ShellView view = new() { DataContext = app.Shell };
+        Picture empty = Picture.Of(view, Width, Height, "builder-pick-empty");
+        BuilderView page = Find<BuilderView>(view);
+        ComboBox role = Find<ComboBox>(page, box => AutomationProperties.GetAutomationId(box) == "BuilderPimRole");
+        TextBlock prompt = Find<TextBlock>(page, text => text.Text == "Select a role");
+
+        Assert.AreEqual((Visibility.Visible, "Select a role", null), (prompt.Visibility, AutomationProperties.GetHelpText(role), role.SelectedItem));
+        Assert.AreEqual("Refresh Role", AutomationProperties.GetName(Find<Button>(page, button => AutomationProperties.GetAutomationId(button) == "BuilderPimRoleRefresh")));
+        Assert.AreEqual("Step 1: Role is required.", Find<TextBlock>(page, text => AutomationProperties.GetAutomationId(text) == "BuilderProblem").Text);
+        Assert.AreEqual("Step 1: Role is required.", AutomationProperties.GetHelpText(Find<Button>(page, button => button.Content is "Save")));
+
+        // A role the profile isn't eligible for, kept from a runbook made elsewhere.
+        pim.Role = "Global Administrator";
+        UiThreadHost.Until(() => pim.HasWarning);
+        builder.ChooseCommand.Execute(pim);
+        ShellView closed = new() { DataContext = app.Shell };
+        Picture kept = Picture.Of(closed, Width, Height, "builder-pick-missing");
+        TextBlock warning = Find<TextBlock>(closed, text => AutomationProperties.GetAutomationId(text) == "BuilderStepWarning");
+
+        Assert.IsNull(builder.Selected, "The card is closed.");
+        Assert.AreEqual((Visibility.Visible, "Role: Not eligible on this profile"), (warning.Visibility, warning.Text));
+        AssertDrawn(empty);
+        AssertDrawn(kept);
     });
 
     // A hunt step's query gets the Hunting page's checks: a mistake is listed under it and stops the save.
@@ -529,7 +655,7 @@ public sealed class ScreenTests
 
         Picture building = Draw(app.Shell, "builder-raise");
 
-        Assert.AreEqual((string.Empty, "Creates a Task in SOC", "Runs only if Check alerts has results"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
+        Assert.AreEqual((string.Empty, "Creates a Task in SOC", "Runs only if step 2 (Check alerts) has results"), (builder.ProblemText, raise.Summary, raise.OnlyIfSummary));
         AssertDrawn(building);
     });
 
@@ -1601,6 +1727,10 @@ public sealed class ScreenTests
 
         return names;
     }
+
+    // A button pressed as the mouse or the space bar presses it: its own toggling, then its click.
+    private static void Press(ButtonBase button) =>
+        typeof(ButtonBase).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(button, null);
 
     private static T Find<T>(DependencyObject under, Func<T, bool>? matches = null)
         where T : DependencyObject =>
