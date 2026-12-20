@@ -6,6 +6,16 @@
              xmlns:shell="clr-namespace:LibreDevOps.Ldo.App.Shell;assembly=LibreDevOps.Ldo.App"
              x:Name="Root"
              Focusable="False">
+  <!-- Out of the window while there is no table: left in, it is an element of no size that a screen reader still finds -->
+  <UserControl.Style>
+    <Style TargetType="UserControl">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Table, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Style>
   <UserControl.Resources>
     <!-- A column heading as a button: only what it holds is drawn, with the focus ring on the keyboard -->
     <Style x:Key="Heading" TargetType="Button">
@@ -42,15 +52,6 @@
 
   <!-- The table scrolls sideways as a whole, heading and rows together; the rows scroll down under the heading -->
   <ScrollViewer x:Name="Sideways" m:Wheel.PassOn="{Binding WheelPassesOn, ElementName=Root}" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-    <ScrollViewer.Style>
-      <Style TargetType="ScrollViewer">
-        <Style.Triggers>
-          <DataTrigger Binding="{Binding Table, ElementName=Root}" Value="{x:Null}">
-            <Setter Property="Visibility" Value="Collapsed" />
-          </DataTrigger>
-        </Style.Triggers>
-      </Style>
-    </ScrollViewer.Style>
     <!-- As wide as its columns: each heading and cell is drawn at its column's width -->
     <Grid HorizontalAlignment="Left" DataContext="{Binding Table, ElementName=Root}">
       <Grid.RowDefinitions>
