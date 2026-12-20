@@ -17,6 +17,9 @@ public static partial class AppTexts
     /// <summary>The detection rules check on a profile that signs in with the Azure CLI: its token carries the permission only once an admin has consented it.</summary>
     public static readonly TextEntry ReachDetections = new("reach.detections", "With Azure CLI sign-in, runs only if an admin has consented to CustomDetection.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in.");
 
+    /// <summary>The cases check on a profile that signs in with the Azure CLI: its token carries the permission only once an admin has consented it.</summary>
+    public static readonly TextEntry ReachCases = new("reach.cases", "With Azure CLI sign-in, runs only if an admin has consented to CaseManagement.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in.");
+
     /// <summary>The hunt in the list of steps to add, when the runbook runs on a profile that signs in with the Azure CLI.</summary>
     public static readonly TextEntry ReachBlockHunt = new("reach.block.hunt", "With Azure CLI sign-in, runs only in a workspace.");
 
@@ -35,8 +38,8 @@ public static partial class AppTexts
     /// <summary>The same, said in the list of steps to add.</summary>
     public static readonly TextEntry ReachBlockDeviceChecks = new("reach.block.device.checks", "With Azure CLI sign-in, Entra and Defender checks only.");
 
-    /// <summary>The detection rules check in the list of steps to add, on a profile that signs in with the Azure CLI.</summary>
-    public static readonly TextEntry ReachBlockDetections = new("reach.block.detections", "With Azure CLI sign-in, runs only with admin consent.");
+    /// <summary>The cases and detection rules checks in the list of steps to add, on a profile that signs in with the Azure CLI.</summary>
+    public static readonly TextEntry ReachBlockConsent = new("reach.block.consent", "With Azure CLI sign-in, runs only with admin consent.");
 
     /// <summary>The run page's line before a run, naming the steps the open profile's sign-in can't run. Nothing is stopped.</summary>
     public static readonly TextEntry ReachRun = new(

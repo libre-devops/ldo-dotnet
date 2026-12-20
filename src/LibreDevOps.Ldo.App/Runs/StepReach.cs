@@ -15,9 +15,9 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// step's own reader says when it is refused. The Azure CLI's token carries the Graph permissions
 /// Microsoft gave the Azure CLI's own app, and no others: not hunting through Graph, incidents,
 /// alerts from every service, Conditional Access, or PIM for Entra roles and groups, so those steps
-/// can't run on it, and the approvals check reads Azure roles alone. The detection rules' permission
-/// is there only once an admin has consented it for the Azure CLI's app. A service the Azure CLI
-/// signs in to one at a time with az login --scope,
+/// can't run on it, and the approvals check reads Azure roles alone. The permissions of cases and
+/// detection rules are there only once an admin has consented them for the Azure CLI's app. A service
+/// the Azure CLI signs in to one at a time with az login --scope,
 /// such as Defender for Endpoint, is not here: the runbook's Sign in step asks for its token as a
 /// run starts, and names it when it needs the person. A profile with browser sign-in reaches what
 /// its own app registration is given, which the app can't know until it asks.
@@ -46,7 +46,8 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         IncidentReadStepSettings => Cant(AppTexts.ReachCant, CloudTexts.IncidentHintScope),
         ConditionalAccessStepSettings => Cant(AppTexts.ReachCant, CloudTexts.ConditionalAccessHintScope),
 
-        // The Azure CLI's token carries the detection rules' permission once an admin has consented it for the Azure CLI's app.
+        // The Azure CLI's token carries the permissions of cases and detection rules once an admin has consented them for the Azure CLI's app.
+        CasesStepSettings => new StepReach(false, AppTexts.ReachCases.Format(), CloudTexts.CasesHintScope.Format()),
         DetectionsStepSettings => new StepReach(false, AppTexts.ReachDetections.Format(), CloudTexts.DetectionsHintScope.Format()),
 
         // The PIM read fails when any area can't be read, so it can't run either.
@@ -72,7 +73,7 @@ public sealed record StepReach(bool CantRun, string Line, string Why)
         "pivot" => AppTexts.ReachBlockCant.Format(),
         "device-checks" => AppTexts.ReachBlockDeviceChecks.Format(),
         "incident" or "conditional-access" => AppTexts.ReachBlockCant.Format(),
-        "detections" => AppTexts.ReachBlockDetections.Format(),
+        "cases" or "detections" => AppTexts.ReachBlockConsent.Format(),
         _ => null,
     };
 

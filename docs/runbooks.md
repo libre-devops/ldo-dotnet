@@ -472,7 +472,7 @@ Sign in step names, and so do the steps to add; they never stop Save.
 | `detections` | runs only if an admin has consented to `CustomDetection.Read.All` for the Azure CLI app; its panel says so, and it isn't named with the steps that can't run | runs, with `CustomDetection.Read.All` |
 | `conditional-access` | can't run: reading Conditional Access policies needs `Policy.Read.All` | runs, with `Policy.Read.All` and an Entra ID P1 licence |
 | `alerts` from Defender for Endpoint, `devices`, `expiry`, `ingestion`, `defender-for-cloud` | runs | runs |
-| `cases` | runs only if an admin has consented `CaseManagement.Read.All` for the Azure CLI's app, and otherwise fails saying so; nothing is said before a run | runs, with `CaseManagement.Read.All` |
+| `cases` | runs only if an admin has consented to `CaseManagement.Read.All` for the Azure CLI app; its panel says so, and it isn't named with the steps that can't run | runs, with `CaseManagement.Read.All` |
 | `pivot` | can't run: it hunts in Defender XDR, which needs `ThreatHunting.Read.All` | runs, with `ThreatHunting.Read.All` |
 | `device-checks` | makes the Entra ID and Defender checks only: Intune, Compliant and Antivirus up to date can't be checked, and a step with only those can't run | runs, with what the Device checks page needs |
 | `jira`, `jira-check`, `jira-issue` | the Atlassian profile's API token, whatever the Microsoft sign-in | the same |

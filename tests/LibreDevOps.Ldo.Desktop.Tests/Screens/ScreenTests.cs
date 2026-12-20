@@ -444,7 +444,7 @@ public sealed class ScreenTests
             string.Join('|', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderStepReach" && text.Visibility == Visibility.Visible).Select(text => text.Text)));
         Assert.AreEqual(2, Descendants(page).OfType<System.Windows.Shapes.Path>().Count(mark => AutomationProperties.GetAutomationId(mark) == "BuilderWorkflowReach" && mark.Visibility == Visibility.Visible));
         Assert.AreEqual(
-            "pim incidents approvals hunt pivot device-checks incident detections conditional-access pim-read",
+            "pim incidents approvals hunt cases pivot device-checks incident detections conditional-access pim-read",
             string.Join(' ', Descendants(page).OfType<TextBlock>().Where(text => AutomationProperties.GetAutomationId(text) == "BuilderBlockAzureCli" && text.Visibility == Visibility.Visible).Select(text => ((StepBlock)text.DataContext).Kind)));
         Assert.AreEqual((string.Empty, true), (builder.ProblemText, builder.SaveCommand.CanExecute(null)));
         AssertDrawn(dark);

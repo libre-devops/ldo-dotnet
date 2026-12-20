@@ -44,7 +44,8 @@ public sealed class StepReachTests
         """;
 
     // As each step's reader says when the Azure CLI's token is refused: Graph's hunting, incidents
-    // and PIM for Entra roles and groups are never in it. The approvals check still reads Azure roles.
+    // and PIM for Entra roles and groups are never in it, cases only once an admin has consented them.
+    // The approvals check still reads Azure roles.
     [TestMethod]
     public void On_an_azure_cli_profile_each_step_its_token_cant_reach_says_so_with_its_readers_own_hint()
     {
@@ -52,13 +53,14 @@ public sealed class StepReachTests
 
         IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
 
-        Assert.AreEqual("entra:can't groups:can't roles:can't xdr:can't queue:can't requests:reads less seen:can't checked:reads less", Said(runbook, reach));
+        Assert.AreEqual("entra:can't groups:can't roles:can't xdr:can't queue:can't requests:reads less cases:reads less seen:can't checked:reads less", Said(runbook, reach));
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCantHunt.Format(), CloudTexts.HuntingHintScope.Format()), reach["xdr"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format()), reach["queue"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.PimHintScopes.Format()), reach["entra"]);
         Assert.AreEqual(reach["entra"], reach["groups"]);
         Assert.AreEqual(reach["entra"], reach["roles"]);
         Assert.AreEqual(new StepReach(false, AppTexts.ReachApprovals.Format(), CloudTexts.PimHintScopes.Format()), reach["requests"]);
+        Assert.AreEqual(new StepReach(false, AppTexts.ReachCases.Format(), CloudTexts.CasesHintScope.Format()), reach["cases"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.HuntingHintScope.Format()), reach["seen"]);
         Assert.AreEqual(
             new StepReach(false, AppTexts.ReachDeviceChecks.Format(new TextValue("checks", "In Intune, Compliant, Antivirus up to date")), $"{CloudTexts.IntuneHintScope.Format()} {CloudTexts.HuntingHintScope.Format()}"),
@@ -104,21 +106,23 @@ public sealed class StepReachTests
         Assert.AreEqual("DefenderForEndpoint", Names(StepReach.ServicesOf(Runbook("""{"d":{"name":"D","steps":[{"id":"a","kind":"device-checks","devices":["web01"],"checks":["defender"]}]}}"""), DemoTenant.CliProfile)));
     }
 
-    // Incidents and Conditional Access policies are never in the Azure CLI's token, the detection
-    // rules once an admin has consented them for the Azure CLI's app: that one may run.
+    // Incidents and Conditional Access policies are never in the Azure CLI's token, cases and the
+    // detection rules once an admin has consented them for the Azure CLI's app: those may run.
     [TestMethod]
-    public void On_an_azure_cli_profile_reading_an_incident_or_conditional_access_cant_run_and_the_detection_rules_check_may()
+    public void On_an_azure_cli_profile_reading_an_incident_or_conditional_access_cant_run_and_the_cases_and_detection_rules_checks_may()
     {
         RunbookSettings runbook = Runbook("""
             {"r":{"name":"R","inputs":[{"as":"incident","kind":"incident"}],"steps":[
               {"id":"case","kind":"incident","incident":"{incident}"},
               {"id":"rules","kind":"detections"},
-              {"id":"policies","kind":"conditional-access"}]}}
+              {"id":"policies","kind":"conditional-access"},
+              {"id":"queue","kind":"cases"}]}}
             """);
 
         IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, DemoTenant.CliProfile);
 
-        Assert.AreEqual("case:can't rules:reads less policies:can't", Said(runbook, reach));
+        Assert.AreEqual("case:can't rules:reads less policies:can't queue:reads less", Said(runbook, reach));
+        Assert.AreEqual(new StepReach(false, AppTexts.ReachCases.Format(), CloudTexts.CasesHintScope.Format()), reach["queue"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.IncidentHintScope.Format()), reach["case"]);
         Assert.AreEqual(new StepReach(false, AppTexts.ReachDetections.Format(), CloudTexts.DetectionsHintScope.Format()), reach["rules"]);
         Assert.AreEqual(new StepReach(true, AppTexts.ReachCant.Format(), CloudTexts.ConditionalAccessHintScope.Format()), reach["policies"]);
@@ -160,10 +164,11 @@ public sealed class StepReachTests
                 $"incidents: {AppTexts.ReachBlockCant.Format()}",
                 $"approvals: {AppTexts.ReachBlockApprovals.Format()}",
                 $"hunt: {AppTexts.ReachBlockHunt.Format()}",
+                $"cases: {AppTexts.ReachBlockConsent.Format()}",
                 $"pivot: {AppTexts.ReachBlockCant.Format()}",
                 $"device-checks: {AppTexts.ReachBlockDeviceChecks.Format()}",
                 $"incident: {AppTexts.ReachBlockCant.Format()}",
-                $"detections: {AppTexts.ReachBlockDetections.Format()}",
+                $"detections: {AppTexts.ReachBlockConsent.Format()}",
                 $"conditional-access: {AppTexts.ReachBlockCant.Format()}",
                 $"pim-read: {AppTexts.ReachBlockCant.Format()}"),
             said);
