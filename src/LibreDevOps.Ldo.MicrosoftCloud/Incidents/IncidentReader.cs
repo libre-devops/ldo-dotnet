@@ -2,6 +2,7 @@ using System.Globalization;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
@@ -15,7 +16,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 /// </summary>
 /// <param name="graph">Graph, for the signed-in person.</param>
 /// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
-public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli)
+/// <param name="cloud">The tenant's cloud, whose Defender portal an incident's page must be on to be offered; none is offered when null.</param>
+public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignInMethod.AzureCli, Cloud? cloud = null)
 {
     /// <summary>The most incidents Graph gives on one page.</summary>
     public const int PageSize = 50;
@@ -71,6 +73,19 @@ public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignIn
         {
             throw Explained(error);
         }
+    }
+
+    /// <summary>
+    /// An incident's own page in the Defender portal, to offer to open: the address Graph gave for
+    /// it, only when it is https on the portal of the tenant's cloud. Null for any other, and for
+    /// every incident when the reader was not told the cloud.
+    /// </summary>
+    /// <param name="incident">The incident.</param>
+    /// <returns>The page, or null.</returns>
+    public Uri? PageOf(Incident incident)
+    {
+        ArgumentNullException.ThrowIfNull(incident);
+        return cloud?.InDefenderPortal(incident.WebUrl);
     }
 
     /// <summary>An incident's id, once it is one: it goes into a path. Written one way, so that 007 and 7 are the same.</summary>

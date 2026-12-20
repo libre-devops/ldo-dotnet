@@ -64,7 +64,9 @@ public sealed class IncidentsStep(
         IncidentQuery query = new(clock.GetUtcNow() - HuntWindows.Length(Window), OpenOnly, Severity is null ? [] : IncidentSeverities.From(Severity));
         IReadOnlyList<Incident> incidents = await reader.ListAsync(query, cancellationToken).ConfigureAwait(false);
         bool met = HuntExpects.Met(Expect, incidents.Count);
-        return new StepOutcome(met ? Summary(incidents.Count) : Unexpected(incidents.Count), [], new StepTable(Columns, [.. incidents.Select(Row)]), NeedsAttention: !met);
+        // Each row leads to the incident's own page in the Defender portal, where Graph gave one there.
+        StepTable table = new(Columns, [.. incidents.Select(Row)]) { Links = [.. incidents.Select(reader.PageOf)], LinksTo = CloudTexts.IncidentStepPortal.With() };
+        return new StepOutcome(met ? Summary(incidents.Count) : Unexpected(incidents.Count), [], table, NeedsAttention: !met);
     }
 
     private static string? Expected(HuntExpect expect) => expect switch

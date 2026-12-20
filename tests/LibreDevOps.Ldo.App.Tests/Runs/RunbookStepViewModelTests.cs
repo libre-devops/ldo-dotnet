@@ -25,6 +25,7 @@ public sealed class RunbookStepViewModelTests
     private static readonly TextEntry What = new("test.step.what", "The sign-in has expired.");
     private static readonly TextEntry Fix = new("test.step.fix", "Sign in again.");
     private static readonly TextEntry Label = new("test.step.label", "rows");
+    private static readonly TextEntry Place = new("test.step.place", "Defender", kind: TextKind.Label);
 
     [TestMethod]
     public void A_step_starts_out_waiting_and_knows_its_place_in_the_diagram()
@@ -73,10 +74,29 @@ public sealed class RunbookStepViewModelTests
         Assert.AreSame(table, step.Table);
         Assert.IsTrue(step.HasTable);
         Assert.IsFalse(step.IsFailed);
-        Assert.AreEqual(("web01", false, string.Empty), (step.ShownRows.Single()[0], step.HasMoreRows, step.MoreRowsText));
+        Assert.AreEqual(("web01", false, string.Empty), (step.Grid!.Rows.Single().Cells.Single().Text, step.HasMoreRows, step.Grid.MoreRowsText));
+        Assert.IsFalse(step.Grid.HasLinks);
     }
 
-    // Shown in the zone of the app's clock; the table itself keeps the time as the step gave it.
+    // The rows of an incidents check lead to their pages in the portal: the grid takes each row's
+    // address as the step built it, and the name of where they lead for its button.
+    [TestMethod]
+    public void A_table_whose_rows_lead_to_pages_gives_the_grid_each_rows_address_and_where_they_lead()
+    {
+        RunbookStepViewModel step = Step();
+        Uri page = new("https://security.microsoft.com/incidents/7");
+        StepTable table = new(["Id"], [["7"], ["8"]]) { Links = [page, null], LinksTo = Place.With() };
+
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], table), null, TimeSpan.Zero));
+
+        Assert.AreEqual((page, null), (step.Grid!.Rows[0].Link, step.Grid.Rows[1].Link));
+        Assert.AreEqual(AppTexts.ResultsOpenIn.Format(new TextValue("place", "Defender")), step.Grid.OpenText);
+        step.Apply(new StepReport("a", StepState.Running, null, null, TimeSpan.Zero));
+        Assert.IsNull(step.Grid, "A step run again has no table until it ends.");
+    }
+
+    // Shown in the zone chosen for times when the table came back, as the Hunting page shows its
+    // results; the table itself keeps the time as the step gave it.
     [TestMethod]
     public void A_time_in_its_table_is_shown_in_the_zone_chosen_for_times()
     {
@@ -88,9 +108,10 @@ public sealed class RunbookStepViewModelTests
 
         step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], table), null, TimeSpan.Zero));
 
-        Assert.AreEqual("web01 2026-12-16 10:52:13", string.Join(' ', step.ShownRows.Single()));
+        Assert.AreEqual(("web01", "2026-12-16 10:52:13", "2026-12-16T08:52:13Z"), (step.Grid!.Rows[0].Cells[0].Shown, step.Grid.Rows[0].Cells[1].Shown, step.Grid.Rows[0].Cells[1].Text));
         shown.Times = TimesChoice.Utc;
-        Assert.AreEqual("web01 2026-12-16 08:52:13", string.Join(' ', step.ShownRows.Single()));
+        step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], new StepTable(["Device", "LastSeen"], [["web01", "2026-12-16T08:52:13Z"]])), null, TimeSpan.Zero));
+        Assert.AreEqual("2026-12-16 08:52:13", step.Grid!.Rows[0].Cells[1].Shown, "The next table comes back in UTC.");
         Assert.AreEqual("2026-12-16T08:52:13Z", step.Table!.Rows[0][1]);
     }
 
@@ -100,14 +121,14 @@ public sealed class RunbookStepViewModelTests
     {
         RunbookStepViewModel step = Step();
         StepTable table = new(["Name"], [.. Enumerable.Range(1, RunbookStepViewModel.MostRowsShown + 1).Select(number => new[] { $"web{number}" })]);
-        Assert.IsEmpty(step.ShownRows);
+        Assert.IsNull(step.Grid);
 
         step.Apply(new StepReport("a", StepState.Succeeded, new StepOutcome(What.With(), [], table), null, TimeSpan.Zero));
 
-        Assert.HasCount(RunbookStepViewModel.MostRowsShown, step.ShownRows);
-        Assert.AreEqual("web50", step.ShownRows[^1][0]);
+        Assert.AreEqual((RunbookStepViewModel.MostRowsShown, 51), (step.Grid!.Rows.Count, step.Grid.ShownRows.Count));
+        Assert.AreEqual("web50", step.Grid.Rows[^1].Cells[0].Text);
         Assert.IsTrue(step.HasMoreRows);
-        Assert.AreEqual(AppTexts.RunsRowsShown.Format(new TextValue("shown", 50), new TextValue("count", 51)), step.MoreRowsText);
+        Assert.AreEqual(AppTexts.ResultsFirst.Format(new TextValue("shown", 50), new TextValue("count", 51)), step.Grid.MoreRowsText);
     }
 
     [TestMethod]

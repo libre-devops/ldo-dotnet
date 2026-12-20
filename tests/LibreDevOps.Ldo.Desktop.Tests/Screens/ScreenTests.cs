@@ -59,6 +59,10 @@ public sealed class ScreenTests
     private const int Width = 1280;
     private const int Height = 800;
 
+    // Tall enough to show a step's panel under a runbook's diagram, at a text size of 100% and of 150%.
+    private const int TallHeight = 1040;
+    private const int LargerTextHeight = 1900;
+
     // Inside the page's right edge, clear of a scroll bar when the page is long.
     private const int PageEdge = Width - 24;
     private const string RailColour = "#161b22";
@@ -1825,7 +1829,7 @@ public sealed class ScreenTests
         hunt.RunCommand.Execute(null);
         UiThreadHost.Until(() => hunt.HasRows && !hunt.IsRunning);
 
-        hunt.ShowOnlyCommand.Execute(hunt.Table!.Rows[0][3]);
+        hunt.ShowOnlyCommand.Execute(hunt.Table!.Rows[0].Cells[3]);
         UiThreadHost.Until(() => !hunt.IsRunning && hunt.Result!.Rows.Count < 2000);
         Assert.AreEqual(286, hunt.Result!.Rows.Count);
         hunt.ChooseWindowCommand.Execute(hunt.Windows.Single(choice => choice.Window == HuntWindow.LastHour));
@@ -2003,6 +2007,188 @@ public sealed class ScreenTests
         Assert.AreSame(hunt, shell.CurrentPage);
         Assert.AreEqual((step.Query, step.Window), (hunt.Query, hunt.Window));
     });
+
+    // An incidents step's rows each lead to the incident's page in the Defender portal: the row
+    // chosen is marked, and the button over the table opens it. Nothing is opened here: the app's
+    // own opener would start a browser.
+    [TestMethod]
+    public void An_incidents_steps_rows_lead_to_the_defender_portal_from_the_row_chosen() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        RunbookPageViewModel runs = IncidentsRun(app, clock);
+        ResultGridViewModel table = runs.SelectedStep.Grid!;
+
+        Picture picture = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "runs-incidents-links");
+
+        Assert.IsTrue(table.HasLinks);
+        Assert.IsTrue(table.Rows.All(row => row.Link is { Scheme: "https", Host: "security.microsoft.com" }));
+        Assert.AreEqual(("Open in Defender", true), (table.OpenText, runs.OpenRowCommand.CanExecute(table.Chosen)));
+        Assert.IsTrue(table.Rows[0].IsChosen);
+        AssertDrawn(picture);
+    });
+
+    // A hunt step's table of twelve columns: each as wide as its words, the whole wider than the
+    // panel and scrolling sideways, with the first fifty of its sixty rows drawn.
+    [TestMethod]
+    public void A_hunt_steps_table_of_twelve_columns_is_as_wide_as_its_words_and_scrolls_sideways() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        using RunHistory history = new(null);
+        ShellViewModel shell = TwelveColumns(clock, history);
+
+        Picture picture = Draw(shell, "runs-twelve-columns");
+
+        ResultGridViewModel table = ((RunbookPageViewModel)shell.CurrentPage).SelectedStep.Grid!;
+        Assert.AreEqual((12, 50, 60), (table.Columns.Count, table.Rows.Count, table.ShownRows.Count));
+        Assert.IsGreaterThan(Width, table.TotalWidth);
+        Assert.IsGreaterThan(0, table.MoreRowsText.Length);
+        AssertDrawn(picture);
+    });
+
+    // A step that raised a Jira issue shows its key, and a button that opens the issue: the site
+    // from the profile and the key as checked, nothing else.
+    [TestMethod]
+    public void A_jira_steps_issue_is_a_button_that_opens_it_built_from_the_profiles_site_and_the_key() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        RunbookPageViewModel look = RaisedRun(app, clock);
+
+        Picture picture = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "runs-jira-link");
+
+        StepFactViewModel link = look.SelectedStep.ResultFacts.Single(fact => fact.HasLink);
+        Assert.AreEqual(("https://contoso-demo.atlassian.net/browse/SOC-1052", "Open SOC-1052"), (link.Link!.AbsoluteUri, link.LinkText));
+        Assert.IsTrue(look.OpenFactCommand.CanExecute(link));
+        AssertDrawn(picture);
+    });
+
+    // The same three in the light theme, and at a text size of 150% in another font.
+    [TestMethod]
+    public void A_steps_links_and_wide_table_draw_in_the_light_theme_and_in_larger_text() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        using RunHistory history = new(null);
+        ShellViewModel wide = TwelveColumns(clock, history);
+        RunbookPageViewModel runs = IncidentsRun(app, clock);
+        RunbookPageViewModel look = RaisedRun(app, clock);
+        TextViewModel text = app.Settings.Appearance.Text;
+        try
+        {
+            using (Appearance light = new(Application.Current.Resources, new LightWindows()))
+            {
+                light.Follow(app.Settings.Appearance);
+                Assert.AreEqual(Theme.Light, app.Settings.Appearance.Drawn);
+                app.Shell.CurrentPage = runs;
+                AssertLight(Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-incidents-links"));
+                AssertLight(Draw(wide, "light-runs-twelve-columns"));
+                app.Shell.CurrentPage = look;
+                AssertLight(Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-runs-jira-link"));
+            }
+
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+            using Appearance larger = new(Application.Current.Resources, new DarkWindows());
+            larger.Follow(app.Settings.Appearance);
+            text.TextFont = text.TextFonts.FirstOrDefault(font => font.Family == "Verdana") ?? text.TextFonts[0];
+            for (int step = 0; step < 5; step++)
+            {
+                text.LargerCommand.Execute(null);
+            }
+
+            Assert.AreEqual(150, text.Size);
+            app.Shell.CurrentPage = runs;
+            AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-incidents-links"));
+            AssertDrawn(Draw(wide, "text-150-runs-twelve-columns"));
+            app.Shell.CurrentPage = look;
+            AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-jira-link"));
+        }
+        finally
+        {
+            // Every other picture is of the app's own dark, at 100%.
+            Appearance.Paint(Application.Current.Resources, Palettes.For(Theme.Dark, CodeColours.App));
+            Appearance.PaintText(Application.Current.Resources, textFont: null, codeFont: null, size: 100);
+        }
+    });
+
+    // The first runbook run to its end, its incidents step chosen and the first row of its table
+    // chosen, as a click on the row does.
+    private static RunbookPageViewModel IncidentsRun(ComposedApp app, FakeTimeProvider clock)
+    {
+        RunbookPageViewModel runs = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
+        app.Shell.CurrentPage = runs;
+        runs.RunCommand.Execute(null);
+        PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
+        UiThreadHost.Until(() => runs.History.Count == 1);
+        runs.SelectedStep = runs.Steps.Single(step => step.Id == "incidents");
+        ResultGridViewModel table = runs.SelectedStep.Grid!;
+        table.Choose(table.Rows[0].Cells[0]);
+        return runs;
+    }
+
+    // The device investigation run to its end, with the step that raised an issue chosen.
+    private static RunbookPageViewModel RaisedRun(ComposedApp app, FakeTimeProvider clock)
+    {
+        RunbookPageViewModel look = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(DemoRunbooks.DeviceLookId));
+        app.Shell.CurrentPage = look;
+        look.Inputs[0].Text = "lt-con-0142";
+        look.RunCommand.Execute(null);
+        PassUntil(clock, look, "Succeeded Succeeded Succeeded Succeeded Succeeded");
+        UiThreadHost.Until(() => look.History.Count == 1);
+        look.SelectedStep = look.Steps.Single(step => step.Id == "raise");
+        return look;
+    }
+
+    // A runbook of one hunt, run, on a page of its own: the made-up table has twelve columns and
+    // sixty rows.
+    private static ShellViewModel TwelveColumns(FakeTimeProvider clock, RunHistory history)
+    {
+        HuntStep hunt = new("processes", WideWords.With(), WideWords.With(), "DeviceProcessEvents\n| take 60", new WideRunner(), [], HuntWindow.LastDay);
+        RunbookPageViewModel page = new(new Runbook("wide", WideWords.With(), WideWords.With(), [hunt]), new RunbookRunner(clock), clock, history);
+        ShellViewModel shell = new([page], null, isDemo: true, "0.1.0", clock: clock);
+        page.Connect(_ => true, (_, _) => { }, new NoSaver());
+        page.RunCommand.Execute(null);
+        UiThreadHost.Until(() => page.HasRun && !page.IsRunning);
+        return shell;
+    }
+
+    private static readonly Core.Words.TextEntry WideWords = new("test.screens.wide", "Process events");
+
+    // Answers every query with the same made-up table: twelve columns, sixty rows.
+    private sealed class WideRunner : IHuntRunner
+    {
+        private static readonly string[] Columns =
+        [
+            "Timestamp", "DeviceName", "AccountName", "ActionType", "FileName", "FolderPath", "SHA256",
+            "ProcessCommandLine", "InitiatingProcessFileName", "InitiatingProcessCommandLine", "RemoteIP", "ReportId",
+        ];
+
+        public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
+            Task.FromResult(new HuntResult(Columns, [.. Enumerable.Range(1, 60).Select(Row)], TimeSpan.FromSeconds(1)));
+
+        private static IReadOnlyList<string> Row(int row) =>
+        [
+            $"2026-01-12T08:{row % 60:00}:00Z",
+            $"lt-con-{row % 7:0000}",
+            row % 2 == 0 ? "a.fraser" : "j.okafor",
+            "ProcessCreated",
+            row % 3 == 0 ? "powershell.exe" : "certutil.exe",
+            @"C:\Windows\System32\WindowsPowerShell\v1.0",
+            string.Concat(Enumerable.Repeat("0f1e2d3c", 8)),
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\Contoso\\Scripts\\Get-Inventory.ps1",
+            "cmd.exe",
+            "cmd.exe /c C:\\ProgramData\\Contoso\\inventory.cmd",
+            $"192.0.2.{row}",
+            $"{1000 + row}",
+        ];
+    }
+
+    // Offers nothing to save into: a picture never saves.
+    private sealed class NoSaver : IFileSaver
+    {
+        public SaveOutcome Save(FileOffer offer) => SaveOutcome.Cancelled;
+    }
 
     [TestMethod]
     public void The_runbook_page_fills_in_as_the_run_goes_and_keeps_the_rest_when_a_step_fails() => UiThreadHost.Run(() =>

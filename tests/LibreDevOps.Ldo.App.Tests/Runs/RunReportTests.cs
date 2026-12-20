@@ -88,6 +88,21 @@ public sealed class RunReportTests
         StringAssert.Contains(report, @"Seen at https\://contoso.example and www\.contoso.example by avery.quinn\@contoso.example.", StringComparison.Ordinal);
     }
 
+    // A row's page in the portal is for the app's own button: the report holds the table as it came,
+    // each value a code span, and never the address the step built.
+    [TestMethod]
+    public void A_rows_page_never_reaches_the_report_and_a_value_shaped_as_a_link_stays_a_code_span()
+    {
+        RunbookStepViewModel incidents = Step("incidents");
+        StepTable table = new(["Id", "Title"], [["7", "[Sign in](https://evil.example/)"]]) { Links = [new Uri("https://security.microsoft.com/incidents/7")] };
+        incidents.Apply(new StepReport("incidents", StepState.Succeeded, new StepOutcome(Found.With(), [], table), null, TimeSpan.Zero));
+
+        string report = RunReport.Markdown("Checks", "Run at 2026-12-16 11:00.", "Done.", [incidents]).ReplaceLineEndings("\n");
+
+        StringAssert.Contains(report, "| `7` | `[Sign in](https://evil.example/)` |\n", StringComparison.Ordinal);
+        Assert.DoesNotContain("security.microsoft.com", report);
+    }
+
     // A report goes to others, who may be anywhere: its times are as the service gave them, in UTC.
     [TestMethod]
     public void A_reports_times_are_in_utc_whatever_zone_the_page_shows_them_in()
@@ -100,7 +115,7 @@ public sealed class RunReportTests
         string report = RunReport.Markdown("Morning", "Run at 2026-12-16 11:00.", "Done.", [hunt]);
 
         StringAssert.Contains(report, "| `web01` | `2026-12-16T08:52:13Z` |", StringComparison.Ordinal);
-        Assert.AreEqual("2026-12-16 10:52:13", hunt.ShownRows[0][1]);
+        Assert.AreEqual("2026-12-16 10:52:13", hunt.Grid!.Rows[0].Cells[1].Shown);
     }
 
     private static RunbookStepViewModel Step(string id) => new(FakeStep.Passing(id), 0, 0, 1);

@@ -159,23 +159,45 @@
       </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- One line of a step's detail: a label, then its value as text or as code. -->
+    <!-- One line of a step's detail: a label, then its value as words that can be selected and copied,
+         or as code; or a button, in place of both, that opens the page it leads to. The labels of a
+         list share one column, as wide as the longest of them, and a label too long for it wraps, so
+         none is cut. -->
     <DataTemplate x:Key="Run.Fact">
       <Grid Margin="0,0,0,6">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="{DynamicResource Column.76}" />
+          <ColumnDefinition Width="Auto" MinWidth="{DynamicResource Width.76}" SharedSizeGroup="FactLabel" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock Margin="0,2,0,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" />
-        <TextBlock x:Name="Plain" Grid.Column="1" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Body}" Text="{Binding Value}" TextWrapping="Wrap" />
+        <TextBlock x:Name="Label" MaxWidth="{DynamicResource Width.160}" Margin="0,2,12,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" TextWrapping="Wrap" />
+        <TextBox x:Name="Plain" Grid.Column="1" Margin="-2,0,0,0" Padding="0" AutomationProperties.Name="{Binding Label}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource Focus.Ring}" FontFamily="{DynamicResource Font.Text}" FontSize="{DynamicResource Size.13}" Foreground="{DynamicResource Text.Primary}" IsReadOnly="True" SelectionBrush="{DynamicResource Accent}" Style="{x:Null}" Text="{Binding Value, Mode=OneWay}" TextWrapping="Wrap" />
         <Border x:Name="Code" Grid.Column="1" Padding="10,8" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
           <hunt:KqlTextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Syntax.Text}" LineHeight="{DynamicResource Line.18}" LineStackingStrategy="BlockLineHeight" Query="{Binding Value}" />
         </Border>
+        <!-- The page is the button's tag, since its menu is not in the page's tree to find it -->
+        <Button x:Name="Link" Grid.Column="1" HorizontalAlignment="Left" AutomationProperties.Name="{Binding LinkName}" Command="{Binding DataContext.OpenFactCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource Button.Row}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ToolTip="{Binding Value}" Visibility="Collapsed">
+          <!-- Wrapped in a column too narrow for it, rather than cut off -->
+          <TextBlock Text="{Binding LinkText}" TextWrapping="Wrap" />
+          <Button.ContextMenu>
+            <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+              <MenuItem Command="{Binding CopyFactLinkCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text results.copy.link}" />
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
       </Grid>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsCode}" Value="True">
           <Setter TargetName="Plain" Property="Visibility" Value="Collapsed" />
           <Setter TargetName="Code" Property="Visibility" Value="Visible" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding HasLink}" Value="True">
+          <Setter TargetName="Plain" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Code" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Link" Property="Visibility" Value="Visible" />
+          <!-- The button names what it opens, so it takes the label's place too, and has room in a narrow column -->
+          <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Link" Property="Grid.Column" Value="0" />
+          <Setter TargetName="Link" Property="Grid.ColumnSpan" Value="2" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
@@ -206,14 +228,6 @@
             </DockPanel>
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
               <!-- Where what the step found can go next, kept in the header so a short window never hides them -->
-              <Button Margin="0,0,8,0"
-                      AutomationProperties.AutomationId="RunCopyTable"
-                      Command="{Binding DataContext.CopyTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                      Content="{m:Text runs.copy.table}"
-                      FontSize="{DynamicResource Size.13}"
-                      MinHeight="30"
-                      Style="{StaticResource Button.Quiet}"
-                      Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}" />
               <Button Margin="0,0,8,0"
                       AutomationProperties.AutomationId="RunOpenPage"
                       Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -276,18 +290,52 @@
               <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.result}" />
               <TextBlock x:Name="Said" Margin="0,4,0,0" FontSize="{DynamicResource Size.13}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Summary}" TextWrapping="Wrap" />
               <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource Size.13}" Style="{StaticResource Text.Soft}" Text="{Binding Hint}" TextWrapping="Wrap" Visibility="{Binding HasHint, Converter={StaticResource Show.WhenTrue}}" />
-              <ItemsControl Margin="0,8,0,0" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
+              <ItemsControl Margin="0,8,0,0" Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding ResultFacts}" Style="{StaticResource Items.HideEmpty}" />
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="18,0,18,14" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
-              <Border BorderBrush="{DynamicResource Border.Default}" BorderThickness="1,0,1,1">
-                <parts:ResultTable Columns="{Binding Table.Columns}" RowHeight="28" Rows="{Binding ShownRows}" />
-              </Border>
-              <TextBlock x:Name="MoreRows" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding MoreRowsText}" TextWrapping="Wrap" Visibility="{Binding HasMoreRows, Converter={StaticResource Show.WhenTrue}}" />
+            <!-- The table the step found, as the Hunting page draws its results: found, sorted, copied
+                 or saved whole, though only its first rows are drawn. A row the step gave a page opens
+                 it from its menu, on Enter, or from the button over the table once it is chosen. -->
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,14" Visibility="{Binding HasTable, Converter={StaticResource Show.WhenTrue}}">
+              <!-- On one line where there is room and wrapped where there is not, so larger text cuts nothing off -->
+              <WrapPanel Margin="18,0,18,2">
+                <TextBox Width="{DynamicResource Width.220}" Margin="0,0,12,6" Style="{StaticResource Input.Line}" Tag="{m:Text results.find}" Text="{Binding Grid.Find, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,0,16,6" VerticalAlignment="Center" Style="{StaticResource Text.Caption}" Text="{Binding Grid.ShownText}" />
+                <Button Margin="0,0,8,6"
+                        AutomationProperties.AutomationId="RunOpenRow"
+                        AutomationProperties.Name="{Binding Grid.OpenName}"
+                        Command="{Binding DataContext.OpenRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding Grid.Chosen}"
+                        Content="{Binding Grid.OpenText}"
+                        Style="{StaticResource Button.Row}"
+                        Visibility="{Binding Grid.HasLinks, Converter={StaticResource Show.WhenTrue}}" />
+                <Button Margin="0,0,8,6"
+                        AutomationProperties.AutomationId="RunCopyTable"
+                        Command="{Binding DataContext.CopyTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Content="{m:Text runs.copy.table}"
+                        Style="{StaticResource Button.Row}" />
+                <Button Margin="0,0,0,6"
+                        AutomationProperties.AutomationId="RunSaveTable"
+                        Command="{Binding DataContext.SaveTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Content="{m:Text results.save}"
+                        Style="{StaticResource Button.Row}"
+                        Visibility="{Binding DataContext.CanSaveTables, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show.WhenTrue}}" />
+              </WrapPanel>
+              <parts:ResultGrid OpenCommand="{Binding DataContext.OpenRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Owner="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Table="{Binding Grid}" WheelPassesOn="True">
+                <parts:ResultGrid.CellMenu>
+                  <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                    <MenuItem AutomationProperties.Name="{Binding SelectedStep.Grid.OpenName}" Command="{Binding OpenRowCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{Binding SelectedStep.Grid.OpenText}" Visibility="{Binding SelectedStep.Grid.HasLinks, Converter={StaticResource Show.WhenTrue}}" />
+                    <MenuItem Command="{Binding CopyRowLinkCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text results.copy.link}" Visibility="{Binding SelectedStep.Grid.HasLinks, Converter={StaticResource Show.WhenTrue}}" />
+                    <MenuItem Command="{Binding CopyValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text results.copy.value}" />
+                  </ContextMenu>
+                </parts:ResultGrid.CellMenu>
+              </parts:ResultGrid>
+              <TextBlock x:Name="MoreRows" Margin="18,6,18,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{Binding Grid.MoreRowsText}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
+              <TextBlock Margin="18,6,18,0" FontSize="{DynamicResource Size.12}" Style="{StaticResource Text.Soft}" Text="{m:Text results.open.tip}" TextWrapping="Wrap" Visibility="{Binding Grid.HasLinks, Converter={StaticResource Show.WhenTrue}}" />
             </StackPanel>
             <Border Grid.Row="2" Grid.ColumnSpan="3" Padding="18,12,18,14" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,0">
               <StackPanel>
                 <TextBlock Margin="0,0,0,8" Style="{StaticResource Text.Label}" Text="{m:Text runs.detail.plan}" />
-                <ItemsControl Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
+                <ItemsControl Grid.IsSharedSizeScope="True" Focusable="False" ItemTemplate="{StaticResource Run.Fact}" ItemsSource="{Binding PlanFacts}" Style="{StaticResource Items.HideEmpty}" />
               </StackPanel>
             </Border>
           </Grid>

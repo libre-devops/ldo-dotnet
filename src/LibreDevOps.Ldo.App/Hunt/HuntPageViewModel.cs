@@ -8,6 +8,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Kql;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 
 namespace LibreDevOps.Ldo.App.Hunt;
@@ -181,7 +182,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     /// <summary>The last results as they are looked at: sorted, and narrowed by the find box; null before a run.</summary>
     [ObservableProperty]
-    public partial HuntTableViewModel? Table { get; private set; }
+    public partial ResultGridViewModel? Table { get; private set; }
 
     /// <summary>Whether results can be saved to a file here.</summary>
     public bool CanSave => saver is not null;
@@ -291,7 +292,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
 
     partial void OnResultChanged(HuntResult? value)
     {
-        Table = value is null ? null : new HuntTableViewModel(value, clock.LocalTimeZone);
+        Table = value is null ? null : new ResultGridViewModel(value.Columns, value.Rows, clock.LocalTimeZone);
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(CanRecord));
         CopyResultsCommand.NotifyCanExecuteChanged();
@@ -356,24 +357,24 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(HasRows))]
     private void CopyResults()
     {
-        HuntTableViewModel table = Table!;
+        ResultGridViewModel table = Table!;
         bool copied = copy(TableText.Tsv(table.ColumnNames, table.ShownRows));
         Toast(new ToastEventArgs(copied ? AppTexts.HuntCopied.FormatCount(table.ShownRows.Count) : AppTexts.HuntCopyFailed.Format(), !copied));
     }
 
     // A cell's value becomes a where line at the end of the query, which then runs: the line
     // filters what the query gives, so it is right whatever the query does before it.
-    private bool CanFilter(HuntCell? cell) => !IsRunning && cell is not null && Table?.FilterLine(cell, keep: true) is not null;
+    private bool CanFilter(ResultCell? cell) => !IsRunning && cell is not null && FilterLine(cell, keep: true) is not null;
 
     [RelayCommand(CanExecute = nameof(CanFilter))]
-    private Task ShowOnlyAsync(HuntCell? cell) => FilterAsync(cell, keep: true);
+    private Task ShowOnlyAsync(ResultCell? cell) => FilterAsync(cell, keep: true);
 
     [RelayCommand(CanExecute = nameof(CanFilter))]
-    private Task LeaveOutValueAsync(HuntCell? cell) => FilterAsync(cell, keep: false);
+    private Task LeaveOutValueAsync(ResultCell? cell) => FilterAsync(cell, keep: false);
 
-    private async Task FilterAsync(HuntCell? cell, bool keep)
+    private async Task FilterAsync(ResultCell? cell, bool keep)
     {
-        if (cell is null || Table?.FilterLine(cell, keep) is not { } line)
+        if (cell is null || FilterLine(cell, keep) is not { } line)
         {
             return;
         }
@@ -385,8 +386,15 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
         }
     }
 
+    // The line that keeps, or leaves out, the rows holding a cell's value, written for the cell's
+    // column and type from the result the table was made from; null when it cannot be written safely.
+    private string? FilterLine(ResultCell cell, bool keep) =>
+        Result is { } result && cell.Column < result.Columns.Count
+            ? KqlFilter.Where(result.Columns[cell.Column], result.TypeOf(cell.Column), cell.Text, keep)
+            : null;
+
     [RelayCommand]
-    private void CopyValue(HuntCell? cell)
+    private void CopyValue(ResultCell? cell)
     {
         if (cell is not null)
         {
@@ -401,7 +409,7 @@ public sealed partial class HuntPageViewModel : PageViewModel, IPaletteActions
     [RelayCommand(CanExecute = nameof(CanSaveRows))]
     private void SaveResults()
     {
-        HuntTableViewModel table = Table!;
+        ResultGridViewModel table = Table!;
         string name = $"hunt-{clock.GetLocalNow():yyyyMMdd-HHmm}.csv";
         SaveOutcome outcome = saver!.Save(new FileOffer(name, "CSV", "csv", TableText.Csv(table.ColumnNames, table.ShownRows)));
         if (outcome != SaveOutcome.Cancelled)

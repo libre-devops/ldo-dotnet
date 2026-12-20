@@ -1,6 +1,7 @@
 using System.Net;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -61,6 +62,31 @@ public sealed class IncidentReaderTests : IDisposable
         Assert.AreEqual("morgan.lee|riley.chen@contoso.example", string.Join('|', newer.Users));
         Assert.AreEqual(("antivirus", new DateTimeOffset(2026, 12, 16, 9, 10, 0, TimeSpan.Zero)), (newer.Alerts[0].DetectionSource, newer.Updated));
         Assert.IsNull(incidents[1].WebUrl);
+    }
+
+    // An incident's page is offered to be opened only where it is on the Defender portal of the
+    // tenant's cloud: the address Graph gave, never one elsewhere, and none by a reader not told the cloud.
+    [TestMethod]
+    public async Task An_incidents_page_is_offered_only_on_the_defender_portal_of_its_cloud()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"value": [
+              {"id": "1", "severity": "high", "incidentWebUrl": "https://security.microsoft.com/incidents/1?tid=00000000-0000-0000-0000-000000000001", "alerts": []},
+              {"id": "2", "severity": "high", "incidentWebUrl": "https://evil.example/incidents/2", "alerts": []},
+              {"id": "3", "severity": "high", "incidentWebUrl": "http://security.microsoft.com/incidents/3", "alerts": []},
+              {"id": "4", "severity": "high", "alerts": []}]}
+            """);
+        IncidentReader told = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), cloud: Cloud.Public);
+
+        IReadOnlyList<Incident> incidents = await told.ListAsync(new IncidentQuery(Since, OpenOnly: false, []), CancellationToken.None);
+
+        Dictionary<string, Uri?> pages = incidents.ToDictionary(incident => incident.Id, told.PageOf);
+        Assert.AreEqual("https://security.microsoft.com/incidents/1?tid=00000000-0000-0000-0000-000000000001", pages["1"]?.AbsoluteUri);
+        Assert.AreEqual((null, null, null), (pages["2"], pages["3"], pages["4"]));
+        Incident first = incidents.Single(incident => incident.Id == "1");
+        Assert.IsNull(reader.PageOf(first), "A reader not told the cloud offers none.");
+        Assert.IsNull(new IncidentReader(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), cloud: Cloud.China).PageOf(first));
+        Assert.ThrowsExactly<ArgumentNullException>(() => told.PageOf(null!));
     }
 
     [TestMethod]

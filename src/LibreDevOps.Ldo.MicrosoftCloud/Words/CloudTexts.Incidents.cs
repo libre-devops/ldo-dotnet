@@ -53,6 +53,9 @@ public static partial class CloudTexts
     /// <summary>A step that found none where it expected some.</summary>
     public static readonly TextEntry IncidentStepMissing = new("incident.step.missing", "No incidents found, expected at least one.");
 
+    /// <summary>Where an incident's row leads: its page in the Defender portal.</summary>
+    public static readonly TextEntry IncidentStepPortal = new("incident.step.portal", "Defender", kind: TextKind.Label);
+
     /// <summary>Changing an incident refused for want of a permission.</summary>
     public static readonly TextEntry IncidentHintWrite = new("incident.hint.write", "Updating incidents requires SecurityIncident.ReadWrite.All, which Azure CLI tokens don't include. Use a profile with browser sign-in and an app registration that has it. The account also needs a role that can manage incidents, such as Security Operator.");
 

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Runbooks: a step's table is the Hunting page's results table: columns as wide as their values,
+  sideways scrolling, sort by a column, Find in results, Copy value on a right-click, and Save as
+  CSV... beside Copy table, which now sits above the table. Find, sort, copy and save take every
+  row, not only the first 50 drawn. The table can be reached and read with the keyboard and a
+  screen reader.
+- Runbooks: an incidents check's rows open the incident in the Defender portal: select a row, then
+  Open in Defender, Enter, or a right-click, which also offers Copy link. Only the address Graph
+  gives on the portal of the profile's cloud is opened; alerts, devices and Defender for Cloud rows
+  have no link.
+- Runbooks: a Jira step's issue is an Open SOC-1052 button that opens it in the browser, with Copy
+  link on a right-click. A step's values can be selected and copied, and a long label wraps
+  rather than being cut off.
+- Hunting: the cells of the results table can be reached with Tab and the arrow keys.
 - Runbooks: Add Jira comment adds its comment every time the runbook runs. It used to add none
   when the issue had the same comment already, as a second run on the same day with the same
   findings did. Re-run failed steps still never adds a comment twice: when Jira may have taken

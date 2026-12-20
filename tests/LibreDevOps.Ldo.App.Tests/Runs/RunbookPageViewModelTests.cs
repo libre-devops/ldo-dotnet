@@ -726,6 +726,137 @@ public sealed class RunbookPageViewModelTests : IDisposable
         Assert.ThrowsExactly<ArgumentNullException>(() => page.Connect(null!));
     }
 
+    // A step's table goes on as far as its find box leaves it: copied, or saved as CSV in a file named
+    // for the runbook, the step and when the run began, in the person's own time. A cancelled save
+    // says nothing.
+    [TestMethod]
+    public async Task A_steps_table_is_saved_as_csv_named_for_the_step_and_copy_and_save_take_the_rows_found()
+    {
+        FakeStep table = new("table", [], (_, _) => Task.FromResult(new StepOutcome(StepWords.With(), [], new StepTable(["Device", "Seen"], [["web01", "today"], ["web02", "a week ago"]]))));
+        RunbookPageViewModel page = Page(table);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        List<string> copied = [];
+        Saver saver = new(SaveOutcome.Saved);
+        Assert.IsFalse(page.CanSaveTables);
+        page.Connect(text => { copied.Add(text); return true; }, saver: saver);
+        Assert.IsTrue(page.CanSaveTables);
+        Assert.IsFalse(page.SaveTableCommand.CanExecute(null), "Nothing to save before a run.");
+
+        await page.RunCommand.ExecuteAsync(null);
+        page.SelectedStep.Grid!.Find = "week";
+        page.CopyTableCommand.Execute(null);
+        page.SaveTableCommand.Execute(null);
+        saver.Outcome = SaveOutcome.Failed;
+        page.SaveTableCommand.Execute(null);
+        saver.Outcome = SaveOutcome.Cancelled;
+        page.SaveTableCommand.Execute(null);
+
+        Assert.AreEqual("Device\tSeen\nweb02\ta week ago", copied.Single().ReplaceLineEndings("\n"));
+        Assert.AreEqual(("book-table-20261216-0730.csv", "csv", "Device,Seen\r\nweb02,a week ago\r\n"), (saver.Offered!.Name, saver.Offered.Extension, saver.Offered.Text));
+        Assert.AreEqual(
+            $"{AppTexts.RunsTableCopied.FormatCount(1)}:False|{AppTexts.ResultsSaved.FormatCount(1)}:False|{AppTexts.ResultsSaveFailed.Format()}:True",
+            string.Join('|', shell.Toasts.Items.Select(toast => $"{toast.Text}:{toast.IsFailure}")));
+    }
+
+    // A cell's value is copied as the service gave it, a time in UTC included, whatever zone it is drawn in.
+    [TestMethod]
+    public async Task A_cells_value_is_copied_as_the_service_gave_it_and_a_busy_clipboard_says_so()
+    {
+        FakeStep table = new("table", [], (_, _) => Task.FromResult(new StepOutcome(StepWords.With(), [], new StepTable(["Seen"], [["2026-12-16T05:30:00Z"]]))));
+        RunbookPageViewModel page = Page(table);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        bool takes = true;
+        List<string> copied = [];
+        Assert.IsFalse(page.CopyValueCommand.CanExecute(new ResultCell("web01", 72, 0)), "No clipboard until the app connects the page.");
+        page.Connect(text => { copied.Add(text); return takes; });
+        await page.RunCommand.ExecuteAsync(null);
+        ResultCell cell = page.SelectedStep.Grid!.Rows[0].Cells[0];
+
+        page.CopyValueCommand.Execute(cell);
+        takes = false;
+        page.CopyValueCommand.Execute(cell);
+
+        Assert.AreEqual(("2026-12-16 06:30:00", "2026-12-16T05:30:00Z"), (cell.Shown, copied[0]));
+        Assert.IsFalse(page.CopyValueCommand.CanExecute(null));
+        Assert.AreEqual(
+            $"{AppTexts.ResultsValueCopied.Format()}:False|{AppTexts.ResultsCopyFailed.Format()}:True",
+            string.Join('|', shell.Toasts.Items.Select(toast => $"{toast.Text}:{toast.IsFailure}")));
+    }
+
+    // A row leads to the page the step built for it, such as an incident's in the portal, which it
+    // opens or copies; nothing a cell holds is ever opened, however much it looks like an address.
+    [TestMethod]
+    public async Task A_row_opens_or_copies_the_page_the_step_built_for_it_and_never_what_a_cell_holds()
+    {
+        Uri incident = new("https://security.microsoft.com/incidents/7?tid=00000000-0000-0000-0000-000000000001");
+        FakeStep table = new("incidents", [], (_, _) => Task.FromResult(new StepOutcome(
+            StepWords.With(),
+            [],
+            new StepTable(["Id", "Url"], [["7", "https://evil.example/"], ["8", "https://contoso.example/"]]) { Links = [incident, null] })));
+        RunbookPageViewModel page = Page(table);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        Opener opener = new();
+        List<string> copied = [];
+        page.Connect(_ => true);
+        await page.RunCommand.ExecuteAsync(null);
+        ResultGridViewModel grid = page.SelectedStep.Grid!;
+        Assert.IsFalse(page.OpenRowCommand.CanExecute(grid.Rows[0].Cells[0]), "Nothing opens a browser until the app connects one.");
+
+        page.Connect(text => { copied.Add(text); return true; }, opener: opener);
+        page.CopyRowLinkCommand.Execute(grid.Rows[0].Cells[1]);
+        foreach (ResultCell cell in grid.Rows.SelectMany(row => row.Cells))
+        {
+            page.OpenRowCommand.Execute(cell);
+        }
+
+        page.OpenRowCommand.Execute(new ResultCell("https://evil.example/", 72, 1));
+        opener.Works = false;
+        page.OpenRowCommand.Execute(grid.Rows[0].Cells[1]);
+
+        Assert.AreEqual($"{incident} {incident} {incident}", string.Join(' ', opener.Opened));
+        Assert.AreEqual(incident.AbsoluteUri, copied.Single());
+        Assert.IsFalse(page.OpenRowCommand.CanExecute(grid.Rows[1].Cells[0]), "A row the step gave no page.");
+        Assert.IsFalse(page.CopyRowLinkCommand.CanExecute(grid.Rows[1].Cells[0]));
+        Assert.IsFalse(page.OpenRowCommand.CanExecute(null));
+        Assert.AreEqual(
+            $"{AppTexts.ResultsLinkCopied.Format()}:False|{AppTexts.ResultsRowNotOpened.Format()}:True",
+            string.Join('|', shell.Toasts.Items.Select(toast => $"{toast.Text}:{toast.IsFailure}")));
+    }
+
+    // A fact that leads to a page, such as the Jira issue a step raised, opens it in the browser or
+    // copies its address; one that is only words does neither.
+    [TestMethod]
+    public async Task A_fact_that_leads_to_a_page_opens_it_or_copies_its_link_and_says_when_it_could_not()
+    {
+        Uri issue = new("https://contoso-demo.atlassian.net/browse/OPS-123");
+        FakeStep raised = new("raise", [], (_, _) => Task.FromResult(new StepOutcome(
+            StepWords.With(),
+            [new StepFact(StepWords.With(), "OPS-123"), new StepFact(StepWords.With(), issue.AbsoluteUri) { Link = issue, LinkName = "OPS-123" }])));
+        RunbookPageViewModel page = Page(raised);
+        ShellViewModel shell = new([page], null, isDemo: true, "1.2.3", clock: clock);
+        Opener opener = new();
+        bool takes = true;
+        List<string> copied = [];
+        page.Connect(text => { copied.Add(text); return takes; }, opener: opener);
+        await page.RunCommand.ExecuteAsync(null);
+        (StepFactViewModel words, StepFactViewModel link) = (page.SelectedStep.ResultFacts[0], page.SelectedStep.ResultFacts[1]);
+
+        page.OpenFactCommand.Execute(link);
+        page.CopyFactLinkCommand.Execute(link);
+        opener.Works = false;
+        takes = false;
+        page.OpenFactCommand.Execute(link);
+        page.CopyFactLinkCommand.Execute(link);
+
+        Assert.AreEqual($"{issue} {issue}", string.Join(' ', opener.Opened));
+        Assert.AreEqual(issue.AbsoluteUri, copied[0]);
+        Assert.IsFalse(page.OpenFactCommand.CanExecute(words));
+        Assert.IsFalse(page.CopyFactLinkCommand.CanExecute(words));
+        Assert.AreEqual(
+            $"{AppTexts.ResultsLinkCopied.Format()}:False|{AppTexts.ResultsNotOpened.Format(new TextValue("name", "OPS-123"))}:True|{AppTexts.ResultsCopyFailed.Format()}:True",
+            string.Join('|', shell.Toasts.Items.Select(toast => $"{toast.Text}:{toast.IsFailure}")));
+    }
+
     // A finished run is written up for whoever comes next: copied, or saved as a file named for the
     // runbook and when the run began, in the person's own time.
     [TestMethod]
@@ -883,6 +1014,20 @@ public sealed class RunbookPageViewModelTests : IDisposable
     {
         public Task<HuntResult> RunAsync(string query, HuntWindow window, CancellationToken cancellationToken) =>
             Task.FromResult(new HuntResult(["Name"], [["web01"], ["web02"]], TimeSpan.Zero));
+    }
+
+    // Says what it was asked to open, and never opens anything.
+    private sealed class Opener : ILinkOpener
+    {
+        public List<Uri> Opened { get; } = [];
+
+        public bool Works { get; set; } = true;
+
+        public bool Open(Uri address)
+        {
+            Opened.Add(address);
+            return Works;
+        }
     }
 
     private sealed class Saver(SaveOutcome outcome) : IFileSaver

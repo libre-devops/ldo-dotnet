@@ -46,6 +46,7 @@ public sealed class AlertsStepTests : IDisposable
         Assert.AreEqual("Id Severity Status Title Device Category Incident Created", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual("da1|high|New|Credential dumping|web01|CredentialAccess|41|2026-12-16T08:00:00Z", string.Join('|', outcome.Table.Rows[0]));
         Assert.AreEqual("da2", outcome.Table.Rows[1][0]);
+        Assert.IsEmpty(outcome.Table.Links, "The app has no proven address for an alert's page, so its rows lead nowhere.");
         Assert.IsEmpty(outcome.Facts);
         Assert.AreEqual((StepKind.Query, "Q"), (step.Kind, step.Name.ToString()));
     }

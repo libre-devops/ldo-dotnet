@@ -64,7 +64,7 @@ public sealed class ProfileSession : IDisposable
         Pivots = new PivotReader(Hunts, parts.Clock);
         Antivirus = new AntivirusReader(Hunts);
         DeviceChecks = new DeviceChecker(EntraDevices, EntraGroups, Machines, ManagedDevices, Antivirus);
-        Incidents = new IncidentReader(Graph, profile.Auth);
+        Incidents = new IncidentReader(Graph, profile.Auth, profile.Cloud);
         DetectionRules = new DetectionRuleReader(Graph, profile.Auth);
         Cases = new CaseReader(Graph, profile.Cloud.Name, profile.Auth);
         IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);

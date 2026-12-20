@@ -42,6 +42,7 @@ public sealed class DevicesStepTests : IDisposable
         Assert.AreEqual("Device Health LastSeen Os DeviceGroup Id", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual("a.corp.example|Inactive|2026-09-01T00:00:00Z|Linux||1123456789abcdef0123456789abcdef01234567", string.Join('|', outcome.Table.Rows[0]));
         Assert.AreEqual("Windows11 24H2", outcome.Table.Rows[1][3]);
+        Assert.IsEmpty(outcome.Table.Links, "The app has no proven address for a device's page, so its rows lead nowhere.");
         Assert.AreEqual("not seen for: 30 days or more", string.Join(' ', step.Plan.Select(fact => $"{fact.Label}: {fact.Value}")));
     }
 

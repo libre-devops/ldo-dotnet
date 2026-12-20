@@ -19,6 +19,7 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
     {
         LogAnalytics = new("https://api.loganalytics.io"),
         KeyVaultSuffix = "vault.azure.net",
+        DefenderPortal = new("https://security.microsoft.com"),
     };
 
     /// <summary>Azure US Government (GCC High).</summary>
@@ -26,6 +27,7 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
     {
         LogAnalytics = new("https://api.loganalytics.us"),
         KeyVaultSuffix = "vault.usgovcloudapi.net",
+        DefenderPortal = new("https://security.microsoft.us"),
     };
 
     /// <summary>Azure operated by 21Vianet.</summary>
@@ -43,6 +45,9 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
 
     /// <summary>The domain every Key Vault in the cloud is under: a vault named kv-app is at https://kv-app. and this.</summary>
     public required string KeyVaultSuffix { get; init; }
+
+    /// <summary>The Microsoft Defender portal, where an incident has its own page; null where the cloud has none.</summary>
+    public Uri? DefenderPortal { get; init; }
 
     /// <summary>The scope a token for Key Vault's data plane is asked for: one token serves every vault in the cloud.</summary>
     public string KeyVaultScope => "https://" + KeyVaultSuffix + "/.default";
@@ -71,6 +76,19 @@ public sealed record Cloud(string Name, string Description, Uri Login, Uri Graph
         CloudService.KeyVault => KeyVaultScope,
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Not a service the app asks a token for."),
     };
+
+    /// <summary>
+    /// An address a service gave for a page in the Defender portal, once it is one: https, on the
+    /// portal's own host and port, with no user name or password in it. Anything else, or anything
+    /// in a cloud with no portal, is null, so it is never offered to be opened.
+    /// </summary>
+    /// <param name="address">The address as the service gave it, or null.</param>
+    /// <returns>The address, or null.</returns>
+    public Uri? InDefenderPortal(Uri? address) =>
+        DefenderPortal is { } portal && address is { IsAbsoluteUri: true } && address.Scheme == Uri.UriSchemeHttps && address.UserInfo.Length == 0
+            && string.Equals(address.Host, portal.Host, StringComparison.OrdinalIgnoreCase) && address.Port == portal.Port
+            ? address
+            : null;
 
     /// <summary>Finds a cloud by its name, ignoring case and white space around it.</summary>
     /// <param name="name">The name.</param>

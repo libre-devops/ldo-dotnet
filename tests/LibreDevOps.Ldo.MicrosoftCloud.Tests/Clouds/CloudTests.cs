@@ -56,6 +56,37 @@ public sealed class CloudTests
     }
 
     [TestMethod]
+    [DataRow("public", "https://security.microsoft.com/")]
+    [DataRow("usgov", "https://security.microsoft.us/")]
+    [DataRow("china", null)]
+    public void Each_cloud_has_its_own_defender_portal_or_none(string name, string? portal) =>
+        Assert.AreEqual(portal, Cloud.Parse(name).DefenderPortal?.AbsoluteUri);
+
+    // An address a service gave is offered to be opened only on the portal's own host, as https,
+    // on its port and with no user name in it.
+    [TestMethod]
+    [DataRow("https://security.microsoft.com/incidents/7?tid=00000000-0000-0000-0000-000000000001", true)]
+    [DataRow("https://SECURITY.microsoft.com/incidents/7", true)]
+    [DataRow("https://security.microsoft.com:443/incidents/7", true)]
+    [DataRow("http://security.microsoft.com/incidents/7", false)]
+    [DataRow("https://security.microsoft.com.evil.example/incidents/7", false)]
+    [DataRow("https://evil.example/security.microsoft.com/incidents/7", false)]
+    [DataRow("https://avery.quinn@security.microsoft.com/incidents/7", false)]
+    [DataRow("https://security.microsoft.com:8443/incidents/7", false)]
+    [DataRow("https://security.microsoft.us/incidents/7", false)]
+    public void Only_an_https_address_on_the_clouds_own_defender_portal_is_kept(string address, bool kept) =>
+        Assert.AreEqual(kept, Cloud.Public.InDefenderPortal(new Uri(address)) is not null);
+
+    [TestMethod]
+    public void A_cloud_with_no_defender_portal_keeps_no_address_and_no_address_is_none()
+    {
+        Assert.IsNull(Cloud.China.InDefenderPortal(new Uri("https://security.microsoft.com/incidents/7")));
+        Assert.IsNull(Cloud.Public.InDefenderPortal(null));
+        Assert.IsNull(Cloud.Public.InDefenderPortal(new Uri("/incidents/7", UriKind.Relative)));
+        Assert.IsNotNull(Cloud.UsGov.InDefenderPortal(new Uri("https://security.microsoft.us/incidents/7")));
+    }
+
+    [TestMethod]
     public void An_unknown_cloud_is_refused_with_the_names_that_work()
     {
         ConfigException error = Assert.ThrowsExactly<ConfigException>(() => Cloud.Parse("moon"));

@@ -200,7 +200,7 @@ public sealed class HuntPageViewModelTests
         });
 
         await page.RunCommand.ExecuteAsync(null);
-        HuntTableViewModel table = page.Table!;
+        ResultGridViewModel table = page.Table!;
         table.SortByCommand.Execute(table.Columns[0]);
         table.SortByCommand.Execute(table.Columns[0]);
         page.CopyResultsCommand.Execute(null);
@@ -372,10 +372,10 @@ public sealed class HuntPageViewModelTests
             copied.Add(text);
             return true;
         });
-        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(new HuntCell("web01", 80, 0)));
+        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(new ResultCell("web01", 80, 0)));
         await page.RunCommand.ExecuteAsync(null);
-        IReadOnlyList<HuntCell> first = page.Table!.Rows[0];
-        IReadOnlyList<HuntCell> second = page.Table.Rows[1];
+        IReadOnlyList<ResultCell> first = page.Table!.Rows[0].Cells;
+        IReadOnlyList<ResultCell> second = page.Table.Rows[1].Cells;
 
         await page.ShowOnlyCommand.ExecuteAsync(first[1]);
         Assert.AreEqual("Devices\n| where Logons == 41".ReplaceLineEndings(), runner.Asked);
@@ -398,7 +398,7 @@ public sealed class HuntPageViewModelTests
         StubRunner runner = new();
         HuntPageViewModel page = new(runner, Clean);
         await page.RunCommand.ExecuteAsync(null);
-        HuntCell cell = page.Table!.Rows[0][0];
+        ResultCell cell = page.Table!.Rows[0].Cells[0];
 
         page.Query = "Devices\n| where Name == \"web01";
         await page.ShowOnlyCommand.ExecuteAsync(cell);
@@ -409,6 +409,24 @@ public sealed class HuntPageViewModelTests
         Assert.IsFalse(page.ShowOnlyCommand.CanExecute(cell));
         page.IsRunning = false;
         Assert.IsTrue(page.ShowOnlyCommand.CanExecute(cell));
+    }
+
+    // Drawn in the zone chosen for times; the line a filter adds takes the time as the service gave it.
+    [TestMethod]
+    public async Task A_filter_on_a_time_takes_it_as_the_service_gave_it_not_as_drawn()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("two-ahead", TimeSpan.FromHours(2), "two-ahead", "two-ahead"));
+        StubRunner runner = new() { Answer = new(["Device", "LastSeen"], [["web01", "2026-12-16T08:44:00Z"]], TimeSpan.Zero) };
+        HuntPageViewModel page = new(runner, "Devices", clock);
+        await page.RunCommand.ExecuteAsync(null);
+        ResultCell seen = page.Table!.Rows[0].Cells[1];
+        Assert.IsFalse(page.ShowOnlyCommand.CanExecute(new ResultCell("web01", 80, 2)), "A cell of a column the result does not have.");
+
+        await page.ShowOnlyCommand.ExecuteAsync(seen);
+
+        Assert.AreEqual("2026-12-16 10:44:00", seen.Shown);
+        StringAssert.Contains(page.Query, "2026-12-16T08:44:00Z", StringComparison.Ordinal);
     }
 
     [TestMethod]

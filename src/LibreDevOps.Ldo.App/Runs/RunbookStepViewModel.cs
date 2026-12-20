@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
@@ -166,34 +166,29 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
     /// <summary>The most rows the step's panel shows: enough to see what came back, few enough to draw at once.</summary>
     public const int MostRowsShown = 50;
 
-    /// <summary>The table that came back, when there was one: every row, as Copy table copies it.</summary>
+    /// <summary>The table that came back, when there was one: every row, as the step gave it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTable), nameof(ShownRows), nameof(MoreRowsText), nameof(HasMoreRows))]
+    [NotifyPropertyChangedFor(nameof(HasTable), nameof(HasMoreRows))]
     public partial StepTable? Table { get; set; }
 
-    /// <summary>The rows the panel shows: the first <see cref="MostRowsShown"/>.</summary>
-    public IReadOnlyList<IReadOnlyList<string>> ShownRows
-    {
-        get
-        {
-            TimeZoneInfo zone = clock?.LocalTimeZone ?? TimeZoneInfo.Utc;
-            return [.. FirstRows.Select(row => Shown(row, zone))];
-        }
-    }
+    /// <summary>
+    /// The table as the panel draws it: its first <see cref="MostRowsShown"/> rows, found and sorted
+    /// among every row, each leading to the page the step built for it, and each time in the zone
+    /// chosen for times when the table came back; null when no table came back.
+    /// </summary>
+    [ObservableProperty]
+    public partial ResultGridViewModel? Grid { get; private set; }
 
-    // A row as the panel draws it: each time in UTC in the zone chosen for times.
-    private static IReadOnlyList<string> Shown(IReadOnlyList<string> row, TimeZoneInfo zone) => [.. row.Select(cell => TimeCells.Shown(cell, zone))];
+    partial void OnTableChanged(StepTable? value) =>
+        Grid = value is null
+            ? null
+            : new ResultGridViewModel(value.Columns, value.Rows, clock?.LocalTimeZone, value.Links, MostRowsShown) { LinksTo = value.LinksTo?.ToString() };
 
     /// <summary>The first <see cref="MostRowsShown"/> rows as the step gave them, times in UTC: what a report holds.</summary>
     internal IReadOnlyList<IReadOnlyList<string>> FirstRows => Table is { } table ? [.. table.Rows.Take(MostRowsShown)] : [];
 
     /// <summary>Whether the table has more rows than the panel shows.</summary>
     public bool HasMoreRows => Table is { } table && table.Rows.Count > MostRowsShown;
-
-    /// <summary>Says how many of the rows the panel shows, when not all of them.</summary>
-    public string MoreRowsText => Table is { } table && HasMoreRows
-        ? AppTexts.RunsRowsShown.Format(new TextValue("shown", MostRowsShown), new TextValue("count", table.Rows.Count))
-        : string.Empty;
 
     /// <summary>Whether the person turned the step off on this computer: a run passes over it, and the steps after it run as if it had done its part.</summary>
     [ObservableProperty]

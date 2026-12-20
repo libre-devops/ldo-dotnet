@@ -2,6 +2,7 @@ using System.Net;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
+using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
 using LibreDevOps.Ldo.MicrosoftCloud.Graph;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
@@ -42,6 +43,28 @@ public sealed class IncidentsStepTests : IDisposable
         Assert.AreEqual("Id Severity Status Title Owner Sources Created", string.Join(' ', outcome.Table!.Columns));
         Assert.AreEqual("41|high|active|Spray||Sentinel|2026-12-16T07:00:00Z", string.Join('|', outcome.Table.Rows[0]));
         Assert.AreEqual((StepKind.Query, "Q"), (step.Kind, step.Name.ToString()));
+    }
+
+    // Each row leads to its incident's page in the Defender portal where Graph gave one there, and
+    // nowhere else: not an address on another host, nor one that is not https.
+    [TestMethod]
+    public async Task Each_row_leads_to_its_incidents_page_in_the_defender_portal_and_nowhere_else()
+    {
+        network.Answer(HttpStatusCode.OK, """
+            {"value": [
+              {"id": "41", "severity": "high", "incidentWebUrl": "https://security.microsoft.com/incidents/41?tid=00000000-0000-0000-0000-000000000001", "alerts": []},
+              {"id": "42", "severity": "high", "incidentWebUrl": "https://security.microsoft.com.evil.example/incidents/42", "alerts": []},
+              {"id": "43", "severity": "high", "incidentWebUrl": "http://security.microsoft.com/incidents/43", "alerts": []}]}
+            """);
+        IncidentReader told = new(new ApiClient(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock), cloud: Cloud.Public);
+        IncidentsStep step = new("queue", CoreTexts.Written.With(new TextValue("text", "Q")), CoreTexts.Written.With(new TextValue("text", "P")), told, clock, []);
+
+        StepTable table = (await step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None)).Table!;
+
+        Assert.AreEqual(new Uri("https://security.microsoft.com/incidents/41?tid=00000000-0000-0000-0000-000000000001"), table.Links[0]);
+        Assert.AreEqual((null, null), (table.Links[1], table.Links[2]));
+        Assert.AreEqual("Defender", table.LinksTo?.ToString());
+        Assert.IsFalse(table.Rows.SelectMany(row => row).Any(cell => cell.Contains("security.microsoft.com", StringComparison.Ordinal)), "The address is the row's link, not a cell.");
     }
 
     [TestMethod]

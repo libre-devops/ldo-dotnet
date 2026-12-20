@@ -389,6 +389,28 @@ public sealed class CompositionTests
         Assert.AreEqual("approvals", shell.CurrentPage?.Id);
     }
 
+    // What a run finds goes as far from a runbook saved later as from the team's: a table saved, and
+    // the page a fact leads to opened in the browser. Nothing is opened here.
+    [TestMethod]
+    public void A_runbook_saved_in_the_builder_saves_tables_and_opens_the_pages_a_steps_results_lead_to()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ShellViewModel shell = app.Shell;
+        RunbookPageViewModel daily = shell.Pages.OfType<RunbookPageViewModel>().First();
+        BuilderPageViewModel builder = shell.Pages.OfType<BuilderPageViewModel>().Single();
+        shell.CurrentPage = builder;
+        builder.DraftName = "Mine";
+        builder.AddCommand.Execute(StepBlock.Of("approvals"));
+        builder.SaveCommand.Execute(null);
+        StepFactViewModel issue = new(new StepFact(AppTexts.ResultsCopyLink.With(), "OPS-123") { Link = new Uri("https://contoso-demo.atlassian.net/browse/OPS-123") });
+
+        foreach (RunbookPageViewModel page in new[] { daily, Mine(shell) })
+        {
+            Assert.IsTrue(page.CanSaveTables, page.Id);
+            Assert.IsTrue(page.OpenFactCommand.CanExecute(issue), page.Id);
+        }
+    }
+
     // Hunting's Use in a runbook shows its own frame's builder with the query added.
     [TestMethod]
     public void A_query_used_in_a_runbook_from_hunting_shows_the_builder_with_it_added()
@@ -519,8 +541,8 @@ public sealed class CompositionTests
         Assert.AreEqual("None (demo mode)", demo.Settings.SettingsFileText);
     }
 
-    // Times in UTC, once chosen, are how a runbook's table shows them, and are kept for the next
-    // start; the demo starts on this computer's zone and keeps nothing.
+    // Times in UTC, once chosen, are how a runbook's table shows them from its next run, and are
+    // kept for the next start; the demo starts on this computer's zone and keeps nothing.
     [TestMethod]
     public void The_time_zone_chosen_is_applied_to_the_pages_at_once_and_kept_for_the_next_start_but_never_by_the_demo()
     {
@@ -530,26 +552,25 @@ public sealed class CompositionTests
             """);
         using (ComposedApp app = Composition.FromSettings(folders, clock, () => { }))
         {
-            RunbookStepViewModel step = Found(app.Shell);
-            Assert.AreEqual((TimesChoice.System, "2026-12-16 10:52:13"), (app.Settings.Times!.Chosen, step.ShownRows[0][0]));
+            Assert.AreEqual((TimesChoice.System, "2026-12-16 10:52:13"), (app.Settings.Times!.Chosen, Found(app.Shell)));
             app.Settings.Times.Chosen = TimesChoice.Utc;
-            Assert.AreEqual("2026-12-16 08:52:13", step.ShownRows[0][0]);
+            Assert.AreEqual("2026-12-16 08:52:13", Found(app.Shell));
         }
 
         using ComposedApp again = Composition.FromSettings(folders, clock, () => { });
-        Assert.AreEqual((TimesChoice.Utc, "2026-12-16 08:52:13"), (again.Settings.Times!.Chosen, Found(again.Shell).ShownRows[0][0]));
+        Assert.AreEqual((TimesChoice.Utc, "2026-12-16 08:52:13"), (again.Settings.Times!.Chosen, Found(again.Shell)));
 
         using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
         Assert.AreEqual(TimesChoice.System, demo.Settings.Times!.Chosen);
         demo.Settings.Times.Chosen = TimesChoice.System;
         Assert.AreEqual(TimesChoice.Utc, LookFile.Read(folders.LookFile).Times);
 
-        // A runbook page's first step, as if it had found a time.
-        static RunbookStepViewModel Found(ShellViewModel shell)
+        // A runbook page's first step, as if a run had found a time: the time as its table draws it.
+        static string Found(ShellViewModel shell)
         {
             RunbookStepViewModel step = shell.Pages.OfType<RunbookPageViewModel>().First().Steps[0];
             step.Apply(new StepReport(step.Id, StepState.Succeeded, new StepOutcome(step.Step.Name, [], new StepTable(["At"], [["2026-12-16T08:52:13Z"]])), null, TimeSpan.Zero));
-            return step;
+            return step.Grid!.Rows[0].Cells[0].Shown;
         }
     }
 

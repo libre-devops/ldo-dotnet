@@ -39,6 +39,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private Action<HuntStep, string>? openInHunting;
     private Action<string, RunbookStep>? openPage;
     private IFileSaver? saver;
+    private ILinkOpener? opener;
 
     // When the run the steps show began: a run again of what was left over adds to it.
     private DateTimeOffset firstStarted;
@@ -180,24 +181,38 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     /// <summary>The step whose detail is on show.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CopyTableCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveTableCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenInHuntingCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenPageCommand))]
     public partial RunbookStepViewModel SelectedStep { get; set; }
 
-    /// <summary>Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, a way to save a file, and the pages a check leads to.</summary>
+    /// <summary>
+    /// Gives the page what it needs to pass on what a run found: the clipboard, the Hunting page, a
+    /// way to save a file, the pages a check leads to, and the browser for the pages a step's
+    /// results lead to.
+    /// </summary>
     /// <param name="copy">Puts text on the clipboard, and says whether it could.</param>
     /// <param name="openInHunting">Shows the Hunting page with a hunt step and the query to open, ready to run; none where there is no Hunting page.</param>
     /// <param name="saver">Asks where to save a file and saves it; none where nothing is saved.</param>
     /// <param name="openPage">Shows the page of the id given, such as the Alerts page for an alerts check, set as the step given was; none where there are no other pages.</param>
-    public void Connect(Func<string, bool> copy, Action<HuntStep, string>? openInHunting = null, IFileSaver? saver = null, Action<string, RunbookStep>? openPage = null)
+    /// <param name="opener">Opens a page a step's results lead to, such as a Jira issue, in the browser; none where nothing is opened.</param>
+    public void Connect(Func<string, bool> copy, Action<HuntStep, string>? openInHunting = null, IFileSaver? saver = null, Action<string, RunbookStep>? openPage = null, ILinkOpener? opener = null)
     {
         this.copy = copy ?? throw new ArgumentNullException(nameof(copy));
         this.openInHunting = openInHunting;
         this.saver = saver;
         this.openPage = openPage;
+        this.opener = opener;
         OpenPageCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveReports));
+        OnPropertyChanged(nameof(CanSaveTables));
         CopyTableCommand.NotifyCanExecuteChanged();
+        SaveTableCommand.NotifyCanExecuteChanged();
+        CopyValueCommand.NotifyCanExecuteChanged();
+        OpenRowCommand.NotifyCanExecuteChanged();
+        CopyRowLinkCommand.NotifyCanExecuteChanged();
+        OpenFactCommand.NotifyCanExecuteChanged();
+        CopyFactLinkCommand.NotifyCanExecuteChanged();
         OpenInHuntingCommand.NotifyCanExecuteChanged();
         CopyReportCommand.NotifyCanExecuteChanged();
         SaveReportCommand.NotifyCanExecuteChanged();
@@ -480,19 +495,107 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
         ReachText = cant.Length > 0 ? AppTexts.ReachRun.FormatCount(cant.Length, new TextValue("steps", Listed(cant))) : string.Empty;
     }
 
-    // A step's table, tab-separated, which pastes as a table into a spreadsheet, a Jira comment or a ticket.
+    // A step's table, tab-separated, which pastes as a table into a spreadsheet, a Jira comment or a
+    // ticket: every row the find box leaves, in the order shown, however few the panel draws.
     private bool CanCopyTable() => copy is not null && SelectedStep.Table is { Rows.Count: > 0 };
 
     [RelayCommand(CanExecute = nameof(CanCopyTable))]
     private void CopyTable()
     {
-        if (copy is null || SelectedStep.Table is not { } table)
+        if (copy is null || SelectedStep.Grid is not { } table)
         {
             return;
         }
 
-        bool copied = copy(TableText.Tsv(table.Columns, table.Rows));
-        Toast(new ToastEventArgs(copied ? AppTexts.RunsTableCopied.FormatCount(table.Rows.Count) : AppTexts.RunsTableCopyFailed.Format(), !copied));
+        bool copied = copy(TableText.Tsv(table.ColumnNames, table.ShownRows));
+        Toast(new ToastEventArgs(copied ? AppTexts.RunsTableCopied.FormatCount(table.ShownRows.Count) : AppTexts.RunsTableCopyFailed.Format(), !copied));
+    }
+
+    /// <summary>Whether a step's table can be saved as a file here.</summary>
+    public bool CanSaveTables => saver is not null;
+
+    private bool CanSaveTable() => saver is not null && SelectedStep.Table is { Rows.Count: > 0 };
+
+    // The same rows as a copy takes, as CSV, in a file named for the runbook, the step and when the
+    // run began; a cancelled dialog says nothing.
+    [RelayCommand(CanExecute = nameof(CanSaveTable))]
+    private void SaveTable()
+    {
+        if (saver is null || SelectedStep.Grid is not { } table)
+        {
+            return;
+        }
+
+        string name = $"{runbook.Id}-{SelectedStep.Id}-{TimeZoneInfo.ConvertTime(firstStarted, clock.LocalTimeZone):yyyyMMdd-HHmm}.csv";
+        SaveOutcome outcome = saver.Save(new FileOffer(name, "CSV", "csv", TableText.Csv(table.ColumnNames, table.ShownRows)));
+        if (outcome != SaveOutcome.Cancelled)
+        {
+            bool saved = outcome == SaveOutcome.Saved;
+            Toast(new ToastEventArgs(saved ? AppTexts.ResultsSaved.FormatCount(table.ShownRows.Count) : AppTexts.ResultsSaveFailed.Format(), !saved));
+        }
+    }
+
+    // A cell's value as the service gave it, a time in UTC included.
+    private bool CanCopyValue(ResultCell? cell) => copy is not null && cell is not null;
+
+    [RelayCommand(CanExecute = nameof(CanCopyValue))]
+    private void CopyValue(ResultCell? cell)
+    {
+        if (copy is not null && cell is not null)
+        {
+            bool copied = copy(cell.Text);
+            Toast(new ToastEventArgs(copied ? AppTexts.ResultsValueCopied.Format() : AppTexts.ResultsCopyFailed.Format(), !copied));
+        }
+    }
+
+    // A row's own page, such as an incident's in the Defender portal: the address the step built for
+    // the row, never anything a cell holds.
+    private bool CanOpenRow(ResultCell? cell) => opener is not null && cell?.Link is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenRow))]
+    private void OpenRow(ResultCell? cell)
+    {
+        if (opener is not null && cell?.Link is { } page && !opener.Open(page))
+        {
+            Toast(new ToastEventArgs(AppTexts.ResultsRowNotOpened.Format(), isFailure: true));
+        }
+    }
+
+    private bool CanCopyRowLink(ResultCell? cell) => copy is not null && cell?.Link is not null;
+
+    // A row's page as an address, to paste into a ticket or a chat: the step's, as Open would open.
+    [RelayCommand(CanExecute = nameof(CanCopyRowLink))]
+    private void CopyRowLink(ResultCell? cell)
+    {
+        if (copy is not null && cell?.Link is { } page)
+        {
+            bool copied = copy(page.AbsoluteUri);
+            Toast(new ToastEventArgs(copied ? AppTexts.ResultsLinkCopied.Format() : AppTexts.ResultsCopyFailed.Format(), !copied));
+        }
+    }
+
+    // What a fact leads to, such as the Jira issue a step raised, at the address the step built.
+    private bool CanOpenFact(StepFactViewModel? fact) => opener is not null && fact?.Link is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenFact))]
+    private void OpenFact(StepFactViewModel? fact)
+    {
+        if (opener is not null && fact?.Link is { } page && !opener.Open(page))
+        {
+            Toast(new ToastEventArgs(AppTexts.ResultsNotOpened.Format(new TextValue("name", fact.LinkTarget)), isFailure: true));
+        }
+    }
+
+    private bool CanCopyFactLink(StepFactViewModel? fact) => copy is not null && fact?.Link is not null;
+
+    [RelayCommand(CanExecute = nameof(CanCopyFactLink))]
+    private void CopyFactLink(StepFactViewModel? fact)
+    {
+        if (copy is not null && fact?.Link is { } page)
+        {
+            bool copied = copy(page.AbsoluteUri);
+            Toast(new ToastEventArgs(copied ? AppTexts.ResultsLinkCopied.Format() : AppTexts.ResultsCopyFailed.Format(), !copied));
+        }
     }
 
     // A hunt step's query on the Hunting page, as the step ran it, to see its rows and take it further.
@@ -555,6 +658,7 @@ public sealed partial class RunbookPageViewModel : PageViewModel, IPaletteAction
     private void Summarise()
     {
         CopyTableCommand.NotifyCanExecuteChanged();
+        SaveTableCommand.NotifyCanExecuteChanged();
         if (IsRunning)
         {
             int off = Steps.Count(step => step.State == StepState.TurnedOff);

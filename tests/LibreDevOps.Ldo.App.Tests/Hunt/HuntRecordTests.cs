@@ -1,4 +1,5 @@
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
 
 namespace LibreDevOps.Ldo.App.Tests.Hunt;
@@ -12,7 +13,7 @@ public sealed class HuntRecordTests
     public void The_first_twenty_rows_shown_are_listed_and_the_rest_counted_with_the_window_and_the_query()
     {
         HuntResult result = new(["Device", "Note"], [.. Enumerable.Range(1, 25).Select(row => new[] { $"dev-{row:00}", "line\nbreak" })], TimeSpan.Zero);
-        HuntTableViewModel table = new(result);
+        ResultGridViewModel table = new(result.Columns, result.Rows);
 
         string[] lines = HuntRecord.Text(Now, "Devices\n\n  | take 25  \n", HuntWindow.LastDay, table).Split('\n');
 
@@ -28,7 +29,7 @@ public sealed class HuntRecordTests
     public void Rows_narrowed_by_the_find_box_say_so_and_follow_the_sort()
     {
         HuntResult result = new(["Device"], [["web01"], ["db01"], ["web02"]], TimeSpan.Zero);
-        HuntTableViewModel table = new(result) { Find = " web " };
+        ResultGridViewModel table = new(result.Columns, result.Rows) { Find = " web " };
         table.SortByCommand.Execute(table.Columns[0]);
         table.SortByCommand.Execute(table.Columns[0]);
 

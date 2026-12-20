@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Hunt;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Desktop.Hunt;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
@@ -23,7 +25,7 @@ public sealed class HuntViewTests
         view.Arrange(new Rect(0, 0, 1100, 800));
         view.UpdateLayout();
 
-        TextBlock cell = Descendants<TextBlock>(view).First(block => block.DataContext is HuntCell { Text: "web01" });
+        TextBlock cell = Descendants<TextBlock>(view).First(block => block.DataContext is ResultCell { Text: "web01" });
         ContextMenu menu = cell.ContextMenu!;
         menu.PlacementTarget = cell;
         menu.Measure(new Size(400, 300));
@@ -37,8 +39,31 @@ public sealed class HuntViewTests
         Assert.AreSame(page.ShowOnlyCommand, items[0].Command);
         Assert.AreSame(page.LeaveOutValueCommand, items[1].Command);
         Assert.AreSame(page.CopyValueCommand, items[2].Command);
-        Assert.IsTrue(items.All(item => item.CommandParameter is HuntCell { Text: "web01", Column: 0 }));
+        Assert.IsTrue(items.All(item => item.CommandParameter is ResultCell { Text: "web01", Column: 0 }));
         Assert.IsTrue(items[0].IsEnabled);
+    });
+
+    // Hunting's rows lead to no page, so a press on a cell leaves the focus where it was, as before
+    // the table was shared: the query editor keeps Ctrl+Enter. The keyboard still reaches the cells.
+    // Off screen a press that asked for the focus would be given the logical focus, which is checked.
+    [TestMethod]
+    public void A_press_on_a_result_cell_leaves_the_focus_where_it_was_and_the_keyboard_can_still_reach_it() => UiThreadHost.Run(() =>
+    {
+        HuntPageViewModel page = new(new OneTable(), "Devices");
+        page.RunCommand.Execute(null);
+        HuntView view = new() { DataContext = page };
+        view.Measure(new Size(1100, 800));
+        view.Arrange(new Rect(0, 0, 1100, 800));
+        view.UpdateLayout();
+        TextBlock cell = Descendants<TextBlock>(view).First(block => block.DataContext is ResultCell { Text: "web01" });
+        DependencyObject scope = FocusManager.GetFocusScope(cell);
+        FocusManager.SetFocusedElement(scope, null);
+
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
+
+        Assert.IsNull(FocusManager.GetFocusedElement(scope));
+        Assert.IsTrue(cell.Focusable);
+        Assert.IsNull(page.Table!.Chosen);
     });
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)

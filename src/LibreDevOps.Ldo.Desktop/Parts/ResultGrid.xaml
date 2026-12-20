@@ -1,0 +1,139 @@
+<UserControl x:Class="LibreDevOps.Ldo.Desktop.Parts.ResultGrid"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
+             xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts"
+             xmlns:shell="clr-namespace:LibreDevOps.Ldo.App.Shell;assembly=LibreDevOps.Ldo.App"
+             x:Name="Root"
+             Focusable="False">
+  <UserControl.Resources>
+    <!-- A column heading as a button: only what it holds is drawn, with the focus ring on the keyboard -->
+    <Style x:Key="Heading" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- The rows' scroller, drawn as Scroll.Overlay: its presenter is named, so that the arrow keys
+         move from cell to cell, scrolling as they go, rather than only scrolling -->
+    <Style x:Key="Rows" BasedOn="{StaticResource Scroll.Overlay}" TargetType="ScrollViewer">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollViewer">
+            <Grid>
+              <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" CanContentScroll="{TemplateBinding CanContentScroll}" />
+              <ScrollBar x:Name="PART_VerticalScrollBar" Margin="0,2,3,2" HorizontalAlignment="Right" Maximum="{TemplateBinding ScrollableHeight}" Orientation="Vertical" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Value="{TemplateBinding VerticalOffset}" />
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <!-- The table scrolls sideways as a whole, heading and rows together; the rows scroll down under the heading -->
+  <ScrollViewer x:Name="Sideways" m:Wheel.PassOn="{Binding WheelPassesOn, ElementName=Root}" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+    <ScrollViewer.Style>
+      <Style TargetType="ScrollViewer">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Table, ElementName=Root}" Value="{x:Null}">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </ScrollViewer.Style>
+    <!-- As wide as its columns: each heading and cell is drawn at its column's width -->
+    <Grid HorizontalAlignment="Left" DataContext="{Binding Table, ElementName=Root}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" MinHeight="32" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <Border Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,1">
+        <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding Columns}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button m:Grow.Width="{Binding Width}" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.SortByCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource Heading}" ToolTip="{m:Text results.sort.tip}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <Path x:Name="Arrow" Width="9" Height="9" Margin="6,1,0,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon}" Visibility="Collapsed">
+                    <Path.RenderTransform>
+                      <RotateTransform x:Name="Turn" Angle="180" />
+                    </Path.RenderTransform>
+                  </Path>
+                </StackPanel>
+              </Button>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Sort}" Value="{x:Static shell:SortWay.Up}">
+                  <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Sort}" Value="{x:Static shell:SortWay.Down}">
+                  <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Arrow" Property="RenderTransform">
+                    <Setter.Value>
+                      <RotateTransform Angle="0" />
+                    </Setter.Value>
+                  </Setter>
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- Tab comes into the rows once; the arrow keys then go from cell to cell, Enter opens the row's
+           page where it has one, and Shift+F10 opens the cell's menu -->
+      <ItemsControl x:Name="Lines" Grid.Row="1" Focusable="False" GotKeyboardFocus="OnCellFocused" ItemsSource="{Binding Rows}" KeyDown="OnKey" KeyboardNavigation.DirectionalNavigation="Contained" KeyboardNavigation.TabNavigation="Once" PreviewMouseDown="OnPressed" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+        <ItemsControl.Template>
+          <ControlTemplate TargetType="ItemsControl">
+            <ScrollViewer CanContentScroll="True" Style="{StaticResource Rows}">
+              <ItemsPresenter />
+            </ScrollViewer>
+          </ControlTemplate>
+        </ItemsControl.Template>
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border x:Name="Line" MinHeight="36" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
+              <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding Cells}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <!-- The page is the cell's tag, since a menu is not in the page's tree to find it -->
+                    <TextBlock m:Grow.Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Spoken}" Background="Transparent" ContextMenu="{Binding CellMenu, RelativeSource={RelativeSource AncestorType=parts:ResultGrid}}" Focusable="True" FocusVisualStyle="{StaticResource Focus.Ring}" Style="{StaticResource Text.Mono}" Tag="{Binding Owner, RelativeSource={RelativeSource AncestorType=parts:ResultGrid}}" Text="{Binding Shown}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding IsChosen}" Value="True">
+                <Setter TargetName="Line" Property="Background" Value="{DynamicResource Accent.Tint}" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

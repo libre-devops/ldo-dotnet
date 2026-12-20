@@ -1,4 +1,5 @@
 using System.Globalization;
+using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Atlassian.Words;
@@ -20,7 +21,7 @@ public static class HuntRecord
     /// <param name="window">How far back it looked.</param>
     /// <param name="table">The results as they are shown.</param>
     /// <returns>The comment's text, a line each.</returns>
-    public static string Text(DateTimeOffset now, string query, HuntWindow window, HuntTableViewModel table)
+    public static string Text(DateTimeOffset now, string query, HuntWindow window, ResultGridViewModel table)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(table);

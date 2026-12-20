@@ -140,12 +140,6 @@ public static partial class AppTexts
     /// <summary>The find box's hint.</summary>
     public static readonly TextEntry HuntFind = new("hunt.find", "Find in results");
 
-    /// <summary>How many rows the find box leaves.</summary>
-    public static readonly TextEntry HuntShown = new("hunt.shown", "{shown} of {count} rows shown", kind: TextKind.Label);
-
-    /// <summary>A heading's tooltip.</summary>
-    public static readonly TextEntry HuntSortTip = new("hunt.sort.tip", "Sort by this column (click again to reverse)");
-
     /// <summary>A cell's menu: keep only the rows holding its value.</summary>
     public static readonly TextEntry HuntShowOnly = new("hunt.show.only", "Show only rows with this value");
 

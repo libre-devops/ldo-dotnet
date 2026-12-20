@@ -408,14 +408,35 @@ each value empty, to fill in there.
 
 ## Taking a step's results further
 
-A step opened under the diagram has buttons beside its name for what it found. Its table shows
-the first 50 rows, and says how many there are when there are more. **Copy table** puts every row
-on the clipboard, tab-separated with the column names first, so they paste as a
-table into a spreadsheet, a Jira comment or a handover note. **Open in Hunting**, on a hunt step,
-shows the Hunting page with the step's query, how far back it looks and where it runs (the
-workspace, if the step names one), ready to run and change: to see every row, or to follow a
-lead the runbook found. It works before a run too. The query that was in the Hunting editor is
-not lost: if it was not kept, it goes with the earlier ones, with its own window.
+A step opened under the diagram has buttons beside its name for what it found, and draws its
+table as the Hunting page draws its results: each column as wide as its values, and the table
+scrolling sideways when it is wider than the panel. Select a column's name to sort by it (again to
+reverse it), type in **Find in results** to keep the rows that hold every word typed, and
+right-click a value for **Copy value**, which copies it as the service gave it (a time in UTC). The
+panel draws the first 50 rows, and says how many there are when there are more, but finding,
+sorting, copying and saving take every row. **Copy table** above the table puts the rows on the
+clipboard, tab-separated with the column names first, so they paste as a table into a spreadsheet,
+a Jira comment or a handover note, and **Save as CSV...** saves them in a file named for the
+runbook, the step and when the run began. Both take the rows the find box leaves, in the order
+shown. **Open in Hunting**, on a hunt step, shows the Hunting page with the step's query, how far
+back it looks and where it runs (the workspace, if the step names one), ready to run and change:
+to see every row, or to follow a lead the runbook found. It works before a run too. The query that
+was in the Hunting editor is not lost: if it was not kept, it goes with the earlier ones, with its
+own window.
+
+The rows of an incidents check lead to each incident's own page in the Defender portal. Select a
+row (click it, or move to it with Tab and the arrow keys), then select **Open in Defender** above
+the table or press Enter, or right-click any value in the row, which also offers **Copy link** to
+paste the page into a ticket. The page is the address Graph gives for the incident, kept only when
+it is https on the Defender portal of the profile's cloud (`security.microsoft.com`, or
+`security.microsoft.us` for US Government; Azure operated by 21Vianet has none). Nothing a cell
+holds is ever opened, however much it looks like an address. The rows of an alerts, devices or
+Defender for Cloud check lead nowhere: the app has no address for their pages that it can check.
+
+A value that leads to a page is a button. A Jira step's issue shows **Open SOC-1052**, which opens
+the issue in your browser, and right-clicking it offers **Copy link**. Its address is the profile's
+Jira site and the issue's key, checked before it goes in, and nothing else. Every other value in a
+step's detail can be selected and copied.
 
 A check that reads what a page of the app shows has a button to that page, to act on what it
 found: **Open Incidents** on an incidents check, **Open Alerts** on an alerts check, **Open
@@ -435,7 +456,8 @@ each table a step found, its first 50 rows. Paste it into a ticket, a chat or a 
 save it as a `.md` file named for the runbook and when the run began. Each value in a step's table
 is written as code, and every other line is escaped, so in GitHub-style Markdown nothing from the
 tenant turns into a link (a URL, a `www.` address or an email address), a heading or formatting. A
-re-run of what was left over belongs to the same report.
+row's page in the Defender portal is for the button alone, and is not in the report. A re-run of
+what was left over belongs to the same report.
 
 ## Your own runbooks
 

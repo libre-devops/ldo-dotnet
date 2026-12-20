@@ -338,9 +338,6 @@ public static partial class AppTexts
     /// <summary>A run's report: under a step's table, when it holds only the first rows.</summary>
     public static readonly TextEntry RunsReportRowsShown = new("runs.report.rows.shown", "Showing the first {shown} of {count} rows.");
 
-    /// <summary>Under a step's table, when it shows only the first rows.</summary>
-    public static readonly TextEntry RunsRowsShown = new("runs.rows.shown", "Showing the first {shown} of {count} rows. Copy table copies all rows.");
-
     /// <summary>The button that opens a hunt step's query on the Hunting page.</summary>
     public static readonly TextEntry RunsOpenInHunting = new("runs.open.hunting", "Open in Hunting");
 

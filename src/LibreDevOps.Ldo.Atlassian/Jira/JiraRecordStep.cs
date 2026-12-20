@@ -183,7 +183,7 @@ public sealed class JiraRecordStep : RunbookStep
         summary,
         [
             new StepFact(AtlassianTexts.StepIssue.With(), issue),
-            new StepFact(AtlassianTexts.StepLink.With(), $"https://{session.Profile.Site.Host}/browse/{issue}"),
+            .. IssuePages.LinkFact(session.Profile.Site, issue),
         ],
         NeedsAttention: warns);
 

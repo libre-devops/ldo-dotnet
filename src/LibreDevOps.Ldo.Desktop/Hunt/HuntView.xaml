@@ -4,24 +4,6 @@
              xmlns:local="clr-namespace:LibreDevOps.Ldo.Desktop.Hunt"
              xmlns:m="clr-namespace:LibreDevOps.Ldo.Desktop.Markup"
              xmlns:parts="clr-namespace:LibreDevOps.Ldo.Desktop.Parts">
-  <UserControl.Resources>
-    <!-- A column heading as a button: only what it holds is drawn, with the focus ring on the keyboard -->
-    <Style x:Key="Heading" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border Background="Transparent">
-              <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-  </UserControl.Resources>
   <UserControl.InputBindings>
     <KeyBinding Command="{Binding OpenPickerCommand}" Gesture="Ctrl+O" />
   </UserControl.InputBindings>
@@ -187,101 +169,16 @@
               </Grid>
             </Border>
 
-          <!-- The table scrolls sideways as a whole, heading and rows together; the rows scroll down under the heading -->
-          <ScrollViewer Grid.Row="2" Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <ScrollViewer.Style>
-              <Style TargetType="ScrollViewer">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Table}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ScrollViewer.Style>
-            <Grid m:Grow.Width="{Binding Table.TotalWidth}" HorizontalAlignment="Left" DataContext="{Binding Table}">
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" MinHeight="32" />
-                <RowDefinition Height="*" />
-              </Grid.RowDefinitions>
-              <Border Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,1,0,1">
-                <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding Columns}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Button m:Grow.Width="{Binding Width}" AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.SortByCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource Heading}" ToolTip="{m:Text hunt.sort.tip}">
-                        <StackPanel Orientation="Horizontal">
-                          <TextBlock Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Label}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                          <Path x:Name="Arrow" Width="9" Height="9" Margin="6,1,0,0" Data="{StaticResource Icon.Chevron}" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource Text.Accent}" Style="{StaticResource Icon}" Visibility="Collapsed">
-                            <Path.RenderTransform>
-                              <RotateTransform x:Name="Turn" Angle="180" />
-                            </Path.RenderTransform>
-                          </Path>
-                        </StackPanel>
-                      </Button>
-                      <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Sort}" Value="Up">
-                          <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Sort}" Value="Down">
-                          <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
-                          <Setter TargetName="Arrow" Property="RenderTransform">
-                            <Setter.Value>
-                              <RotateTransform Angle="0" />
-                            </Setter.Value>
-                          </Setter>
-                        </DataTrigger>
-                      </DataTemplate.Triggers>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Border>
-              <ItemsControl Grid.Row="1" Focusable="False" ItemsSource="{Binding Rows}" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                <ItemsControl.Template>
-                  <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer CanContentScroll="True" Style="{StaticResource Scroll.Overlay}">
-                      <ItemsPresenter />
-                    </ScrollViewer>
-                  </ControlTemplate>
-                </ItemsControl.Template>
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <VirtualizingStackPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border MinHeight="36" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
-                      <ItemsControl Margin="18,0" Focusable="False" ItemsSource="{Binding}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                          </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <!-- The page is the cell's tag, since a menu is not in the page's tree to find it -->
-                            <TextBlock m:Grow.Width="{Binding Width}" Padding="0,0,12,0" VerticalAlignment="Center" Background="Transparent" Style="{StaticResource Text.Mono}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Text="{Binding Shown}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}">
-                              <TextBlock.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                  <MenuItem Command="{Binding ShowOnlyCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.show.only}" />
-                                  <MenuItem Command="{Binding LeaveOutValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.leave.out.value}" />
-                                  <MenuItem Command="{Binding CopyValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.copy.value}" />
-                                </ContextMenu>
-                              </TextBlock.ContextMenu>
-                            </TextBlock>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Grid>
-          </ScrollViewer>
+          <!-- The results as the shared table draws them; a cell's menu here filters the query by its value -->
+          <parts:ResultGrid Grid.Row="2" Owner="{Binding}" Table="{Binding Table}">
+            <parts:ResultGrid.CellMenu>
+              <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                <MenuItem Command="{Binding ShowOnlyCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.show.only}" />
+                <MenuItem Command="{Binding LeaveOutValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.leave.out.value}" />
+                <MenuItem Command="{Binding CopyValueCommand}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{m:Text hunt.copy.value}" />
+              </ContextMenu>
+            </parts:ResultGrid.CellMenu>
+          </parts:ResultGrid>
           <TextBlock Grid.Row="3" Margin="18,8,18,10" Style="{StaticResource Text.Caption}" Text="{m:Text hunt.cell.tip}" TextWrapping="Wrap" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}}" />
         </Grid>
       </Border>
