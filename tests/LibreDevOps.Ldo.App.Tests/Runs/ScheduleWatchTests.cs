@@ -435,7 +435,8 @@ public sealed class ScheduleWatchTests : IDisposable
         RunbookPageViewModel one = Page("one", first);
         _ = Page("two", second);
         clock.Advance(TimeSpan.FromHours(2));
-        ScheduleWatch watch = Watch(new Schedule("one", Eight, ScheduleDays.EveryDay), new Schedule("two", Eight, ScheduleDays.EveryDay));
+        // Stopped part way through; the using stops it again, which does nothing, should a line throw first.
+        using ScheduleWatch watch = Watch(new Schedule("one", Eight, ScheduleDays.EveryDay), new Schedule("two", Eight, ScheduleDays.EveryDay));
 
         watch.Start();
         watch.Dispose();
