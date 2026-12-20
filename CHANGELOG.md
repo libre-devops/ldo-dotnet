@@ -1,12 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- Runbooks: when Jira creates a Create Jira issue step's issue but its key can't be read from the
-  answer, the step ends with a warning to find the issue before running the step again. It used
-  to fail as refused, though the issue was there.
-- Cases: Open in Defender opens a case's incident only when Graph gives its address on the
-  Defender portal, as a runbook's incident rows do. It used to open any https address.
 - Runbooks: the check results an Add Jira comment or a Create Jira issue step sends have a
   heading with the runbook's name and the day, each check's name in bold, and the rows a check
   found as a table with a header row, in place of a line a row. Empty values are empty cells, and
@@ -17,6 +12,11 @@
   issues in one working day.
 - Hunting: Add Jira comment... dates the comment today in the time zone chosen in Settings
   (Times), as a runbook's Jira record is. It used the UTC day.
+- Runbooks: when Jira creates a Create Jira issue step's issue but its key can't be read from the
+  answer, the step ends with a warning to find the issue before running the step again. It used
+  to fail as refused, though the issue was there.
+- Cases: Open in Defender opens a case's incident only when Graph gives its address on the
+  Defender portal, as a runbook's incident rows do. It used to open any https address.
 - Runbooks: a runbook of one step says "1 step succeeded" in its summary and run history, not
   "All 1 steps succeeded", and "0 of 1 step succeeded" when it fails.
 
