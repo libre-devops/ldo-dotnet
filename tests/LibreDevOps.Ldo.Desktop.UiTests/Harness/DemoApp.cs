@@ -136,32 +136,23 @@ internal sealed class DemoApp : IDisposable
 
     /// <summary>
     /// Scrolls whatever holds an element until all of it is in sight, as a person would before
-    /// pointing at it: the runner's screen is small, and the rail longer than it.
+    /// pointing at it: the runner's screen is small, and the rail longer than it. A panel that
+    /// scrolls inside a page that scrolls is scrolled first, then the page: a scroller's bounds are
+    /// its whole size, in sight or not, so an element inside the panel's bounds can still be below
+    /// the screen.
     /// </summary>
     public AutomationElement InSight(AutomationElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
         AssertRunning($"bringing {element.Current.Name} into sight");
-        if (Scroller(element) is not { } scroller)
+        foreach (AutomationElement scroller in Scrollers(element))
         {
-            return element;
-        }
-
-        ScrollPattern scroll = (ScrollPattern)scroller.GetCurrentPattern(ScrollPattern.Pattern);
-        for (int tries = 0; tries < 100; tries++)
-        {
-            Rect view = scroller.Current.BoundingRectangle;
-            Rect bounds = element.Current.BoundingRectangle;
-            if (bounds.Top >= view.Top && bounds.Bottom <= view.Bottom)
+            if (!ScrolledTo(element, scroller))
             {
-                return element;
+                Assert.Fail($"{Line(element)} could not be scrolled into sight.");
             }
-
-            scroll.ScrollVertical(bounds.Top < view.Top ? ScrollAmount.SmallDecrement : ScrollAmount.SmallIncrement);
-            Thread.Sleep(50);
         }
 
-        Assert.Fail($"{Line(element)} could not be scrolled into sight.");
         return element;
     }
 
@@ -343,17 +334,39 @@ internal sealed class DemoApp : IDisposable
         }
     }
 
-    private static AutomationElement? Scroller(AutomationElement element)
+    // Every scroller round an element that can scroll up and down, the nearest first.
+    private static List<AutomationElement> Scrollers(AutomationElement element)
     {
+        List<AutomationElement> found = [];
         for (AutomationElement? up = TreeWalker.ControlViewWalker.GetParent(element); up is not null && up != AutomationElement.RootElement; up = TreeWalker.ControlViewWalker.GetParent(up))
         {
             if (up.TryGetCurrentPattern(ScrollPattern.Pattern, out object pattern) && ((ScrollPattern)pattern).Current.VerticallyScrollable)
             {
-                return up;
+                found.Add(up);
             }
         }
 
-        return null;
+        return found;
+    }
+
+    // Scrolls one scroller until all of the element is inside its bounds; false when it never is.
+    private static bool ScrolledTo(AutomationElement element, AutomationElement scroller)
+    {
+        ScrollPattern scroll = (ScrollPattern)scroller.GetCurrentPattern(ScrollPattern.Pattern);
+        for (int tries = 0; tries < 100; tries++)
+        {
+            Rect view = scroller.Current.BoundingRectangle;
+            Rect bounds = element.Current.BoundingRectangle;
+            if (bounds.Top >= view.Top && bounds.Bottom <= view.Bottom)
+            {
+                return true;
+            }
+
+            scroll.ScrollVertical(bounds.Top < view.Top ? ScrollAmount.SmallDecrement : ScrollAmount.SmallIncrement);
+            Thread.Sleep(50);
+        }
+
+        return false;
     }
 
     private IEnumerable<AutomationElement> Windows() =>

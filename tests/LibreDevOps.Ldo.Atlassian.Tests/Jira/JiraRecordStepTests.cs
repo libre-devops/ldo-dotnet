@@ -407,17 +407,10 @@ public sealed class JiraRecordStepTests : IDisposable
         $$"""{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"{{text}}"}]}]}""";
 
     // The comment is sent, and the answer is lost: no answer at all, or a server error.
-    private void Unanswered(bool serverError)
-    {
-        if (serverError)
-        {
-            _ = network.Answer(HttpStatusCode.InternalServerError, """{"errorMessages":["Internal server error"]}""");
-        }
-        else
-        {
-            _ = network.Fail(HttpRequestError.ConnectionError);
-        }
-    }
+    private void Unanswered(bool serverError) =>
+        _ = serverError
+            ? network.Answer(HttpStatusCode.InternalServerError, """{"errorMessages":["Internal server error"]}""")
+            : network.Fail(HttpRequestError.ConnectionError);
 
     private sealed class Check(string id, string name) : RunbookStep(id, StepKind.Query, Words(name), Words("A check."), [])
     {
