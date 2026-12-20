@@ -65,6 +65,9 @@
         <DataTrigger Binding="{Binding Kind}" Value="conditional-access">
           <Setter Property="Data" Value="{StaticResource Icon.Access}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="http">
+          <Setter Property="Data" Value="{StaticResource Icon.Network}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Kind}" Value="manual">
           <Setter Property="Data" Value="{StaticResource Icon.Manual}" />
         </DataTrigger>
@@ -914,6 +917,82 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.ca.state}" />
           <ContentControl Grid.Column="1" Content="{Binding State}" Focusable="False" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <!-- HTTP request: an API picked from the settings file's, never typed; the path and the query's parameters, which may name the runbook's inputs; where the rows are and which fields show -->
+    <DataTemplate DataType="{x:Type b:HttpStepViewModel}">
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NameField}" Focusable="False" />
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.http.api}" />
+          <ContentControl Grid.Column="1" Content="{Binding ApiField}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.http.path}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderHttpPath" AutomationProperties.HelpText="{m:Text builder.http.path.tip}" AutomationProperties.Name="{m:Text builder.http.path}" FontFamily="{DynamicResource Font.Mono}" MaxLength="2000" Style="{StaticResource Input.Line}" Tag="{m:Text builder.http.path.hint}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.http.path.tip}" />
+        </Grid>
+        <!-- Each parameter a name and a value, removed by its cross; the placeholders the values can use are said under them -->
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.http.query}" ToolTip="{m:Text builder.http.query.tip}" />
+          <StackPanel Grid.Column="1">
+            <ItemsControl AutomationProperties.AutomationId="BuilderHttpQuery" AutomationProperties.Name="{m:Text builder.http.query}" Focusable="False" ItemsSource="{Binding Parameters}" Style="{StaticResource Items.HideEmpty}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="2*" />
+                      <ColumnDefinition Width="3*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox AutomationProperties.AutomationId="BuilderHttpParamName" AutomationProperties.HelpText="{m:Text builder.http.query.tip}" AutomationProperties.Name="{m:Text builder.http.param.name}" FontFamily="{DynamicResource Font.Mono}" MaxLength="100" Style="{StaticResource Input.Line}" Tag="{m:Text builder.http.param.name.hint}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Column="1" Margin="6,0,0,0" AutomationProperties.AutomationId="BuilderHttpParamValue" AutomationProperties.HelpText="{m:Text builder.http.query.tip}" AutomationProperties.Name="{m:Text builder.http.param.value}" FontFamily="{DynamicResource Font.Mono}" MaxLength="1000" Style="{StaticResource Input.Line}" Tag="{m:Text builder.http.param.value.hint}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="BuilderHttpParamRemove" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding DataContext.RemoveParameterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource CardButton}" ToolTip="{m:Text builder.remove}">
+                      <Path Data="{StaticResource Icon.Close}" Stroke="{DynamicResource Text.Secondary}" Style="{StaticResource Icon}" Width="10" Height="10" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button HorizontalAlignment="Left" AutomationProperties.AutomationId="BuilderHttpParamAdd" Command="{Binding AddParameterCommand}" Content="{m:Text builder.http.param.add}" Style="{StaticResource Button.Quiet}" />
+            <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="BuilderHttpPlaceholders" Style="{StaticResource Text.Soft}" Text="{Binding PlaceholdersText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.http.rows}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderHttpRows" AutomationProperties.HelpText="{m:Text builder.http.rows.tip}" AutomationProperties.Name="{m:Text builder.http.rows}" FontFamily="{DynamicResource Font.Mono}" MaxLength="200" Style="{StaticResource Input.Line}" Tag="{m:Text builder.http.rows.hint}" Text="{Binding Rows, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.http.rows.tip}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{m:Text builder.http.columns}" />
+          <TextBox Grid.Column="1" AutomationProperties.AutomationId="BuilderHttpColumns" AutomationProperties.HelpText="{m:Text builder.http.columns.tip}" AutomationProperties.Name="{m:Text builder.http.columns}" FontFamily="{DynamicResource Font.Mono}" MaxLength="2600" Style="{StaticResource Input.Line}" Tag="{m:Text builder.http.columns.hint}" Text="{Binding Columns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{m:Text builder.http.columns.tip}" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.expect}" />
+          <ContentControl Grid.Column="1" Content="{Binding Expect}" Focusable="False" />
         </Grid>
       </StackPanel>
     </DataTemplate>

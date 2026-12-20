@@ -42,6 +42,7 @@ public sealed record StepBlock(string Kind, string Name, string Purpose)
         new("incident", AppTexts.BlockIncidentReadName.Format(), AppTexts.BlockIncidentReadPurpose.Format()),
         new("detections", AppTexts.BlockDetectionsName.Format(), AppTexts.BlockDetectionsPurpose.Format()),
         new("conditional-access", AppTexts.BlockConditionalAccessName.Format(), AppTexts.BlockConditionalAccessPurpose.Format()),
+        new("http", AppTexts.BlockHttpName.Format(), AppTexts.BlockHttpPurpose.Format()),
         new("manual", AppTexts.BlockManualName.Format(), AppTexts.BlockManualPurpose.Format()),
         new("pim-read", AppTexts.BlockPimReadName.Format(), AppTexts.BlockPimReadPurpose.Format()),
         new("jira-check", AppTexts.BlockJiraCheckName.Format(), AppTexts.BlockJiraCheckPurpose.Format()),

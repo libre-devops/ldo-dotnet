@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -303,13 +304,15 @@ public sealed class RunbookStepViewModelTests
             new IncidentReadStep("r", words, words, session.Incidents, [], "incident", new RunInputs([new RunInput("incident", RunInputKind.Incident)])),
             new DetectionsStep("t", words, words, session.DetectionRules, []),
             new ConditionalAccessStep("c", words, words, session.ConditionalAccess, clock, []),
+            new HttpStep("q", words, words, [], DemoTenant.Apis(clock, network), DemoTenant.ApiList[0], "v1/changes"),
+            new NoApiStep("n", words, words, [], "itsm"),
             new HuntStep("h", words, words, "T", session.Hunts, []),
             new PimReadStep("p", words, words, [], session),
             FakeStep.Passing("f"),
         ];
 
         Assert.AreEqual(
-            "incidents alerts devices expiry approvals ingestion incident detections conditional-access hunt - -",
+            "incidents alerts devices expiry approvals ingestion incident detections conditional-access http http hunt - -",
             string.Join(' ', steps.Select(step => new RunbookStepViewModel(step, 0, 0, 1).Block is { Length: > 0 } block ? block : "-")));
     }
 

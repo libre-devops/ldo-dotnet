@@ -141,6 +141,9 @@
         <DataTrigger Binding="{Binding Block}" Value="conditional-access">
           <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Access}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Block}" Value="http">
+          <Setter TargetName="Kind" Property="Data" Value="{StaticResource Icon.Network}" />
+        </DataTrigger>
         <!-- A step the profile's sign-in can't run, marked before a run; how it ends marks it after -->
         <DataTrigger Binding="{Binding CantRun}" Value="True">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Problem}" />

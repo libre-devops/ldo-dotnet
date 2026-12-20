@@ -35,9 +35,11 @@ using LibreDevOps.Ldo.App.Users;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.SignIn;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
@@ -1410,6 +1412,89 @@ public sealed class ScreenTests
         Assert.AreEqual("conditional-access", app.Shell.CurrentPage?.Id);
     });
 
+    // An HTTP request is set up in the builder over the demo's made-up CMDB: the API taken from the
+    // settings file, the path, a query that names the runbook's input, where the rows are and the
+    // columns shown. Run on its own from its card, the panel under it lists the site's changes; saved
+    // and run, the page shows the request, the status and the rows, and never a header or the
+    // password. Drawn dark, light and in the narrowest window.
+    [TestMethod]
+    public void An_http_request_is_set_up_in_the_builder_and_lists_the_apis_rows_on_its_own_and_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Change review";
+        builder.InputKinds.ChooseCommand.Execute(builder.InputKinds.Choices.Single(choice => choice.Value == "text"));
+        builder.InputName = "site";
+        builder.AddInputCommand.Execute(null);
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("http"));
+        HttpStepViewModel http = (HttpStepViewModel)builder.Selected!;
+        http.Name = "Changes today";
+        http.Path = "v1/changes";
+        http.AddParameterCommand.Execute(null);
+        http.Parameters[0].Name = "date";
+        http.Parameters[0].Value = "{date}";
+        http.AddParameterCommand.Execute(null);
+        http.Parameters[1].Name = "site";
+        http.Parameters[1].Value = "{site}";
+        http.Rows = "items";
+        http.Columns = "id, title, device, owner, window, risk";
+        http.Expect.ChooseCommand.Execute(http.Expect.Choices.Single(choice => choice.Value == "some"));
+        Picture building = OpenCard(app, Width, "builder-http").Picture;
+        AssertLight(Light(app, () => OpenCard(app, Width, "light-builder-http").Picture));
+        AssertDrawnAt(OpenCard(app, 960, "builder-http-960").Picture, 960);
+
+        Assert.AreEqual((DemoCmdb.Id, "CMDB", string.Empty), (http.Api, http.ApiField.Chosen?.Text, builder.ProblemText));
+        Assert.AreEqual("GET v1/changes from CMDB · expects results", http.Summary);
+
+        builder.TryStepCommand.Execute(http);
+        StepTrialViewModel trial = http.Trial!;
+        Assert.AreEqual("site", string.Join(' ', trial.Inputs.Select(input => input.Name)));
+        trial.Inputs[0].Text = "LON";
+        trial.StartCommand.Execute(null);
+        UiThreadHost.Until(() => trial.HasResult && !trial.IsRunning);
+        builder.ChooseCommand.Execute(http);
+        (Picture tried, ShellView view) = TrialInSight(app.Shell, http, TallHeight, "builder-try-http");
+
+        Assert.AreEqual((StepState.Succeeded, "CMDB returned 3 rows."), (trial.Shown!.State, Said(view, "BuilderTrySummary")));
+        Assert.AreEqual("CHG0041021|CHG0041022|CHG0041025", string.Join('|', trial.Grid!.ShownRows.Select(row => row[0])));
+        Assert.AreEqual(("Run step Changes today", true), Trying(view, http));
+        AssertDrawn(tried);
+        AssertLight(Light(app, () => TrialInSight(app.Shell, http, TallHeight, "builder-try-http-light").Picture));
+        trial.CloseCommand.Execute(null);
+
+        builder.SaveCommand.Execute(null);
+        app.Shell.Toasts.Items.Single().CloseCommand.Execute(null);
+        RunbookPageViewModel review = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/change-review");
+        app.Shell.CurrentPage = review;
+        review.Inputs[0].Text = "LON";
+        review.RunCommand.Execute(null);
+        PassUntil(clock, review, "Succeeded Succeeded");
+        UiThreadHost.Until(() => review.History.Count == 1);
+        review.SelectedStep = review.Steps[1];
+        ShellView shown = new() { DataContext = app.Shell };
+        Picture run = Picture.Of(shown, Width, TallHeight, "http-step");
+        AssertLight(Light(app, () => Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "light-http-step")));
+        AssertDrawnAt(Picture.Of(new ShellView { DataContext = app.Shell }, 960, TallHeight, "http-step-960"), 960);
+
+        RunbookStepViewModel changes = review.SelectedStep;
+        Assert.AreEqual("id title device owner window risk", string.Join(' ', changes.Grid!.Columns.Select(column => column.Name)));
+        Assert.AreEqual("CHG0041021|CHG0041022|CHG0041025", string.Join('|', changes.Grid.ShownRows.Select(row => row[0])));
+        Assert.AreEqual(
+            "request: GET https://cmdb.contoso.example/api/v1/changes?date=2026-01-12&site=LON|status: 200|expected: at least one row (warning if none found)",
+            string.Join('|', changes.ResultFacts.Select(fact => $"{fact.Label}: {fact.Value}")));
+
+        // Not a header, the user's name with the password, or the password itself, anywhere on the page.
+        string said = string.Join('\n', Descendants(shown).OfType<TextBlock>().Select(text => text.Text));
+        Assert.DoesNotContain(DemoCmdb.Password, said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Authorization", said, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Basic ", said, StringComparison.Ordinal);
+        AssertDrawn(building);
+        AssertDrawn(run);
+    });
+
     // A manual check is set up in the builder with its instructions and a link. Run, it waits for
     // nothing, so it asks at once while the alerts are read: its panel shows the instructions, the
     // link, the note and the answers, and a line above the diagram says what waits, in dark, light,
@@ -2604,8 +2689,10 @@ public sealed class ScreenTests
         shell.CurrentPage = setup;
 
         setup.RunCommand.Execute(null);
-        PassUntil(clock, setup, "Succeeded Succeeded Succeeded Succeeded Succeeded");
+        PassUntil(clock, setup, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded");
         UiThreadHost.Until(() => setup.History.Count == 1);
+        // The demo's made-up CMDB takes a password: the setup check looks that it is set.
+        Assert.AreEqual("CMDB API", setup.Steps.Single(step => step.Id == "api-cmdb").Name);
         setup.SelectedStep = setup.Steps.Single(step => step.Id == "pim");
         Picture picture = Draw(shell, "setup-check");
         setup.SelectedStep = setup.Steps.Single(step => step.Id == "network");
@@ -3400,6 +3487,48 @@ public sealed class ScreenTests
         // The views drawn above follow the page to the runbook: they bind to it now, while the app is
         // here. Left for later, the bindings were made as the test process ended, and WPF threw.
         UiThreadHost.Settle();
+    });
+
+    // The APIs the settings file names, on the Settings page: the made-up CMDB with its password set,
+    // a service desk whose token isn't, with the form that sets it open, and one with no sign-in.
+    // Drawn in a frame of its own over APIs the test makes, so the demo's own stay as they are: dark,
+    // light and in the narrowest window.
+    [TestMethod]
+    public void The_settings_page_lists_the_apis_and_whether_each_password_or_token_is_set() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock);
+        using DemoNetwork network = new(clock, strict: true);
+        HttpApi cmdb = DemoTenant.ApiList[0];
+        HttpApi desk = new("servicedesk", "Service desk", new Uri("https://servicedesk.contoso.example/rest/"), ApiAuth.Bearer, null);
+        HttpApi status = new("status", "Status page", new Uri("https://status.contoso.example/"), ApiAuth.None, null);
+        HttpApis apis = new([cmdb, desk, status], network, new MemorySecretStore(), clock, "ldo-dotnet/screens");
+        apis.Keep(cmdb, DemoCmdb.Password);
+        ApisViewModel listed = new(apis);
+        listed.Refresh();
+        SettingsPageViewModel settings = new(app.Settings.Zoom, "0.1.0", null, _ => true, app.Settings.Appearance, app.Settings.Kql) { Apis = listed };
+        ShellViewModel shell = new([settings], null, isDemo: false, "0.1.0");
+        listed.Rows[1].SetCommand.Execute(null);
+
+        (Picture picture, ShellView view) = ApisInSight(shell, Width, Height, "settings-apis");
+
+        Assert.AreEqual("CMDB|Service desk|Status page", string.Join('|', listed.Rows.Select(row => row.Name)));
+        Assert.AreEqual("Basic, as svc-ldo|Bearer token|No sign-in", string.Join('|', listed.Rows.Select(row => row.AuthText)));
+        Assert.AreEqual("Password set|No token set|", string.Join('|', listed.Rows.Select(row => row.StateText)));
+        Assert.AreEqual("Set password: CMDB|Remove password: CMDB", string.Join('|', Descendants(view).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button) is "ApiSet" or "ApiRemove" && IsShown(button)).Select(AutomationProperties.GetName)));
+        PasswordBox secret = Find<PasswordBox>(view, box => AutomationProperties.GetAutomationId(box) == "ApiSecret" && IsShown(box));
+        Assert.AreEqual(("Token", string.Empty), (AutomationProperties.GetName(secret), secret.Password));
+        string[] reached = ["ApiSave", "ApiCancel"];
+        foreach (string id in reached)
+        {
+            Assert.IsTrue(Descendants(view).Any(element => AutomationProperties.GetAutomationId(element) == id && IsShown(element)), id);
+        }
+
+        string said = string.Join('\n', Descendants(view).OfType<TextBlock>().Select(text => text.Text));
+        Assert.DoesNotContain(DemoCmdb.Password, said, StringComparison.Ordinal);
+        AssertDrawn(picture);
+        AssertDrawnAt(ApisInSight(shell, 960, Height, "settings-apis-960").Picture, 960);
+        AssertLight(Light(app, () => ApisInSight(shell, Width, Height, "light-settings-apis").Picture));
     });
 
     [TestMethod]
@@ -4248,6 +4377,20 @@ public sealed class ScreenTests
         view.Arrange(new Rect(0, 0, width, height));
         view.UpdateLayout();
         ItemsControl list = Find<ItemsControl>(view, each => AutomationProperties.GetAutomationId(each) == "Schedules");
+        ScrollViewer page = Ancestor<ScrollViewer>(list);
+        page.ScrollToVerticalOffset(list.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 72);
+        view.UpdateLayout();
+        return (Picture.Of(view, width, height, name), view);
+    }
+
+    // The Settings page drawn with its APIs scrolled up into sight, from the line above them.
+    private static (Picture Picture, ShellView View) ApisInSight(ShellViewModel shell, int width, int height, string name)
+    {
+        ShellView view = new() { DataContext = shell };
+        view.Measure(new Size(width, height));
+        view.Arrange(new Rect(0, 0, width, height));
+        view.UpdateLayout();
+        ItemsControl list = Find<ItemsControl>(view, each => AutomationProperties.GetAutomationId(each) == "Apis");
         ScrollViewer page = Ancestor<ScrollViewer>(list);
         page.ScrollToVerticalOffset(list.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 72);
         view.UpdateLayout();

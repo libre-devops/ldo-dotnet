@@ -69,6 +69,17 @@ public sealed class SettingsPageViewModelTests
         Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasTimes);
     }
 
+    // The APIs part shows wherever a profile is open, with or without APIs; on the welcome page it doesn't.
+    [TestMethod]
+    public void The_apis_show_when_a_profile_is_open()
+    {
+        ApisViewModel apis = new(null);
+
+        Assert.AreSame(apis, new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true) { Apis = apis }.Apis);
+        Assert.IsTrue(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true) { Apis = apis }.HasApis);
+        Assert.IsFalse(new SettingsPageViewModel(new ZoomViewModel(), "1.2.3", null, _ => true).HasApis);
+    }
+
     [TestMethod]
     public void The_scheduled_runbooks_show_when_there_are_some_and_offer_the_runbooks_there_are_as_the_page_is_shown()
     {

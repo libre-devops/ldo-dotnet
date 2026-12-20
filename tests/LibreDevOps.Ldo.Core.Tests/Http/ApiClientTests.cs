@@ -241,6 +241,23 @@ public sealed class ApiClientTests : IDisposable
         Assert.AreEqual("Graph: GET /v1.0/things failed with HTTP 401: Unauthorized", error.Message);
     }
 
+    // A source that would give the same password or token again can't renew it: its first 401 is
+    // the answer, read or write, and nothing is sent again or dropped.
+    [TestMethod]
+    public async Task A_401_is_the_answer_when_the_token_source_cant_renew_and_nothing_is_sent_again()
+    {
+        network.Answer(HttpStatusCode.Unauthorized).Answer(HttpStatusCode.Unauthorized);
+        KeptToken kept = new();
+        ApiClient once = new(new ApiClientOptions("Graph", Graph, "ldo-dotnet/0.1.0", new Dictionary<string, TextEntry>(), HttpLimits.Default), network, kept, clock);
+
+        ApiException read = await Assert.ThrowsExactlyAsync<ApiException>(() => once.GetAsync(Read(), CancellationToken.None));
+        ApiException write = await Assert.ThrowsExactlyAsync<ApiException>(() => once.WriteAsync(Write(), Permit()));
+
+        Assert.AreEqual((401, 401), (read.Status, write.Status));
+        Assert.AreEqual((2, 0, 0), (network.Sent.Count, network.Left, kept.Dropped));
+        Assert.IsTrue(((ITokenSource)tokens).CanRenew, "A source renews unless it says it can't.");
+    }
+
     [TestMethod]
     public async Task A_demand_for_a_stronger_sign_in_is_kept_and_never_shown()
     {
@@ -325,6 +342,35 @@ public sealed class ApiClientTests : IDisposable
 
         Assert.AreEqual(2, list.Body.GetArrayLength());
         Assert.AreEqual("http.not.object", notList.Code);
+    }
+
+    [TestMethod]
+    public async Task A_read_that_takes_its_answer_as_it_is_gets_json_of_any_shape_or_the_bytes_that_are_not_json()
+    {
+        network.Answer(HttpStatusCode.OK, "\"text\"").Answer(HttpStatusCode.OK, "<html>").Answer(HttpStatusCode.NoContent);
+        ReadRequest asIs = new("/v1.0/things", "/v1.0/things") { AnswerAsIs = true };
+
+        ApiResponse text = await client.GetAsync(asIs, CancellationToken.None);
+        ApiResponse html = await client.GetAsync(asIs, CancellationToken.None);
+        ApiResponse empty = await client.GetAsync(asIs, CancellationToken.None);
+
+        Assert.AreEqual(("text", null), (text.Body.GetString(), text.Raw));
+        Assert.AreEqual("<html>", Encoding.UTF8.GetString(html.Raw!.Value.Span));
+        Assert.AreEqual((204, 0), (empty.Status, empty.Raw!.Value.Length));
+    }
+
+    [TestMethod]
+    public async Task A_redirect_is_not_followed_and_says_where_it_pointed()
+    {
+        network.Answer(HttpStatusCode.Found, null, response => response.Headers.Location = new Uri("/v2.0/things", UriKind.Relative))
+            .Answer(HttpStatusCode.MovedPermanently, null, response => response.Headers.Location = new Uri("https://login.example/sso"));
+
+        ApiException relative = await Assert.ThrowsExactlyAsync<ApiException>(() => client.GetAsync(Read(), CancellationToken.None));
+        ApiException elsewhere = await Assert.ThrowsExactlyAsync<ApiException>(() => client.GetAsync(Read(), CancellationToken.None));
+
+        Assert.AreEqual((302, new Uri("https://graph.example/v2.0/things")), (relative.Status, relative.Location));
+        Assert.AreEqual(new Uri("https://login.example/sso"), elsewhere.Location);
+        Assert.HasCount(2, network.Sent);
     }
 
     [TestMethod]
@@ -641,4 +687,18 @@ public sealed class ApiClientTests : IDisposable
 
     private ApiClient Client(IReadOnlyDictionary<string, TextEntry> hints, HttpLimits limits) =>
         new(new ApiClientOptions("Graph", Graph, "ldo-dotnet/0.1.0", hints, limits), network, tokens, clock) { Jitter = () => TimeSpan.Zero };
+
+    // A token kept by a person, which a refusal can't replace: the same one comes back every time.
+    private sealed class KeptToken : ITokenSource
+    {
+        private readonly AccessToken kept = new("kept-token", DateTimeOffset.MaxValue);
+
+        public int Dropped { get; private set; }
+
+        public bool CanRenew => false;
+
+        public Task<AccessToken> GetAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
+
+        public void Drop(AccessToken used) => Dropped++;
+    }
 }

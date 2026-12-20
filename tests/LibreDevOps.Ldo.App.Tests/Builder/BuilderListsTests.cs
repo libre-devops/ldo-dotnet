@@ -78,6 +78,21 @@ public sealed class BuilderListsTests : IDisposable
         Assert.IsEmpty(network.Asked);
     }
 
+    // The settings file's APIs are known to the app: listed by name with the base URL beside it,
+    // read from nothing, with or without a Jira site. None is an empty list, which says so.
+    [TestMethod]
+    public void The_settings_files_apis_are_known_without_asking_anything()
+    {
+        BuilderLists withJira = BuilderLists.For(sessions.For(DemoTenant.Profile), new AtlassianSession(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, network)), apis: DemoTenant.Apis(clock, network));
+        BuilderLists without = BuilderLists.For(sessions.For(DemoTenant.Profile), null, apis: DemoTenant.Apis(clock, network));
+        BuilderLists none = BuilderLists.For(sessions.For(DemoTenant.Profile), null);
+
+        Assert.AreEqual("cmdb:CMDB:https://cmdb.contoso.example/api/", string.Join(' ', withJira.Apis!.Options.Select(option => $"{option.Value}:{option.Text}:{option.Detail}")));
+        Assert.AreEqual((true, true, true), (without.Apis!.IsKnown, without.Apis.IsRead, without.Apis.Options.Count == 1));
+        Assert.AreEqual((true, 0), (none.Apis!.IsKnown, none.Apis.Options.Count));
+        Assert.IsEmpty(network.Asked);
+    }
+
     // How a profile signs in decides what its sign-in is known not to reach.
     [TestMethod]
     public void Each_of_the_apps_profiles_says_how_it_signs_in_and_one_not_among_them_says_nothing()

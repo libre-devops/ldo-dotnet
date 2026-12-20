@@ -101,6 +101,27 @@ public sealed class RunbookJsonTests
         Assert.Contains("\"version\": 1", RunbookJson.Write([], version: true));
     }
 
+    // Its API, path and query as written, placeholders and all, in the file's order; where its rows
+    // are, the fields shown and what it expects only when given.
+    [TestMethod]
+    public void An_http_requests_api_path_query_and_rows_are_written_and_read_back_the_same()
+    {
+        IReadOnlyList<RunbookSettings> read = RunbookSettings.AllFrom(RunbookSettingsTests.File("""
+            {"d":{"name":"D","inputs":[{"as":"site","kind":"text"}],"steps":[
+              {"id":"changes","kind":"http","api":"cmdb","path":"v1/changes","query":{"site":"{site}","date":"{date}"},"rows":"items","columns":["id","owner.name"],"expect":"none"},
+              {"id":"ping","kind":"http","after":["changes"],"api":"status","path":"health"}]}}
+            """));
+
+        string written = RunbookJson.Write(read);
+        IReadOnlyList<RunbookSettings> again = RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json"));
+
+        Assert.AreEqual(written, RunbookJson.Write(again));
+        Assert.Contains("\"kind\": \"http\",\n          \"api\": \"cmdb\",\n          \"path\": \"v1/changes\",\n          \"query\": {\n            \"site\": \"{site}\",\n            \"date\": \"{date}\"\n          },\n          \"rows\": \"items\",\n          \"columns\": [\n            \"id\",\n            \"owner.name\"\n          ],\n          \"expect\": \"none\"\n        }", written.ReplaceLineEndings("\n"));
+        Assert.Contains("\"api\": \"status\",\n          \"path\": \"health\"\n        }", written.ReplaceLineEndings("\n"), "A request with no query, rows, columns or expectation writes none.");
+        HttpStepSettings changes = (HttpStepSettings)again[0].Steps[0];
+        Assert.AreEqual(("cmdb", "v1/changes", "site={site} date={date}", "items", "id owner.name"), (changes.Api, changes.Path, string.Join(' ', changes.Query!.Select(parameter => $"{parameter.Key}={parameter.Value}")), changes.Rows, string.Join(' ', changes.Columns!)));
+    }
+
     // A condition on one step is written with step, on several with steps, and on every step it
     // waits for with neither; each reads back as it was.
     [TestMethod]

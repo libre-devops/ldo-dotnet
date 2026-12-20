@@ -4,8 +4,10 @@ using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Jira;
 using LibreDevOps.Ldo.Demo.Network;
@@ -222,6 +224,60 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual("Require phishing-resistant MFA for admins|Block sign-ins from outside the UK", string.Join('|', week.Table!.Rows.Select(row => row[0])));
         Assert.AreEqual("Expenses on phones: approved apps only|Require a compliant or hybrid joined device", string.Join('|', month.Table!.Rows.Select(row => row[0])), "A policy changed 30 days ago to the second is in a 30 day window.");
         Assert.IsTrue(week.NeedsAttention);
+    }
+
+    // The made-up CMDB's changes for the day at the site entered at Run, signed in to with the
+    // password the demo keeps; a hunt after it is given a column of its rows. It waits for no
+    // sign-in: it signs in to its own API.
+    [TestMethod]
+    public async Task An_http_request_lists_the_made_up_cmdbs_changes_and_gives_a_column_to_a_later_hunt()
+    {
+        Runbook runbook = Build(
+            """
+            {"d":{"name":"Change review","inputs":[{"as":"site","kind":"text"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"changes","kind":"http","api":"cmdb","path":"v1/changes","query":{"date":"{date}","site":"{site}"},"rows":"items","columns":["id","device","risk"],"expect":"none"},
+              {"id":"deep","kind":"hunt","after":["sign-in","changes"],"query":["DeviceProcessEvents","| where DeviceName in (changed)"],"use":[{"step":"changes","column":"device","as":"changed"}]}]}}
+            """,
+            null,
+            DemoTenant.Apis(clock, network));
+        HttpStep changes = Assert.IsInstanceOfType<HttpStep>(runbook.Steps[1]);
+        runbook.Inputs.Give(new Dictionary<string, string> { ["site"] = "LON" });
+
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual(("HTTP request", StepKind.Query, "cmdb", false), (changes.Name.ToString(), changes.Kind, changes.Api.Id, changes.Changes));
+        Assert.EndsWith("Read-only.", changes.Purpose.ToString());
+        Assert.AreSame(runbook.Inputs, changes.Inputs);
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)), string.Join(" / ", run.Select(report => report.Error?.Message)));
+        StepOutcome found = run[1].Outcome!;
+        Assert.AreEqual("id device risk", string.Join(' ', found.Table!.Columns));
+        Assert.AreEqual("CHG0041021 CHG0041022 CHG0041025", string.Join(' ', found.Table.Rows.Select(row => row[0])));
+        Assert.IsTrue(found.NeedsAttention, "It expected none.");
+        Assert.Contains("GET cmdb.contoso.example/api/v1/changes?date=2026-12-16&site=LON", network.Asked);
+        IReadOnlyList<string> given = [.. run[2].Outcome!.Facts.Select(fact => fact.Value)];
+        Assert.Contains("changed: 3 values from HTTP request", given);
+        Assert.IsTrue(given.Any(fact => fact.Contains("let changed = dynamic([\"srv-sql-01.contoso.example\", \"lt-con-0142.contoso.example\", \"ws-con-0019.contoso.example\"]);", StringComparison.Ordinal)), string.Join(" / ", given));
+        Assert.IsEmpty(StepReach.ServicesOf(RunbookSettings.AllFrom(RunbookSettingsTests.File("""{"d":{"name":"D","steps":[{"id":"h","kind":"http","api":"cmdb","path":"v1"}]}}""")).Single(), DemoTenant.Profile), "It reaches none of the profile's services.");
+    }
+
+    // A runbook from another computer whose settings file doesn't name the API still opens: the step
+    // stands in, says which API in its plan, and fails saying where to add it, sending nothing.
+    [TestMethod]
+    public async Task An_http_request_to_an_api_the_settings_file_doesnt_name_fails_saying_so_and_sends_nothing()
+    {
+        const string Written = """{"d":{"name":"D","steps":[{"id":"changes","kind":"http","api":"itsm","path":"v1/changes"}]}}""";
+        Runbook none = Build(Written, null);
+        Runbook other = Build(Written, null, DemoTenant.Apis(clock, network));
+
+        NoApiStep step = Assert.IsInstanceOfType<NoApiStep>(none.Steps.Single());
+        Assert.IsInstanceOfType<NoApiStep>(other.Steps.Single());
+        ConfigException missing = await Assert.ThrowsExactlyAsync<ConfigException>(() => step.RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None));
+
+        Assert.AreEqual(("HTTP request", StepKind.Query, "itsm", false), (step.Name.ToString(), step.Kind, step.Api, step.Changes));
+        Assert.AreEqual(("step.no.api", "step.no.api.hint"), (missing.Code, missing.Hint?.Code));
+        Assert.AreEqual("itsm (not in the settings file)", step.Plan.Single().Value);
+        Assert.IsEmpty(network.Asked);
     }
 
     // A manual check sends nothing anywhere, and asks no service for a token.
@@ -610,6 +666,24 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.AreEqual(forget, SetupCheck.For(sessions.For(DemoTenant.Profile), null).Starting);
     }
 
+    // Each API that takes a password or token has it looked for in the store, beside the rest, and
+    // nothing is sent to it: one whose password isn't set fails saying where to set it.
+    [TestMethod]
+    public async Task The_setup_check_looks_for_each_apis_password_or_token_and_sends_nothing_to_it()
+    {
+        HttpApis apis = new([.. DemoTenant.ApiList, new HttpApi("status", "Status", new Uri("https://status.contoso.example/"), ApiAuth.None, null), new HttpApi("itsm", "ITSM", new Uri("https://itsm.contoso.example/api/"), ApiAuth.Bearer, null)], network, new MemorySecretStore(), clock, "ldo-dotnet/test");
+        apis.Keep(apis.All[0], DemoCmdb.Password);
+        Runbook check = SetupCheck.For(sessions.For(DemoTenant.Profile), null, apis);
+
+        Assert.AreEqual("network sign-in api-cmdb api-itsm | pim hunting", string.Join(" | ", check.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.AreEqual("CMDB API|ITSM API", string.Join('|', check.Steps.Where(step => step.Id.StartsWith("api-", StringComparison.Ordinal)).Select(step => step.Name.ToString())));
+        IReadOnlyList<StepReport> run = await RunAsync(check, []);
+
+        Assert.AreEqual(("Succeeded", "Failed"), (run.Single(report => report.StepId == "api-cmdb").State.ToString(), run.Single(report => report.StepId == "api-itsm").State.ToString()));
+        Assert.AreEqual("apis.no.token", Assert.IsInstanceOfType<AuthException>(run.Single(report => report.StepId == "api-itsm").Error).Code);
+        Assert.IsFalse(network.Asked.Any(asked => asked.Contains(DemoCmdb.Host, StringComparison.Ordinal) || asked.Contains("itsm.contoso.example", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
     [TestMethod]
     public async Task The_apps_own_setup_check_reads_every_part_and_checks_jira_only_when_there_is_a_site()
     {
@@ -670,8 +744,8 @@ public sealed class RunbookBuilderTests : IDisposable
     public void The_builder_takes_no_null_runbook() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => new RunbookBuilder(sessions.For(DemoTenant.Profile), jira, clock).Build(null!));
 
-    private Runbook Build(string runbooks, AtlassianSession? atlassian) =>
-        new RunbookBuilder(sessions.For(DemoTenant.Profile), atlassian, clock).Build(RunbookSettings.AllFrom(RunbookSettingsTests.File(runbooks)).Single());
+    private Runbook Build(string runbooks, AtlassianSession? atlassian, HttpApis? apis = null) =>
+        new RunbookBuilder(sessions.For(DemoTenant.Profile), atlassian, clock, apis).Build(RunbookSettings.AllFrom(RunbookSettingsTests.File(runbooks)).Single());
 
     // The services its Sign in step says it checks.
     private static string Services(Runbook runbook) => runbook.Steps[0].Plan.Single(fact => fact.Label.Code == "step.sign.in.services").Value;

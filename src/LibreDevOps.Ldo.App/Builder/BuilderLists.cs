@@ -2,6 +2,7 @@ using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Atlassian.SignIn;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -88,6 +89,9 @@ public sealed class BuilderLists
     /// <summary>The Jira projects the account can see.</summary>
     public PickList? Projects { get; }
 
+    /// <summary>The APIs the settings file names, which an HTTP request step reads: known, so never read; none when not given.</summary>
+    public PickList? Apis { get; init; }
+
     /// <summary>The open Jira issues, most recently updated first.</summary>
     public PickList? Issues { get; }
 
@@ -111,8 +115,9 @@ public sealed class BuilderLists
     /// <param name="atlassian">The Jira site's session, or null.</param>
     /// <param name="profiles">Every profile the app has, the session's among them; the session's alone when not given.</param>
     /// <param name="clock">The clock a step's preview is dated by; the system's when not given.</param>
+    /// <param name="apis">The APIs the settings file names; none when not given.</param>
     /// <returns>The lists.</returns>
-    public static BuilderLists For(ProfileSession session, AtlassianSession? atlassian, IReadOnlyList<TenantProfile>? profiles = null, TimeProvider? clock = null)
+    public static BuilderLists For(ProfileSession session, AtlassianSession? atlassian, IReadOnlyList<TenantProfile>? profiles = null, TimeProvider? clock = null, HttpApis? apis = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -121,7 +126,7 @@ public sealed class BuilderLists
         IReadOnlyList<TenantProfile> all = profiles is null ? [open] : profiles.Any(each => each.Name == open.Name) ? profiles : [open, .. profiles];
         IReadOnlyList<PickOption> listed = BuilderReads.Profiles(all);
         BuilderLists lists = atlassian is null
-            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value, policies: PolicyAsync, clock: clock)
+            ? new BuilderLists(token => BuilderReads.RolesAsync(session.Pim, token), token => BuilderReads.WorkspacesAsync(session.Workspaces, token), profiles: listed, openProfile: open.Name, defaultWorkspace: open.Workspace?.Value, policies: PolicyAsync, clock: clock) { Apis = ApisOf(apis) }
             : new BuilderLists(
                 token => BuilderReads.RolesAsync(session.Pim, token),
                 token => BuilderReads.WorkspacesAsync(session.Workspaces, token),
@@ -134,7 +139,10 @@ public sealed class BuilderLists
                 PolicyAsync,
                 (project, type, token) => BuilderReads.CreateScreenAsync(atlassian.Jira, project, type, token),
                 (project, token) => BuilderReads.AssigneesAsync(atlassian.Jira, project, token),
-                clock);
+                clock)
+            {
+                Apis = ApisOf(apis),
+            };
 
         // A list that could not be read before the person signed in is read again once they have,
         // on the thread the lists were made on: the sign-in says it changed on whichever thread did.
@@ -180,6 +188,12 @@ public sealed class BuilderLists
 
         Task<PickRead> PolicyAsync(Standing role, CancellationToken token) => BuilderReads.RolePolicyAsync(session.Pim, role, token);
     }
+
+    /// <summary>The APIs the settings file names, as a step picks one: by its id, with its base URL to tell it apart.</summary>
+    /// <param name="apis">The APIs, or null for none.</param>
+    /// <returns>The list, known: there is nothing to read.</returns>
+    public static PickList ApisOf(HttpApis? apis) =>
+        PickList.Known([.. (apis?.All ?? []).Select(api => new PickOption(api.Id, api.Name, api.BaseUrl.AbsoluteUri, api))]);
 
     /// <summary>Reads again the profile's lists that a step wanted and that could not be read, or only in part: its roles, their policies and its workspaces.</summary>
     public void ReadMicrosoftAgain()

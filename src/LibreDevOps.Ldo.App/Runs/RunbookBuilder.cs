@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -23,7 +24,8 @@ namespace LibreDevOps.Ldo.App.Runs;
 /// <param name="session">The Microsoft profile's session.</param>
 /// <param name="jira">The Atlassian profile's session, or null when there is none.</param>
 /// <param name="clock">Tells the time.</param>
-public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jira, TimeProvider clock)
+/// <param name="apis">The APIs the settings file names, which its HTTP request steps read; none when null.</param>
+public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jira, TimeProvider clock, HttpApis? apis = null)
 {
     /// <summary>Builds a runbook.</summary>
     /// <param name="settings">The runbook as the file writes it.</param>
@@ -201,6 +203,7 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 basics.After,
                 access.Window,
                 access.State),
+            HttpStepSettings http => Http(http, runbook, inputs),
             ManualStepSettings manual => new ManualStep(basics.Id, Named(basics, AppTexts.StepManualName.With()), Meant(basics, AppTexts.StepManualPurpose.With()), basics.After, manual.Instructions, manual.Link),
             JiraStepSettings record => Jira(record, runbook, inputs, built),
             JiraIssueStepSettings raise => Raise(raise, runbook, inputs, built),
@@ -261,6 +264,18 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
             AssigneeName = raise.AssigneeName,
         };
         return new JiraIssueStep(basics.Id, name, purpose, asked, jira, clock, inputs);
+    }
+
+    // An API the settings file on this computer doesn't name, as one copied from another computer's
+    // runbook, gives a step that stands in and fails saying so: the rest of the runbook still runs.
+    private RunbookStep Http(HttpStepSettings http, RunbookSettings runbook, RunInputs inputs)
+    {
+        StepBasics basics = http.Basics;
+        Phrase name = Named(basics, AppTexts.StepHttpName.With());
+        Phrase purpose = Meant(basics, AppTexts.StepHttpPurpose.With());
+        return apis?.Find(http.Api) is { } api
+            ? new HttpStep(basics.Id, name, purpose, basics.After, apis, api, http.Path, http.Query, http.Rows, http.Columns, http.Expect, inputs, runbook.Name, clock)
+            : new NoApiStep(basics.Id, name, purpose, basics.After, http.Api);
     }
 
     private static Phrase Named(StepBasics basics, Phrase otherwise) => basics.Name is { Length: > 0 } name ? Written(name) : otherwise;

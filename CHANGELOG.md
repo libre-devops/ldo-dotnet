@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Runbooks: an HTTP request step (`http`) sends one GET to an API your team names in the settings
+  file under `apis`, such as a CMDB, with the runbook's inputs and the day in its path and query,
+  and lists the rows it returns as a table that a Jira record includes and a later hunt can be
+  given. It goes only over https to the API's base URL, follows no redirect, and changes nothing.
+  Its password or token is set in Settings, under APIs, and kept in Windows Credential Manager,
+  never in the settings file, and one the API refuses isn't sent a second time.
+
 ## 0.6.0
 
 - Runbooks: a Note input, several lines of up to 4,000 characters asked for at Run, such as a

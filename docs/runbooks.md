@@ -61,6 +61,7 @@ ended a certain way (see [Only if](#only-if)).
 | `incident` | `incident`: one of the runbook's `incident` inputs, in braces, such as `"{case_id}"` | reads the incident whose number is given at Run, and its alerts, changing nothing: a row for each alert, most severe first, with its devices and users; an incident not resolved needs a look (see [Reading an incident](#reading-an-incident)). Its table: Alert, Title, Severity, Status, Source, Devices, Users, Created |
 | `detections` | optional `status`: `auto-disabled` (the default), `disabled` or `any`, either of the two | lists the custom detection rules that are off, by name, changing nothing: those Defender turned off itself, those turned off by hand, or both; any it lists needs a look (see [Detection rules and Conditional Access](#detection-rules-and-conditional-access)) |
 | `conditional-access` | optional `window`: `7d` (the default), `30d`, `24h` or `1h`; optional `state`: `enabled`, `report-only`, `disabled` or `any` (the default) | lists the Conditional Access policies in that state created or modified in the window, the latest first, changing nothing; any it lists needs a look (see [Detection rules and Conditional Access](#detection-rules-and-conditional-access)) |
+| `http` | `api`: the id of one of the settings file's `apis`; `path`: the path under its base URL, which may name the runbook's inputs; optional `query`: parameters by name, each value text that may name the runbook's inputs, `{date}` or `{runbook}`; optional `rows`: where the list is in the response, such as `items`; optional `columns`: a list of up to 12 field names; optional `expect`: `none` or `some` | sends one GET request to the API and lists the rows in the response, changing nothing; a step that finds what it did not expect needs a look (see [HTTP requests](#http-requests)) |
 | `manual` | `instructions`: text, one string or a list of lines, of up to 2,000 characters; optional `link`: an `https` address | shows the instructions and waits for your answer, Done, Found something or Skip, changing nothing (see [Manual checks](#manual-checks)) |
 | `jira`    | `issue`: an issue key; optional `comment`: text of your own, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found, when `comment` is then required; `after` names the steps it records | adds the comment and what those steps found to the issue as one comment (see [A Jira step's own text](#a-jira-steps-own-text)) |
 | `jira-issue` | `project`: a project's key; optional `type`: the kind of issue as the project names it (`Task` when not given); optional `summary`: one line (the runbook's name when not given); optional `description`: text, one string or a list of lines, that goes above the results; optional `results`: `false` to leave out what the steps found; optional `once`: `day` (the default) or `open`; optional `priority`: a priority's name as the issue type has it (the project's default when not given); optional `assignee`: `me`, `unassigned` or a person's Atlassian account ID (the project's default when not given), with optional `assignee_name` beside an account ID; optional `labels`: up to 10 words with no spaces; `after` names the steps it tells of | raises a new issue in the project with what those steps found, once a day or only while none is open (see [Raising a Jira issue](#raising-a-jira-issue)) |
@@ -373,6 +374,81 @@ it was created.
 Both expect none, so anything listed needs a look, and **Open Detections** and **Open Conditional
 Access** open their pages to act on it.
 
+## HTTP requests
+
+An `http` step reads from an API your team runs, such as a CMDB or a change calendar, with one GET
+request, and lists what it returns as the step's table: the day's changes at a site, say, for a
+hunt to look at the devices they name. The API is named in the settings file under `apis` (see
+[APIs](settings.md#apis)), with its base URL and how it is signed in to. Its password or token is
+set on the Settings page and kept in Windows Credential Manager, never in a runbook or the settings
+file.
+
+```json
+{ "id": "changes", "kind": "http", "name": "Changes today",
+  "api": "cmdb", "path": "v1/changes",
+  "query": { "date": "{date}", "site": "{site}" },
+  "rows": "items", "columns": ["id", "title", "device", "owner", "window", "risk"],
+  "expect": "some" }
+```
+
+- `api` is the id of one of the settings file's `apis`. A runbook that names one the file doesn't
+  have still opens: the step fails saying so, and sends nothing.
+- `path` goes after the API's base URL: segments separated by `/`, up to 1,000 characters, with no
+  empty segment, no `.` or `..` segment however it is escaped, no `\`, `?` or `#`, and no scheme.
+  It may name the runbook's inputs, such as `v1/devices/{device}`. Each segment is escaped on its
+  own, so a value stays in its segment: one with `/`, `\`, `%`, `?` or `#` in it, or one that is `.`
+  or `..`, stops the step before anything is sent.
+- `query` gives up to 20 parameters by name. A name has letters, digits, `_`, `.`, `-`, `[` and
+  `]`, and may start with `$` (as `$top` does). A value is up to 1,000 characters on one line and
+  may name the runbook's inputs, `{date}` (today as `2026-12-20`, in the time zone chosen in
+  Settings) and `{runbook}`. Each value is escaped as it is sent. A parameter whose value names only
+  inputs left empty at Run is left out. A name a secret goes by (`token`, `api_key`, `password`,
+  `sig` and the like) is refused: a secret is never written in a runbook or sent in an address,
+  which a server's logs keep.
+- `rows` is where the list is in the response: field names with dots between, such as `items` or
+  `data.items`. Left out, the response is the list.
+- `columns` names up to 12 fields of each row to show, in order, each a name or a path such as
+  `owner.name`. Left out, the table has the first row's fields that hold text, a number, true or
+  false, up to 12. A field holding an object or a list is shown as compact JSON.
+- `expect` is `none` or `some`, as a hunt's is.
+
+Only the runbook's inputs, the day and the runbook's name go into a request, never what an
+earlier step found: a value read from a tenant or another API could hold anything, and it would
+leave in an address. To look further at what an `http` step found, give its columns to a hunt
+with `use` (see [Giving a hunt what a step before it found](#giving-a-hunt-what-a-step-before-it-found)).
+
+The request is a GET with no body, sent over https to the API's base URL and nowhere else, signed
+in to as the settings file says: Basic with the user and the password, a bearer token, or nothing.
+A redirect is never followed: the step fails saying where the API pointed (without its query), so
+a password or token never goes to another address. Like every read, it is sent again when the API
+doesn't answer or answers 408, 429, 500, 502, 503 or 504, and waits as long as the API asks. A 401
+or 403 says to check the password or token in Settings, or the account's access; a 404 names the
+path. A request refused with a 401 isn't sent again, so a wrong password counts as one failed
+sign-in, not two, towards locking the account.
+
+What the API returns is the step's result:
+
+- a list is its table, the first 500 rows, and the summary counts them all ("CMDB returned 3
+  rows."); a list of values rather than objects is one column, `value`;
+- one object is shown as its fields, up to 30, with no table;
+- any other JSON, or text that isn't JSON, is shown as it is, up to 4,000 characters;
+- an empty response, or bytes that aren't text, is said so.
+
+Only a list has rows, so only a list counts for `expect`, a condition's `found`, a Jira record's
+table and `use`. The step's panel shows the request (GET and the address), the status and the
+rows, never a header. The password or token is never in the step's result, the run report, a
+span, an error or a log.
+
+The builder's **HTTP request** block writes the same: its **API** is picked from the settings
+file's `apis`, never typed, **Add parameter** adds a line to the query, and the placeholders it can
+use are listed under it. It waits for nothing, since it signs in to its own API, so it runs as the
+run starts, and a Jira record after it waits for it and includes its table. **Run step** on its card
+sends the request on its own and shows the rows under the card.
+
+Headers of your own aren't supported yet, so an API that takes an API key in a header of its own
+(such as `X-API-Key`) can't be read: only Basic and bearer tokens. Nor is any method but GET, or a
+request body.
+
 ## Manual checks
 
 A `manual` step is a check you make by hand, such as reading the team's phishing mailbox, kept in
@@ -476,6 +552,7 @@ Sign in step names, and so do the steps to add; they never stop Save.
 | `pivot` | can't run: it hunts in Defender XDR, which needs `ThreatHunting.Read.All` | runs, with `ThreatHunting.Read.All` |
 | `device-checks` | makes the Entra ID and Defender checks only: Intune, Compliant and Antivirus up to date can't be checked, and a step with only those can't run | runs, with what the Device checks page needs |
 | `jira`, `jira-check`, `jira-issue` | the Atlassian profile's API token, whatever the Microsoft sign-in | the same |
+| `http` | the API's own password or token, set in Settings, whatever the Microsoft sign-in | the same |
 
 Nothing is said for a profile with browser sign-in: what it reaches is what its app registration
 was given, which the app learns only by asking. A step refused still says, in its panel, which
@@ -516,7 +593,7 @@ check found some, or raise a Jira issue only if any check found something.
 And it asks one of:
 
 - `"found": "some"` or `"found": "none"`: whether the steps' tables have any rows. Only a step that
-  lists rows can be asked this: a hunt, an `incident` step, or an `incidents`, `alerts`, `devices`,
+  lists rows can be asked this: a hunt, an `incident` step, an `http` request, or an `incidents`, `alerts`, `devices`,
   `expiry`, `approvals`, `ingestion`, `defender-for-cloud`, `detections`, `conditional-access`,
   `cases`, `pivot` or `device-checks` check. A step that could not read everything never found
   none, since what it could not read may hold rows: an area, a vault or a subscription it could
@@ -554,7 +631,7 @@ look deeper at just those:
 ```
 
 Each item of `use` names the `step`, which must come before it and list rows (a hunt, an
-`incident` step, or an `incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion`,
+`incident` step, an `http` request, or an `incidents`, `alerts`, `devices`, `expiry`, `approvals`, `ingestion`,
 `defender-for-cloud`, `detections`, `conditional-access`, `cases`, `pivot` or `device-checks`
 check), one of its `column`s (for a check, one of those its table has; for a hunt, any its query
 gives), and `as`: what the query calls the list, letters, digits and underscores, starting with a
@@ -662,7 +739,7 @@ holds is ever opened, however much it looks like an address. The rows of a cases
 same for a case Defender made for an incident. The rows of an `incident` step lead to each
 alert's own page in the same way, and its incident's page is a button among its facts. The rows
 of an alerts, devices, Defender for Cloud, detection rules, Conditional Access, pivot or device
-check lead nowhere, nor does a case a person made: the app has no address for their pages that it
+check, or of an HTTP request, lead nowhere, nor does a case a person made: the app has no address for their pages that it
 can check.
 
 A value that leads to a page is a button. A Jira step's issue shows **Open SOC-1052**, which opens
@@ -730,7 +807,7 @@ own on the **My runbooks** page, without writing anything:
   Last updated, the time its range is on), and Any time as a range while it reads open incidents; an expiry check's days ahead and
   whether it reads the enterprise apps too; a detection rules check's status (Auto-disabled,
   Disabled or Both); a Conditional Access check's time range and state (All, On, Report-only or
-  Off); a Read incident step's Incident input; a Jira record's issue, its comment and whether the
+  Off); an HTTP request's API, path, query parameters, rows, columns and expected result; a Read incident step's Incident input; a Jira record's issue, its comment and whether the
   check results go in it; a raised issue's project, its issue type (Task until changed), its
   summary, its description, whether the check results go in it, when it is created, its priority,
   its assignee and its labels, apart by spaces. Each starts as a daily check
@@ -765,7 +842,8 @@ own on the **My runbooks** page, without writing anything:
   projects, **Issue type** that project's types, **Priority** the issue type's priorities after
   **Project default** (which shows the project's own), and **Assignee** the people who can be
   assigned the project's issues (the first 500, apps and closed accounts left out) after
-  **Automatic**, **Unassigned** and **Me**. An empty box says what to pick. Each list is
+  **Automatic**, **Unassigned** and **Me**; an HTTP request's **API** lists the settings file's
+  `apis`, with no list to read. An empty box says what to pick. Each list is
   read when a step first needs it, and **Refresh** reads it again; one that could not be read
   (you were signed out, or Jira had no API token yet) is read again by itself once you sign in.
   A list that is closed never changes at a key: Up, Down, Home, End or a letter opens it, the
@@ -773,7 +851,7 @@ own on the **My runbooks** page, without writing anything:
   On a profile with no Jira site, the Jira steps under **Available steps** say to add one in
   Settings.
 - Where there is only one thing to pick, a new step takes it: the one role you're eligible for,
-  the one workspace, the one Jira project. A raised issue starts on **Task** where its project
+  the one workspace, the one Jira project, the one API. A raised issue starts on **Task** where its project
   has that type and on the project's first type where it does not, and a type the project does
   not have keeps the runbook from being saved until you pick one it has. So does a type whose create
   screen the step can't fill in (a field it requires that a runbook can't set, or a priority it
@@ -871,7 +949,7 @@ You never say what a step waits for: it comes from the order. A step waits for t
 step before it, so the checks after a role run side by side once it is active, and a Jira record
 or raised issue waits for every hunt and every check that lists rows before it (incidents, alerts,
 devices, expiry, approvals, stale tables, Defender for Cloud, cases, pivots, device checks, an
-incident read, detection rules and Conditional Access), and adds what each found. A
+incident read, detection rules, Conditional Access and HTTP requests), and adds what each found. A
 sign-in is always first, and only once.
 
 A runbook written by hand may wait otherwise: a team runbook copied, one imported or typed as JSON,
@@ -951,7 +1029,8 @@ Every profile has one runbook of the app's own, `Setup check`, beside the Diagno
 changes nothing: it tries the way out to each Microsoft service, looks at the sign-in, reads your
 PIM roles in every area, asks hunting the smallest question there is (`AlertInfo | take 1`, a
 table every Defender XDR tenant has), and, when there is an Atlassian profile, checks the Jira
-token. Each step that fails says what is missing (a permission, a licence, a token), and the
+token. For each API in the settings file that takes a password or token, it checks that one is set
+in Windows Credential Manager, and sends nothing to the API. Each step that fails says what is missing (a permission, a licence, a token), and the
 Diagnostics page shows the requests it sent. Run it first on a new machine or a new tenant, and
 whenever something stops working. A runbook in the settings file cannot be called `setup-check`.
 

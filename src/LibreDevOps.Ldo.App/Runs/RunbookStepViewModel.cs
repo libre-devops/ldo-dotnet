@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Words;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
@@ -464,6 +465,7 @@ public sealed partial class RunbookStepViewModel : ObservableObject, IDiagramSte
         IncidentReadStep => "incident",
         DetectionsStep => "detections",
         ConditionalAccessStep => "conditional-access",
+        HttpStep or ApiCheckStep or NoApiStep => "http",
         _ => string.Empty,
     };
 

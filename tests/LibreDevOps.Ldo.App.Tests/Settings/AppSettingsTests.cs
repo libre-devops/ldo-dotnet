@@ -79,6 +79,22 @@ public sealed class AppSettingsTests
         Assert.IsNotNull(broken.AtlassianProblem);
     }
 
+    // An apis table that can't be used is said in Settings, and its steps say their API isn't there:
+    // the profiles and runbooks still open.
+    [TestMethod]
+    public void Apis_are_read_and_a_broken_apis_table_stays_with_them_and_the_profiles_still_open()
+    {
+        string microsoft = /*lang=json,strict*/ """{"profiles":{"contoso":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}}""";
+        AppSettings good = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + ",\"apis\":{\"cmdb\":{\"name\":\"CMDB\",\"base_url\":\"https://cmdb.contoso.example/api/\",\"auth\":\"basic\",\"user\":\"svc-ldo\"}}}", "settings.json"));
+        AppSettings broken = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + ",\"runbooks\":" + Runs.RunbookSettingsTests.DailyChecks + ",\"apis\":{\"cmdb\":{\"base_url\":\"https://svc:pw@cmdb.contoso.example/\",\"auth\":\"none\"}}}", "settings.json"));
+        AppSettings none = AppSettings.From(Core.Settings.SettingsFile.Parse("{\"microsoft\":" + microsoft + "}", "settings.json"));
+
+        Assert.AreEqual(("cmdb", "https://cmdb.contoso.example/api/", null), (good.Apis.Single().Id, good.Apis.Single().BaseUrl.AbsoluteUri, good.ApisProblem));
+        Assert.AreEqual(("contoso", 0, 1, "settings.bad.field"), (broken.Microsoft.Default?.Name, broken.Apis.Count, broken.Runbooks.Count, broken.ApisProblem?.Code));
+        Assert.DoesNotContain("pw@", broken.ApisProblem!.Text, "A password in a base URL is never said back.");
+        Assert.AreEqual((0, null), (none.Apis.Count, none.ApisProblem));
+    }
+
     [TestMethod]
     public void Hunts_are_read_and_a_broken_hunts_table_stays_with_them_and_the_runbooks_hunts_are_still_offered()
     {

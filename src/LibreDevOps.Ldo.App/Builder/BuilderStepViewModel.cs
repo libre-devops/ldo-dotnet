@@ -324,6 +324,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             IncidentReadStepSettings read => new IncidentReadStepViewModel(basics.Id, read, basics.Purpose),
             DetectionsStepSettings detections => new DetectionsStepViewModel(basics.Id, detections, basics.Purpose),
             ConditionalAccessStepSettings access => new ConditionalAccessStepViewModel(basics.Id, access, basics.Purpose),
+            HttpStepSettings http => new HttpStepViewModel(basics.Id, http, basics.Purpose),
             ManualStepSettings manual => new ManualStepViewModel(basics.Id, manual, basics.Purpose),
             JiraStepSettings jira => new JiraRecordStepViewModel(basics.Id, jira.Issue, basics.Name, basics.Purpose, jira.Comment, jira.Results),
             JiraIssueStepSettings raise => new JiraIssueStepViewModel(basics.Id, raise, basics.Purpose),
@@ -357,6 +358,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
             "incident" => new IncidentReadStepViewModel(id),
             "detections" => new DetectionsStepViewModel(id),
             "conditional-access" => new ConditionalAccessStepViewModel(id),
+            "http" => new HttpStepViewModel(id),
             "manual" => new ManualStepViewModel(id),
             "jira" => new JiraRecordStepViewModel(id),
             "jira-issue" => new JiraIssueStepViewModel(id),
@@ -427,7 +429,7 @@ public abstract partial class BuilderStepViewModel : ObservableObject
     /// <param name="kind">The kind, as the settings file names it.</param>
     /// <returns>Whether it does.</returns>
     public static bool FindsRowsOf(string kind) => kind is "hunt" or "incidents" or "alerts" or "devices" or "expiry" or "approvals" or "ingestion" or "defender-for-cloud"
-        or "cases" or "pivot" or "device-checks" or "incident" or "detections" or "conditional-access";
+        or "cases" or "pivot" or "device-checks" or "incident" or "detections" or "conditional-access" or "http";
 
     /// <summary>Whether a step of a kind is a check a Jira record waits for and records: one that lists rows, or a manual check.</summary>
     /// <param name="kind">The kind, as the settings file names it.</param>

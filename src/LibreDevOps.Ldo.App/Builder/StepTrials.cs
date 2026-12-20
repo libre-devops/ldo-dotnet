@@ -1,6 +1,7 @@
 using System.Text.Json;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud;
@@ -18,7 +19,8 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// <param name="session">The open Microsoft profile's session.</param>
 /// <param name="jira">The Atlassian profile's session, or null when there is none.</param>
 /// <param name="clock">Tells the time.</param>
-public sealed class StepTrials(ProfileSession session, AtlassianSession? jira, TimeProvider clock)
+/// <param name="apis">The APIs the settings file names, which an HTTP request step reads; none when null.</param>
+public sealed class StepTrials(ProfileSession session, AtlassianSession? jira, TimeProvider clock, HttpApis? apis = null)
 {
     /// <summary>The id of a try's first step, its sign-in.</summary>
     public const string SignInId = "sign-in";
@@ -26,7 +28,7 @@ public sealed class StepTrials(ProfileSession session, AtlassianSession? jira, T
     /// <summary>The id of the step tried, whatever its own.</summary>
     public const string StepId = "step";
 
-    private readonly RunbookBuilder builder = new(session, jira, clock);
+    private readonly RunbookBuilder builder = new(session, jira, clock, apis);
     private readonly RunbookRunner runner = new(clock);
 
     /// <summary>Tells the time, and the time zone its tables show times in.</summary>
@@ -73,7 +75,8 @@ public sealed class StepTrials(ProfileSession session, AtlassianSession? jira, T
     /// The runbook that tries a step: the runbook's own sign-in, so one set to another profile stops
     /// there as its run would, and the step as its card has it, waiting for the sign-in. A step that
     /// records the checks it waits for, which don't run in a try, waits for nothing and records
-    /// none. Only what the step uses of what the runbook asks for at Run is asked for.
+    /// none; an HTTP request, which signs in to its own API, waits for nothing too. Only what the
+    /// step uses of what the runbook asks for at Run is asked for.
     /// </summary>
     /// <param name="draft">The runbook, as the builder has it.</param>
     /// <param name="step">The step, as its card has it.</param>
@@ -87,7 +90,7 @@ public sealed class StepTrials(ProfileSession session, AtlassianSession? jira, T
         SignInStepSettings signIn = draft.Steps.OfType<SignInStepSettings>().FirstOrDefault() is { } own
             ? own with { Basics = own.Basics with { Id = SignInId, After = [], OnlyIf = null } }
             : new SignInStepSettings(new StepBasics(SignInId, null, null, [], string.Empty));
-        StepSettings tried = step with { Basics = step.Basics with { Id = StepId, After = Records(step) ? [] : [SignInId], OnlyIf = null } };
+        StepSettings tried = step with { Basics = step.Basics with { Id = StepId, After = Records(step) || step is HttpStepSettings ? [] : [SignInId], OnlyIf = null } };
         IReadOnlyList<RunInput> used = Used(draft, step);
         RunbookSettings both = new($"try.{draft.Id}.{step.Basics.Id}", draft.Name, draft.Purpose, [signIn, tried], used.Count > 0 ? used : null);
         return builder.Build(both);

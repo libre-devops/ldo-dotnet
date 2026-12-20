@@ -1,6 +1,7 @@
 using LibreDevOps.Ldo.App.Hunt;
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian.Profiles;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.MicrosoftCloud.Profiles;
@@ -18,13 +19,19 @@ namespace LibreDevOps.Ldo.App.Settings;
 /// <param name="Atlassian">The Atlassian sites; none when their table could not be used.</param>
 public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings Atlassian)
 {
-    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, RunbookSettings.Section, HuntSettings.Section, TelemetrySettings.Section];
+    private static readonly string[] Sections = [ProfileSettings.Section, AtlassianSettings.Section, ApiSettings.Section, RunbookSettings.Section, HuntSettings.Section, TelemetrySettings.Section];
 
     // The CLI's other vendor: the app reads it once it has its pages.
     private static readonly string[] LaterSections = ["servicenow"];
 
     /// <summary>What was wrong with the Atlassian table, when it could not be used.</summary>
     public Problem? AtlassianProblem { get; init; }
+
+    /// <summary>The APIs an HTTP request step can read, in the file's order; none when their table could not be used.</summary>
+    public IReadOnlyList<HttpApi> Apis { get; init; } = [];
+
+    /// <summary>What was wrong with the apis table, or null: Settings says it, its steps say their API isn't there, and the app still opens.</summary>
+    public Problem? ApisProblem { get; init; }
 
     /// <summary>The runbooks in the file, in its order.</summary>
     public IReadOnlyList<RunbookSettings> Runbooks { get; init; } = [];
@@ -71,6 +78,15 @@ public sealed record AppSettings(ProfileSettings Microsoft, AtlassianSettings At
         catch (ConfigException problem)
         {
             settings = new AppSettings(microsoft, AtlassianSettings.Empty) { AtlassianProblem = Problem.From(problem), Telemetry = telemetry };
+        }
+
+        try
+        {
+            settings = settings with { Apis = ApiSettings.From(file) };
+        }
+        catch (ConfigException problem)
+        {
+            settings = settings with { ApisProblem = Problem.From(problem) };
         }
 
         try

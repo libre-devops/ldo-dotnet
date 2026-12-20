@@ -851,7 +851,7 @@ public sealed class BuilderPageViewModelTests
         Assert.StartsWith("{\n  \"runbooks\": {\n    \"my-runbook\": {", copied.Single().ReplaceLineEndings("\n"));
         Assert.AreEqual(("Copied New runbook as JSON.", true), (toasts[0].Text, toasts[1].IsFailure));
         Assert.AreEqual("New runbook", page.PaletteActions.Single().Name);
-        Assert.HasCount(21, page.Blocks);
+        Assert.HasCount(22, page.Blocks);
     }
 
     [TestMethod]

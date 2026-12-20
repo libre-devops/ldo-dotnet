@@ -6,6 +6,7 @@ using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.App.Tests.Runs;
 using LibreDevOps.Ldo.App.Tests.Shell;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Demo;
@@ -17,7 +18,8 @@ namespace LibreDevOps.Ldo.App.Tests.Builder;
 
 /// <summary>
 /// The made-up tenant on a fake clock, for trying a step on its own: the open profile's session,
-/// whose sign-in answers as it is told, the made-up Jira site's, and what tries a step over them.
+/// whose sign-in answers as it is told, the made-up Jira site's, the made-up CMDB, and what tries a
+/// step over them.
 /// </summary>
 internal sealed class TryTenant : IDisposable
 {
@@ -41,7 +43,8 @@ internal sealed class TryTenant : IDisposable
         AtlassianParts jira = DemoTenant.JiraParts(Clock, Network);
         Jira = new AtlassianSession(DemoTenant.JiraProfile, jiraToken ? jira : jira with { Secrets = new MemorySecretStore() });
         Session = sessions.For(DemoTenant.Profile);
-        Trials = new StepTrials(Session, Jira, Clock);
+        Apis = DemoTenant.Apis(Clock, Network);
+        Trials = new StepTrials(Session, Jira, Clock, Apis);
     }
 
     /// <summary>The clock, which moves only when told.</summary>
@@ -58,6 +61,9 @@ internal sealed class TryTenant : IDisposable
 
     /// <summary>The made-up Jira site's session.</summary>
     public AtlassianSession Jira { get; }
+
+    /// <summary>The demo's APIs: the made-up CMDB, its password kept.</summary>
+    public HttpApis Apis { get; }
 
     /// <summary>What tries a step over the open profile.</summary>
     public StepTrials Trials { get; }

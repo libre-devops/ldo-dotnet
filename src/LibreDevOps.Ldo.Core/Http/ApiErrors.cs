@@ -49,6 +49,7 @@ internal static partial class ApiErrors
             ServiceCode = fields.Code,
             RequestId = fields.RequestId ?? answer.RequestId,
             Challenge = answer.Challenge,
+            Location = answer.Location,
         };
     }
 

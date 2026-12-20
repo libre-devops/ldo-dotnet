@@ -143,6 +143,18 @@ public sealed class SettingsTableTests
     public void An_item_of_a_list_of_tables_that_is_not_one_is_named_by_its_place() =>
         Assert.Contains("r.steps[1] must be an object", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"r":{"steps":[{},"x"]}}""", "s").Table("r")!.TableList("steps")).Message);
 
+    [TestMethod]
+    public void A_table_of_text_is_read_by_key_in_the_files_order_and_anything_else_in_it_is_named()
+    {
+        SettingsTable query = SettingsFile.Parse("""{"q":{"site":"{site}","date":"","$top":"10"}}""", "s").Table("q")!;
+
+        Assert.AreEqual("site={site} date= $top=10", string.Join(' ', query.Texts().Select(pair => $"{pair.Key}={pair.Value}")));
+        Assert.AreEqual(
+            "Settings file: q.top must be text.",
+            Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"q":{"top":10}}""", "s").Table("q")!.Texts()).Message);
+        Assert.AreEqual("settings.twice", Assert.ThrowsExactly<ConfigException>(() => SettingsFile.Parse("""{"q":{"a":"1","a":"2"}}""", "s").Table("q")!.Texts()).Code);
+    }
+
     private static object? Read(SettingsTable table, string key) => key switch
     {
         "id" => table.Id(key),

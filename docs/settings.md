@@ -2,7 +2,7 @@
 
 The last page in the rail, in every profile's frame and on the welcome page too. It holds what
 is the person's own rather than the team's: the team's settings (the profiles, the runbooks,
-Jira) stay in `settings.json`, which a team can share; this page never writes to that file.
+Jira, the APIs) stay in `settings.json`, which a team can share; this page never writes to that file.
 
 ## Zoom
 
@@ -92,6 +92,49 @@ licence** shows the licence that ships beside the app.
 
 The choice is yours, so it is kept where the settings are, in `kql-parser.json`, not in
 `settings.json`. The demo keeps it for as long as it is open.
+
+## APIs
+
+The APIs a runbook's HTTP request steps read (see [HTTP requests](runbooks.md#http-requests)), such
+as a team's CMDB, are named in `settings.json` under `apis`, each by an id:
+
+```json
+{
+  "apis": {
+    "cmdb": { "name": "CMDB", "base_url": "https://cmdb.contoso.example/api/",
+              "auth": "basic", "user": "svc-ldo" },
+    "changes": { "name": "Change calendar", "base_url": "https://changes.contoso.example/v2/",
+                 "auth": "bearer" },
+    "status": { "name": "Status page", "base_url": "https://status.contoso.example/",
+                "auth": "none" }
+  }
+}
+```
+
+| key | what it is |
+| --- | --- |
+| the id | Letters, digits, dots, hyphens and underscores, starting with a letter or digit: what a step's `api` names. |
+| `name` | Optional: the API's name as the pages show it, up to 64 characters (the id when not given). |
+| `base_url` | Where every request goes: an `https` address with a host, and no user name, password, query or fragment, nor a `.` or `..` in its path. A step's path goes after it, so it is the same however the path is written. |
+| `auth` | Required. `basic`: Basic, with `user` and a password; `bearer`: a bearer token; `none`: nothing. |
+| `user` | The user name for `basic`, with no colon, up to 64 characters; left out for the others. |
+
+A file with an `apis` table that can't be used says so on this page, naming the key and what it
+must be; the profiles and runbooks still open, and a step that names an API not read fails when it
+runs, saying so.
+
+A password or token is never in `settings.json`, which a team shares: it is yours, set here and
+kept in Windows Credential Manager. Under **APIs** this page lists each API with its base URL, how
+it is signed in to and whether its password or token is set. **Set password...** or **Set
+token...** opens a box to type it in, and **Save** stores it: the box is emptied at once, and what
+was typed is never shown again, logged, traced or put in a message. **Remove password** or
+**Remove token** deletes it. It is sent only in requests to the API's base URL, never to an address
+a redirect names. The page reads Credential Manager only once the app has started, and the setup
+check says when an API's password or token isn't set.
+
+Only Basic and bearer tokens are supported. An API key in a header of its own (such as
+`X-API-Key`) isn't supported yet, and nothing puts a secret in a query: a step's query parameter
+named as a secret is refused. The demo names a made-up CMDB, with its password in memory only.
 
 ## Keys
 

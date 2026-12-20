@@ -60,6 +60,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <summary>Whether there is a time zone to choose.</summary>
     public bool HasTimes => Times is not null;
 
+    /// <summary>The APIs an HTTP request step can read, with their passwords and tokens; null where no profile is open, and the part is not shown.</summary>
+    public ApisViewModel? Apis { get; init; }
+
+    /// <summary>Whether the APIs part shows.</summary>
+    public bool HasApis => Apis is not null;
+
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }
 

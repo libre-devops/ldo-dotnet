@@ -134,7 +134,9 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
     {
         Uri address = Origin.Resolve(options, sending.Target);
         int sends = 0;
-        bool renewed = false;
+
+        // A source that would give the refused token again counts as renewed already: its first 401 is the answer.
+        bool renewed = !tokens.CanRenew;
         while (true)
         {
             AccessToken token = await tokens.GetAsync(cancellationToken).ConfigureAwait(false);
@@ -203,7 +205,11 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
                 body,
                 RequestIdOf(response),
                 challenge,
-                null);
+                null)
+            {
+                // Where a redirect pointed is kept to say so: it is never followed.
+                Location = status is >= 300 and < 400 && response.Headers.Location is { } location ? LocationOf(address, location) : null,
+            };
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -287,15 +293,20 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
             return new ApiResponse(answer.Status, EmptyObject, answer.RequestId, answer.Body.Length);
         }
 
+        bool asIs = sending.Request is ReadRequest { AnswerAsIs: true };
         try
         {
             using JsonDocument document = JsonDocument.Parse(answer.Body);
-            if (document.RootElement.ValueKind == JsonValueKind.Object || (document.RootElement.ValueKind == JsonValueKind.Array && sending.Request is ReadRequest { AnswerIsList: true }))
+            if (asIs || document.RootElement.ValueKind == JsonValueKind.Object || (document.RootElement.ValueKind == JsonValueKind.Array && sending.Request is ReadRequest { AnswerIsList: true }))
             {
                 return new ApiResponse(answer.Status, document.RootElement.Clone(), answer.RequestId, answer.Body.Length);
             }
 
             throw Unread(sending, address, answer, CoreTexts.HttpNotObject, null);
+        }
+        catch (JsonException) when (asIs)
+        {
+            return new ApiResponse(answer.Status, EmptyObject, answer.RequestId, answer.Body.Length) { Raw = answer.Body };
         }
         catch (JsonException error)
         {
@@ -343,6 +354,11 @@ public sealed partial class ApiClient(ApiClientOptions options, ITransportSource
         { Date: DateTimeOffset date } => date - clock.GetUtcNow(),
         _ => null,
     };
+
+    // Where a redirect pointed, read against the request's own address. A Location such as /login
+    // reads as a file's address on Linux, so a file's address written with a slash first is read so too.
+    private static Uri LocationOf(Uri address, Uri location) =>
+        !location.IsAbsoluteUri || (location.IsFile && location.OriginalString.StartsWith('/')) ? new Uri(address, location.OriginalString) : location;
 
     private static string? RequestIdOf(HttpResponseMessage response)
     {

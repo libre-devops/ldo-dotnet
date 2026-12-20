@@ -1,6 +1,7 @@
 using System.Net;
 using LibreDevOps.Ldo.Atlassian;
 using LibreDevOps.Ldo.Atlassian.Profiles;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Demo.Hunting;
 using LibreDevOps.Ldo.Demo.Jira;
@@ -74,5 +75,23 @@ public static class DemoTenant
         MemorySecretStore secrets = new();
         secrets.Write(JiraProfile.SecretName, JiraProfile.Email, DemoJiraSite.Token);
         return new AtlassianParts { Clock = clock, Transport = network, Secrets = secrets, UserAgent = "ldo-dotnet/demo" };
+    }
+
+    /// <summary>The APIs the demo's settings name: the made-up CMDB, signed in to with HTTP Basic. Nothing in it is real.</summary>
+    public static IReadOnlyList<HttpApi> ApiList { get; } = [new(DemoCmdb.Id, DemoCmdb.Name, DemoCmdb.BaseUrl, ApiAuth.Basic, DemoCmdb.User)];
+
+    /// <summary>
+    /// The demo's APIs over the made-up network, with a secret store that holds the made-up CMDB's
+    /// password for as long as the app runs, so the demo's HTTP request steps sign in.
+    /// </summary>
+    /// <param name="clock">Tells the time.</param>
+    /// <param name="network">The made-up network.</param>
+    /// <returns>The APIs.</returns>
+    public static HttpApis Apis(TimeProvider clock, DemoNetwork network)
+    {
+        MemorySecretStore secrets = new();
+        HttpApis apis = new(ApiList, network, secrets, clock, "ldo-dotnet/demo");
+        apis.Keep(ApiList[0], DemoCmdb.Password);
+        return apis;
     }
 }

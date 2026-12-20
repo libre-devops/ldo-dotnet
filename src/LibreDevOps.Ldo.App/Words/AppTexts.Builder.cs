@@ -355,6 +355,12 @@ public static partial class AppTexts
     /// <summary>What the block that lists the Conditional Access policies changed lately does.</summary>
     public static readonly TextEntry BlockConditionalAccessPurpose = new("block.conditional.access.purpose", "Lists Conditional Access policies created or modified recently, and warns when any are found. Read-only.");
 
+    /// <summary>The block that sends a GET request to an API the settings file names.</summary>
+    public static readonly TextEntry BlockHttpName = new("block.http.name", "HTTP request");
+
+    /// <summary>What the block that sends a GET request to an API does.</summary>
+    public static readonly TextEntry BlockHttpPurpose = new("block.http.purpose", "Sends a GET request to an API in the settings file and lists the rows in the response, for later steps. Read-only.");
+
     /// <summary>The block for a check made by hand.</summary>
     public static readonly TextEntry BlockManualName = new("block.manual.name", "Manual check");
 

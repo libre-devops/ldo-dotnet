@@ -163,6 +163,33 @@ public sealed class StepTrialsTests : IDisposable
         Assert.IsNull(root.GetTagItem("ldo.preview"));
     }
 
+    // Run step on an HTTP request's card: it only reads, so it is run, waiting for no sign-in, as
+    // it signs in to its own API; what it is given is only what its path and query name.
+    [TestMethod]
+    public async Task An_http_request_tried_on_its_own_waits_for_no_sign_in_and_lists_its_rows()
+    {
+        RunbookSettings review = TryTenant.Runbook("""
+            {"review":{"name":"Change review","inputs":[{"as":"site","kind":"text"},{"as":"device","kind":"device"}],"steps":[
+              {"id":"sign-in","kind":"sign-in"},
+              {"id":"queue","kind":"incidents","after":["sign-in"]},
+              {"id":"changes","kind":"http","after":["queue"],"only_if":{"step":"queue","found":"some"},"api":"cmdb","path":"v1/changes","query":{"site":"{site}"},"rows":"items","columns":["id","device"]}]}}
+            """);
+        StepSettings changes = review.Steps[^1];
+
+        Runbook runbook = tenant.Trials.Build(review, changes);
+        runbook.Inputs.Give(new Dictionary<string, string> { ["site"] = "NYC" });
+        IReadOnlyList<StepReport> ended = await tenant.Until(tenant.Trials.RunAsync(runbook, _ => { }, CancellationToken.None));
+
+        Assert.AreEqual(TrialWay.Run, tenant.Trials.WayOf(review, changes));
+        Assert.AreEqual("sign-in step", string.Join(" | ", runbook.Stages.Select(stage => string.Join(' ', stage.Select(step => step.Id)))));
+        Assert.IsEmpty(runbook.Steps[1].DependsOn);
+        Assert.IsNull(runbook.OnlyIf(StepTrials.StepId));
+        Assert.AreEqual("site", string.Join(' ', StepTrials.Used(review, changes).Select(input => input.Name)));
+        Assert.AreEqual(StepState.Succeeded, ended[1].State, ended[1].Error?.Message);
+        Assert.AreEqual("CHG0041023:kiosk-07.contoso.example CHG0041024:mac-con-0005.contoso.example", string.Join(' ', ended[1].Outcome!.Table!.Rows.Select(row => $"{row[0]}:{row[1]}")));
+        Assert.Contains("GET cmdb.contoso.example/api/v1/changes?site=NYC", tenant.Network.Asked);
+    }
+
     // As in a run where the step it comes from didn't run: the list is empty, and the hunt says so.
     [TestMethod]
     public async Task A_hunt_given_lists_by_steps_before_it_runs_with_them_empty_and_says_so()

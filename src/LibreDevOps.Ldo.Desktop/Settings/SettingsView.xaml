@@ -293,6 +293,70 @@
         </Border>
       </StackPanel>
 
+      <!-- The settings file's APIs, which HTTP request steps read: each with its sign-in and whether its password or token is set. What is typed in the form goes into the store, and the box is cleared at once -->
+      <StackPanel Visibility="{Binding HasApis, Converter={StaticResource Show.WhenTrue}}">
+        <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.apis}" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel Margin="18,14" DataContext="{Binding Apis}">
+            <TextBlock AutomationProperties.AutomationId="ApisNone" Style="{StaticResource Text.Soft}" Text="{m:Text settings.apis.none}" TextWrapping="Wrap" Visibility="{Binding HasNone, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+            <TextBlock AutomationProperties.AutomationId="ApisProblem" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+            <ItemsControl AutomationProperties.AutomationId="Apis" AutomationProperties.Name="{m:Text settings.apis}" Focusable="False" ItemsSource="{Binding Rows}" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Margin="0,0,0,12" Padding="0,0,0,12" BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                          <TextBlock AutomationProperties.AutomationId="ApiName" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding Address}" TextWrapping="Wrap" />
+                          <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding AuthText}" TextWrapping="Wrap" />
+                          <TextBlock Margin="0,2,0,0" AutomationProperties.AutomationId="ApiState" Text="{Binding StateText}" TextWrapping="Wrap" Visibility="{Binding HasState, Converter={StaticResource Show.WhenTrue}}">
+                            <TextBlock.Style>
+                              <Style BasedOn="{StaticResource Text.Body}" TargetType="TextBlock">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsSet}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Success.Text}" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding IsSet}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Warning.Text}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
+                        </StackPanel>
+                        <!-- The buttons wrap under each other where they don't fit beside the API -->
+                        <WrapPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top" Visibility="{Binding IsShowing, Converter={StaticResource Show.WhenTrue}}">
+                          <Button Margin="0,0,0,6" AutomationProperties.AutomationId="ApiSet" AutomationProperties.Name="{Binding SetSpoken}" Click="OnApiFormOpening" Command="{Binding SetCommand}" Content="{Binding SetText}" Style="{StaticResource Button.Row}" />
+                          <Button Margin="6,0,0,6" AutomationProperties.AutomationId="ApiRemove" AutomationProperties.Name="{Binding RemoveSpoken}" Command="{Binding RemoveCommand}" Content="{Binding RemoveText}" Style="{StaticResource Button.Row}" />
+                        </WrapPanel>
+                      </Grid>
+                      <!-- The form: the box, then Save and Cancel. Enter saves and Esc cancels; the box is emptied whenever the form closes -->
+                      <Border Margin="0,10,0,0" Padding="14,12" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6" IsVisibleChanged="OnApiFormShown" Tag="{Binding ElementName=Secret}" Visibility="{Binding IsEditing, Converter={StaticResource Show.WhenTrue}}">
+                        <StackPanel>
+                          <TextBlock Style="{StaticResource Text.Soft}" Text="{Binding SecretLabel}" />
+                          <WrapPanel Margin="-8,-2,0,0">
+                            <PasswordBox x:Name="Secret" Width="{DynamicResource Width.280}" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}}" Margin="8,8,0,0" AutomationProperties.AutomationId="ApiSecret" AutomationProperties.Name="{Binding SecretLabel}" KeyDown="OnApiSecretKey" Style="{StaticResource Input.Secret}" />
+                            <Button Margin="10,8,0,0" AutomationProperties.AutomationId="ApiSave" AutomationProperties.Name="{Binding SaveSpoken}" Click="OnApiSave" Content="{m:Text settings.api.save}" Style="{StaticResource Button.Primary}" Tag="{Binding ElementName=Secret}" />
+                            <Button Margin="8,8,0,0" AutomationProperties.AutomationId="ApiCancel" AutomationProperties.Name="{Binding CancelSpoken}" Command="{Binding CancelCommand}" Content="{m:Text settings.api.cancel}" Style="{StaticResource Button.Quiet}" />
+                          </WrapPanel>
+                        </StackPanel>
+                      </Border>
+                      <TextBlock Margin="0,8,0,0" AutomationProperties.AutomationId="ApiProblem" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text settings.apis.where}" TextWrapping="Wrap" Visibility="{Binding HasRows, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
       <!-- The keys the app answers to -->
       <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.keys}" />
       <Border Style="{StaticResource Card}">

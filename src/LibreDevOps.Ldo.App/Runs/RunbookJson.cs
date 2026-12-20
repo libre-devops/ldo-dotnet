@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud.Cases;
 using LibreDevOps.Ldo.MicrosoftCloud.Defender;
@@ -75,6 +76,7 @@ public static class RunbookJson
         IncidentReadStepSettings => "incident",
         DetectionsStepSettings => "detections",
         ConditionalAccessStepSettings => "conditional-access",
+        HttpStepSettings => "http",
         ManualStepSettings => "manual",
         JiraCheckStepSettings => "jira-check",
         JiraStepSettings => "jira",
@@ -319,6 +321,28 @@ public static class RunbookJson
             case ConditionalAccessStepSettings access:
                 json.WriteString("window", HuntWindows.Name(access.Window));
                 json.WriteString("state", access.State);
+                break;
+            case HttpStepSettings http:
+                json.WriteString("api", http.Api);
+                json.WriteString("path", http.Path);
+                if (http.Query is { Count: > 0 } query)
+                {
+                    json.WriteStartObject("query");
+                    foreach ((string name, string value) in query)
+                    {
+                        json.WriteString(name, value);
+                    }
+
+                    json.WriteEndObject();
+                }
+
+                Optional(json, "rows", http.Rows);
+                if (http.Columns is { Count: > 0 } columns)
+                {
+                    Lines(json, "columns", columns);
+                }
+
+                Optional(json, "expect", ApiExpects.Name(http.Expect));
                 break;
             case IngestionStepSettings ingestion:
                 Optional(json, "workspace", ingestion.Workspace?.Value);

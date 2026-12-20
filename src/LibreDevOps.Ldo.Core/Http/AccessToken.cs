@@ -30,6 +30,9 @@ public sealed class AccessToken(string value, DateTimeOffset expiresOn)
     /// <summary>When the token stops being accepted.</summary>
     public DateTimeOffset ExpiresOn { get; } = expiresOn;
 
+    /// <summary>No sign-in: a request sent with it has no Authorization header, as an API open to the network it is on takes it. It has no claims and does not lapse.</summary>
+    public static AccessToken None { get; } = new(string.Empty, string.Empty, DateTimeOffset.MaxValue);
+
     /// <summary>Gives a fixed marker, so that the token's text cannot reach a log or a screen by accident.</summary>
     /// <returns>The marker.</returns>
     public override string ToString() => "[token]";
@@ -53,9 +56,15 @@ public sealed class AccessToken(string value, DateTimeOffset expiresOn)
     /// <returns>Whether it is there and not null.</returns>
     public bool HasClaim(string name) => Payload(name) is { } kind && kind != JsonValueKind.Null;
 
-    /// <summary>Puts the token in a request's Authorization header: the one place its text is read.</summary>
+    /// <summary>Puts the token in a request's Authorization header: the one place its text is read. <see cref="None" /> puts nothing there.</summary>
     /// <param name="request">The request.</param>
-    internal void ApplyTo(HttpRequestMessage request) => request.Headers.Authorization = new AuthenticationHeaderValue(scheme, value);
+    internal void ApplyTo(HttpRequestMessage request)
+    {
+        if (scheme.Length > 0)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue(scheme, value);
+        }
+    }
 
     /// <summary>An account and its API token, sent together as HTTP Basic. It has no claims and does not lapse by itself.</summary>
     /// <param name="account">The account, such as the email an Atlassian API token belongs to.</param>

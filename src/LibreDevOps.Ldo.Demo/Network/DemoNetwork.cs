@@ -9,9 +9,9 @@ using LibreDevOps.Ldo.Demo.Jira;
 namespace LibreDevOps.Ldo.Demo.Network;
 
 /// <summary>
-/// The made-up tenant's network. The engine sends its requests here instead of to Microsoft and
-/// Atlassian, so demo mode runs the real readers, planners and senders, and nothing leaves the
-/// machine.
+/// The made-up tenant's network. The engine sends its requests here instead of to Microsoft,
+/// Atlassian and a team's own APIs, so demo mode runs the real readers, planners and senders, and
+/// nothing leaves the machine.
 /// </summary>
 public sealed class DemoNetwork : ITransportSource, IDisposable
 {
@@ -99,6 +99,7 @@ public sealed class DemoNetwork : ITransportSource, IDisposable
                 ?? DemoDefenderForCloud.Answer(request.Method, url)
                 ?? DemoWorkspaces.Answer(request.Method, url, body)
                 ?? DemoConditionalAccess.Answer(request.Method, url, body, clock.GetUtcNow())
+                ?? DemoCmdb.Answer(request.Method, url, request.Headers.Authorization?.ToString(), clock.GetUtcNow())
                 ?? tenant.Answer(request.Method, url, body)
                 ?? (strict
                     ? throw new InvalidOperationException($"The made-up tenant has no answer for {request.Method} {url}.")

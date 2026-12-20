@@ -61,6 +61,17 @@ public sealed class AccessTokenTests
     }
 
     [TestMethod]
+    public void No_sign_in_puts_no_authorization_header_and_never_lapses()
+    {
+        using HttpRequestMessage request = new();
+
+        AccessToken.None.ApplyTo(request);
+
+        Assert.IsNull(request.Headers.Authorization);
+        Assert.AreEqual((DateTimeOffset.MaxValue, "[token]"), (AccessToken.None.ExpiresOn, AccessToken.None.ToString()));
+    }
+
+    [TestMethod]
     [DataRow("", "secret")]
     [DataRow("a@contoso.example", " ")]
     [DataRow("a:b@contoso.example", "secret")]

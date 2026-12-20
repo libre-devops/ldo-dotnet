@@ -60,6 +60,19 @@ public sealed class StepOrderTests
         Assert.AreEqual((true, false), (steps[2].IsCheck, steps[2].FindsRows));
     }
 
+    // An HTTP request signs in to its own API, so it waits for no sign-in or role either; it lists
+    // rows, so a record after it waits for it.
+    [TestMethod]
+    public void An_http_request_waits_for_nothing_and_a_record_waits_for_it()
+    {
+        BuilderStepViewModel[] steps = [Step("sign-in", "sign-in"), Step("pim", "pim"), Step("http", "changes"), Step("hunt", "a"), Step("jira", "jira")];
+
+        IReadOnlyList<IReadOnlyList<string>> after = StepOrder.After(steps);
+
+        Assert.AreEqual("|sign-in||pim|changes a", string.Join('|', after.Select(ids => string.Join(' ', ids))));
+        Assert.AreEqual((true, true), (steps[2].IsCheck, steps[2].FindsRows));
+    }
+
     [TestMethod]
     [DataRow("Morning MDE check", "", "morning-mde-check")]
     [DataRow("  Défense & co!! ", "", "d-fense-co")]

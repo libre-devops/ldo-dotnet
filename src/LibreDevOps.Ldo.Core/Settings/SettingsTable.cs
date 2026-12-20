@@ -206,6 +206,25 @@ public sealed class SettingsTable
         return tables;
     }
 
+    /// <summary>Every value of this table as text, by its key, in the file's order: a request's query, for one.</summary>
+    /// <returns>The keys and their text.</returns>
+    /// <exception cref="ConfigException">A value is not text, or a key is there twice.</exception>
+    public IReadOnlyList<KeyValuePair<string, string>> Texts()
+    {
+        List<KeyValuePair<string, string>> pairs = [];
+        foreach (JsonProperty field in element.EnumerateObject())
+        {
+            if (pairs.Any(pair => pair.Key == field.Name))
+            {
+                throw new ConfigException(CoreTexts.SettingsTwice.With(new TextValue("key", Full(field.Name))), CoreTexts.SettingsFixHint.With());
+            }
+
+            pairs.Add(new(field.Name, field.Value.ValueKind == JsonValueKind.String ? field.Value.GetString() ?? string.Empty : throw Wrong(field.Name, "text")));
+        }
+
+        return pairs;
+    }
+
     /// <summary>The problem of a value of the wrong shape, for a reader that checks more than these do.</summary>
     /// <param name="key">The key.</param>
     /// <param name="shape">What it should be, such as "a GUID".</param>

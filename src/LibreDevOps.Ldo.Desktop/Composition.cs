@@ -26,6 +26,7 @@ using LibreDevOps.Ldo.App.Users;
 using LibreDevOps.Ldo.App.Welcome;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
@@ -122,6 +123,9 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // The Jira site's session, for the setup check's Jira step; none without an Atlassian profile.
     private readonly AtlassianSession? atlassian;
 
+    // The APIs the settings file names, which HTTP request steps read; none on the welcome page.
+    private readonly HttpApis? apis;
+
     // The person's own runbooks, made on the My runbooks page, and the team's they can start from.
     private readonly IOwnRunbooks? own;
     private readonly IReadOnlyList<RunbookSettings> team = [];
@@ -150,6 +154,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         network = demo;
         sessions = new ProfileSessions(DemoTenant.Parts(clock, demo));
         AtlassianSession jira = atlassian = new(DemoTenant.JiraProfile, DemoTenant.JiraParts(clock, demo));
+        apis = DemoTenant.Apis(clock, demo);
         // The pages' clock shows times in the zone chosen in Settings; the engine's is the clock itself.
         ShownClock shown = new(clock);
         Jira = new JiraPageViewModel(jira, null, shown);
@@ -174,13 +179,16 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         // The demo's zoom, its time zone and its schedules last as long as it does. A schedule runs
         // by this computer's time, whatever zone times are shown in.
         schedules = new ScheduleWatch(clock, [], _ => { }, RunbookPage, Say);
-        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new SchedulesViewModel(schedules, RunbookPages), new TimesViewModel(shown));
+        Settings = new SettingsPageViewModel(new ZoomViewModel(), stamp.Full, null, Copy, new AppearanceViewModel(text: new TextViewModel(InstalledFonts)), new KqlParserViewModel(new KqlChecks(), KustoLicence), new SchedulesViewModel(schedules, RunbookPages), new TimesViewModel(shown))
+        {
+            Apis = new ApisViewModel(apis),
+        };
         Open(DemoTenant.Profile);
     }
 
     /// <summary>
     /// Makes the pages over a real profile: the network, sign-in through Azure.Identity, and Jira
-    /// with its token in the person's Credential Manager.
+    /// and the settings file's APIs with their tokens and passwords in the person's Credential Manager.
     /// </summary>
     /// <param name="profile">The Microsoft profile.</param>
     /// <param name="settings">The settings, for the Atlassian profile and the runbooks.</param>
@@ -209,6 +217,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         atlassian = settings.Atlassian.Default is { } site
             ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
             : null;
+        // Making them reads nothing from Credential Manager: a step that runs, or Settings once the app has started, does.
+        HttpApis readApis = apis = new HttpApis(settings.Apis, transport, new WindowsCredentialStore(), clock, userAgent);
         // The pages' clock shows times in the zone chosen in Settings; the engine's is the clock itself.
         LookKeeper looks = new(folders.LookFile);
         ShownClock shown = new(clock, looks.Current.Times);
@@ -223,11 +233,11 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         copies = new CopiedRunbooks(own, settings.RunbooksProblem is null ? settings.Runbooks : null);
         this.folders = folders;
         rail = new RailLayoutKeeper(RailFile.Read(folders.RailFile), layout => RailFile.Keep(folders.RailFile, layout));
-        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown), session.Profile, folders, shown, runs);
+        teamRunbooksFor = session => Runbooks(settings, new RunbookBuilder(session, atlassian, shown, readApis), session.Profile, folders, shown, runs);
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         schedules = new ScheduleWatch(clock, ScheduleFile.Read(folders.SchedulesFile, folders.ShiftStartFile), kept => _ = ScheduleFile.Keep(folders.SchedulesFile, kept), RunbookPage, Say);
-        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown);
+        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown, new ApisViewModel(readApis, settings.ApisProblem));
         Open(profile);
     }
 
@@ -268,11 +278,12 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // The version alone, for the user agent and telemetry.
     private static string Version => Stamp.Version;
 
-    /// <summary>Looks at both sign-ins and reads the roles, as the app opens. None waits for another.</summary>
+    /// <summary>Looks at both sign-ins, whether the APIs' passwords and tokens are set, and reads the roles, as the app opens. None waits for another.</summary>
     public void Start()
     {
         Started = true;
         Jira?.CheckCommand.Execute(null);
+        Settings.Apis?.Refresh();
         StartProfile();
         schedules?.Start();
     }
@@ -428,7 +439,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     // each run starts, and the page says before a run what the profile's sign-in can't reach.
     private RunbookPageViewModel RunbookPage(RunbookSettings runbook, ProfileSession session)
     {
-        Runbook built = new RunbookBuilder(session, atlassian, clock!).Build(runbook, folders is { } off ? () => TurnedOffFile.Read(off.TurnedOffFile, runbook.Id) : null);
+        Runbook built = new RunbookBuilder(session, atlassian, clock!, apis).Build(runbook, folders is { } off ? () => TurnedOffFile.Read(off.TurnedOffFile, runbook.Id) : null);
         IReadOnlyDictionary<string, StepReach> reach = StepReach.Of(runbook, session.Profile);
         return folders is { } kept
             ? new RunbookPageViewModel(built, new RunbookRunner(clock!), clock!, history!, TurnedOffFile.Read(kept.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(kept.TurnedOffFile, runbook.Id, off), RailPlace.OwnRunbook) { Reach = reach, CopyNote = copies?.For(runbook) }
@@ -549,7 +560,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     // The look read from the person's own file, and kept there whenever a part of it changes; the
     // time zone too, where there are pages to show times on.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null)
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null, ApisViewModel? apis = null)
     {
         LookKeeper keeper = looks ?? new(folders.LookFile);
         Look look = keeper.Current;
@@ -558,7 +569,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
         TimesViewModel? times = shown is null ? null : new TimesViewModel(shown, choice => _ = keeper.Change(kept => kept with { Times = choice }));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times);
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times) { Apis = apis };
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.
@@ -628,10 +639,10 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             // them: the team's, then My runbooks with the person's own beneath it, then the app's
             // own Setup check, last of the profile's pages.
             pages.AddRange(teamRunbooksFor!(session));
-            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock), huntLibrary, copies, new StepTrials(session, atlassian, clock!));
+            builder = new BuilderPageViewModel(own!, team, this, Copy, new FileSaver(), new FilePicker(), Settings.Kql.Checks, BuilderLists.For(session, atlassian, profiles, clock, apis), huntLibrary, copies, new StepTrials(session, atlassian, clock!, apis));
             pages.Add(builder);
             pages.AddRange(OwnPages(session));
-            pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
+            pages.Add(new RunbookPageViewModel(SetupCheck.For(session, atlassian, apis), new RunbookRunner(clock!), clock!, history!, place: RailPlace.App));
             pages.Add(Diagnostics!);
             pages.Add(Settings);
             foreach (RunbookPageViewModel runbookPage in pages.OfType<RunbookPageViewModel>())

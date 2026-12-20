@@ -6,8 +6,9 @@ namespace LibreDevOps.Ldo.App.Builder;
 /// What each step waits for, from the order the person put them in, so the builder never asks:
 /// a step waits for the sign-in or role before it, so the checks after one run side by side; a
 /// manual check waits for nothing, since it sends nothing, so the person makes it while the rest
-/// run; and a Jira record waits for every check before it, a manual check among them. And the ids
-/// a new runbook or step is given.
+/// run; an HTTP request waits for nothing either, since it signs in to its own API; and a Jira
+/// record waits for every check before it, a manual check among them. And the ids a new runbook
+/// or step is given.
 /// </summary>
 public static class StepOrder
 {
@@ -30,7 +31,7 @@ public static class StepOrder
             }
             else
             {
-                after.Add(gate is null || step.Kind is "sign-in" or "manual" ? [] : [gate]);
+                after.Add(gate is null || step.Kind is "sign-in" or "manual" or "http" ? [] : [gate]);
             }
 
             if (step.IsGate)

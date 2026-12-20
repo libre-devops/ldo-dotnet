@@ -124,6 +124,13 @@ or more.
   command lists every failing recommendation, takes the profile's subscription or every one the
   sign-in sees (no `--subscription`), and lists at most 500 failing in its table.
 
+- **A runbook can read a team's own API.** An `http` step sends one GET to an API the settings
+  file names under `apis`, such as a CMDB, signed in to with Basic or a bearer token kept in
+  Windows Credential Manager, and lists what it returns as a table. The CLI has no `apis` table and
+  no such command, and a script around it would call `curl` itself; the app sends only GET, only
+  over https to the API's base URL, follows no redirect, and puts only the runbook's inputs in the
+  request. See [HTTP requests](runbooks.md#http-requests).
+
 - **The network test is a step of the Setup check, not a command.** It tries what `ldo network
   test` tries, without `--url`, ServiceNow or a `--timeout` (each service has ten seconds). The
   proxy and the certificates are Windows' own, as every request of the app's uses, so there are

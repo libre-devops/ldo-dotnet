@@ -22,4 +22,7 @@ public class ApiException(Phrase what, Phrase? hint = null, Exception? inner = n
 
     /// <summary>The service's demand for a stronger sign-in, when the refusal carried one. Kept, never shown.</summary>
     public ClaimsChallenge? Challenge { get; init; }
+
+    /// <summary>Where a redirect (a 3xx answer) pointed, as the service said it, read against the request's address; null for any other answer. A redirect is never followed.</summary>
+    public Uri? Location { get; init; }
 }

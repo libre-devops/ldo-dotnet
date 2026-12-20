@@ -133,6 +133,43 @@ public sealed class CompositionTests
         Assert.AreEqual(("prod", false, true), (app.Shell.SignIn?.ProfileName, app.Jira?.HasProfile, app.Jira?.HasSettingsProblem));
     }
 
+    // The settings file's APIs are on the Settings page, an HTTP request step is built over them and
+    // the setup check looks for their passwords: and until the app starts, nothing is read from
+    // Credential Manager or sent to an API.
+    [TestMethod]
+    public void The_settings_files_apis_are_put_together_and_nothing_is_read_from_the_credential_store_until_the_app_starts()
+    {
+        AppFolders folders = Write("""
+            {"microsoft":{"profiles":{"prod":{"tenant_id":"TENANT"}}},
+             "apis":{"cmdb":{"name":"CMDB","base_url":"https://cmdb.contoso.example/api/","auth":"basic","user":"svc-ldo"},"status":{"base_url":"https://status.contoso.example/","auth":"none"}},
+             "runbooks":{"changes":{"name":"Change review","steps":[{"id":"changes","kind":"http","api":"cmdb","path":"v1/changes"},{"id":"elsewhere","kind":"http","api":"itsm","path":"v1"}]}}}
+            """);
+
+        using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
+
+        ApisViewModel apis = app.Settings.Apis!;
+        Assert.AreEqual(("CMDB status", false), (string.Join(' ', apis.Rows.Select(row => row.Name)), apis.HasProblem));
+        Assert.IsTrue(apis.Rows.All(row => row.IsSet is null && !row.HasState), "Nothing is read from Credential Manager before the app starts.");
+        RunbookPageViewModel changes = app.Shell.Pages.OfType<RunbookPageViewModel>().First();
+        Assert.AreEqual("API: CMDB, https://cmdb.contoso.example/api/|API: itsm (not in the settings file)", string.Join('|', changes.Steps.Select(step => $"{step.PlanFacts[0].Label}: {step.PlanFacts[0].Value}")));
+        Assert.AreEqual("http http", string.Join(' ', changes.Steps.Select(step => step.Block)));
+        RunbookPageViewModel setup = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == RunbookPageViewModel.IdFor(RunbookSettings.SetupCheckId));
+        Assert.AreEqual(1, setup.Steps.Count(step => step.Name == "CMDB API"), "Only an API with a password or token is checked.");
+    }
+
+    // The demo names its made-up CMDB with the password in memory: once started, Settings says it is set.
+    [TestMethod]
+    public void The_demos_cmdb_is_listed_in_settings_with_its_password_set_once_started()
+    {
+        using ComposedApp app = Composition.Demo(clock, TimeSpan.Zero);
+        ApiRowViewModel cmdb = app.Settings.Apis!.Rows.Single();
+        Assert.AreEqual(("CMDB", null), (cmdb.Name, cmdb.IsSet));
+
+        app.Start();
+
+        Assert.AreEqual("Password set", cmdb.StateText);
+    }
+
     [TestMethod]
     public void Each_runbook_in_the_settings_file_has_a_page_first_and_nothing_is_asked_of_anyone()
     {

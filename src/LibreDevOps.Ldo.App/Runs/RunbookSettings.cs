@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using LibreDevOps.Ldo.App.Words;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
@@ -192,6 +193,20 @@ public sealed record DetectionsStepSettings(StepBasics Basics, string Status = "
 public sealed record ConditionalAccessStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastWeek, string State = "any") : StepSettings(Basics);
 
 /// <summary>
+/// A step that sends one GET to an API the settings file names under <c>apis</c>, and lists what
+/// comes back. Its path and query are filled at Run with the runbook's inputs, {date} and
+/// {runbook}, and never with an earlier step's results.
+/// </summary>
+/// <param name="Basics">What every step has.</param>
+/// <param name="Api">The API's id: its key in the apis table.</param>
+/// <param name="Path">The path under the API's base URL, with placeholders.</param>
+/// <param name="Query">The query's parameters, in order, each value text with placeholders; none when null.</param>
+/// <param name="Rows">Where the list is in the response, such as data.items; null when the response is the list.</param>
+/// <param name="Columns">The fields of each row it shows; null for the first row's own.</param>
+/// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
+public sealed record HttpStepSettings(StepBasics Basics, string Api, string Path, IReadOnlyList<KeyValuePair<string, string>>? Query = null, string? Rows = null, IReadOnlyList<string>? Columns = null, ApiExpect Expect = ApiExpect.Anything) : StepSettings(Basics);
+
+/// <summary>
 /// A step that reads which tables a Log Analytics workspace is receiving, and finds those gone
 /// quiet, as <c>ldo logs ingestion</c> does.
 /// </summary>
@@ -246,7 +261,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// </summary>
     public CopiedFrom? CopiedFrom { get; init; }
 
-    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "incident", "detections", "conditional-access", "manual", "jira", "jira-check", "jira-issue"];
+    private static readonly string[] Kinds = ["sign-in", "pim", "pim-read", "hunt", "incidents", "alerts", "devices", "expiry", "approvals", "ingestion", "defender-for-cloud", "cases", "pivot", "device-checks", "incident", "detections", "conditional-access", "http", "manual", "jira", "jira-check", "jira-issue"];
     private static readonly string[] ReadKeys = ["id", "kind", "name", "purpose", "after", "only_if"];
     private static readonly string[] Areas = ["entra", "groups", "azure"];
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
@@ -286,6 +301,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private const string IncidentInputWanted = "one of the runbook's Incident inputs, written in braces, such as {incident}";
     private static readonly string[] DetectionsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "status"];
     private static readonly string[] ConditionalAccessKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "state"];
+    private static readonly string[] HttpKeys = ["id", "kind", "name", "purpose", "after", "only_if", "api", "path", "query", "rows", "columns", "expect"];
     private static readonly string[] ManualKeys = ["id", "kind", "name", "purpose", "after", "only_if", "instructions", "link"];
 
     /// <summary>Every runbook in the settings file, in its order; none when it has no runbooks table.</summary>
@@ -450,6 +466,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             "incident" => OneIncident(table, basics),
             "detections" => DetectionRules(table, basics),
             "conditional-access" => AccessPolicies(table, basics),
+            "http" => Http(table, basics),
             "manual" => Manual(table, basics),
             "jira-check" => Reads(table, new JiraCheckStepSettings(basics)),
             "jira-issue" => JiraIssue(table, basics),
@@ -542,7 +559,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     /// <returns>Whether it does.</returns>
     public static bool FindsRows(StepSettings step) => step is HuntStepSettings or IncidentsStepSettings or AlertsStepSettings or DevicesStepSettings
         or ExpiryStepSettings or ApprovalsStepSettings or IngestionStepSettings or DefenderForCloudStepSettings or CasesStepSettings or PivotStepSettings
-        or DeviceChecksStepSettings or IncidentReadStepSettings or DetectionsStepSettings or ConditionalAccessStepSettings;
+        or DeviceChecksStepSettings or IncidentReadStepSettings or DetectionsStepSettings or ConditionalAccessStepSettings or HttpStepSettings;
 
     // A step that only reads takes no keys beyond those every step has.
     private static StepSettings Reads(SettingsTable table, StepSettings step)
@@ -626,7 +643,9 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             string column = each.Required("column");
             if (ColumnsOf(used) is { } columns ? !columns.Contains(column, StringComparer.Ordinal) : column.Trim().Length == 0 || column.Length > 128 || column.Any(char.IsControl))
             {
-                throw each.Wrong("column", ColumnsOf(used) is { } known ? $"one of {step}'s columns: {string.Join(", ", known)}" : "the name of a column the hunt gives");
+                throw each.Wrong("column", ColumnsOf(used) is { } known ? $"one of {step}'s columns: {string.Join(", ", known)}"
+                    : used is HttpStepSettings ? "the name of a field each row of the response has"
+                    : "the name of a column the hunt gives");
             }
 
             string name = each.Required("as");
@@ -641,12 +660,15 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         return uses;
     }
 
-    /// <summary>The columns a step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
+    /// <summary>The columns a step's table has, when they are known before it runs: null for a hunt, whose columns are its query's, and for an HTTP request that names none, whose columns are its response's.</summary>
     /// <param name="step">The step.</param>
     /// <returns>The columns, or null.</returns>
-    public static IReadOnlyList<string>? ColumnsOf(StepSettings step) => step is AlertsStepSettings { Source: AlertSource.All }
-        ? AlertsStep.AllColumns
-        : ColumnsOf(RunbookJson.KindOf(step));
+    public static IReadOnlyList<string>? ColumnsOf(StepSettings step) => step switch
+    {
+        AlertsStepSettings { Source: AlertSource.All } => AlertsStep.AllColumns,
+        HttpStepSettings http => http.Columns,
+        _ => ColumnsOf(RunbookJson.KindOf(step)),
+    };
 
     /// <summary>The columns a kind of step's table has, when they are known before it runs: null for a hunt, whose columns are its query's.</summary>
     /// <param name="kind">The kind, as the settings file names it.</param>
@@ -955,6 +977,64 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             table.OneOf("state", ConditionalAccessStep.States) ?? "any");
     }
 
+    // One GET to an API the apis table names, by its id: a path under its base URL and a query,
+    // each checked as it would be sent, where the list is in the response, the fields shown, and
+    // what it expects. Whether the apis table has the API is asked when the runbook is built, as a
+    // sign-in's profile is, so a runbook made on another computer still opens. Its placeholders are
+    // checked once the runbook's inputs are read.
+    private static HttpStepSettings Http(SettingsTable table, StepBasics basics)
+    {
+        table.AllowOnly(HttpKeys);
+        string api = table.Required("api");
+        if (!ApiSettings.IsId(api))
+        {
+            throw table.Wrong("api", "the id of an API in the apis table, such as cmdb");
+        }
+
+        string path = table.Required("path");
+        if (!ApiTarget.IsPath(path))
+        {
+            throw table.Wrong("path", "a path under the API's base URL, such as v1/changes, with no .. or . segments, no //, and no \\, ? or #");
+        }
+
+        List<KeyValuePair<string, string>>? query = null;
+        if (table.Table("query") is { } written)
+        {
+            query = [.. written.Texts()];
+            if (query.Count is 0 or > ApiTarget.MostParameters)
+            {
+                throw table.Wrong("query", $"a table of one to {ApiTarget.MostParameters} parameters, each name with its value as text");
+            }
+
+            foreach ((string name, string value) in query)
+            {
+                if (!ApiTarget.IsQueryName(name))
+                {
+                    throw written.Wrong(name, "the value of a parameter whose name is letters, digits, dots, hyphens and underscores, and not one for a key, token or password: those go in the API's sign-in");
+                }
+
+                if (!ApiTarget.IsQueryValue(value))
+                {
+                    throw written.Wrong(name, $"text on one line of up to {ApiTarget.LongestValue} characters");
+                }
+            }
+        }
+
+        string? rows = table.Text("rows");
+        if (rows is not null && !ApiRows.IsField(rows))
+        {
+            throw table.Wrong("rows", $"where the list is in the response, such as data.items: one line of up to {ApiRows.LongestField} characters");
+        }
+
+        IReadOnlyList<string>? columns = table.TextList("columns");
+        if (columns is not null && (columns.Count is 0 or > ApiRows.MostColumns || columns.Any(column => !ApiRows.IsColumn(column)) || columns.Distinct(StringComparer.Ordinal).Count() < columns.Count))
+        {
+            throw table.Wrong("columns", $"a list of up to {ApiRows.MostColumns} field names or paths, such as owner.name, each once and with no commas");
+        }
+
+        return new HttpStepSettings(basics, api, path, query, rows, columns, ApiExpects.FromName(table.OneOf("expect", ApiExpects.Names)));
+    }
+
     // As the CLI's logs ingestion takes them: a window of whole days, up to the two years Usage
     // can keep, and a quiet time in hours or days that is shorter than the window, or no table
     // could ever be quiet.
@@ -1123,6 +1203,7 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         {
             JiraIssueStepSettings raise => [("summary", raise.Summary), ("description", raise.Description)],
             JiraStepSettings record => [("comment", record.Comment)],
+            HttpStepSettings http => [("path", http.Path), .. (http.Query ?? []).Select(parameter => ($"query.{parameter.Key}", (string?)parameter.Value))],
             _ => [],
         };
         string[] names = [.. (inputs ?? []).Select(input => input.Name)];
@@ -1150,6 +1231,20 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
             if (step is JiraIssueStepSettings { Summary: { } summary } && RunText.Names(summary).Contains(note, StringComparer.Ordinal))
             {
                 throw table.Wrong("summary", $"a summary without {RunText.Placeholder(note)}: {Where}");
+            }
+
+            // A request is sent to a service outside the team's tools, and its address is kept in its logs.
+            if (step is HttpStepSettings http)
+            {
+                if (RunText.Names(http.Path).Contains(note, StringComparer.Ordinal))
+                {
+                    throw table.Wrong("path", $"a path without {RunText.Placeholder(note)}: {Where}");
+                }
+
+                foreach ((string name, string value) in (http.Query ?? []).Where(parameter => RunText.Names(parameter.Value).Contains(note, StringComparer.Ordinal)))
+                {
+                    throw table.Wrong($"query.{name}", $"a value without {RunText.Placeholder(note)}: {Where}");
+                }
             }
         }
     }

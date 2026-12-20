@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Atlassian.Jira;
+using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
@@ -196,7 +197,7 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"a","kind":"sign-in"}]}}""", "runbooks.d.steps[1].id: a is already used by an earlier step.", DisplayName = "an id twice")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","after":["b"],"query":"T"},{"id":"b","kind":"sign-in"}]}}""", "runbooks.d.steps[0].after: b isn't an earlier step.", DisplayName = "after a later step")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a"}]}}""", "runbooks.d.steps[0] is missing kind.", DisplayName = "no kind")]
-    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, incident, detections, conditional-access, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"email"}]}}""", "runbooks.d.steps[0].kind must be sign-in, pim, pim-read, hunt, incidents, alerts, devices, expiry, approvals, ingestion, defender-for-cloud, cases, pivot, device-checks, incident, detections, conditional-access, http, manual, jira, jira-check or jira-issue.", DisplayName = "a kind it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"sign-in"},{"id":"b","kind":"sign-in","after":["a"]}]}}""", "runbooks.d.steps[1].after.", DisplayName = "a sign-in waiting")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0] is missing area.", DisplayName = "no area")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"pim","area":"aad","role":"R","reason":"r"}]}}""", "runbooks.d.steps[0].area must be entra, groups or azure.", DisplayName = "an area it does not know")]
@@ -612,6 +613,80 @@ public sealed class RunbookSettingsTests
 
         Assert.AreEqual((HuntWindow.LastWeek, "any"), (plain.Window, plain.State));
         Assert.AreEqual((HuntWindow.LastMonth, "report-only"), (given.Window, given.State));
+    }
+
+    // Its API by id, its path, its query in the file's order, where the list is and the fields shown:
+    // its rows are a table a condition can ask about, of the columns it names, or of fields not known
+    // before it runs.
+    [TestMethod]
+    public void An_http_request_reads_an_api_by_its_id_with_a_path_a_query_and_where_its_rows_are()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","inputs":[{"as":"site","kind":"text"}],"steps":[
+              {"id":"changes","kind":"http","api":"cmdb","path":"v1/changes","query":{"date":"{date}","site":"{site}","state":"open"},"rows":"items","columns":["id","owner.name"],"expect":"some"},
+              {"id":"ping","kind":"http","api":"status","path":"health"}]}}
+            """)).Single();
+        HttpStepSettings changes = (HttpStepSettings)runbook.Steps[0];
+        HttpStepSettings ping = (HttpStepSettings)runbook.Steps[1];
+
+        Assert.AreEqual(("cmdb", "v1/changes", "items", ApiExpect.SomeRows), (changes.Api, changes.Path, changes.Rows, changes.Expect));
+        Assert.AreEqual("date={date} site={site} state=open", string.Join(' ', changes.Query!.Select(parameter => $"{parameter.Key}={parameter.Value}")));
+        Assert.AreEqual("id owner.name", string.Join(' ', RunbookSettings.ColumnsOf(changes)!));
+        Assert.AreEqual(("status", "health", null, null, null, ApiExpect.Anything), (ping.Api, ping.Path, ping.Query, ping.Rows, ping.Columns, ping.Expect));
+        Assert.IsNull(RunbookSettings.ColumnsOf(ping), "Its fields are known only once it has run.");
+        Assert.IsTrue(RunbookSettings.FindsRows(changes) && RunbookSettings.FindsRows(ping));
+    }
+
+    // A hunt after it takes a column of its rows: one it names, or, when it names none, any field.
+    [TestMethod]
+    public void A_hunt_is_given_a_column_of_an_http_requests_rows()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"d":{"name":"D","steps":[
+              {"id":"changes","kind":"http","api":"cmdb","path":"v1/changes","rows":"items","columns":["id","device"]},
+              {"id":"any","kind":"http","api":"cmdb","path":"v1/changes"},
+              {"id":"deep","kind":"hunt","query":"T","use":[{"step":"changes","column":"device","as":"changed"},{"step":"any","column":"owner","as":"owners"}]}]}}
+            """)).Single();
+        HuntStepSettings deep = (HuntStepSettings)runbook.Steps[2];
+
+        Assert.AreEqual("changes.device:changed any.owner:owners", string.Join(' ', deep.Uses!.Select(use => $"{use.Step}.{use.Column}:{use.Name}")));
+        Assert.AreEqual("changes any", string.Join(' ', deep.Basics.After));
+    }
+
+    // Anything that could send the request somewhere else, put a secret in its address, or name what
+    // the runbook doesn't have, is refused as the file is read, naming the key.
+    [TestMethod]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","path":"v1"}]}}""", "settings.missing", "runbooks.d.steps[0]", DisplayName = "no API")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"CMDB Prod","path":"v1"}]}}""", "settings.bad.field", "runbooks.d.steps[0].api", DisplayName = "an API that could not be an id")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb"}]}}""", "settings.missing", "runbooks.d.steps[0]", DisplayName = "no path")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"../admin"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a path out of the base URL")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1/%2e%2e/admin"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a path out of the base URL, escaped")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"https://cmdb.contoso.example/v1"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a path that is an address")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"//contoso.example/v1"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a path to another host")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1/changes?site=LON"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a path with its own query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","method":"POST"}]}}""", "settings.unknown.key", "runbooks.d.steps[0].method", DisplayName = "a method")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","headers":{"X-Api-Key":"k"}}]}}""", "settings.unknown.key", "runbooks.d.steps[0].headers", DisplayName = "headers")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","body":"{}"}]}}""", "settings.unknown.key", "runbooks.d.steps[0].body", DisplayName = "a body")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"api_key":"k"}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.api_key", DisplayName = "a key in the query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"site id":"LON"}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.site id", DisplayName = "a parameter name with a space")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"site":"LON\nNYC"}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.site", DisplayName = "a value of two lines")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"top":5}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.top", DisplayName = "a value that isn't text")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query", DisplayName = "an empty query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","rows":" items"}]}}""", "settings.bad.field", "runbooks.d.steps[0].rows", DisplayName = "rows with a space at the start")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","columns":["id","id"]}]}}""", "settings.bad.field", "runbooks.d.steps[0].columns", DisplayName = "a column twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","columns":["id,title"]}]}}""", "settings.bad.field", "runbooks.d.steps[0].columns", DisplayName = "a column with a comma")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","expect":"any"}]}}""", "settings.bad.field", "runbooks.d.steps[0].expect", DisplayName = "an expectation it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1/{site}"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a placeholder the runbook doesn't have")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"site":"{site}"}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.site", DisplayName = "a placeholder in the query the runbook doesn't have")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"handover","kind":"note"}],"steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1/{handover}"}]}}""", "settings.bad.field", "runbooks.d.steps[0].path", DisplayName = "a note in the path")]
+    [DataRow("""{"d":{"name":"D","inputs":[{"as":"handover","kind":"note"}],"steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","query":{"q":"{handover}"}}]}}""", "settings.bad.field", "runbooks.d.steps[0].query.q", DisplayName = "a note in the query")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"http","api":"cmdb","path":"v1","columns":["id"]},{"id":"b","kind":"hunt","query":"T","use":[{"step":"a","column":"owner","as":"x"}]}]}}""", "settings.bad.field", "runbooks.d.steps[1].use[0].column", DisplayName = "a column the request doesn't show")]
+    public void An_http_request_that_could_go_elsewhere_or_carry_a_secret_is_refused_naming_its_key(string runbooks, string code, string key)
+    {
+        ConfigException refused = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(File(runbooks)));
+
+        Assert.AreEqual(code, refused.Code);
+        Assert.Contains(key, refused.Message, StringComparison.Ordinal);
     }
 
     // A team's own words, as lines or as one string, and a page that helps: the spaces around the link
