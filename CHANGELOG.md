@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Runbooks: a step's name, kind and state are shown whole at the top of its panel at any text
+  size, and its buttons go to a second line when there isn't room beside them. The name used to
+  be cut short, at 100% too when the step had several buttons.
+- Runbooks: when the run page is narrow for the text size, the run history goes under the step's
+  panel, which then takes the page's width, and the run's summary goes on a line of its own under
+  the Run button rather than into a narrow column. Copy report and Save report... stay beside Run.
+- Runbooks: the labels of a step's details take only the width they need, so a value has more
+  room and wraps at spaces and hyphens.
+
 ## 0.4.0
 
 - Runbooks: the check results an Add Jira comment or a Create Jira issue step sends have a

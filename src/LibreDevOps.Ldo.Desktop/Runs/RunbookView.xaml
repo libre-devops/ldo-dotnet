@@ -161,12 +161,12 @@
 
     <!-- One line of a step's detail: a label, then its value as words that can be selected and copied,
          or as code; or a button, in place of both, that opens the page it leads to. The labels of a
-         list share one column, as wide as the longest of them, and a label too long for it wraps, so
-         none is cut. -->
+         list share one column, as wide as the longest of them and no wider, so the values have the
+         rest; a label too long for it wraps, so none is cut. -->
     <DataTemplate x:Key="Run.Fact">
       <Grid Margin="0,0,0,6">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" MinWidth="{DynamicResource Width.76}" SharedSizeGroup="FactLabel" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="FactLabel" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="Label" MaxWidth="{DynamicResource Width.160}" Margin="0,2,12,0" VerticalAlignment="Top" Style="{StaticResource Text.Label}" Text="{Binding Label}" TextWrapping="Wrap" />
@@ -210,25 +210,23 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Border BorderBrush="{DynamicResource Border.Default}" BorderThickness="0,0,0,1">
-          <!-- Two columns, so larger text shortens the name rather than drawing it under the buttons -->
-          <Grid Margin="18,6,12,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <!-- The pills are docked first, so where room runs short the name is shortened, not the step's state -->
-            <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center" ClipToBounds="True">
-              <Border x:Name="StatePill" Margin="8,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}" DockPanel.Dock="Right">
-                <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
-              </Border>
-              <Border Margin="12,0,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}" DockPanel.Dock="Right">
+          <!-- The step's name and chips, then its buttons. Where they don't all fit on one line the
+               buttons go on a line of their own under the name, so the name and chips are always whole;
+               where even that is too narrow, the chips and the buttons wrap. -->
+          <local:FoldingBar Margin="18,6,12,6" Gap="12" LineGap="8">
+            <!-- The margins of the panel and of what is in it cancel out, so a part wrapped to a line of its own starts at the edge -->
+            <WrapPanel Margin="-8,-4,0,0" VerticalAlignment="Center">
+              <TextBlock Margin="8,4,4,0" VerticalAlignment="Center" FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextWrapping="Wrap" />
+              <Border Margin="8,4,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
                 <TextBlock FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding KindText}" />
               </Border>
-              <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource Size.15}" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-            </DockPanel>
-            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+              <Border x:Name="StatePill" Margin="8,4,0,0" Padding="9,2" VerticalAlignment="Center" Background="{DynamicResource Neutral.Tint}" CornerRadius="{StaticResource Corner.Tag}">
+                <TextBlock x:Name="StateWords" FontWeight="SemiBold" Style="{StaticResource Text.Caption}" Text="{Binding StatusLine}" />
+              </Border>
+            </WrapPanel>
+            <WrapPanel Margin="-8,-4,0,0" VerticalAlignment="Center">
               <!-- Where what the step found can go next, kept in the header so a short window never hides them -->
-              <Button Margin="0,0,8,0"
+              <Button Margin="8,4,0,0"
                       AutomationProperties.AutomationId="RunOpenPage"
                       Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       Content="{Binding OpenPageText}"
@@ -236,7 +234,7 @@
                       MinHeight="30"
                       Style="{StaticResource Button.Quiet}"
                       Visibility="{Binding HasPage, Converter={StaticResource Show.WhenTrue}}" />
-              <Button Margin="0,0,8,0"
+              <Button Margin="8,4,0,0"
                       AutomationProperties.AutomationId="RunOpenInHunting"
                       Command="{Binding DataContext.OpenInHuntingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       Content="{m:Text runs.open.hunting}"
@@ -244,13 +242,14 @@
                       MinHeight="30"
                       Style="{StaticResource Button.Quiet}"
                       Visibility="{Binding IsHunt, Converter={StaticResource Show.WhenTrue}}" />
-              <Button Command="{Binding DataContext.TurnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+              <Button Margin="8,4,0,0"
+                      Command="{Binding DataContext.TurnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       CommandParameter="{Binding}"
                       Content="{Binding TurnText}"
                       FontSize="{DynamicResource Size.13}"
                       MinHeight="30"
                       Style="{StaticResource Button.Quiet}" />
-              <Button Margin="8,0,0,0"
+              <Button Margin="8,4,0,0"
                       Command="{Binding DataContext.RunAgainCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       Content="{m:Text runs.again}"
                       Foreground="{DynamicResource Text.OnAccent}"
@@ -258,8 +257,8 @@
                       Style="{StaticResource Button.Primary}"
                       FontSize="{DynamicResource Size.13}"
                       Visibility="{Binding IsLeftOver, Converter={StaticResource Show.WhenTrue}}" />
-            </StackPanel>
-          </Grid>
+            </WrapPanel>
+          </local:FoldingBar>
         </Border>
         <!-- One scroller for the whole panel. What the step is for and what came back side by side, then
              the table it found across the panel's width so its columns can be read, then what it sends,
@@ -471,27 +470,26 @@
           </Border>
         </StackPanel>
     
-        <!-- Run and stop, how the run stands, and once one has finished, its report to pass on -->
-        <Grid Grid.Row="3" Margin="0,18,0,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <Button MinHeight="36" Padding="14,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
-            <StackPanel Orientation="Horizontal">
-              <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Text.OnAccent}" Stroke="{DynamicResource Text.OnAccent}" Style="{StaticResource Icon}" />
-              <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
-            </StackPanel>
-          </Button>
-          <Button Grid.Column="1" Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
-          <TextBlock Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" TextWrapping="Wrap" />
-          <StackPanel Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasRun, Converter={StaticResource Show.WhenTrue}}">
-            <Button MinHeight="36" AutomationProperties.AutomationId="RunCopyReport" Command="{Binding CopyReportCommand}" Content="{m:Text runs.copy.report}" Style="{StaticResource Button.Quiet}" />
-            <Button Margin="8,0,0,0" MinHeight="36" AutomationProperties.AutomationId="RunSaveReport" Command="{Binding SaveReportCommand}" Content="{m:Text runs.save.report}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanSaveReports, Converter={StaticResource Show.WhenTrue}}" />
+        <!-- Run and stop, how the run stands, and once one has finished, its report to pass on. Where
+             there isn't room for the summary beside the buttons, it goes on a line of its own under
+             them rather than into a column a word wide. -->
+        <local:FoldingBar x:Name="RunBar" Grid.Row="3" Margin="0,18,0,0" Gap="16" LineGap="10" MiddleWidth="{DynamicResource Width.300}">
+          <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+            <Button MinHeight="36" Padding="14,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding RunText}" Command="{Binding RunCommand}" Style="{StaticResource Button.Primary}">
+              <StackPanel Orientation="Horizontal">
+                <Path Width="11" Height="11" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Text.OnAccent}" Stroke="{DynamicResource Text.OnAccent}" Style="{StaticResource Icon}" />
+                <TextBlock Margin="9,0,0,0" Text="{Binding RunText}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="10,0,0,0" MinHeight="36" VerticalAlignment="Center" Command="{Binding StopCommand}" Content="{m:Text runs.stop}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsRunning, Converter={StaticResource Show.WhenTrue}}" />
           </StackPanel>
-        </Grid>
+          <TextBlock x:Name="Summary" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{Binding SummaryText}" TextWrapping="Wrap" />
+          <!-- The buttons' margins and the panel's own cancel out, so a button wrapped to a line of its own starts at its edge -->
+          <WrapPanel Margin="-8,-8,0,0" VerticalAlignment="Center" Visibility="{Binding HasRun, Converter={StaticResource Show.WhenTrue}}">
+            <Button Margin="8,8,0,0" MinHeight="36" AutomationProperties.AutomationId="RunCopyReport" Command="{Binding CopyReportCommand}" Content="{m:Text runs.copy.report}" Style="{StaticResource Button.Quiet}" />
+            <Button Margin="8,8,0,0" MinHeight="36" AutomationProperties.AutomationId="RunSaveReport" Command="{Binding SaveReportCommand}" Content="{m:Text runs.save.report}" Style="{StaticResource Button.Quiet}" Visibility="{Binding CanSaveReports, Converter={StaticResource Show.WhenTrue}}" />
+          </WrapPanel>
+        </local:FoldingBar>
     
         <!-- The diagram -->
         <Border Grid.Row="4" Margin="0,16,0,0" Padding="18,12,18,18" Style="{StaticResource Card}">
@@ -516,18 +514,53 @@
           </StackPanel>
         </Border>
     
-        <!-- The chosen step, and the runs kept beside it -->
-        <parts:FillRest Grid.Row="5" Margin="0,16,0,0" MinHeight="{DynamicResource Height.300}">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="{DynamicResource Column.300}" />
-            </Grid.ColumnDefinitions>
+        <!-- The chosen step, and the runs kept beside it. On a page narrow for its text the runs go
+             under the step, which then has the page's width: as tall as they need, up to the least
+             height of the step's panel, and they scroll past that. -->
+        <Grid Grid.Row="5" Margin="0,16,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <parts:FillRest MinHeight="{DynamicResource Height.300}">
             <!-- Another step chosen fades in -->
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="Chosen" Style="{StaticResource Card}">
               <ContentControl m:Motion.EnterOn="{Binding SelectedStep}" Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
             </Border>
-            <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
+          </parts:FillRest>
+          <parts:FillRest>
+            <parts:FillRest.Style>
+              <Style TargetType="parts:FillRest">
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Width" Value="{DynamicResource Width.300}" />
+                <Setter Property="MinHeight" Value="{DynamicResource Height.300}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=local:RunbookView}}" Value="True">
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Width" Value="Auto" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="MaxHeight" Value="{DynamicResource Height.300}" />
+                    <Setter Property="Margin" Value="0,16,0,0" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </parts:FillRest.Style>
+            <Border x:Name="Kept" Padding="16,12,16,8">
+              <Border.Style>
+                <Style BasedOn="{StaticResource Card}" TargetType="Border">
+                  <Setter Property="Margin" Value="16,0,0,0" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=local:RunbookView}}" Value="True">
+                      <Setter Property="Margin" Value="0" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
               <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text runs.history}" />
                 <TextBlock DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Danger.Text}" Text="{Binding HistoryProblem}" TextWrapping="Wrap" Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Show.WhenSaid}}" />
@@ -547,8 +580,8 @@
                 </ScrollViewer>
               </DockPanel>
             </Border>
-          </Grid>
-        </parts:FillRest>
+          </parts:FillRest>
+        </Grid>
       </Grid>
     </Border>
   </ScrollViewer>

@@ -39,6 +39,7 @@ using LibreDevOps.Ldo.Demo.Runbooks;
 using LibreDevOps.Ldo.Desktop.Builder;
 using LibreDevOps.Ldo.Desktop.Markup;
 using LibreDevOps.Ldo.Desktop.Parts;
+using LibreDevOps.Ldo.Desktop.Runs;
 using LibreDevOps.Ldo.Desktop.Shell;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.Desktop.Themes;
@@ -493,7 +494,10 @@ public sealed class ScreenTests
         Assert.AreEqual((AppTexts.ReachBlockCant.Format(), true), (note.Text, Shown(note)));
         Assert.IsTrue(runs.RunCommand.CanExecute(null));
         AssertDrawn(dark);
-        Assert.IsTrue(File.Exists(Picture.Of(new ShellView { DataContext = app.Shell }, 960, Height, "runs-reach-960").Path), "The narrowest the window may be.");
+        AssertRunPageFits(view, narrow: false, "At 1280 by 800");
+        ShellView narrowest = new() { DataContext = app.Shell };
+        Assert.IsTrue(File.Exists(Picture.Of(narrowest, 960, Height, "runs-reach-960").Path), "The narrowest the window may be.");
+        AssertRunPageFits(narrowest, narrow: true, "At 960 by 800");
 
         // Scrolled down to the hunt's panel: why, as its reader says when the Azure CLI's token is refused.
         note.BringIntoView(new Rect(0, -120, note.ActualWidth, 260));
@@ -2056,12 +2060,14 @@ public sealed class ScreenTests
         using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
         RunbookPageViewModel look = RaisedRun(app, clock);
 
-        Picture picture = Picture.Of(new ShellView { DataContext = app.Shell }, Width, TallHeight, "runs-jira-link");
+        ShellView view = new() { DataContext = app.Shell };
+        Picture picture = Picture.Of(view, Width, TallHeight, "runs-jira-link");
 
         StepFactViewModel link = look.SelectedStep.ResultFacts.Single(fact => fact.HasLink);
         Assert.AreEqual(("https://contoso-demo.atlassian.net/browse/SOC-1052", "Open SOC-1052"), (link.Link!.AbsoluteUri, link.LinkText));
         Assert.IsTrue(look.OpenFactCommand.CanExecute(link));
         AssertDrawn(picture);
+        AssertFactsFit(view, "At 1280 by 1040");
     });
 
     // The same three in the light theme, and at a text size of 150% in another font.
@@ -2100,9 +2106,16 @@ public sealed class ScreenTests
             Assert.AreEqual(150, text.Size);
             app.Shell.CurrentPage = runs;
             AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-incidents-links"));
+
+            // In a window of the usual size, a page narrow for its text.
+            ShellView usual = new() { DataContext = app.Shell };
+            AssertDrawn(Picture.Of(usual, Width, Height, "text-150-runs-incidents"));
+            AssertRunPageFits(usual, narrow: true, "At 150% on 1280 by 800");
             AssertDrawn(Draw(wide, "text-150-runs-twelve-columns"));
             app.Shell.CurrentPage = look;
-            AssertDrawn(Picture.Of(new ShellView { DataContext = app.Shell }, Width, LargerTextHeight, "text-150-runs-jira-link"));
+            ShellView raised = new() { DataContext = app.Shell };
+            AssertDrawn(Picture.Of(raised, Width, LargerTextHeight, "text-150-runs-jira-link"));
+            AssertFactsFit(raised, "At 150% on 1280 by 1900");
         }
         finally
         {
@@ -2139,6 +2152,124 @@ public sealed class ScreenTests
         look.SelectedStep = look.Steps.Single(step => step.Id == "raise");
         return look;
     }
+
+    // The run page as laid out: the chosen step's name and chips whole in its header, and every
+    // button there inside the panel; the summary three lines at most, with the report's buttons on
+    // the run button's line; and the runs kept under the step's panel on a page narrow for its
+    // text, beside it on a wider one.
+    private static void AssertRunPageFits(ShellView view, bool narrow, string at)
+    {
+        RunbookView page = Find<RunbookView>(view);
+        RunbookPageViewModel runs = (RunbookPageViewModel)page.DataContext;
+        RunbookStepViewModel step = runs.SelectedStep;
+        Assert.AreEqual(narrow, page.IsNarrow, at);
+
+        FrameworkElement chosen = (FrameworkElement)page.FindName("Chosen");
+        FoldingBar header = Find<FoldingBar>(chosen);
+        TextBlock[] named = [Find<TextBlock>(header, block => block.Text == step.Name), Find<TextBlock>(header, block => block.Text == step.KindText), Find<TextBlock>(header, block => block.Name == "StateWords")];
+        foreach (TextBlock words in named)
+        {
+            Assert.IsTrue(Whole(words), $"{at}: '{words.Text}' is cut short.");
+            AssertInside(words, chosen, $"{at}: '{words.Text}'");
+        }
+
+        foreach (Button button in Descendants(header).OfType<Button>().Where(IsShown))
+        {
+            AssertInside(button, chosen, $"{at}: {button.Content}");
+        }
+
+        FrameworkElement bar = (FrameworkElement)page.FindName("RunBar");
+        TextBlock summary = (TextBlock)page.FindName("Summary");
+        Assert.IsLessThanOrEqualTo((3 * summary.LineHeight) + 1, summary.ActualHeight, $"{at}: '{summary.Text}' runs to more than three lines.");
+        AssertInside(summary, bar, $"{at}: '{summary.Text}'");
+        Button run = Find<Button>(bar, button => ReferenceEquals(button.Command, runs.RunCommand));
+        foreach (Button report in Descendants(bar).OfType<Button>().Where(button => AutomationProperties.GetAutomationId(button) is "RunCopyReport" or "RunSaveReport" && IsShown(button)))
+        {
+            Assert.AreEqual(Bounds(run, bar).Top + (run.ActualHeight / 2), Bounds(report, bar).Top + (report.ActualHeight / 2), 1, $"{at}: {report.Content} is on the run button's line.");
+            AssertInside(report, bar, $"{at}: {report.Content}");
+        }
+
+        Rect panel = Bounds(chosen, page);
+        Rect kept = Bounds((FrameworkElement)page.FindName("Kept"), page);
+        if (narrow)
+        {
+            Assert.IsGreaterThanOrEqualTo(panel.Bottom, kept.Top, $"{at}: the runs kept are under the step's panel.");
+            Assert.AreEqual(panel.Width, kept.Width, 1, $"{at}: the runs kept are as wide as the step's panel.");
+        }
+        else
+        {
+            Assert.IsGreaterThan(panel.Right, kept.Left, $"{at}: the runs kept are beside the step's panel.");
+            Assert.AreEqual(panel.Top, kept.Top, 1, $"{at}: the runs kept are beside the step's panel.");
+        }
+    }
+
+    // A step's facts as laid out: the labels of each list in a column no wider than they need, and
+    // each value with room for every word of it on a line, so it wraps at its spaces and hyphens
+    // and never inside a word.
+    private static void AssertFactsFit(ShellView view, string at)
+    {
+        FrameworkElement chosen = (FrameworkElement)Find<RunbookView>(view).FindName("Chosen");
+        foreach (ItemsControl list in Descendants(chosen).OfType<ItemsControl>().Where(Grid.GetIsSharedSizeScope))
+        {
+            TextBlock[] labels = [.. Descendants(list).OfType<TextBlock>().Where(block => block.Name == "Label")];
+            double widest = labels.Where(IsShown).Select(label => label.DesiredSize.Width).DefaultIfEmpty(0).Max();
+            foreach (TextBlock label in labels)
+            {
+                Grid fact = (Grid)VisualTreeHelper.GetParent(label);
+                Assert.IsLessThanOrEqualTo(widest + 1, fact.ColumnDefinitions[0].ActualWidth, $"{at}: the labels' column is wider than '{label.Text}' and the rest need.");
+            }
+        }
+
+        TextBox[] values = [.. Descendants(chosen).OfType<TextBox>().Where(box => box.Name == "Plain" && IsShown(box))];
+        Assert.IsNotEmpty(values, at);
+        foreach (TextBox value in values)
+        {
+            foreach (string piece in Pieces(value.Text))
+            {
+                TextBlock set = new() { Text = piece, FontFamily = value.FontFamily, FontSize = value.FontSize, FontWeight = value.FontWeight, FontStyle = value.FontStyle, FontStretch = value.FontStretch };
+                set.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Assert.IsLessThanOrEqualTo(value.ActualWidth, set.DesiredSize.Width, $"{at}: '{piece}' of '{value.Text}' is wider than its line.");
+            }
+        }
+    }
+
+    // What a line of words may be broken into: its words, at its spaces and new lines, and their
+    // parts after a hyphen.
+    private static IEnumerable<string> Pieces(string words)
+    {
+        foreach (string word in words.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = word.Split('-');
+            for (int index = 0; index < parts.Length; index++)
+            {
+                yield return index < parts.Length - 1 ? $"{parts[index]}-" : parts[index];
+            }
+        }
+    }
+
+    // Whether words are drawn whole: at least as wide as the same words set out with no limit.
+    private static bool Whole(TextBlock words)
+    {
+        TextBlock free = new() { Text = words.Text, FontFamily = words.FontFamily, FontSize = words.FontSize, FontWeight = words.FontWeight, FontStyle = words.FontStyle, FontStretch = words.FontStretch };
+        TextOptions.SetTextFormattingMode(free, TextOptions.GetTextFormattingMode(words));
+        free.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return words.ActualWidth + 1 >= free.DesiredSize.Width;
+    }
+
+    // An element drawn within another's sides, where its edges would cut it off.
+    private static void AssertInside(FrameworkElement element, FrameworkElement within, string what)
+    {
+        Rect bounds = Bounds(element, within);
+        Assert.IsGreaterThanOrEqualTo(-1, bounds.Left, $"{what} starts past the left edge.");
+        Assert.IsLessThanOrEqualTo(within.ActualWidth + 1, bounds.Right, $"{what} runs past the right edge.");
+    }
+
+    private static Rect Bounds(FrameworkElement element, Visual within) =>
+        element.TransformToAncestor(within).TransformBounds(new Rect(element.RenderSize));
+
+    // Shown when it and everything it is in are: drawn off screen, nothing is IsVisible.
+    private static bool IsShown(DependencyObject element) =>
+        element is not UIElement { Visibility: not Visibility.Visible } && (VisualTreeHelper.GetParent(element) is not { } parent || IsShown(parent));
 
     // A runbook of one hunt, run, on a page of its own: the made-up table has twelve columns and
     // sixty rows.
@@ -2209,7 +2340,16 @@ public sealed class ScreenTests
         // To the end: the record step fails, as an expired sign-in would, and is chosen.
         PassUntil(clock, runs, "Succeeded Succeeded Succeeded Succeeded Succeeded Succeeded Failed");
         UiThreadHost.Until(() => runs.History.Count == 1);
-        Picture failed = Draw(shell, "runs-failed");
+        ShellView wide = new() { DataContext = shell };
+        Picture failed = Picture.Of(wide, Width, Height, "runs-failed");
+        AssertRunPageFits(wide, narrow: false, "At 1280 by 800");
+
+        // In the window the UI tests use, the page is narrow for its text: the runs go under the step's panel.
+        ShellView small = new() { DataContext = shell };
+        AssertDrawnAt(Picture.Of(small, 1040, 736, "runs-failed-1040"), 1040);
+        AssertRunPageFits(small, narrow: true, "At 1040 by 736");
+        Find<ScrollViewer>(small, scroller => scroller.Name == "Page").ScrollToEnd();
+        AssertDrawnAt(Picture.Of(small, 1040, 736, "runs-failed-1040-end"), 1040);
         Assert.AreEqual("jira", runs.SelectedStep.Id);
         Assert.AreEqual(PageMark.Problem, runs.Mark);
         Assert.IsTrue(runs.RunAgainCommand.CanExecute(null));

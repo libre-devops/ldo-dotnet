@@ -150,6 +150,35 @@ public sealed class RunbookViewTests
         Assert.AreSame(link.DataContext, copy.CommandParameter);
     });
 
+    // The page is narrow for its text below a width that grows with the text size. There the runs
+    // kept go under the step's panel, which then has the page's width; on a wider page, beside it.
+    [TestMethod]
+    public void The_runs_kept_go_under_the_steps_panel_where_the_page_is_narrow_for_its_text() => UiThreadHost.Run(() =>
+    {
+        using RunHistory history = new(null);
+        RunbookPageViewModel page = Ran(new Opener(), Incidents(), history);
+        RunbookView view = Laid(page);
+        FrameworkElement chosen = (FrameworkElement)view.FindName("Chosen");
+        FrameworkElement kept = (FrameworkElement)view.FindName("Kept");
+
+        Assert.IsFalse(view.IsNarrow);
+        Assert.AreEqual(Bounds(chosen, view).Top, Bounds(kept, view).Top, 1, "Beside the step's panel.");
+        Assert.IsGreaterThan(Bounds(chosen, view).Right, Bounds(kept, view).Left);
+
+        Lay(view, RunbookView.NarrowBelow - 100);
+        Assert.IsTrue(view.IsNarrow);
+        Assert.IsGreaterThanOrEqualTo(Bounds(chosen, view).Bottom, Bounds(kept, view).Top, "Under the step's panel.");
+        Assert.AreEqual(Bounds(chosen, view).Width, Bounds(kept, view).Width, 1, "As wide as the step's panel.");
+
+        // At 150% a page of 1200 is narrow for its text, and one of 1600 isn't.
+        view.Resources["Text.Scale"] = 1.5;
+        Lay(view, 1200);
+        Assert.IsTrue(view.IsNarrow);
+        Lay(view, 1600);
+        Assert.IsFalse(view.IsNarrow);
+        Assert.AreEqual(Bounds(chosen, view).Top, Bounds(kept, view).Top, 1, "Beside the step's panel again.");
+    });
+
     private static readonly TextEntry Said = new("test.view.said", "Done.");
     private static readonly TextEntry IssueLabel = new("test.view.issue", "issue", kind: TextKind.Label);
     private static readonly TextEntry LinkLabel = new("test.view.link", "link", kind: TextKind.Label);
@@ -185,6 +214,18 @@ public sealed class RunbookViewTests
         view.UpdateLayout();
         return view;
     }
+
+    // Laid out again at another width: a page that turns narrow, or wide, lays itself out once more.
+    private static void Lay(RunbookView view, double width)
+    {
+        view.Measure(new Size(width, 1000));
+        view.Arrange(new Rect(0, 0, width, 1000));
+        view.UpdateLayout();
+        view.UpdateLayout();
+    }
+
+    private static Rect Bounds(FrameworkElement element, Visual within) =>
+        element.TransformToAncestor(within).TransformBounds(new Rect(element.RenderSize));
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)
         where T : DependencyObject
