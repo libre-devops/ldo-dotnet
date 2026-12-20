@@ -43,6 +43,30 @@ public sealed class DemoIncidentsTests : IDisposable
         Assert.AreEqual("Sentinel", high[1].SourceNames.Single());
     }
 
+    // Most open incidents have no owner, one is the signed-in user's and one a colleague's. The
+    // owner the app writes into the filter for Me is honoured, whatever the name's case; no owner
+    // and the services are the reader's to pick, as Graph's filter takes neither. One incident
+    // created two days ago was updated today.
+    [TestMethod]
+    public async Task The_queue_honours_an_owner_and_holds_incidents_with_no_owner_the_signed_in_users_and_a_colleagues()
+    {
+        DateTimeOffset day = clock.GetUtcNow().AddDays(-1);
+        IncidentQuery open = new(null, OpenOnly: true, []);
+
+        IReadOnlyList<Incident> anyone = await Reader.ListAsync(open, CancellationToken.None);
+        IReadOnlyList<Incident> mine = await Reader.ListAsync(open with { AssignedTo = "Avery.Quinn@contoso.example" }, CancellationToken.None);
+        IReadOnlyList<Incident> unassigned = await Reader.ListAsync(open with { AssignedTo = string.Empty }, CancellationToken.None);
+        IReadOnlyList<Incident> sentinel = await Reader.ListAsync(open with { Sources = ["microsoftSentinel"] }, CancellationToken.None);
+        IReadOnlyList<Incident> created = await Reader.ListAsync(new IncidentQuery(day, OpenOnly: true, []), CancellationToken.None);
+        IReadOnlyList<Incident> updated = await Reader.ListAsync(new IncidentQuery(day, OpenOnly: true, [], ByUpdated: true), CancellationToken.None);
+
+        Assert.AreEqual(
+            "4127 4126 4124 4121 4118 4112|4124|4127 4126 4121 4112|4126|4127 4126 4124 4121 4118|4127 4126 4124 4121 4118 4112",
+            string.Join('|', new[] { anyone, mine, unassigned, sentinel, created, updated }.Select(read => string.Join(' ', read.Select(incident => incident.Id)))));
+        Assert.AreEqual("jordan.blake@contoso.example", anyone.Single(incident => incident.Id == "4118").AssignedTo);
+        Assert.AreEqual("lt-con-0142.contoso.example|morgan.lee@contoso.example", $"{anyone[0].Devices.Single()}|{anyone[0].Users.Single()}");
+    }
+
     [TestMethod]
     public async Task One_incident_is_read_whole_and_one_not_there_is_not_found()
     {
@@ -92,9 +116,11 @@ public sealed class DemoIncidentsTests : IDisposable
     }
 
     [TestMethod]
-    public async Task A_filter_the_app_never_writes_is_refused_as_graph_refuses_one_it_cannot_read()
+    [DataRow("displayName%20eq%20'x'")]
+    [DataRow("assignedTo%20eq%20'o'brien'")]
+    public async Task A_filter_the_app_never_writes_is_refused_as_graph_refuses_one_it_cannot_read(string filter)
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, "https://graph.microsoft.com/v1.0/security/incidents?$filter=assignedTo%20eq%20'x'");
+        using HttpRequestMessage request = new(HttpMethod.Get, $"https://graph.microsoft.com/v1.0/security/incidents?$filter={filter}");
 
         using HttpResponseMessage answer = await network.GetInvoker().SendAsync(request, CancellationToken.None);
 

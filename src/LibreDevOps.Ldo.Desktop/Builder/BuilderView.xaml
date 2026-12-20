@@ -138,6 +138,22 @@
       </ItemsControl>
     </DataTemplate>
 
+    <!-- A row of chips any number of which may be on, after one for none of them: each press goes to the row, which turns chips on and off. Each says its row's label first, for a screen reader -->
+    <DataTemplate DataType="{x:Type b:ToggleRow}">
+      <ItemsControl Focusable="False" ItemsSource="{Binding Choices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <parts:Chip Margin="0,0,6,6" AutomationProperties.Name="{Binding Spoken}" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Content="{Binding Text}" IsChecked="{Binding IsOn, Mode=OneWay}" Style="{StaticResource Chip}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+
     <!-- A setting picked from what the profile has: a role, a workspace, a Jira project or issue, or from the app's own profiles -->
     <DataTemplate DataType="{x:Type b:PickField}">
       <StackPanel>
@@ -439,6 +455,31 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.window}" />
           <ContentControl Grid.Column="1" Content="{Binding Window}" Focusable="False" />
+        </Grid>
+        <!-- Which time the range is on, asked only while it is on one: not at any time -->
+        <Grid AutomationProperties.AutomationId="BuilderIncidentsTimeOf" Style="{StaticResource Field}" Visibility="{Binding HasTimeOf, Converter={StaticResource Show.WhenTrue}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.time.of}" />
+          <ContentControl Grid.Column="1" Content="{Binding TimeOf}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.owner}" />
+          <ContentControl Grid.Column="1" Content="{Binding Owner}" Focusable="False" />
+        </Grid>
+        <Grid Style="{StaticResource Field}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource Column.128}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource ChipLabel}" Text="{m:Text builder.sources}" />
+          <ContentControl Grid.Column="1" Content="{Binding Sources}" Focusable="False" />
         </Grid>
         <Grid Style="{StaticResource Field}">
           <Grid.ColumnDefinitions>

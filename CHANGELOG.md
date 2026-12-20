@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Runbooks: an incidents check's table has Devices, Users and Updated columns, and a hunt after it
+  can be given the devices or users, each one a value of its own. The check can read anyone's
+  incidents, unassigned ones or the signed-in user's, open ones at any time, by when they were
+  created or last updated, and from the service sources chosen; the builder's card has chips for
+  each (`owner`, `window: any`, `by` and `sources` in the file). A runbook written before reads as
+  it did.
+
 ## 0.4.1
 
 - Runbooks: a step's name, kind and state are shown whole at the top of its panel at any text

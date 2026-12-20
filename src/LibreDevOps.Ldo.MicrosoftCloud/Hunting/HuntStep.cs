@@ -91,9 +91,10 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
     }
 
     // The list for one column: its values once each, empty ones left out, the first thousand, each
-    // escaped. A step that did not run (not needed, or turned off) gives an empty list, as does one
-    // that ran and listed nothing; a table without the column is the runbook's mistake, said with
-    // the columns it does have.
+    // escaped. A column whose cells hold lists, such as an incident's devices, gives each item as a
+    // value of its own. A step that did not run (not needed, or turned off) gives an empty list, as
+    // does one that ran and listed nothing; a table without the column is the runbook's mistake,
+    // said with the columns it does have.
     private static string Given(HuntInput use, StepOutcome? outcome, List<StepFact> facts)
     {
         if (outcome is null)
@@ -111,7 +112,7 @@ public sealed class HuntStep(string id, Phrase name, Phrase purpose, string quer
                 CloudTexts.HuntingUsedNoColumnHint.With());
         }
 
-        List<string> distinct = [.. table.Rows.Select(row => column < row.Count ? row[column] : string.Empty).Where(value => value.Length > 0).Distinct(StringComparer.Ordinal)];
+        List<string> distinct = [.. table.Values(column).Distinct(StringComparer.Ordinal)];
         List<string> literals = [.. distinct.Select(KqlFilter.Quoted).OfType<string>()];
         int unsafeCount = distinct.Count - literals.Count;
         int kept = Math.Min(literals.Count, HuntInput.Most);

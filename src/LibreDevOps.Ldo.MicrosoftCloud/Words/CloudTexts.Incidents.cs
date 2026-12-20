@@ -29,6 +29,33 @@ public static partial class CloudTexts
     /// <summary>A step that reads from a severity up.</summary>
     public static readonly TextEntry IncidentStepFrom = new("incident.step.from", "{severity} and above");
 
+    /// <summary>A step that reads open incidents whenever they were created.</summary>
+    public static readonly TextEntry IncidentStepAnyTime = new("incident.step.any.time", "any time");
+
+    /// <summary>A step whose time range is on when each incident was last updated.</summary>
+    public static readonly TextEntry IncidentStepUpdatedIn = new("incident.step.updated.in", "last updated in {span}");
+
+    /// <summary>The label of a step's owner choice.</summary>
+    public static readonly TextEntry IncidentStepOwner = new("incident.step.owner", "owner", kind: TextKind.Label);
+
+    /// <summary>A step that reads incidents with no owner only.</summary>
+    public static readonly TextEntry IncidentStepUnassigned = new("incident.step.unassigned", "unassigned");
+
+    /// <summary>A step that reads the signed-in user's incidents only.</summary>
+    public static readonly TextEntry IncidentStepMe = new("incident.step.me", "me (the signed-in user)");
+
+    /// <summary>The label of a step's service sources.</summary>
+    public static readonly TextEntry IncidentStepSources = new("incident.step.sources", "service sources", kind: TextKind.Label);
+
+    /// <summary>A step that reads the signed-in user's incidents, on a profile that signs in as an app.</summary>
+    public static readonly TextEntry IncidentStepNoMe = new("incident.step.no.me", "Couldn't read incidents assigned to me: this profile signs in as an app, not a user.");
+
+    /// <summary>What to do about a step that reads the signed-in user's incidents on a profile that signs in as an app.</summary>
+    public static readonly TextEntry IncidentStepNoMeHint = new("incident.step.no.me.hint", "Set Owner to Anyone or Unassigned, or run the runbook on a profile that signs in with a user account.");
+
+    /// <summary>An owner that can't go into Graph's filter.</summary>
+    public static readonly TextEntry IncidentOwnerBad = new("incident.owner.bad", "Couldn't read incidents: the owner's name contains characters that can't be used in a filter.");
+
     /// <summary>A step that expects none.</summary>
     public static readonly TextEntry IncidentStepExpectNone = new("incident.step.expect.none", "none (warning if any found)");
 

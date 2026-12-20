@@ -1,5 +1,6 @@
 using LibreDevOps.Ldo.App.Runs;
 using LibreDevOps.Ldo.Core.Settings;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
 
@@ -116,6 +117,31 @@ public sealed class RunbookJsonTests
         Assert.AreEqual(("OPS-123", "Jira"), (again[0].Role.Ticket, again[0].Role.TicketSystem));
         Assert.AreEqual((null, null), (again[1].Role.Ticket, again[1].Role.TicketSystem));
         Assert.AreEqual(1, written.Split("\"ticket\"").Length - 1);
+    }
+
+    // An incidents step's owner, time and services are written after its expectation, and only
+    // when they are not the defaults, so a step written before them is written as it was.
+    [TestMethod]
+    public void An_incidents_steps_owner_time_and_services_are_written_and_read_back_and_an_older_step_is_written_as_before()
+    {
+        const string Queues = /*lang=json,strict*/ """
+            {"queues": {"name": "Queues", "steps": [
+              {"id": "mine", "kind": "incidents", "window": "7d", "status": "any", "owner": "me", "by": "updated", "sources": ["sentinel", "endpoint"]},
+              {"id": "open", "kind": "incidents", "window": "any", "owner": "unassigned", "expect": "none"},
+              {"id": "older", "kind": "incidents", "window": "24h", "severity": "high", "owner": "anyone", "by": "created"}
+            ]}}
+            """;
+
+        string written = RunbookJson.Write(RunbookSettings.AllFrom(RunbookSettingsTests.File(Queues))).ReplaceLineEndings("\n");
+        IReadOnlyList<IncidentsStepSettings> again = [.. RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json")).Single().Steps.OfType<IncidentsStepSettings>()];
+
+        Assert.Contains("\"window\": \"7d\",\n          \"status\": \"any\",\n          \"owner\": \"me\",\n          \"by\": \"updated\",\n          \"sources\": [\n            \"endpoint\",\n            \"sentinel\"\n          ]\n        }", written);
+        Assert.Contains("\"window\": \"any\",\n          \"status\": \"open\",\n          \"expect\": \"none\",\n          \"owner\": \"unassigned\"\n        }", written);
+        Assert.Contains("\"id\": \"older\",\n          \"kind\": \"incidents\",\n          \"window\": \"24h\",\n          \"severity\": \"high\",\n          \"status\": \"open\"\n        }", written, "The defaults are not written.");
+        Assert.AreEqual(written, RunbookJson.Write(RunbookSettings.AllFrom(SettingsFile.Parse(written, "my-runbooks.json"))).ReplaceLineEndings("\n"));
+        Assert.AreEqual((IncidentOwner.Me, true, "endpoint sentinel"), (again[0].Owner, again[0].ByUpdated, string.Join(' ', again[0].Sources)));
+        Assert.AreEqual((IncidentOwner.Unassigned, true, false), (again[1].Owner, again[1].AnyTime, again[1].ByUpdated));
+        Assert.AreEqual((IncidentOwner.Anyone, false, false, 0), (again[2].Owner, again[2].AnyTime, again[2].ByUpdated, again[2].Sources.Count));
     }
 
     // A Jira step's text: one line as a string, more as a list; only what differs from the defaults is written.

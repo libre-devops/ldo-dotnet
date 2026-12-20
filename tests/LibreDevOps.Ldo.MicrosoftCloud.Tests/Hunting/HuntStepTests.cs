@@ -139,6 +139,26 @@ public sealed class HuntStepTests
         Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
     }
 
+    // An incidents check's users are a list in each cell: the hunt is given each user as a value of
+    // its own, never one string of them all, once each, and one with a comma or a quote in it stays
+    // one value, escaped.
+    [TestMethod]
+    public async Task A_column_of_lists_gives_each_item_as_a_value_of_its_own_and_one_with_a_comma_stays_whole()
+    {
+        StubRunner runner = new(0);
+        StepTable incidents = new(["Id", "Users"], [["41", "avery.quinn, o\"brien"], ["42", "Quinn, Avery, avery.quinn"], ["43", ""]])
+        {
+            Lists = new Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> { ["Users"] = [["avery.quinn", "o\"brien"], ["Quinn, Avery", "avery.quinn"], []] },
+        };
+        HuntStep step = new("deep", Name.With(), Name.With(), UsersQuery, runner, ["incidents"], uses: [new HuntInput("incidents_Users", "incidents", "Users", "Check incidents")]);
+
+        StepOutcome outcome = await step.RunAsync(new Dictionary<string, StepOutcome> { ["incidents"] = Outcome(incidents) }, CancellationToken.None);
+
+        Assert.AreEqual("let incidents_Users = dynamic([\"avery.quinn\", \"o\\\"brien\", \"Quinn, Avery\"]);\n" + UsersQuery, runner.Asked);
+        Assert.AreEqual("incidents_Users: 3 values from Check incidents", outcome.Facts[0].Value);
+        Assert.IsFalse(KustoCheck.InDefender(runner.Asked!).Any(finding => finding.Severity == KqlSeverity.Error), string.Join('\n', KustoCheck.InDefender(runner.Asked!)));
+    }
+
     [TestMethod]
     public async Task A_column_is_found_whatever_its_case_and_one_of_one_value_says_so()
     {
@@ -214,6 +234,8 @@ public sealed class HuntStepTests
     }
 
     private const string DeviceQuery = "DeviceInfo | where DeviceName in (alerts_Device)";
+
+    private const string UsersQuery = "DeviceLogonEvents | where AccountName in~ (incidents_Users)";
 
     private static HuntStep Given(StubRunner runner, string column) =>
         new("deep", Name.With(), Name.With(), DeviceQuery, runner, ["alerts"], uses: [new HuntInput("alerts_Device", "alerts", column, "Check alerts")]);

@@ -57,11 +57,24 @@ public sealed record HuntUse(string Step, string Column, string Name);
 
 /// <summary>Reading Defender XDR's incident queue.</summary>
 /// <param name="Basics">What every step has.</param>
-/// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 24h when not given.</param>
+/// <param name="Window">How far back it looks: 30d, 7d, 24h or 1h in the file, 24h when not given; the last 30 days with <see cref="AnyTime" />, which the Incidents page opens at.</param>
 /// <param name="Severity">The least severe read, or null for every severity.</param>
 /// <param name="OpenOnly">Whether only open incidents are read: open in the file, the default, or any.</param>
 /// <param name="Expect">What it expects to find: none or some in the file, anything when not given.</param>
-public sealed record IncidentsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics);
+public sealed record IncidentsStepSettings(StepBasics Basics, HuntWindow Window = HuntWindow.LastDay, string? Severity = null, bool OpenOnly = true, HuntExpect Expect = HuntExpect.Anything) : StepSettings(Basics)
+{
+    /// <summary>Whether open incidents are read whenever they were created: window any in the file, which only open ones may have.</summary>
+    public bool AnyTime { get; init; }
+
+    /// <summary>Whether the window is on when each incident was last updated: by updated in the file, created when not given.</summary>
+    public bool ByUpdated { get; init; }
+
+    /// <summary>Whose incidents are read: owner anyone, unassigned or me in the file, anyone when not given.</summary>
+    public IncidentOwner Owner { get; init; }
+
+    /// <summary>The services read from, by the file's words (such as sentinel), in the order the app offers them; empty for every one.</summary>
+    public IReadOnlyList<string> Sources { get; init; } = [];
+}
 
 /// <summary>Reading Defender for Endpoint's alerts.</summary>
 /// <param name="Basics">What every step has.</param>
@@ -181,8 +194,12 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
     private static readonly string[] SignInKeys = ["id", "kind", "name", "purpose", "profile"];
     private static readonly string[] PimKeys = ["id", "kind", "name", "purpose", "after", "only_if", "area", "role", "scope", "reason", "duration", "ticket", "ticket_system"];
     private static readonly string[] HuntKeys = ["id", "kind", "name", "purpose", "after", "only_if", "query", "window", "expect", "workspace", "use"];
-    private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
+    private static readonly string[] IncidentsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect", "owner", "by", "sources"];
+    private static readonly string[] AlertsKeys = ["id", "kind", "name", "purpose", "after", "only_if", "window", "severity", "status", "expect"];
     private static readonly string[] Statuses = ["open", "any"];
+    private static readonly string[] IncidentWindows = [.. HuntWindows.Names, "any"];
+    private static readonly string[] Owners = ["anyone", "unassigned", "me"];
+    private static readonly string[] IncidentTimes = ["created", "updated"];
     private static readonly string[] OnlyIfKeys = ["step", "steps", "found", "needs_look"];
     private static readonly string[] UseKeys = ["step", "column", "as"];
     private static readonly string[] InputKeys = ["as", "kind", "optional"];
@@ -541,23 +558,55 @@ public sealed partial record RunbookSettings(string Id, string Name, string? Pur
         }
     }
 
-    // A window not given is the last day: a daily check's.
+    // A window not given is the last day: a daily check's. Any time is for the open queue only, and
+    // has no time to be by. Whose and which services are words, each service once, kept in the
+    // order the app offers them.
     private static IncidentsStepSettings Incidents(SettingsTable table, StepBasics basics)
     {
         table.AllowOnly(IncidentsKeys);
-        string? window = table.OneOf("window", HuntWindows.Names);
+        string? window = table.OneOf("window", IncidentWindows);
+        bool openOnly = table.OneOf("status", Statuses) is not "any";
+        bool anyTime = window == "any";
+        if (anyTime && !openOnly)
+        {
+            throw table.Wrong("window", $"{string.Join(", ", HuntWindows.Names.SkipLast(1))} or {HuntWindows.Names[^1]} when status is any: any time is for open incidents only");
+        }
+
+        string? by = table.OneOf("by", IncidentTimes);
+        if (anyTime && by is not null)
+        {
+            throw table.Wrong("by", "left out when window is any");
+        }
+
+        IReadOnlyList<string>? sources = table.TextList("sources");
+        if (sources is not null && (sources.Count == 0 || sources.Any(word => IncidentSources.FromWord(word) is null) || sources.Distinct(StringComparer.Ordinal).Count() < sources.Count))
+        {
+            throw table.Wrong("sources", $"a list of service sources, each once: {string.Join(", ", IncidentSources.FileWords)}");
+        }
+
         return new IncidentsStepSettings(
             basics,
-            window is null ? HuntWindow.LastDay : HuntWindows.FromName(window),
+            anyTime ? HuntWindow.LastMonth : window is null ? HuntWindow.LastDay : HuntWindows.FromName(window),
             table.OneOf("severity", IncidentSeverities.Order),
-            table.OneOf("status", Statuses) is not "any",
-            HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)));
+            openOnly,
+            HuntExpects.FromName(table.OneOf("expect", HuntExpects.Names)))
+        {
+            AnyTime = anyTime,
+            ByUpdated = by == "updated",
+            Owner = table.OneOf("owner", Owners) switch
+            {
+                "unassigned" => IncidentOwner.Unassigned,
+                "me" => IncidentOwner.Me,
+                _ => IncidentOwner.Anyone,
+            },
+            Sources = [.. IncidentSources.FileWords.Where(word => sources?.Contains(word, StringComparer.Ordinal) == true)],
+        };
     }
 
-    // The same keys as an incidents step, read the same way: the alerts are Defender for Endpoint's.
+    // An incidents step's first keys, read the same way: the alerts are Defender for Endpoint's.
     private static AlertsStepSettings Alerts(SettingsTable table, StepBasics basics)
     {
-        table.AllowOnly(IncidentsKeys);
+        table.AllowOnly(AlertsKeys);
         string? window = table.OneOf("window", HuntWindows.Names);
         return new AlertsStepSettings(
             basics,

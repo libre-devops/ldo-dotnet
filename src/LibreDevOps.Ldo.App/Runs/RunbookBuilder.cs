@@ -90,7 +90,11 @@ public sealed class RunbookBuilder(ProfileSession session, AtlassianSession? jir
                 incidents.Window,
                 incidents.Severity,
                 incidents.OpenOnly,
-                incidents.Expect),
+                incidents.Expect,
+                incidents.Owner,
+                incidents.AnyTime,
+                incidents.ByUpdated,
+                [.. incidents.Sources.Select(IncidentSources.FromWord).OfType<string>()]),
             AlertsStepSettings alerts => new AlertsStep(
                 basics.Id,
                 Named(basics, AppTexts.StepAlertsName.With()),

@@ -11,6 +11,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Builder;
@@ -901,16 +902,42 @@ public sealed partial class HuntStepViewModel : BuilderStepViewModel
 }
 
 /// <summary>A step that reads Defender XDR's incident queue.</summary>
-public sealed class IncidentsStepViewModel : BuilderStepViewModel
+public sealed partial class IncidentsStepViewModel : BuilderStepViewModel
 {
-    /// <summary>Makes the step: a new one reads the last day's open high incidents, expecting none.</summary>
+    // The time range's chip for open incidents whenever they were created, as the file writes it.
+    private const string AnyTime = "any";
+
+    /// <summary>Makes the step: a new one reads the last day's open high incidents, anyone's, from any service, expecting none.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="incidents">The step as written, or null for a new step.</param>
     /// <param name="purpose">What it is for, as written, or null.</param>
     public IncidentsStepViewModel(string id, IncidentsStepSettings? incidents = null, string? purpose = null)
         : base(StepBlock.Of("incidents"), id, incidents?.Basics.Name, purpose)
     {
-        Window = Watched(new ChoiceRow(Windows(), HuntWindows.Name(incidents?.Window ?? HuntWindow.LastDay), AppTexts.BuilderWindow.Format()));
+        ChoiceRow status = new(
+            [new("open", AppTexts.BuilderStatusOpen.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
+            incidents?.OpenOnly is false ? "any" : "open",
+            AppTexts.BuilderStatus.Format());
+
+        // Any time is for open incidents: a change of status offers it or takes it away, the widest
+        // window in its place, before the step says it changed.
+        status.Changed += (_, _) => Window = WindowRow(status.Value == "any" && Window.Value == AnyTime ? HuntWindows.Name(HuntWindow.LastMonth) : Window.Value);
+        Status = Watched(status);
+        Window = WindowRow(incidents?.AnyTime is true ? AnyTime : HuntWindows.Name(incidents?.Window ?? HuntWindow.LastDay));
+        TimeOf = Watched(new ChoiceRow(
+            [new("created", AppTexts.BuilderTimeCreated.Format()), new("updated", AppTexts.BuilderTimeUpdated.Format())],
+            incidents?.ByUpdated is true ? "updated" : "created",
+            AppTexts.BuilderTimeOf.Format()));
+        Owner = Watched(new ChoiceRow(
+            [new("anyone", AppTexts.BuilderOwnerAnyone.Format()), new("unassigned", AppTexts.BuilderOwnerUnassigned.Format()), new("me", AppTexts.BuilderOwnerMe.Format())],
+            RunbookJson.OwnerName(incidents?.Owner ?? IncidentOwner.Anyone) ?? "anyone",
+            AppTexts.BuilderOwner.Format()));
+        Sources = new ToggleRow(
+            new ToggleChoice(string.Empty, AppTexts.BuilderSourcesAny.Format()),
+            [.. IncidentSources.FileWords.Select(word => new ToggleChoice(word, IncidentSources.Name(IncidentSources.FromWord(word) ?? word)))],
+            incidents?.Sources ?? [],
+            AppTexts.BuilderSources.Format());
+        Sources.Changed += (_, _) => Touch();
         Severity = Watched(new ChoiceRow(
             [
                 new("high", IncidentWords.Severity("high")),
@@ -921,21 +948,31 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
             incidents is null ? "high" : incidents.Severity ?? string.Empty,
             AppTexts.BuilderSeverity.Format(),
             IncidentWords.Severity));
-        Status = Watched(new ChoiceRow(
-            [new("open", AppTexts.BuilderStatusOpen.Format()), new("any", AppTexts.BuilderStatusAny.Format())],
-            incidents?.OpenOnly is false ? "any" : "open",
-            AppTexts.BuilderStatus.Format()));
         Expect = Watched(new ChoiceRow(Expects(), incidents is null ? "none" : RunbookJson.ExpectName(incidents.Expect) ?? "any", AppTexts.BuilderExpect.Format()));
     }
 
-    /// <summary>The window it reads.</summary>
-    public ChoiceRow Window { get; }
+    /// <summary>The window it reads: Any time among them while it reads open incidents.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTimeOf))]
+    public partial ChoiceRow Window { get; private set; }
+
+    /// <summary>Which time the window is on: when each incident was created, or last updated.</summary>
+    public ChoiceRow TimeOf { get; }
+
+    /// <summary>Whether the window is on a time, so that which time is asked: not at any time.</summary>
+    public bool HasTimeOf => Window.Value != AnyTime;
 
     /// <summary>The least severity it reads.</summary>
     public ChoiceRow Severity { get; }
 
     /// <summary>Open incidents or all.</summary>
     public ChoiceRow Status { get; }
+
+    /// <summary>Whose incidents it reads: anyone's, those with no owner, or the signed-in user's.</summary>
+    public ChoiceRow Owner { get; }
+
+    /// <summary>The services it reads from, after Any for every one.</summary>
+    public ToggleRow Sources { get; }
 
     /// <summary>What it expects.</summary>
     public ChoiceRow Expect { get; }
@@ -952,9 +989,23 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
                 _ => AppTexts.BuilderSeverityUp.Format(new TextValue("severity", Severity.Value)),
             };
             string which = (Status.Value == "open" ? AppTexts.BuilderWhichOpen : AppTexts.BuilderWhichAll).Format();
+            string? whose = Owner.Value switch
+            {
+                "unassigned" => AppTexts.BuilderOwnedUnassigned.Format(),
+                "me" => AppTexts.BuilderOwnedMe.Format(),
+                _ => null,
+            };
+            string when = (Window.Value, TimeOf.Value) switch
+            {
+                (AnyTime, _) => AppTexts.BuilderOverAny.Format(),
+                (_, "updated") => AppTexts.BuilderOverUpdated.Format(new TextValue("window", Window.Choices.FirstOrDefault(choice => choice.IsChosen)?.Text ?? Window.Value)),
+                _ => Over(Window),
+            };
             return Joined(
                 AppTexts.BuilderIncidentsSummary.Format(new TextValue("which", which), new TextValue("severity", severity)),
-                Over(Window),
+                whose,
+                Sources.Texts.Count > 0 ? AppTexts.BuilderSourcesFrom.Format(new TextValue("sources", string.Join(", ", Sources.Texts))) : null,
+                when,
                 ExpectWords(Expect.Value));
         }
     }
@@ -962,10 +1013,31 @@ public sealed class IncidentsStepViewModel : BuilderStepViewModel
     /// <inheritdoc />
     protected override StepSettings Settings(StepBasics basics) => new IncidentsStepSettings(
         basics,
-        HuntWindows.FromName(Window.Value),
+        Window.Value == AnyTime ? HuntWindow.LastMonth : HuntWindows.FromName(Window.Value),
         Severity.Value.Length > 0 ? Severity.Value : null,
         Status.Value == "open",
-        ExpectOf(Expect.Value));
+        ExpectOf(Expect.Value))
+    {
+        AnyTime = Window.Value == AnyTime,
+        ByUpdated = Window.Value != AnyTime && TimeOf.Value == "updated",
+        Owner = Owner.Value switch
+        {
+            "unassigned" => IncidentOwner.Unassigned,
+            "me" => IncidentOwner.Me,
+            _ => IncidentOwner.Anyone,
+        },
+        Sources = Sources.Values,
+    };
+
+    // The window's chips: Any time after the rest while it reads open incidents. Choosing it hides
+    // which time the window is on.
+    private ChoiceRow WindowRow(string chosen)
+    {
+        IEnumerable<BuilderChoice> offered = Status.Value == "open" ? [.. Windows(), new BuilderChoice(AnyTime, AppTexts.BuilderAnyTime.Format())] : Windows();
+        ChoiceRow row = Watched(new ChoiceRow(offered, chosen, AppTexts.BuilderWindow.Format()));
+        row.Changed += (_, _) => OnPropertyChanged(nameof(HasTimeOf));
+        return row;
+    }
 }
 
 /// <summary>A step that reads Defender for Endpoint's alerts: an alerts check.</summary>

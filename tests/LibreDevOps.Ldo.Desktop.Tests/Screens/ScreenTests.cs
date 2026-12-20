@@ -1028,6 +1028,66 @@ public sealed class ScreenTests
         AssertDrawn(run);
     });
 
+    // The open queue at any time, nobody's, from two services: set up with chips in the builder,
+    // drawn dark, light and narrow, and once run, each incident with its devices, users and last update.
+    [TestMethod]
+    public void An_incidents_step_is_set_up_in_the_builder_and_lists_each_incidents_devices_and_users_once_run() => UiThreadHost.Run(() =>
+    {
+        FakeTimeProvider clock = Clock();
+        using ComposedApp app = Compose(clock, TimeSpan.FromSeconds(1));
+        BuilderPageViewModel builder = app.Shell.Pages.OfType<BuilderPageViewModel>().Single();
+        app.Shell.CurrentPage = builder;
+        builder.DraftName = "Unassigned queue";
+        builder.AddCommand.Execute(StepBlock.Of("sign-in"));
+        builder.AddCommand.Execute(StepBlock.Of("incidents"));
+        IncidentsStepViewModel queue = (IncidentsStepViewModel)builder.Selected!;
+        queue.Severity.ChooseCommand.Execute(queue.Severity.Choices.Single(choice => choice.Value.Length == 0));
+        queue.Owner.ChooseCommand.Execute(queue.Owner.Choices.Single(choice => choice.Value == "unassigned"));
+        queue.Sources.ToggleCommand.Execute(queue.Sources.Choices.Single(choice => choice.Value == "endpoint"));
+        queue.Sources.ToggleCommand.Execute(queue.Sources.Choices.Single(choice => choice.Value == "sentinel"));
+        (Picture timed, ShellView timedView) = Card(Width, "builder-incidents");
+        Assert.AreEqual(Visibility.Visible, Find<Grid>(timedView, grid => AutomationProperties.GetAutomationId(grid) == "BuilderIncidentsTimeOf").Visibility);
+        Picture narrow = Card(960, "builder-incidents-960").Picture;
+        queue.Window.ChooseCommand.Execute(queue.Window.Choices.Single(choice => choice.Value == "any"));
+        (Picture building, ShellView shown) = Card(Width, "builder-incidents-any-time");
+        Assert.AreEqual(Visibility.Collapsed, Find<Grid>(shown, grid => AutomationProperties.GetAutomationId(grid) == "BuilderIncidentsTimeOf").Visibility, "Any time is on no time.");
+        AssertLight(Light(app, () => Card(Width, "light-builder-incidents").Picture));
+
+        builder.SaveCommand.Execute(null);
+        RunbookPageViewModel unassigned = app.Shell.Pages.OfType<RunbookPageViewModel>().Single(page => page.Id == "runs/unassigned-queue");
+        app.Shell.CurrentPage = unassigned;
+        unassigned.RunCommand.Execute(null);
+        PassUntil(clock, unassigned, "Succeeded Succeeded");
+        UiThreadHost.Until(() => unassigned.History.Count == 1);
+        unassigned.SelectedStep = unassigned.Steps[1];
+        ShellView ran = new() { DataContext = app.Shell };
+        Picture run = Picture.Of(ran, Width, TallHeight, "incidents-step");
+
+        // The table scrolled sideways to its devices and users.
+        ((ScrollViewer)Find<ResultGrid>(ran).FindName("Sideways")).ScrollToHorizontalOffset(unassigned.SelectedStep.Grid!.Columns.TakeWhile(column => column.Name != "Devices").Sum(column => column.Width));
+        Picture columns = Picture.Of(ran, Width, TallHeight, "incidents-step-columns");
+
+        Assert.AreEqual(PageMark.Attention, unassigned.Mark, "The made-up tenant has open incidents nobody owns, from both services.");
+        Assert.AreEqual("4127 4126 4112", string.Join(' ', unassigned.SelectedStep.Grid!.ShownRows.Select(row => row[0])));
+        AssertDrawn(timed);
+        AssertDrawnAt(narrow, 960);
+        AssertDrawn(building);
+        AssertDrawn(run);
+        AssertDrawn(columns);
+
+        // The builder with the card's own rows scrolled up into sight.
+        (Picture Picture, ShellView View) Card(int width, string name)
+        {
+            ShellView view = new() { DataContext = app.Shell };
+            view.Measure(new Size(width, TallHeight));
+            view.Arrange(new Rect(0, 0, width, TallHeight));
+            view.UpdateLayout();
+            ((ScrollViewer)Find<BuilderView>(view).FindName("Editor")).ScrollToBottom();
+            view.UpdateLayout();
+            return (Picture.Of(view, width, TallHeight, name), view);
+        }
+    });
+
     // The made-up tenant has alerts: the hunt set to run only if they found none is not needed,
     // and the approvals check set to run only if they found some runs.
     [TestMethod]

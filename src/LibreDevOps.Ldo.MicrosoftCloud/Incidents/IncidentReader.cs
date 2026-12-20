@@ -1,5 +1,6 @@
 using System.Globalization;
 using LibreDevOps.Ldo.Core.Errors;
+using LibreDevOps.Ldo.Core.Fields;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Clouds;
@@ -11,8 +12,9 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 
 /// <summary>
 /// Reads Defender XDR's incident queue, Sentinel's incidents included, through Graph's security
-/// API. Graph filters on the window, the status and the severity; the order is decided here.
-/// Each incident comes with its alerts.
+/// API. Graph filters on the window, the status, the severity and a named owner; incidents with no
+/// owner, and those from some services, are picked here, as Graph's filter takes neither. The
+/// order is decided here too. Each incident comes with its alerts.
 /// </summary>
 /// <param name="graph">Graph, for the signed-in person.</param>
 /// <param name="signIn">How the profile signs in, for the hint a refusal is given; the Azure CLI, the settings' own default, when not said.</param>
@@ -22,31 +24,65 @@ public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignIn
     /// <summary>The most incidents Graph gives on one page.</summary>
     public const int PageSize = 50;
 
+    /// <summary>The longest owner's name a query may filter on: longer than any user principal name.</summary>
+    public const int LongestOwner = 256;
+
     private const string Path = "/v1.0/security/incidents";
+    private const string MePath = "/v1.0/me";
     private const string GraphRequestsNextLink = "@odata.nextLink";
 
     /// <summary>Reads the incidents a query asks for, most severe first and newest first within a severity.</summary>
     /// <param name="query">Which to read.</param>
     /// <param name="cancellationToken">Stops the read.</param>
     /// <returns>The incidents.</returns>
+    /// <exception cref="InputException">The query's owner is too long, or holds a character that can't go into a filter.</exception>
     /// <exception cref="ApiException">Graph refused, or did not answer: a refusal for want of a permission says which.</exception>
     public async Task<IReadOnlyList<Incident>> ListAsync(IncidentQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+        if (query.AssignedTo is { } owner && (owner.Length > LongestOwner || owner.Any(char.IsControl)))
+        {
+            throw new InputException(CloudTexts.IncidentOwnerBad.With());
+        }
+
+        string filter = Filter(query);
         KeyValuePair<string, string>[] asked =
         [
             new("$expand", "alerts"),
             new("$top", PageSize.ToString(CultureInfo.InvariantCulture)),
-            new("$filter", Filter(query)),
+            .. filter.Length > 0 ? [new KeyValuePair<string, string>("$filter", filter)] : Array.Empty<KeyValuePair<string, string>>(),
         ];
         try
         {
             PagedItems read = await graph.ListAsync(new ReadRequest(Path, Path, asked), GraphRequestsNextLink, cancellationToken).ConfigureAwait(false);
-            return MostSevere(read.Items.Select(Incident.Read));
+            return MostSevere(read.Items.Select(Incident.Read).Where(incident => Wanted(incident, query)));
         }
         catch (ApiException error) when (NeedsScopeHint(error))
         {
             throw Explained(error);
+        }
+    }
+
+    /// <summary>
+    /// The signed-in user's principal name, read from Graph as the user it signs in as: what an
+    /// incident's owner holds when it is theirs. Null when the profile signs in as an app, which
+    /// is no user.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The name, or null.</returns>
+    /// <exception cref="ApiException">Graph refused for another reason, or did not answer.</exception>
+    public async Task<string?> SignedInUserAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            ApiResponse answer = await graph.GetAsync(new ReadRequest(MePath, MePath, [new("$select", "userPrincipalName")]), cancellationToken).ConfigureAwait(false);
+            string name = JsonFields.Text(answer.Body, "userPrincipalName");
+            return name.Length > 0 ? name : null;
+        }
+        catch (ApiException error) when (error.Status is 400 or 404)
+        {
+            // Graph answers a sign-in that is no user's with one of these.
+            return null;
         }
     }
 
@@ -109,17 +145,33 @@ public sealed class IncidentReader(ApiClient graph, SignInMethod signIn = SignIn
     public static IReadOnlyList<Incident> MostSevere(IEnumerable<Incident> incidents) =>
         [.. incidents.OrderBy(incident => IncidentSeverities.Rank(incident.Severity)).ThenByDescending(incident => incident.Created ?? DateTimeOffset.MinValue)];
 
-    /// <summary>The filter Graph is sent for a query.</summary>
+    /// <summary>The filter Graph is sent for a query: empty when it asks for nothing Graph filters on.</summary>
     /// <param name="query">The query.</param>
     /// <returns>The OData filter.</returns>
     internal static string Filter(IncidentQuery query)
     {
-        string field = query.ByUpdated ? "lastUpdateDateTime" : "createdDateTime";
-        List<string> terms = [$"{field} ge {query.Since.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}"];
+        List<string> terms = [];
+        if (query.Since is { } since)
+        {
+            string field = query.ByUpdated ? "lastUpdateDateTime" : "createdDateTime";
+            terms.Add($"{field} ge {since.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}");
+        }
+
         AddEither(terms, "status", query.OpenOnly ? IncidentSeverities.Open : []);
         AddEither(terms, "severity", query.Severities);
+
+        // A named owner is Graph's to filter on. No owner is not: its documents give assignedTo
+        // only as a name, null when there is none, so Wanted picks those.
+        AddEither(terms, "assignedTo", query.AssignedTo is { Length: > 0 } owner ? [owner] : []);
         return string.Join(" and ", terms);
     }
+
+    // What Graph's filter can't say: no owner, and an alert from one of some services. A named
+    // owner, which Graph has filtered on, is checked again whatever its case: it costs nothing, and
+    // a check never reads more than it was asked for.
+    private static bool Wanted(Incident incident, IncidentQuery query) =>
+        (query.AssignedTo is null || string.Equals(incident.AssignedTo.Trim(), query.AssignedTo, StringComparison.OrdinalIgnoreCase))
+        && (query.Sources.Count == 0 || incident.Alerts.Any(alert => query.Sources.Contains(alert.Source, StringComparer.Ordinal)));
 
     private static void AddEither(List<string> terms, string field, IReadOnlyList<string> values)
     {

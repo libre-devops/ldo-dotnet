@@ -25,7 +25,7 @@ public sealed class IncidentPlannerTests : IDisposable
     public IncidentPlannerTests()
     {
         ApiClient graph = new(GraphApi.Options(GraphApi.PublicCloud, "ldo-dotnet/0.1.0"), network, new FakeTokens(clock), clock);
-        planner = new IncidentPlanner(new IncidentReader(graph), graph, clock);
+        planner = new IncidentPlanner(new IncidentReader(graph), clock);
     }
 
     public void Dispose() => network.Dispose();

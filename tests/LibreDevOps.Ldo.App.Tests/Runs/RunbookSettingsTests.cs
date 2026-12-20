@@ -4,6 +4,7 @@ using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Tests.Runs;
@@ -67,6 +68,27 @@ public sealed class RunbookSettingsTests
         IncidentsStepSettings all = (IncidentsStepSettings)runbook.Steps[1];
         Assert.AreEqual((HuntWindow.LastWeek, "medium", false, HuntExpect.NoRows), (high.Window, high.Severity, high.OpenOnly, high.Expect));
         Assert.AreEqual((HuntWindow.LastDay, null, true, HuntExpect.Anything), (all.Window, all.Severity, all.OpenOnly, all.Expect));
+        Assert.AreEqual((false, false, IncidentOwner.Anyone, 0), (all.AnyTime, all.ByUpdated, all.Owner, all.Sources.Count), "A step with none of the newer keys reads as it did before them.");
+    }
+
+    // Whose incidents, from which services (each once, kept in the order the app offers them), on
+    // which time, and the open queue at any time, which the Incidents page opens at its widest.
+    [TestMethod]
+    public void An_incidents_step_reads_whose_from_which_services_on_which_time_and_open_ones_at_any_time()
+    {
+        RunbookSettings runbook = RunbookSettings.AllFrom(File("""
+            {"q":{"name":"Q","steps":[
+              {"id":"mine","kind":"incidents","owner":"me","by":"updated","sources":["sentinel","endpoint"]},
+              {"id":"queue","kind":"incidents","window":"any","status":"open","owner":"unassigned"},
+              {"id":"all","kind":"incidents","owner":"anyone","by":"created"}]}}
+            """)).Single();
+
+        IncidentsStepSettings mine = (IncidentsStepSettings)runbook.Steps[0];
+        IncidentsStepSettings queue = (IncidentsStepSettings)runbook.Steps[1];
+        IncidentsStepSettings all = (IncidentsStepSettings)runbook.Steps[2];
+        Assert.AreEqual((IncidentOwner.Me, true, false, "endpoint sentinel", HuntWindow.LastDay), (mine.Owner, mine.ByUpdated, mine.AnyTime, string.Join(' ', mine.Sources), mine.Window));
+        Assert.AreEqual((IncidentOwner.Unassigned, true, false, HuntWindow.LastMonth, true), (queue.Owner, queue.AnyTime, queue.ByUpdated, queue.Window, queue.OpenOnly));
+        Assert.AreEqual((IncidentOwner.Anyone, false, 0), (all.Owner, all.ByUpdated, all.Sources.Count));
     }
 
     [TestMethod]
@@ -168,6 +190,16 @@ public sealed class RunbookSettingsTests
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"hunt","query":"T","workspace":"law soc"}]}}""", "runbooks.d.steps[0].workspace must be a Log Analytics workspace's Workspace ID, resource id or name.", DisplayName = "a workspace that names none")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","status":"closed"}]}}""", "runbooks.d.steps[0].status must be open or any.", DisplayName = "an incidents status it does not know")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","severity":"critical"}]}}""", "runbooks.d.steps[0].severity must be high, medium, low or informational.", DisplayName = "a severity it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","window":"2d"}]}}""", "runbooks.d.steps[0].window must be 30d, 7d, 24h, 1h or any.", DisplayName = "an incidents window it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","window":"any","status":"any"}]}}""", "runbooks.d.steps[0].window must be 30d, 7d, 24h or 1h when status is any: any time is for open incidents only.", DisplayName = "every incident ever")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","window":"any","by":"updated"}]}}""", "runbooks.d.steps[0].by must be left out when window is any.", DisplayName = "a time to be by at any time")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","by":"closed"}]}}""", "runbooks.d.steps[0].by must be created or updated.", DisplayName = "a time it does not know")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","owner":"avery.quinn@contoso.example"}]}}""", "runbooks.d.steps[0].owner must be anyone, unassigned or me.", DisplayName = "an owner by name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","sources":["Sentinel"]}]}}""", "runbooks.d.steps[0].sources must be a list of service sources, each once: endpoint, identity, cloud-apps, office, xdr, entra, app-governance, dlp, cloud, sentinel, insider-risk.", DisplayName = "a service by the portal's name")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","sources":["sentinel","sentinel"]}]}}""", "runbooks.d.steps[0].sources must be a list of service sources, each once", DisplayName = "a service twice")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","sources":[]}]}}""", "runbooks.d.steps[0].sources must be a list of service sources, each once", DisplayName = "no services")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"incidents","sources":"sentinel"}]}}""", "runbooks.d.steps[0].sources must be a list of text.", DisplayName = "services not in a list")]
+    [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts","owner":"me"}]}}""", "runbooks.d.steps[0].owner.", DisplayName = "an alerts step with an incidents step's owner")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"expiry","within":"400d"}]}}""", "runbooks.d.steps[0].within must be a number of days from 1d to 365d, such as 30d.", DisplayName = "an expiry step looking too far ahead")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"expiry","vaults":["kv-a"]}]}}""", "runbooks.d.steps[0].vaults.", DisplayName = "an expiry step naming its own vaults")]
     [DataRow("""{"d":{"name":"D","steps":[{"id":"a","kind":"alerts","status":"closed"}]}}""", "runbooks.d.steps[0].status must be open or any.", DisplayName = "an alerts step with a status it does not know")]

@@ -10,6 +10,7 @@ using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.LogAnalytics;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
@@ -96,6 +97,21 @@ public sealed class BuilderStepsTests
         Assert.IsEmpty(deep.Uses);
         Assert.AreEqual(("sign-in", null), (string.Join(' ', deep.ToSettings(["sign-in"], "p").Basics.After), ((HuntStepSettings)deep.ToSettings(["sign-in"], "p")).Uses));
         Assert.IsTrue(deep.HasFindings);
+    }
+
+    // An incidents check offers its devices and users, each given to the hunt a value at a time.
+    [TestMethod]
+    public void A_hunt_is_offered_the_devices_and_users_of_an_incidents_check_before_it()
+    {
+        IncidentsStepViewModel queue = new("queue") { Number = 1 };
+        HuntStepViewModel deep = new("deep") { Name = "Deep", Number = 2, Query = "DeviceLogonEvents\n| where AccountName in~ (queue_Users)" };
+
+        deep.Offer([queue]);
+
+        Assert.AreEqual("Id Severity Status Title Owner Sources Devices Users Created Updated", string.Join(' ', deep.UseColumns!.Choices.Select(choice => choice.Text)));
+        deep.UseColumns.ChooseCommand.Execute(deep.UseColumns.Choices.Single(choice => choice.Value == "Users"));
+        deep.AddUseCommand.Execute(null);
+        Assert.AreEqual(new HuntUse("queue", "Users", "queue_Users"), ((HuntStepSettings)deep.ToSettings([], "p")).Uses!.Single());
     }
 
     // Another hunt's columns are its query's, so the column is typed.
@@ -210,6 +226,112 @@ public sealed class BuilderStepsTests
         Assert.IsTrue(written.IsCheck);
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.From(kept));
         Assert.IsInstanceOfType<AlertsStepViewModel>(BuilderStepViewModel.New(StepBlock.Of("alerts"), "alerts-2"));
+    }
+
+    // A new incidents check reads anyone's open high incidents from any service created in the last
+    // day. Its owner and services are chips; one read from the file keeps what it says.
+    [TestMethod]
+    public void An_incidents_step_starts_with_anyones_from_any_service_and_keeps_its_owner_services_and_time()
+    {
+        IncidentsStepViewModel fresh = new("queue");
+        Assert.AreEqual("Open incidents, high · last 24 hours · expects no results", fresh.Summary);
+        Assert.AreEqual(("anyone", "created", true), (fresh.Owner.Value, fresh.TimeOf.Value, fresh.HasTimeOf));
+        Assert.AreEqual("Anyone|Unassigned|Me", string.Join('|', fresh.Owner.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual("Created|Last updated", string.Join('|', fresh.TimeOf.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(
+            "Any|Endpoint|Identity|Cloud Apps|Office 365|XDR|Entra ID Protection|App Governance|DLP|Defender for Cloud|Sentinel|Insider Risk",
+            string.Join('|', fresh.Sources.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(("Owner: Me", "Service sources: Sentinel"), (fresh.Owner.Choices[2].Spoken, fresh.Sources.Choices[10].Spoken));
+        Assert.IsTrue(fresh.Sources.Choices[0].IsOn, "Any is on while no service is.");
+        IncidentsStepSettings made = (IncidentsStepSettings)fresh.ToSettings([], "here");
+        Assert.AreEqual((IncidentOwner.Anyone, false, false, 0), (made.Owner, made.AnyTime, made.ByUpdated, made.Sources.Count));
+
+        IncidentsStepViewModel written = new(
+            "mine",
+            new IncidentsStepSettings(new StepBasics("mine", "Mine", null, [], "here"), HuntWindow.LastWeek, null, OpenOnly: false, HuntExpect.Anything)
+            {
+                Owner = IncidentOwner.Me,
+                ByUpdated = true,
+                Sources = ["endpoint", "sentinel"],
+            });
+        Assert.AreEqual("All incidents, any severity · assigned to me · from Endpoint, Sentinel · updated in the last 7 days", written.Summary);
+        Assert.AreEqual(("me", "updated", false), (written.Owner.Value, written.TimeOf.Value, written.Sources.Choices[0].IsOn));
+        int changed = 0;
+        written.Changed += (_, _) => changed++;
+        written.Owner.ChooseCommand.Execute(written.Owner.Choices.Single(choice => choice.Value == "unassigned"));
+        written.TimeOf.ChooseCommand.Execute(written.TimeOf.Choices.Single(choice => choice.Value == "created"));
+        written.Sources.ToggleCommand.Execute(written.Sources.Choices.Single(choice => choice.Value == "endpoint"));
+        Assert.AreEqual("All incidents, any severity · unassigned · from Sentinel · last 7 days", written.Summary);
+        IncidentsStepSettings kept = (IncidentsStepSettings)written.ToSettings([], "here");
+        Assert.AreEqual((IncidentOwner.Unassigned, false, false, "sentinel", HuntWindow.LastWeek), (kept.Owner, kept.AnyTime, kept.ByUpdated, string.Join(' ', kept.Sources), kept.Window));
+        Assert.AreEqual(3, changed, "Each chip pressed changes the step.");
+    }
+
+    // Any time is offered while the step reads open incidents: chosen, it hides which time the range
+    // is on; the step set to every status in its place falls back to the widest window.
+    [TestMethod]
+    public void Any_time_is_offered_for_open_incidents_alone_and_hides_which_time_the_range_is_on()
+    {
+        IncidentsStepViewModel queue = new("queue");
+        Assert.AreEqual("1 hour|24 hours|7 days|30 days|Any time", string.Join('|', queue.Window.Choices.Select(choice => choice.Text)));
+        List<string> said = [];
+        queue.PropertyChanged += (_, e) => said.Add(e.PropertyName!);
+
+        queue.Window.ChooseCommand.Execute(queue.Window.Choices.Single(choice => choice.Value == "any"));
+
+        Assert.IsFalse(queue.HasTimeOf);
+        Assert.Contains(nameof(IncidentsStepViewModel.HasTimeOf), said);
+        Assert.AreEqual("Open incidents, high · any time · expects no results", queue.Summary);
+        IncidentsStepSettings open = (IncidentsStepSettings)queue.ToSettings([], "here");
+        Assert.AreEqual((true, HuntWindow.LastMonth, false), (open.AnyTime, open.Window, open.ByUpdated));
+
+        ChoiceRow before = queue.Window;
+        queue.Status.ChooseCommand.Execute(queue.Status.Choices.Single(choice => choice.Value == "any"));
+
+        Assert.AreNotSame(before, queue.Window);
+        Assert.AreEqual("1 hour|24 hours|7 days|30 days", string.Join('|', queue.Window.Choices.Select(choice => choice.Text)));
+        Assert.AreEqual(("30d", true), (queue.Window.Value, queue.HasTimeOf));
+        Assert.AreEqual("All incidents, high · last 30 days · expects no results", queue.Summary);
+
+        queue.Window.ChooseCommand.Execute(queue.Window.Choices.Single(choice => choice.Value == "7d"));
+        queue.Status.ChooseCommand.Execute(queue.Status.Choices.Single(choice => choice.Value == "open"));
+        Assert.AreEqual(("7d", "1 hour|24 hours|7 days|30 days|Any time"), (queue.Window.Value, string.Join('|', queue.Window.Choices.Select(choice => choice.Text))), "A window other than any time stays as it was.");
+        Assert.AreEqual("Open incidents, high · last 7 days · expects no results", queue.Summary);
+
+        IncidentsStepViewModel written = new("open", new IncidentsStepSettings(new StepBasics("open", null, null, [], "here"), HuntWindow.LastMonth, "high", OpenOnly: true, HuntExpect.NoRows) { AnyTime = true });
+        Assert.AreEqual(("any", false), (written.Window.Value, written.HasTimeOf));
+    }
+
+    // The services are chips any number of which may be on: Any turns the rest off, and turning the
+    // last one off turns Any on again.
+    [TestMethod]
+    public void Service_sources_are_chips_any_number_of_which_may_be_on_after_any_for_none_of_them()
+    {
+        IncidentsStepViewModel queue = new("queue");
+        ToggleRow sources = queue.Sources;
+        int changed = 0;
+        sources.Changed += (_, _) => changed++;
+
+        sources.ToggleCommand.Execute(sources.Choices.Single(choice => choice.Value == "sentinel"));
+        sources.ToggleCommand.Execute(sources.Choices.Single(choice => choice.Value == "endpoint"));
+
+        Assert.AreEqual(("endpoint sentinel", false, 2), (string.Join(' ', sources.Values), sources.Choices[0].IsOn, changed), "The values come in the order the chips are.");
+        Assert.AreEqual("Endpoint|Sentinel", string.Join('|', sources.Texts));
+
+        sources.ToggleCommand.Execute(sources.Choices[0]);
+        Assert.AreEqual((0, true, 3), (sources.Values.Count, sources.Choices[0].IsOn, changed));
+        sources.ToggleCommand.Execute(sources.Choices[0]);
+        Assert.AreEqual(3, changed, "Any, already on, changes nothing.");
+
+        sources.ToggleCommand.Execute(sources.Choices.Single(choice => choice.Value == "office"));
+        sources.ToggleCommand.Execute(sources.Choices.Single(choice => choice.Value == "office"));
+        Assert.AreEqual((0, true, 5), (sources.Values.Count, sources.Choices[0].IsOn, changed), "Turning the last one off turns Any on.");
+
+        sources.ToggleCommand.Execute(null);
+        sources.ToggleCommand.Execute(new ToggleChoice("sentinel", "Not one of its chips"));
+        Assert.AreEqual(5, changed);
+        Assert.AreEqual(("Sentinel", "Microsoft Sentinel"), (sources.Choices[10].ToString(), new ToggleRow(new ToggleChoice(string.Empty, "Any"), [new ToggleChoice("sentinel", "Microsoft Sentinel")], ["sentinel", "elsewhere"]).Choices[1].Spoken));
+        Assert.AreEqual("sentinel", string.Join(' ', new ToggleRow(new ToggleChoice(string.Empty, "Any"), [new ToggleChoice("sentinel", "Microsoft Sentinel")], ["sentinel", "elsewhere"]).Values), "A value not offered is left out.");
     }
     [TestMethod]
     public void An_expiry_step_starts_a_month_ahead_on_the_app_registrations_and_keeps_what_it_was_given()

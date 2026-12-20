@@ -571,6 +571,51 @@ public static partial class AppTexts
     /// <summary>Any severity, in a summary.</summary>
     public static readonly TextEntry BuilderSeverityEvery = new("builder.severity.every", "any severity");
 
+    /// <summary>The chip for open incidents whenever they were created.</summary>
+    public static readonly TextEntry BuilderAnyTime = new("builder.any.time", "Any time");
+
+    /// <summary>The summary's part for any time.</summary>
+    public static readonly TextEntry BuilderOverAny = new("builder.over.any", "any time");
+
+    /// <summary>The summary's part for a time range on when incidents were last updated.</summary>
+    public static readonly TextEntry BuilderOverUpdated = new("builder.over.updated", "updated in the last {window}");
+
+    /// <summary>The label of which time an incidents step's time range is on.</summary>
+    public static readonly TextEntry BuilderTimeOf = new("builder.time.of", "Timestamp", kind: TextKind.Label);
+
+    /// <summary>A time range on when incidents were created.</summary>
+    public static readonly TextEntry BuilderTimeCreated = new("builder.time.created", "Created");
+
+    /// <summary>A time range on when incidents were last updated.</summary>
+    public static readonly TextEntry BuilderTimeUpdated = new("builder.time.updated", "Last updated");
+
+    /// <summary>The owner label.</summary>
+    public static readonly TextEntry BuilderOwner = new("builder.owner", "Owner", kind: TextKind.Label);
+
+    /// <summary>Incidents whoever owns them, or nobody does.</summary>
+    public static readonly TextEntry BuilderOwnerAnyone = new("builder.owner.anyone", "Anyone");
+
+    /// <summary>Incidents with no owner.</summary>
+    public static readonly TextEntry BuilderOwnerUnassigned = new("builder.owner.unassigned", "Unassigned");
+
+    /// <summary>The signed-in user's incidents.</summary>
+    public static readonly TextEntry BuilderOwnerMe = new("builder.owner.me", "Me");
+
+    /// <summary>The summary's part for incidents with no owner.</summary>
+    public static readonly TextEntry BuilderOwnedUnassigned = new("builder.owned.unassigned", "unassigned");
+
+    /// <summary>The summary's part for the signed-in user's incidents.</summary>
+    public static readonly TextEntry BuilderOwnedMe = new("builder.owned.me", "assigned to me");
+
+    /// <summary>The service sources label.</summary>
+    public static readonly TextEntry BuilderSources = new("builder.sources", "Service sources", kind: TextKind.Label);
+
+    /// <summary>Incidents from any service.</summary>
+    public static readonly TextEntry BuilderSourcesAny = new("builder.sources.any", "Any");
+
+    /// <summary>The summary's part for incidents from some services.</summary>
+    public static readonly TextEntry BuilderSourcesFrom = new("builder.sources.from", "from {sources}");
+
     /// <summary>The issue label.</summary>
     public static readonly TextEntry BuilderIssue = new("builder.issue", "Issue", kind: TextKind.Label);
 

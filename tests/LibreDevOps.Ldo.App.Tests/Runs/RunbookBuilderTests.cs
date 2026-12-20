@@ -395,6 +395,37 @@ public sealed class RunbookBuilderTests : IDisposable
         Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 
+    // An incidents step's owner, time and services reach the step built, each service by Graph's
+    // name, and the made-up tenant answers them: the signed-in user's open incident, the open high
+    // ones nobody owns from two services, and the high ones updated in the last week.
+    [TestMethod]
+    public async Task An_incidents_step_is_built_with_its_owner_time_and_services_and_reads_them()
+    {
+        Runbook runbook = Build("""
+            {"d":{"name":"D","steps":[
+              {"id":"mine","kind":"incidents","owner":"me","window":"any","severity":"medium","status":"open"},
+              {"id":"nobodys","kind":"incidents","owner":"unassigned","window":"any","severity":"high","sources":["sentinel","endpoint"]},
+              {"id":"updated","kind":"incidents","window":"7d","by":"updated","severity":"high","status":"any"}]}}
+            """, null);
+
+        IncidentsStep mine = Assert.IsInstanceOfType<IncidentsStep>(runbook.Steps[0]);
+        IncidentsStep nobodys = Assert.IsInstanceOfType<IncidentsStep>(runbook.Steps[1]);
+        IncidentsStep updated = Assert.IsInstanceOfType<IncidentsStep>(runbook.Steps[2]);
+        Assert.AreEqual((IncidentOwner.Me, true, false, 0), (mine.Owner, mine.AnyTime, mine.ByUpdated, mine.Sources.Count));
+        Assert.AreEqual((IncidentOwner.Unassigned, true, "microsoftDefenderForEndpoint microsoftSentinel"), (nobodys.Owner, nobodys.AnyTime, string.Join(' ', nobodys.Sources)));
+        Assert.AreEqual((IncidentOwner.Anyone, false, true, HuntWindow.LastWeek), (updated.Owner, updated.AnyTime, updated.ByUpdated, updated.Window));
+        IReadOnlyList<StepReport> run = await RunAsync(runbook, []);
+
+        Assert.AreEqual("Succeeded Succeeded Succeeded", string.Join(' ', run.Select(report => report.State)));
+        Assert.AreEqual("4124", Ids(run, "mine"));
+        Assert.AreEqual("4127 4126", Ids(run, "nobodys"));
+        Assert.AreEqual("4127 4126 4109", Ids(run, "updated"));
+        Assert.Contains("GET graph.microsoft.com/v1.0/me?%24select=userPrincipalName", network.Asked, "Me is the signed-in user, read first.");
+
+        static string Ids(IReadOnlyList<StepReport> run, string step) =>
+            string.Join(' ', run.Single(report => report.StepId == step).Outcome!.Table!.Rows.Select(row => row[0]));
+    }
+
     // A sign-in refused in an earlier run is asked again as each run starts: the person may have run
     // az login since. Both the runbooks built from settings and the app's own check do so.
     [TestMethod]

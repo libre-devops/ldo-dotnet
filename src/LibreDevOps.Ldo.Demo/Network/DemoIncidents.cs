@@ -6,9 +6,11 @@ namespace LibreDevOps.Ldo.Demo.Network;
 /// <summary>
 /// The made-up tenant's incident queue: eight incidents from the last week, six still open, from
 /// Defender's own services and from Sentinel, each with its alerts and the devices and people
-/// they name. Graph's filter on the window, the status and the severity is honoured, as far as
-/// the app writes one; anything else is refused, as Graph refuses a filter it cannot read. A
-/// change (a PATCH of the fields Graph takes, or a comment) is kept, and read back after.
+/// they name. Most open ones have no owner; one is the signed-in user's and one a colleague's.
+/// Graph's filter on the window (when each was created or last updated), the status, the
+/// severity and the owner is honoured, as far as the app writes one; anything else is refused, as
+/// Graph refuses a filter it cannot read. A change (a PATCH of the fields Graph takes, or a
+/// comment) is kept, and read back after.
 /// </summary>
 public sealed class DemoIncidents
 {
@@ -38,9 +40,9 @@ public sealed class DemoIncidents
                 .With("customTags", "BEC"),
             Incident(4121, "Impossible travel activity", "medium", "active", now.AddHours(-9), now.AddHours(-9), string.Empty,
                 Alert("ca4121-1", "Impossible travel activity", "medium", "microsoftDefenderForCloudApps", "microsoftDefenderForCloudApps", now.AddHours(-9), User("jordan.blake"))),
-            Incident(4118, "Unwanted software was detected on one endpoint", "low", "active", now.AddHours(-20), now.AddHours(-20), string.Empty,
+            Incident(4118, "Unwanted software was detected on one endpoint", "low", "active", now.AddHours(-20), now.AddHours(-20), "jordan.blake@contoso.example",
                 Alert("da4118-1", "'Presenoker' unwanted software was detected", "low", Endpoint, "antivirus", now.AddHours(-20), Device("ws-con-0019"), User("priya.natarajan"))),
-            Incident(4112, "Security tool test alert", "informational", "active", now.AddDays(-2), now.AddDays(-2), string.Empty,
+            Incident(4112, "Security tool test alert", "informational", "active", now.AddDays(-2), now.AddHours(-3), string.Empty,
                 Alert("da4112-1", "[Test Alert] Suspicious PowerShell command line", "informational", Endpoint, "microsoftDefenderForEndpoint", now.AddDays(-2), Device("lt-con-0087"))),
             Incident(4109, "Ransomware behaviour was blocked on one endpoint", "high", "resolved", now.AddDays(-3), now.AddDays(-2), "avery.quinn@contoso.example",
                 Alert("da4109-1", "Ransomware behaviour was detected in the file system", "high", Endpoint, "microsoftDefenderForEndpoint", now.AddDays(-3), Device("lt-con-0087"), User("jordan.blake")))
@@ -185,7 +187,8 @@ public sealed class DemoIncidents
         return new DemoAnswer(200, new JsonObject { ["value"] = comments.DeepClone() }.ToJsonString());
     }
 
-    // The terms the app writes: a time from which, or one value of several.
+    // The terms the app writes: a time from which, or one value of several. An owner is a name,
+    // matched whatever its case; an incident with none has a null owner, which no name matches.
     private static Func<JsonObject, bool>? Test(string term)
     {
         string[] parts = term.Trim().Trim('(', ')').Split(' ');
@@ -199,15 +202,18 @@ public sealed class DemoIncidents
         List<(string Field, string Value)> either = [];
         foreach (string[] words in term.Trim().Trim('(', ')').Split(" or ").Select(choice => choice.Split(' ', 3)))
         {
-            if (words.Length != 3 || words[0] is not ("status" or "severity") || words[1] != "eq" || words[2].Length < 2 || words[2][0] != '\'' || words[2][^1] != '\'')
+            if (words.Length != 3 || words[0] is not ("status" or "severity" or "assignedTo") || words[1] != "eq" || DemoDefender.Literal(words[2]) is not { } value)
             {
                 return null;
             }
 
-            either.Add((words[0], words[2][1..^1]));
+            either.Add((words[0], value));
         }
 
-        return incident => either.Any(pair => FixtureReplies.Text(incident, pair.Field) == pair.Value);
+        return incident => either.Any(pair => string.Equals(
+            FixtureReplies.Text(incident, pair.Field),
+            pair.Value,
+            pair.Field == "assignedTo" ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
     }
 
     private static JsonObject Incident(int id, string title, string severity, string status, DateTimeOffset created, DateTimeOffset updated, string owner, params JsonObject[] alerts) => new()

@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using LibreDevOps.Ldo.Core.Changes;
 using LibreDevOps.Ldo.Core.Errors;
-using LibreDevOps.Ldo.Core.Fields;
-using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.MicrosoftCloud.Words;
 
@@ -16,13 +14,11 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 public sealed class IncidentPlanner
 {
     private readonly IncidentReader reader;
-    private readonly ApiClient graph;
     private readonly TimeProvider clock;
 
-    internal IncidentPlanner(IncidentReader reader, ApiClient graph, TimeProvider clock)
+    internal IncidentPlanner(IncidentReader reader, TimeProvider clock)
     {
         this.reader = reader;
-        this.graph = graph;
         this.clock = clock;
     }
 
@@ -123,13 +119,8 @@ public sealed class IncidentPlanner
     {
         try
         {
-            ApiResponse answer = await graph.GetAsync(new ReadRequest("/v1.0/me", "/v1.0/me", [new("$select", "userPrincipalName")]), cancellationToken).ConfigureAwait(false);
-            string name = JsonFields.Text(answer.Body, "userPrincipalName");
-            return name.Length > 0 ? (name, null) : (null, Problem.Of(CloudTexts.IncidentNoMe.With(), null, ProblemKind.Other));
-        }
-        catch (ApiException error) when (error.Status is 400 or 404)
-        {
-            return (null, Problem.Of(CloudTexts.IncidentNoMe.With(), null, ProblemKind.Other));
+            string? name = await reader.SignedInUserAsync(cancellationToken).ConfigureAwait(false);
+            return name is not null ? (name, null) : (null, Problem.Of(CloudTexts.IncidentNoMe.With(), null, ProblemKind.Other));
         }
         catch (LdoException error)
         {

@@ -6,6 +6,7 @@ using System.Text.Json;
 using LibreDevOps.Ldo.Atlassian.Jira;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.MicrosoftCloud.Hunting;
+using LibreDevOps.Ldo.MicrosoftCloud.Incidents;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 
 namespace LibreDevOps.Ldo.App.Runs;
@@ -89,6 +90,16 @@ public static class RunbookJson
         HuntExpect.NoRows => "none",
         HuntExpect.SomeRows => "some",
         HuntExpect.Anything or _ => null,
+    };
+
+    /// <summary>Whose incidents a check reads, as the settings file names it, or null for anyone's.</summary>
+    /// <param name="owner">Whose.</param>
+    /// <returns>Its name.</returns>
+    public static string? OwnerName(IncidentOwner owner) => owner switch
+    {
+        IncidentOwner.Unassigned => "unassigned",
+        IncidentOwner.Me => "me",
+        IncidentOwner.Anyone or _ => null,
     };
 
     private static void Runbook(Utf8JsonWriter json, RunbookSettings runbook)
@@ -206,10 +217,23 @@ public static class RunbookJson
 
                 break;
             case IncidentsStepSettings incidents:
-                json.WriteString("window", HuntWindows.Name(incidents.Window));
+                json.WriteString("window", incidents.AnyTime ? "any" : HuntWindows.Name(incidents.Window));
                 Optional(json, "severity", incidents.Severity);
                 json.WriteString("status", incidents.OpenOnly ? "open" : "any");
                 Optional(json, "expect", ExpectName(incidents.Expect));
+
+                // A step with none of these keys reads as before they were there, and is written so.
+                Optional(json, "owner", OwnerName(incidents.Owner));
+                if (incidents.ByUpdated && !incidents.AnyTime)
+                {
+                    json.WriteString("by", "updated");
+                }
+
+                if (incidents.Sources.Count > 0)
+                {
+                    Lines(json, "sources", incidents.Sources);
+                }
+
                 break;
             case AlertsStepSettings alerts:
                 json.WriteString("window", HuntWindows.Name(alerts.Window));

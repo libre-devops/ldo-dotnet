@@ -67,7 +67,7 @@ public sealed class ProfileSession : IDisposable
         Incidents = new IncidentReader(Graph, profile.Auth, profile.Cloud);
         DetectionRules = new DetectionRuleReader(Graph, profile.Auth);
         Cases = new CaseReader(Graph, profile.Cloud.Name, profile.Auth);
-        IncidentPlans = new IncidentPlanner(Incidents, Graph, parts.Clock);
+        IncidentPlans = new IncidentPlanner(Incidents, parts.Clock);
         IncidentChanges = new IncidentSender(Graph, profile.Auth);
         Pim = new PimReader(ResourceManager, Graph, parts.Clock, profile.Auth);
         PimPlans = new PimPlanner(Pim, new TokenPrincipals(tokens.For(profile.Cloud.ResourceManagerScope), tokens.For(profile.Cloud.GraphScope)), ResourceManager, Graph, parts.Clock, parts.Pim);

@@ -43,7 +43,7 @@ public sealed class IncidentsPageViewModelTests : IDisposable
         await page.RefreshCommand.ExecuteAsync(null);
 
         Assert.AreEqual(
-            "4127|High|Active|Unassigned|38 min ago / 4126|High|Active|Unassigned|2 h 10 min ago / 4124|Medium|In progress|avery.quinn@contoso.example|5 h 0 min ago / 4121|Medium|Active|Unassigned|9 h 0 min ago / 4118|Low|Active|Unassigned|20 h 0 min ago / 4112|Informational|Active|Unassigned|2 d ago",
+            "4127|High|Active|Unassigned|38 min ago / 4126|High|Active|Unassigned|2 h 10 min ago / 4124|Medium|In progress|avery.quinn@contoso.example|5 h 0 min ago / 4121|Medium|Active|Unassigned|9 h 0 min ago / 4118|Low|Active|jordan.blake@contoso.example|20 h 0 min ago / 4112|Informational|Active|Unassigned|2 d ago",
             string.Join(" / ", page.Rows.Select(row => string.Join('|', row.Id, row.SeverityText, row.StatusText, row.Owner, row.RaisedText))));
         Assert.AreEqual(("6 open incidents created in the last 7 days.", PageMark.Attention, "2 open high-severity incidents"), (page.CountText, page.Mark, page.MarkText));
         Assert.AreEqual("High 2|Medium 2|Low 1|Informational 1", string.Join('|', page.Severities.Select(chip => chip.Text)));

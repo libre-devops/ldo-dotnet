@@ -96,6 +96,83 @@ public sealed class IncidentReaderTests : IDisposable
         Assert.AreEqual("createdDateTime ge 2026-12-09T09:30:00Z and severity eq 'o''brien'", IncidentReader.Filter(new IncidentQuery(Since, OpenOnly: false, ["o'brien"])));
     }
 
+    // A named owner is Graph's to filter on, quoted as OData quotes a string. No owner is not one
+    // of its filter's values, and no window is no term at all.
+    [TestMethod]
+    public void A_named_owner_is_quoted_into_the_filter_and_no_owner_or_no_window_adds_nothing()
+    {
+        Assert.AreEqual(
+            "createdDateTime ge 2026-12-09T09:30:00Z and assignedTo eq 'o''brien@contoso.example'",
+            IncidentReader.Filter(new IncidentQuery(Since, OpenOnly: false, []) { AssignedTo = "o'brien@contoso.example" }));
+        Assert.AreEqual("createdDateTime ge 2026-12-09T09:30:00Z", IncidentReader.Filter(new IncidentQuery(Since, OpenOnly: false, []) { AssignedTo = string.Empty }));
+        Assert.AreEqual(
+            "(status eq 'active' or status eq 'inProgress' or status eq 'awaitingAction')",
+            IncidentReader.Filter(new IncidentQuery(null, OpenOnly: true, [], ByUpdated: true)));
+        Assert.AreEqual(string.Empty, IncidentReader.Filter(new IncidentQuery(null, OpenOnly: false, [])));
+    }
+
+    // What Graph's filter can't say is picked from what it gives: no owner (null, or blank), an
+    // owner whatever their name's case, and an alert from one of some services. A query with
+    // nothing Graph filters on is sent no filter.
+    [TestMethod]
+    public async Task No_owner_a_named_owner_and_service_sources_are_picked_from_what_graph_gives()
+    {
+        const string Three = """
+            {"value": [
+              {"id": "1", "severity": "high", "assignedTo": "Avery.Quinn@contoso.example", "alerts": [{"id": "a", "serviceSource": "microsoftSentinel"}]},
+              {"id": "2", "severity": "high", "assignedTo": null, "alerts": [{"id": "b", "serviceSource": "microsoftDefenderForEndpoint"}]},
+              {"id": "3", "severity": "high", "assignedTo": " ", "alerts": [{"id": "c", "serviceSource": "microsoftSentinel"}, {"id": "d", "serviceSource": "microsoftDefenderForIdentity"}]}]}
+            """;
+        for (int answer = 0; answer < 4; answer++)
+        {
+            network.Answer(HttpStatusCode.OK, Three);
+        }
+
+        IReadOnlyList<Incident> all = await reader.ListAsync(new IncidentQuery(null, OpenOnly: false, []), CancellationToken.None);
+        IReadOnlyList<Incident> unassigned = await reader.ListAsync(new IncidentQuery(null, OpenOnly: false, []) { AssignedTo = string.Empty }, CancellationToken.None);
+        IReadOnlyList<Incident> avery = await reader.ListAsync(new IncidentQuery(null, OpenOnly: false, []) { AssignedTo = "avery.quinn@contoso.example" }, CancellationToken.None);
+        IReadOnlyList<Incident> sentinel = await reader.ListAsync(new IncidentQuery(null, OpenOnly: false, []) { Sources = ["microsoftSentinel", "microsoftDefenderForCloud"] }, CancellationToken.None);
+
+        Assert.AreEqual("?$expand=alerts&$top=50", Uri.UnescapeDataString(network.Sent[0].Url.Query));
+        Assert.AreEqual("?$expand=alerts&$top=50", Uri.UnescapeDataString(network.Sent[1].Url.Query));
+        Assert.AreEqual("?$expand=alerts&$top=50&$filter=assignedTo eq 'avery.quinn@contoso.example'", Uri.UnescapeDataString(network.Sent[2].Url.Query));
+        Assert.AreEqual("1 2 3|2 3|1|1 3", string.Join('|', new[] { all, unassigned, avery, sentinel }.Select(read => string.Join(' ', read.Select(incident => incident.Id).Order(StringComparer.Ordinal)))));
+    }
+
+    [TestMethod]
+    public async Task An_owner_that_cant_go_into_a_filter_is_refused_before_anything_is_sent()
+    {
+        foreach (string owner in new[] { "avery\nquinn@contoso.example", "avery\u0000@contoso.example", new string('a', IncidentReader.LongestOwner + 1) })
+        {
+            InputException refused = await Assert.ThrowsExactlyAsync<InputException>(() => reader.ListAsync(new IncidentQuery(Since, OpenOnly: true, []) { AssignedTo = owner }, CancellationToken.None));
+
+            Assert.AreEqual("incident.owner.bad", refused.What.Code);
+        }
+
+        Assert.IsEmpty(network.Sent);
+    }
+
+    // The signed-in user is who Graph says the profile signs in as. A profile that signs in as an
+    // app is nobody: Graph refuses /me for it, or gives no name. Any other refusal is said.
+    [TestMethod]
+    public async Task The_signed_in_user_is_read_from_graph_and_an_app_sign_in_is_nobody()
+    {
+        network.Answer(HttpStatusCode.OK, """{"userPrincipalName": "avery.quinn@contoso.example"}""");
+        network.Answer(HttpStatusCode.BadRequest, """{"error": {"code": "BadRequest", "message": "/me request is only valid with delegated authentication flow."}}""");
+        network.Answer(HttpStatusCode.NotFound, """{"error": {"code": "Request_ResourceNotFound", "message": "No."}}""");
+        network.Answer(HttpStatusCode.OK, "{}");
+        network.Answer(HttpStatusCode.Forbidden, """{"error": {"code": "Forbidden", "message": "No."}}""");
+
+        Assert.AreEqual("avery.quinn@contoso.example", await reader.SignedInUserAsync(CancellationToken.None));
+        Assert.IsNull(await reader.SignedInUserAsync(CancellationToken.None));
+        Assert.IsNull(await reader.SignedInUserAsync(CancellationToken.None));
+        Assert.IsNull(await reader.SignedInUserAsync(CancellationToken.None));
+        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => reader.SignedInUserAsync(CancellationToken.None));
+
+        Assert.AreEqual(403, refused.Status);
+        Assert.AreEqual("GET /v1.0/me?$select=userPrincipalName", $"{network.Sent[0].Method} {Uri.UnescapeDataString(network.Sent[0].Url.PathAndQuery)}");
+    }
+
     [TestMethod]
     public async Task A_refusal_for_want_of_a_permission_says_which_one_and_graphs_own_code_keeps_its_hint()
     {

@@ -48,8 +48,8 @@ ended a certain way (see [Only if](#only-if)).
 | `sign-in` | optional `profile`: the name of one of the settings file's Microsoft profiles (it waits for nothing) | checks the Microsoft profile's sign-in before anything else starts; with a `profile`, it fails on any other profile before anything is asked of the tenant, so the steps that wait for it do not run |
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope`, `duration`, `ticket` and `ticket_system` | activates the role, unless it is active already or its activation is in progress; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
-| `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
-| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
+| `incidents` | optional `window`: `24h` (the default), `7d`, `30d`, `1h`, or `any` for open incidents however old (only with `status` `open`); optional `by`: `created` (the default) or `updated`, the time the window is on (left out with `any`); optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `owner`: `anyone` (the default), `unassigned` or `me`, the account the profile signs in with; optional `sources`: a list of the services the incidents' alerts come from, each once, of `endpoint`, `identity`, `cloud-apps`, `office`, `xdr`, `entra`, `app-governance`, `dlp`, `cloud`, `sentinel` and `insider-risk` (any service when not given); optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look. Its table: Id, Severity, Status, Title, Owner, Sources, Devices, Users, Created, Updated |
+| `alerts` | the same keys as `incidents` but `by`, `owner` and `sources`, and with no `any` window: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which needs a look and never counts as finding none; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
 | `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest and counted in the summary, and then it never counts as finding none |
 | `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary, and then it never counts as finding none |
@@ -73,6 +73,16 @@ where no rows means something stopped reporting. A step that finds otherwise sti
 so the steps after it run, but it is marked amber with "Warning", its summary says what it
 found against what it expected, and that summary is what the `jira` step records. The run's
 summary counts the steps to look at.
+
+An incidents check asks Graph to filter what it can: the window (on when each incident was
+created, or when it was last updated with `"by": "updated"`), the status, the severity and, with
+`"owner": "me"`, the account the profile signs in with, whose user principal name it reads from
+Graph first. A profile that signs in as an app has no such account, so that step fails saying so.
+Graph has no filter for an incident with no owner or for the services its alerts come from, so
+`"owner": "unassigned"` and `sources` are applied in the app to what Graph sends: the step reads
+every incident the other filters let through, and a wide window over a busy queue reads more.
+`"window": "any"` reads the open queue however old each incident is; it is for open incidents
+only. The step's request, on its panel, lists each filter set.
 
 The `jira` step adds its comment every time the runbook runs, whatever comments the issue has
 already, so the issue shows every run, a second run the same day with the same findings included.
@@ -362,7 +372,9 @@ letter or underscore, and not one of KQL's own words. A hunt takes up to five.
 
 When the hunt runs, each list goes before its query as `let alerts_Device = dynamic([...]);`: the
 column's values once each, empty ones left out, the first 1,000, each written as an escaped KQL
-string. Nothing found in a tenant is ever pasted into the query's own text. A step that did not
+string. An incidents check's Devices and Users columns hold each incident's devices and users,
+shown apart by commas; given to a hunt, each device or user is a value of its own, a name with a
+comma in it included. Nothing found in a tenant is ever pasted into the query's own text. A step that did not
 run (not needed, or turned off) gives an empty list, and a column its table does not have stops the
 hunt with the columns it does have. The hunt waits for each step it uses, whether `after` names it
 or not.
@@ -457,7 +469,10 @@ check was (its window, its severity, whether only open ones, how long a device h
 vaults), with anything typed to narrow them cleared, and read again, so they show what the check
 found. Where a page has no choice as narrow as the check's (Alerts has no last hour and no floor
 below medium; Devices has 7, 30 and 90 days), it takes the next wider one, so it shows no less,
-apart from a devices check of under 7 days, which opens on 7. Approvals and PIM open as you left
+apart from a devices check of under 7 days, which opens on 7. The Incidents page has no owner,
+service or last-updated choice, and no any time: it opens on an incidents check's severity and
+status at its window (30 days for any time), every owner's from every service, so it may show
+incidents the check left out, and leaves out open ones older than 30 days. Approvals and PIM open as you left
 them.
 
 Once a run has finished, **Copy report** and **Save report...** beside the run button write it up
@@ -501,7 +516,9 @@ own on the **My runbooks** page, without writing anything:
   label first ("Minimum severity: High").
 - Choose a step to set it up: a sign-in's profile; a PIM step's role, reason and how long; a hunt's name, query,
   workspace, window and what it expects; an incidents or alerts check's window, least severity,
-  open (not resolved, for alerts) or all, and what it expects; an expiry check's days ahead and
+  open (not resolved, for alerts) or all, and what it expects; an incidents check's owner (Anyone,
+  Unassigned or Me), its service sources (Any, or any number of them) and its Timestamp (Created or
+  Last updated, the time its range is on), and Any time as a range while it reads open incidents; an expiry check's days ahead and
   whether it reads the enterprise apps too; a Jira record's issue, its comment and whether the
   check results go in it; a raised issue's project, its issue type (Task until changed), its
   summary, its description, whether the check results go in it, when it is created, its priority,
