@@ -5,8 +5,8 @@ namespace LibreDevOps.Ldo.App.Words;
 /// <summary>The app's own sentences. This part: the runbook page.</summary>
 public static partial class AppTexts
 {
-    /// <summary>The page's name in the list of pages.</summary>
-    public static readonly TextEntry RunsName = new("runs.name", "Daily checks");
+    /// <summary>The name of the page shown when the settings file's runbooks can't be used.</summary>
+    public static readonly TextEntry RunsName = new("runs.name", "Team runbooks");
 
     /// <summary>The prompt line above the page's title.</summary>
     public static readonly TextEntry RunsPrompt = new("runs.prompt", "$ ldo run {id}", kind: TextKind.Decoration);

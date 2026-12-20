@@ -480,8 +480,10 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     private static IDisposable Export(Uri collector) => OtlpExport.Start(collector, "ldo-dotnet", Version, AppTelemetry.Sources, CoreTelemetry.Meters);
 
-    // A page for each runbook in the settings file, or, with none or with runbooks that cannot be
-    // used, a page saying so: a broken runbook never keeps the profile's own pages from opening.
+    // A page for each runbook in the settings file, and none when it has none: runbooks are made
+    // on the My runbooks page, so a page that only says how to write one by hand is in the way.
+    // Runbooks that cannot be used get a page saying what was wrong: a broken runbook never keeps
+    // the profile's own pages from opening, and never goes unsaid.
     private static List<PageViewModel> Runbooks(AppSettings settings, RunbookBuilder builder, AppFolders folders, TimeProvider clock, RunHistory history)
     {
         string settingsFile = folders.SettingsFile;
@@ -492,8 +494,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
         try
         {
-            List<PageViewModel> pages = [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history, TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(folders.TurnedOffFile, runbook.Id, off)))];
-            return pages.Count > 0 ? pages : [new RunbookHelpPageViewModel(settingsFile, null)];
+            return [.. settings.Runbooks.Select(runbook => new RunbookPageViewModel(builder.Build(runbook), new RunbookRunner(clock), clock, history, TurnedOffFile.Read(folders.TurnedOffFile, runbook.Id), off => TurnedOffFile.Keep(folders.TurnedOffFile, runbook.Id, off)))];
         }
         catch (ConfigException broken)
         {

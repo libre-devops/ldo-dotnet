@@ -159,7 +159,7 @@ The demo has two profiles on the same made-up tenant, so the switch can be tried
 ## Reading the file again
 
 After changing the settings file, "Read the settings file again" (on the welcome page, on the
-daily checks page when the runbooks could not be used, and in the command palette) opens the app
+Team runbooks page shown when the runbooks could not be used, and in the command palette) opens the app
 on the file as it is now, on the profile you were on when the file still has it, without closing
 the window. A browser sign-in is kept, so nobody is asked to sign in again. It is refused, with
 the reason in the status bar, while a runbook runs or a PIM request is open.

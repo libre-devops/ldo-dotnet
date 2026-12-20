@@ -5,9 +5,10 @@ using LibreDevOps.Ldo.Core.Errors;
 namespace LibreDevOps.Ldo.App.Runs;
 
 /// <summary>
-/// The daily checks page when there is no runbook to show: none in the settings file, or a runbooks
-/// table that cannot be used. It says where the file is, what was wrong, and what a runbook looks
-/// like. The profiles' own pages open either way.
+/// The page shown in place of the team's runbooks when the settings file's runbooks table cannot
+/// be used. It says where the file is, what was wrong, and what a runbook looks like. The profiles'
+/// own pages open either way. A settings file with no runbooks gets no such page: a person makes
+/// their own on the My runbooks page.
 /// </summary>
 public sealed class RunbookHelpPageViewModel : PageViewModel
 {
@@ -33,7 +34,7 @@ public sealed class RunbookHelpPageViewModel : PageViewModel
 
     /// <summary>Makes the page.</summary>
     /// <param name="settingsFile">Where the settings file is.</param>
-    /// <param name="problem">What was wrong with its runbooks, or null when it has none.</param>
+    /// <param name="problem">What was wrong with its runbooks, or null to show the page without one.</param>
     public RunbookHelpPageViewModel(string settingsFile, Problem? problem)
         : base("runs", AppTexts.RunsName.Format())
     {

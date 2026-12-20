@@ -12,6 +12,9 @@
   time range on Incidents, Alerts and Hunting, the status and severity rows and others) it
   looked unchosen while its filter still applied. A screen reader's Toggle on a chip now chooses
   it, where it changed the look and did nothing.
+- The Daily checks page is gone from a profile whose settings file has no runbooks: it only said
+  how to write one by hand, and runbooks are made on the My runbooks page. When the file's
+  runbooks can't be used, a Team runbooks page still says what was wrong.
 - Runbooks: a Jira comment or raised issue is kept to a length Jira takes. A long value in a row
   (an encoded command line, say) is cut at 300 characters and ends "...", and rows there is no
   room for are counted, not listed; a record over Jira's limit used to be refused on every run.

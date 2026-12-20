@@ -97,8 +97,9 @@ public sealed class CompositionTests
 
         using ComposedApp app = Composition.FromSettings(folders, clock, () => { });
 
-        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot users conditional-access expiry hunt detections pim approvals jira runs builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
-        Assert.IsFalse(app.Shell.Pages.OfType<RunbookHelpPageViewModel>().Single().HasProblem);
+        Assert.AreEqual("incidents cases alerts indicators devices device-checks analyzer timeline pivot users conditional-access expiry hunt detections pim approvals jira builder runs/setup-check diagnostics settings", string.Join(' ', app.Shell.Pages.Select(page => page.Id)));
+        // With no runbooks in the file there is no page for them: they are made on the My runbooks page.
+        Assert.IsEmpty(app.Shell.Pages.OfType<RunbookHelpPageViewModel>());
         Assert.IsFalse(app.Shell.IsDemo);
         Assert.IsFalse(app.Jira?.HasProfile);
         Assert.AreEqual(("prod", SignInState.NotChecked), (app.Shell.SignIn?.ProfileName, app.Shell.SignIn?.State));

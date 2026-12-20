@@ -115,8 +115,10 @@ After changing a runbook, "Read the settings file again" in the command palette 
 the change up without closing the app.
 
 Everything is checked as the file is read, and a problem names the key in full, such as
-`runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are shown on the
-daily checks page with what was wrong; the profiles' own pages open either way.
+`runbooks.windows-11-daily-checks.steps[3].issue`. Runbooks that cannot be used are replaced by
+one page, Team runbooks, which says what was wrong, where the file is and what a runbook looks
+like; the profiles' own pages open either way. A settings file with no runbooks has no such page:
+make your own on the My runbooks page.
 
 ## Stale tables
 

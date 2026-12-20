@@ -1604,7 +1604,7 @@ public sealed class ScreenTests
     });
 
     [TestMethod]
-    public void The_daily_checks_page_draws_what_a_runbook_looks_like_and_what_was_wrong() => UiThreadHost.Run(() =>
+    public void The_page_for_runbooks_that_cannot_be_used_draws_what_was_wrong_and_what_a_runbook_looks_like() => UiThreadHost.Run(() =>
     {
         ConfigException broken = Assert.ThrowsExactly<ConfigException>(() => RunbookSettings.AllFrom(SettingsFile.Parse(
             """{"runbooks":{"windows-11-daily-checks":{"name":"Windows 11 daily checks","steps":[{"id":"sign-in","kind":"sign-in"},{"id":"mail","kind":"email","after":["sign-in"]}]}}}""",
