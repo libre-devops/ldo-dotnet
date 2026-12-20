@@ -167,7 +167,9 @@ reads the issues with `ldo-runbook` in the project, and one with the same summar
 `once` says, and the step names it. The issue is sent once, never again on a timeout: when Jira did
 not answer, run the step again, and it finds the issue if Jira made it: **Re-run failed steps**
 after a check failed finds today's issue too, and leaves it as it was, so what the check found on
-the re-run isn't added to it. To raise one only when something was found, give the step `only_if`
+the re-run isn't added to it. When Jira made the issue but its key couldn't be read from the
+answer, the step ends with a warning to find the issue in the project before running it again.
+To raise one only when something was found, give the step `only_if`
 naming no step, which asks about every check it waits for: `{ "found": "some" }`, or
 `{ "needs_look": true }` for any check with a warning (see [Only if](#only-if)). The builder starts a
 new step on the second. Without it, an issue is raised every day the runbook runs.

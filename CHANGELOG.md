@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Runbooks: when Jira creates a Create Jira issue step's issue but its key can't be read from the
+  answer, the step ends with a warning to find the issue before running the step again. It used
+  to fail as refused, though the issue was there.
 - Cases: Open in Defender opens a case's incident only when Graph gives its address on the
   Defender portal, as a runbook's incident rows do. It used to open any https address.
 - Runbooks: the check results an Add Jira comment or a Create Jira issue step sends have a

@@ -184,12 +184,16 @@ public sealed class JiraIssueStep : RunbookStep
     /// <param name="outcome">What became of the issue.</param>
     /// <param name="said">What the summary says: the counts, and how many checks didn't succeed.</param>
     /// <param name="cancellationToken">The run's token, for an issue the runner stopped before sending it.</param>
-    /// <returns>The step's outcome, with the issue's key: a warning when a check it records didn't succeed.</returns>
+    /// <returns>The step's outcome, with the issue's key: a warning when a check it records didn't succeed, or when Jira took the issue but its key couldn't be read.</returns>
     /// <exception cref="OperationCanceledException">The run was cancelled before the issue was sent: nothing was.</exception>
-    /// <exception cref="ApiException">The site refused the issue, or didn't give its key.</exception>
+    /// <exception cref="ApiException">The site refused the issue.</exception>
     internal StepOutcome Ended(ChangeOutcome outcome, JiraSaid said, CancellationToken cancellationToken) => outcome switch
     {
         { Result: ChangeResult.Changed, ServiceStatus: { } key } => Outcome(said.Of(AtlassianTexts.StepRaised, AtlassianTexts.StepRaisedOnly, new("issue", key), new("project", raise.Project)), key, said.Missing > 0),
+
+        // Jira took the issue, but its key couldn't be read from the answer: the issue is there, so
+        // the step is not failed, which would invite a second; its warning says to find it first.
+        { Result: ChangeResult.Changed or ChangeResult.AcceptedAnswerUnread } => new StepOutcome(said.Of(AtlassianTexts.StepRaisedUnread, AtlassianTexts.StepRaisedUnreadOnly, new TextValue("project", raise.Project)), [], NeedsAttention: true),
         { Result: ChangeResult.Stopped } => throw new OperationCanceledException(cancellationToken),
         _ => throw Refused(outcome.Problem),
     };

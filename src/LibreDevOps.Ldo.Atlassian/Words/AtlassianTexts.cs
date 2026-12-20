@@ -170,6 +170,9 @@ public static class AtlassianTexts
     /// <summary>The issue was raised.</summary>
     public static readonly TextEntry StepRaised = new("step.jira.raised", "Created {issue} in {project}. Checks: {checks}. Findings: {findings}.");
 
+    /// <summary>Jira took the issue, but its key couldn't be read from the answer.</summary>
+    public static readonly TextEntry StepRaisedUnread = new("step.jira.raised.unread", "Created an issue in {project}, but couldn't read its key from Jira's answer. Find it in {project} before you run this step again. Checks: {checks}. Findings: {findings}.");
+
     /// <summary>The issue was raised today already.</summary>
     public static readonly TextEntry StepRaisedAlready = new("step.jira.raised.already", "{issue} was already created for this today, so no new issue was created. Checks: {checks}. Findings: {findings}.");
 
@@ -178,6 +181,9 @@ public static class AtlassianTexts
 
     /// <summary>The issue was raised, without the check results.</summary>
     public static readonly TextEntry StepRaisedOnly = new("step.jira.raised.only", "Created {issue} in {project}.");
+
+    /// <summary>Jira took the issue, but its key couldn't be read from the answer, without the check results.</summary>
+    public static readonly TextEntry StepRaisedUnreadOnly = new("step.jira.raised.unread.only", "Created an issue in {project}, but couldn't read its key from Jira's answer. Find it in {project} before you run this step again.");
 
     /// <summary>The issue was raised today already, without the check results.</summary>
     public static readonly TextEntry StepRaisedAlreadyOnly = new("step.jira.raised.already.only", "{issue} was already created for this today, so no new issue was created.");

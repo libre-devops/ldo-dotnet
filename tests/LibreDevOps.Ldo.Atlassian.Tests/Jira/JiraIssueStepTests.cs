@@ -377,14 +377,19 @@ public sealed class JiraIssueStepTests : IDisposable
         Assert.Contains("You do not have permission to create issues in this project.", refused.Message);
     }
 
+    // Jira created the issue, but its key can't be read from the answer: the step doesn't fail, which
+    // would invite a second issue, and its warning says to find the first.
     [TestMethod]
-    public async Task An_answer_with_no_key_fails_the_step_as_not_taken()
+    [DataRow("{}", DisplayName = "an answer with no key")]
+    [DataRow("not json", DisplayName = "an answer that can't be read")]
+    public async Task An_issue_jira_took_without_a_key_it_could_read_ends_with_a_warning_to_find_it(string answer)
     {
-        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, "{}");
+        network.Answer(HttpStatusCode.OK, Project).Answer(HttpStatusCode.OK, CreateScreens.Task).Answer(HttpStatusCode.OK, NoneRaised).Answer(HttpStatusCode.Created, answer);
 
-        ApiException refused = await Assert.ThrowsExactlyAsync<ApiException>(() => Step().RunAsync(Earlier(), CancellationToken.None));
+        StepOutcome outcome = await Step().RunAsync(Earlier(), CancellationToken.None);
 
-        Assert.AreEqual(("step.jira.raise.refused", null), (refused.Code, refused.Status));
+        Assert.AreEqual(("step.jira.raised.unread", true, 0), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Facts.Count));
+        Assert.AreEqual(1, network.Sent.Count(sent => sent.Method == "POST"));
     }
 
     [TestMethod]
