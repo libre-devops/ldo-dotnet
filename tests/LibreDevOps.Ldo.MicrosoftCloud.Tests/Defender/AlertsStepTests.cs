@@ -95,6 +95,55 @@ public sealed class AlertsStepTests : IDisposable
 
         StepFact note = outcome.Facts.Single();
         Assert.AreEqual(("alert.step.capped.label", "Showing the newest 1000 alerts in the time range. There may be more: use a shorter time range to see them all."), (note.Label.Code, note.Value));
+        Assert.AreEqual(("alert.step.capped.found", "1000 or more alerts.", false), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+    }
+
+    // 1,001 alerts in the window, mostly informational, and the only open High one the oldest: the
+    // step's own filter is applied before the newest 1,000 are kept, so the check finds it.
+    [TestMethod]
+    public async Task An_old_alert_among_many_newer_ones_is_found_and_needs_a_look()
+    {
+        network
+            .Answer(HttpStatusCode.OK, Page(AlertReader.Most, "Informational", "2026-12-16T09:00:00Z", next: true))
+            .Answer(HttpStatusCode.OK, """{"value": [{"id": "old-high", "severity": "High", "status": "New", "alertCreationTime": "2026-12-10T09:00:00Z"}]}""");
+
+        StepOutcome outcome = await Step(HuntWindow.LastWeek, "high", openOnly: true, HuntExpect.NoRows).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("alert.step.unexpected.one", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual("old-high", outcome.Table!.Rows.Single()[0]);
+        Assert.IsEmpty(outcome.Facts);
+    }
+
+    // More alerts than are kept, where none were expected: the summary says how many at least,
+    // because a Jira record carries the summary and not the note.
+    [TestMethod]
+    public async Task More_alerts_than_are_kept_where_none_were_expected_says_how_many_at_least()
+    {
+        network
+            .Answer(HttpStatusCode.OK, Page(AlertReader.Most, "High", "2026-12-16T09:00:00Z", next: true))
+            .Answer(HttpStatusCode.OK, Page(1, "High", "2026-12-16T08:00:00Z", next: false));
+
+        StepOutcome outcome = await Step(HuntWindow.LastDay, "high", openOnly: true, HuntExpect.NoRows).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("alert.step.capped.unexpected", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual("1000 or more alerts found, expected none.", outcome.Summary.ToString());
+        Assert.AreEqual(("alert.step.capped.label", AlertReader.Most), (outcome.Facts.Single().Label.Code, outcome.Table!.Rows.Count));
+    }
+
+    // A full page with no next one may be all Defender gave: finding none in it is not finding none.
+    [TestMethod]
+    [DataRow(HuntExpect.NoRows, true)]
+    [DataRow(HuntExpect.SomeRows, true)]
+    [DataRow(HuntExpect.Anything, false)]
+    public async Task None_found_by_a_read_that_may_have_left_some_out_says_so(HuntExpect expect, bool look)
+    {
+        network.Answer(HttpStatusCode.OK, Page(AlertReader.Most, "Informational", "2026-12-16T09:00:00Z", next: false));
+
+        StepOutcome outcome = await Step(HuntWindow.LastDay, "high", openOnly: true, expect).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("alert.step.capped.none", look), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual("No alerts found in the first 1000. There may be more: use a shorter time range.", outcome.Summary.ToString());
+        Assert.IsEmpty(outcome.Table!.Rows);
     }
 
     [TestMethod]
@@ -108,6 +157,19 @@ public sealed class AlertsStepTests : IDisposable
             string.Join('|', Step(HuntWindow.LastDay, null, openOnly: true, HuntExpect.SomeRows).Plan.Select(fact => $"{fact.Label} {fact.Value}")));
         AlertsStep step = Step(HuntWindow.LastHour, "low", openOnly: true, HuntExpect.Anything);
         Assert.AreEqual((HuntWindow.LastHour, "low", true, HuntExpect.Anything), (step.Window, step.Severity, step.OpenOnly, step.Expect));
+    }
+
+    // A page of open alerts of one severity, raised at one time, and the address of the next page if there is one.
+    private static string Page(int count, string severity, string created, bool next)
+    {
+        StringBuilder items = new();
+        for (int index = 0; index < count; index++)
+        {
+            _ = items.Append(index == 0 ? string.Empty : ",").Append(CultureInfo.InvariantCulture, $$"""{"id": "{{severity}}-{{created}}-{{index}}", "severity": "{{severity}}", "status": "New", "alertCreationTime": "{{created}}"}""");
+        }
+
+        string link = next ? """, "@odata.nextLink": "https://api.securitycenter.microsoft.com/api/alerts?$skiptoken=page2" """ : string.Empty;
+        return $$"""{"value": [{{items}}]{{link}}}""";
     }
 
     private AlertsStep Step(HuntWindow window, string? severity, bool openOnly, HuntExpect expect) =>

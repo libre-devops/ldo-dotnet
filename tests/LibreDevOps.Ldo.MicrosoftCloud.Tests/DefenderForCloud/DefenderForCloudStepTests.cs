@@ -49,13 +49,14 @@ public sealed class DefenderForCloudStepTests : IDisposable
         Assert.ThrowsExactly<ArgumentException>(() => Step("critical"));
 
     [TestMethod]
-    public async Task No_subscriptions_needs_a_look()
+    public async Task No_subscriptions_needs_a_look_and_says_nothing_was_checked()
     {
         network.Answer(HttpStatusCode.OK, """{"value": []}""");
 
         StepOutcome outcome = await Step().RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
         Assert.AreEqual(("defender.for.cloud.none", true, null), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Table));
+        Assert.AreEqual("No subscriptions found in this tenant for the signed-in account, so nothing was checked.", outcome.Summary.ToString());
     }
 
     [TestMethod]

@@ -29,8 +29,8 @@ public static partial class CloudTexts
     /// <summary>Every severity.</summary>
     public static readonly TextEntry DefenderForCloudAtAny = new("defender.for.cloud.at.any", "all severities");
 
-    /// <summary>The sign-in sees no subscription.</summary>
-    public static readonly TextEntry DefenderForCloudNoSubscriptions = new("defender.for.cloud.none", "No subscriptions found in this tenant for the signed-in account.");
+    /// <summary>The sign-in sees no subscription, so nothing was checked: said so that a record never reads as all clear.</summary>
+    public static readonly TextEntry DefenderForCloudNoSubscriptions = new("defender.for.cloud.none", "No subscriptions found in this tenant for the signed-in account, so nothing was checked.");
 
     /// <summary>Nothing fails at the severity counted.</summary>
     public static readonly TextEntry DefenderForCloudClean = new("defender.for.cloud.clean", "No unhealthy recommendations ({severity}). Subscriptions: {count}.");

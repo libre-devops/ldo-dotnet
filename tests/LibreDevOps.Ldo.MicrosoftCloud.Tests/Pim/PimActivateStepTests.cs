@@ -82,15 +82,46 @@ public sealed class PimActivateStepTests : IDisposable
         Assert.AreEqual("step.pim.waits", again.Code);
     }
 
+    // The PIM page's hint asks for a ticket number, which a runbook has nowhere to give: the step
+    // says what went wrong, and what a person can do instead.
     [TestMethod]
-    public async Task A_role_that_cannot_be_planned_says_why()
+    public async Task A_role_that_requires_a_ticket_says_to_activate_it_on_the_pim_page_and_sends_nothing()
     {
         PimActivateStep step = Step(new PimStepRole(PimArea.Azure, "Contributor", null, "Deploy", "1h"));
 
         AuthException refused = await Assert.ThrowsExactlyAsync<AuthException>(() => step.RunAsync(Earlier, CancellationToken.None));
 
-        Assert.AreEqual("step.pim.refused", refused.Code);
-        StringAssert.Contains(refused.Message, "Contributor requires ticket information.", StringComparison.Ordinal);
+        Assert.AreEqual(("step.pim.refused", "step.pim.ticket.hint"), (refused.Code, refused.Hint?.Code));
+        Assert.AreEqual("Couldn't activate Contributor: Contributor requires ticket information.", refused.Message);
+        Assert.AreEqual("A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run from this step.", refused.Hint?.ToString());
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // Any other reason a role cannot be planned keeps the PIM page's own words, its hint among them.
+    [TestMethod]
+    public async Task A_role_that_cannot_be_planned_for_another_reason_says_why_and_sends_nothing()
+    {
+        PimActivateStep step = Step(new PimStepRole(PimArea.Entra, "global reader", null, "Hunts", "23h"));
+
+        AuthException refused = await Assert.ThrowsExactlyAsync<AuthException>(() => step.RunAsync(Earlier, CancellationToken.None));
+
+        Assert.AreEqual(("step.pim.refused", null), (refused.Code, refused.Hint?.Code));
+        StringAssert.StartsWith(refused.Message, "Couldn't activate Global Reader: The maximum activation duration for Global Reader is 8h.", StringComparison.Ordinal);
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
+    }
+
+    // Cancel run lands after the plan is confirmed and before the send: nothing is sent, and the
+    // step ends as cancelled, not as failed with no reason.
+    [TestMethod]
+    public async Task A_cancel_between_the_plan_and_the_send_sends_nothing_and_ends_as_cancelled()
+    {
+        using CancellationTokenSource run = new();
+        PimActivateStep step = new("pim", Words.CloudTexts.StepRole.With(), Words.CloudTexts.StepRole.With(), [], new PimStepRole(PimArea.Entra, "global reader", null, "Morning checks", "1h"), sessions.For(DemoTenant.Profile), new CancelOnConfirm(clock, run));
+
+        OperationCanceledException stopped = await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => step.RunAsync(Earlier, run.Token));
+
+        Assert.AreEqual(run.Token, stopped.CancellationToken);
+        Assert.IsTrue(network.Asked.All(asked => asked.StartsWith("GET ", StringComparison.Ordinal)), string.Join(", ", network.Asked));
     }
 
     [TestMethod]
@@ -140,4 +171,15 @@ public sealed class PimActivateStepTests : IDisposable
         new("pim", Words.CloudTexts.StepRole.With(), Words.CloudTexts.StepRole.With(), [], role, sessions.For(DemoTenant.Profile), clock);
 
     private static string Facts(StepOutcome outcome) => string.Join(" | ", outcome.Facts.Select(fact => $"{fact.Label} {fact.Value}"));
+
+    // Tells the time as the clock it wraps does, and cancels the run when it is asked: the step asks
+    // its own clock first to confirm its plan, after every read and before anything is sent.
+    private sealed class CancelOnConfirm(TimeProvider clock, CancellationTokenSource run) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            run.Cancel();
+            return clock.GetUtcNow();
+        }
+    }
 }

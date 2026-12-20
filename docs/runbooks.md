@@ -44,10 +44,10 @@ ended a certain way (see [Only if](#only-if)).
 | `pim`     | `area` (`entra`, `groups` or `azure`), `role`, `reason`, and optionally `scope` and `duration` | activates the role, unless it is active already; passes, needing a look, if you hold no such role at all |
 | `hunt`    | `query`: KQL, as one string or a list of lines; optional `window`: `30d` (the default), `7d`, `24h` or `1h`; optional `expect`: `none` or `some`; optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name | runs the query through Microsoft Graph's advanced hunting, or in the workspace when it names one (see [Hunting](hunting.md#in-a-log-analytics-workspace)), looking that far back; a step that finds what it did not expect needs a look |
 | `incidents` | optional `window`: `24h` (the default), `7d`, `30d` or `1h`; optional `severity`: the least severe to read, `high`, `medium`, `low` or `informational` (every severity when not given); optional `status`: `open` (the default) or `any`; optional `expect`: `none` or `some` | reads Defender XDR's incident queue, Sentinel's included, changing nothing; a step that finds what it did not expect needs a look |
-| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 in the window, and says when there may be more; a step that finds what it did not expect needs a look |
+| `alerts` | the same keys as `incidents`: optional `window`, `severity`, `status` (`open`, the default, is those not resolved: new or in progress) and `expect` | reads Defender for Endpoint's alerts, changing nothing: the newest 1,000 of those it asks for in the window (its severity and status are applied first, so an older alert it wants is never left out for newer ones it does not), and its summary says when there may be more, which never counts as finding none; a step that finds what it did not expect needs a look |
 | `devices` | optional `older_than`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo xdr stale` takes it; optional `expect`: `none` or `some` | lists the devices Defender for Endpoint has not seen for that long, the one silent longest first, changing nothing; a step that finds what it did not expect needs a look. It needs a Defender role that can see the devices (see [Devices](devices.md)) |
-| `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest |
-| `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest |
+| `expiry` | optional `within`: a number of days from `1d` to `365d` (`30d` when not given), as `ldo keyvault expiry --within` takes it; optional `service_principals`: `true` to read the enterprise apps too | finds the app registrations' secrets and certificates, and what the profile's `vaults` hold, that have ended or end within the days, soonest first, changing nothing, as the Expiry page reads them; anything it finds needs a look, and so does a vault it could not read, said beside the rest and counted in the summary |
+| `approvals` | nothing more | lists the PIM requests waiting on you to approve them, in Azure, Entra and groups, newest first, with who asked, their reason and ticket, changing nothing: you decide them on the Approvals page; anything waiting needs a look, and so does an area it could not read, said beside the rest and named in the summary |
 | `ingestion` | optional `workspace`: a Log Analytics or Sentinel workspace's Workspace ID, resource id or name (the profile's `workspace` when not given); optional `window`: a number of days from `1d` to `730d` (`30d` when not given); optional `quiet_after`: hours or days shorter than the window, such as `24h` (the default) or `2d`, as `ldo logs ingestion` takes them | reads the workspace's Usage table to see which tables are receiving data, changing nothing; a table that has received nothing for longer than `quiet_after` needs a look, and comes first, as does a workspace where no table received anything (see [Stale tables](#stale-tables)) |
 | `defender-for-cloud` | optional `severity`: the least severe counted, `high` (the default), `medium` or `low`, as `ldo azure recommendations --severity` takes it | reads each subscription's secure score, plans and failing recommendations in Defender for Cloud, changing nothing; anything failing at that severity or above needs a look, as does a subscription it cannot read (see [Defender for Cloud](#defender-for-cloud)) |
 | `jira`    | `issue`: an issue key; `after` names the steps it records   | adds what those steps found to the issue as one comment |
@@ -153,7 +153,9 @@ Every step checks where you stand before it does anything. A `pim` step reads yo
 a role active already, whether activated or assigned for good, is left alone and the step
 passes. If you hold no role of that name there at all, active or eligible, nothing is sent and
 the step passes needing a look, so the steps after it run with the access you already have; a
-hunt you cannot run then says so itself.
+hunt you cannot run then says so itself. A role whose policy requires ticket information cannot
+be activated by a runbook, which has nowhere to take a ticket number: the step fails saying so.
+Activate the role on the PIM page, then choose **Re-run from this step**.
 
 One runbook serves the whole team, but not everyone needs every step: someone with standing
 access has no use for the PIM step. Right-click a step in the diagram, or use the button beside
@@ -455,10 +457,12 @@ The rest of the run goes on either way: a step that then fails says its own reas
 
 ## Stopping a run
 
-Stop, beside the run button while a run is under way, tells the steps that are running to stop
-and starts nothing more. What finished is kept; the steps that were stopped say so, and Run
-again runs them and whatever had not started. Only Stop does this: a request that times out
-inside a step fails that step, and the steps that do not need it carry on.
+**Cancel run**, beside the run button while a run is under way, tells the steps that are running
+to stop and starts nothing more. What finished is kept, and so is a change a service had already
+taken: a step shows as cancelled only when nothing of it was sent. The steps that were cancelled
+say so, and **Re-run from this step** runs them and whatever had not started. Only Cancel run
+does this: a request that times out inside a step fails that step, and the steps that do not need
+it carry on.
 
 ## Shift start
 

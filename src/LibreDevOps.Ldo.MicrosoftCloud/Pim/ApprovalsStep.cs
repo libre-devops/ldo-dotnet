@@ -10,7 +10,7 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Pim;
 /// A runbook step that lists the PIM requests waiting on the signed-in person to approve them,
 /// in Azure, Entra and groups, newest first, with who asked and why, changing nothing: what to
 /// decide is the Approvals page's. Anything waiting needs a look, and so does an area it could not
-/// read, said beside the rest.
+/// read, said beside the rest and named in the summary.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">Its name.</param>
@@ -43,14 +43,50 @@ public sealed class ApprovalsStep(string id, Phrase name, Phrase purpose, PimRea
                 CloudTexts.ApprovalsStepFailedLabel.With(),
                 CloudTexts.ApprovalsStepFailed.Format(new TextValue("area", read.Area.ToString()), new TextValue("problem", Said(read.Warning!))))),
         ];
-        Phrase said = waiting.Length switch
-        {
-            0 => CloudTexts.ApprovalsStepNone.With(),
-            1 => CloudTexts.ApprovalsStepFoundOne.With(),
-            _ => CloudTexts.ApprovalsStepFoundMany.With(new TextValue("count", waiting.Length)),
-        };
-        return new StepOutcome(said, failed, new StepTable(Columns, [.. waiting.Select(Row)]), NeedsAttention: waiting.Length > 0 || failed.Length > 0);
+        return new StepOutcome(Summary(waiting.Length, reads), failed, new StepTable(Columns, [.. waiting.Select(Row)]), NeedsAttention: waiting.Length > 0 || failed.Length > 0);
     }
+
+    // How many are waiting. When an area could not be read, it says where they were looked for and
+    // what could not be read, since a Jira record carries the summary and not the facts.
+    private static Phrase Summary(int count, ApprovalsRead[] reads)
+    {
+        string[] read = [.. reads.Where(each => each.Warning is null).Select(each => AreaName(each.Area))];
+        string[] unread = [.. reads.Where(each => each.Warning is not null).Select(each => AreaName(each.Area))];
+        if (unread.Length == 0)
+        {
+            return count switch
+            {
+                0 => CloudTexts.ApprovalsStepNone.With(),
+                1 => CloudTexts.ApprovalsStepFoundOne.With(),
+                _ => CloudTexts.ApprovalsStepFoundMany.With(new TextValue("count", count)),
+            };
+        }
+
+        TextValue missed = new("unread", Joined(unread));
+        if (read.Length == 0)
+        {
+            return CloudTexts.ApprovalsStepUnread.With(missed);
+        }
+
+        TextValue looked = new("read", Joined(read));
+        return count switch
+        {
+            0 => CloudTexts.ApprovalsStepPartNone.With(looked, missed),
+            1 => CloudTexts.ApprovalsStepPartOne.With(looked, missed),
+            _ => CloudTexts.ApprovalsStepPartMany.With(new TextValue("count", count), looked, missed),
+        };
+    }
+
+    private static string AreaName(PimArea area) => area switch
+    {
+        PimArea.Azure => CloudTexts.ApprovalsStepAreaAzure.Format(),
+        PimArea.Entra => CloudTexts.ApprovalsStepAreaEntra.Format(),
+        PimArea.Groups or _ => CloudTexts.ApprovalsStepAreaGroups.Format(),
+    };
+
+    // One name alone, or the names with the last joined by "and".
+    private static string Joined(string[] names) =>
+        names.Length == 1 ? names[0] : CloudTexts.ApprovalsStepAreas.Format(new TextValue("first", string.Join(", ", names[..^1])), new TextValue("last", names[^1]));
 
     private static string Said(Problem problem) => problem.Hint is { } hint ? $"{problem.Text} {hint}" : problem.Text;
 

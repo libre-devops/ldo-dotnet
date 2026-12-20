@@ -28,4 +28,28 @@ public static partial class CloudTexts
 
     /// <summary>An area that could not be read, and why.</summary>
     public static readonly TextEntry ApprovalsStepFailed = new("approvals.step.failed", "{area}: {problem}");
+
+    /// <summary>The Azure area's name in a summary.</summary>
+    public static readonly TextEntry ApprovalsStepAreaAzure = new("approvals.step.area.azure", "Azure roles");
+
+    /// <summary>The Entra area's name in a summary.</summary>
+    public static readonly TextEntry ApprovalsStepAreaEntra = new("approvals.step.area.entra", "Entra roles");
+
+    /// <summary>The groups area's name in a summary.</summary>
+    public static readonly TextEntry ApprovalsStepAreaGroups = new("approvals.step.area.groups", "PIM for Groups");
+
+    /// <summary>Areas named together: the first ones, then the last.</summary>
+    public static readonly TextEntry ApprovalsStepAreas = new("approvals.step.areas", "{first} and {last}");
+
+    /// <summary>Nothing waiting in the areas read, and some could not be read.</summary>
+    public static readonly TextEntry ApprovalsStepPartNone = new("approvals.step.part.none", "No requests pending your approval in {read}. Couldn't read {unread}.");
+
+    /// <summary>One request waiting in the areas read, and some could not be read.</summary>
+    public static readonly TextEntry ApprovalsStepPartOne = new("approvals.step.part.one", "1 request pending your approval in {read}. Couldn't read {unread}.");
+
+    /// <summary>Some requests waiting in the areas read, and some could not be read.</summary>
+    public static readonly TextEntry ApprovalsStepPartMany = new("approvals.step.part.many", "{count} requests pending your approval in {read}. Couldn't read {unread}.");
+
+    /// <summary>No area could be read.</summary>
+    public static readonly TextEntry ApprovalsStepUnread = new("approvals.step.unread", "Couldn't read requests pending your approval in {unread}.");
 }

@@ -9,8 +9,10 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Defender;
 
 /// <summary>
 /// A runbook step that reads Defender for Endpoint's alerts, changing nothing: the alerts raised
-/// over a window, those not resolved only unless told otherwise, from a severity up. Like a hunt,
-/// a step that is a check says what it expects, and finding otherwise needs a look.
+/// over a window, those not resolved only unless told otherwise, from a severity up, chosen before
+/// the newest <see cref="AlertReader.Most"/> are kept. Like a hunt, a step that is a check says what
+/// it expects, and finding otherwise needs a look; a read that may have left some out says so in
+/// its summary, and never counts as finding none.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">The step's name.</param>
@@ -60,14 +62,23 @@ public sealed class AlertsStep(
     /// <inheritdoc />
     public override async Task<StepOutcome> RunAsync(IReadOnlyDictionary<string, StepOutcome> earlier, CancellationToken cancellationToken)
     {
-        AlertList read = await reader.ReadAsync(HuntWindows.Length(Window), cancellationToken).ConfigureAwait(false);
+        // The step's own filter is given to the read, so it is applied before the newest are kept.
         int least = Severity is null ? int.MinValue : DefenderSeverity.Rank(Severity);
-        List<MachineAlert> alerts = [.. read.Alerts.Where(alert => (!OpenOnly || !alert.IsResolved) && DefenderSeverity.Rank(alert.Severity) >= least)];
-        bool met = HuntExpects.Met(Expect, alerts.Count);
+        AlertList read = await reader.ReadAsync(HuntWindows.Length(Window), alert => (!OpenOnly || !alert.IsResolved) && DefenderSeverity.Rank(alert.Severity) >= least, cancellationToken).ConfigureAwait(false);
+        int count = read.Alerts.Count;
+
+        // A read that may have left some out cannot show that there are none.
+        bool met = HuntExpects.Met(Expect, count) && !(read.Capped && Expect == HuntExpect.NoRows);
         IReadOnlyList<StepFact> facts = read.Capped
             ? [new StepFact(CloudTexts.AlertStepCappedLabel.With(), CloudTexts.AlertStepCapped.Format(new TextValue("most", AlertReader.Most)))]
             : [];
-        return new StepOutcome(met ? Summary(alerts.Count) : Unexpected(alerts.Count), facts, new StepTable(Columns, [.. alerts.Select(Row)]), NeedsAttention: !met);
+        Phrase said = (read.Capped, met) switch
+        {
+            (true, _) => Capped(count, met),
+            (false, true) => Summary(count),
+            (false, false) => Unexpected(count),
+        };
+        return new StepOutcome(said, facts, new StepTable(Columns, [.. read.Alerts.Select(Row)]), NeedsAttention: !met);
     }
 
     private static string? Expected(HuntExpect expect) => expect switch
@@ -103,5 +114,14 @@ public sealed class AlertsStep(
         0 => CloudTexts.AlertStepMissing.With(),
         1 => CloudTexts.AlertStepUnexpectedOne.With(),
         _ => CloudTexts.AlertStepUnexpectedMany.With(new TextValue("count", count)),
+    };
+
+    // What was found when the read may have left some out: how many at least, or none in what was
+    // read. The summary says so itself, since a Jira record carries the summary and not the note.
+    private static Phrase Capped(int count, bool met) => (count, met) switch
+    {
+        (0, _) => CloudTexts.AlertStepCappedNone.With(new TextValue("most", AlertReader.Most)),
+        (_, true) => CloudTexts.AlertStepCappedFound.With(new TextValue("count", count)),
+        _ => CloudTexts.AlertStepCappedUnexpected.With(new TextValue("count", count)),
     };
 }

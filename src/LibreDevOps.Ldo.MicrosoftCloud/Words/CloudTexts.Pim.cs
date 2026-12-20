@@ -200,6 +200,9 @@ public static partial class CloudTexts
     /// <summary>The PIM step, when PIM refused.</summary>
     public static readonly TextEntry StepPimRefused = new("step.pim.refused", "Couldn't activate {role}: {problem}");
 
+    /// <summary>What to do when the role's policy requires ticket information, which a runbook has nowhere to give.</summary>
+    public static readonly TextEntry StepPimTicketHint = new("step.pim.ticket.hint", "A runbook can't send ticket information. Activate the role on the PIM page, then select Re-run from this step.");
+
     /// <summary>The read-only PIM step's plan: the areas it reads.</summary>
     public static readonly TextEntry StepPimReads = new("step.pim.reads", "reads", kind: TextKind.Label);
 

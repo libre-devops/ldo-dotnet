@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text;
+using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
 using LibreDevOps.Ldo.Core.Words;
 using LibreDevOps.Ldo.Demo;
@@ -37,9 +39,31 @@ public sealed class ApprovalsStepTests
         Assert.AreEqual(StepKind.Query, step.Kind);
     }
 
-    // Every area refused: nothing is waiting that it could see, and each area is said with why.
+    // Every area read: the summary is the count alone.
     [TestMethod]
-    public async Task Nothing_waiting_says_so_and_each_area_it_could_not_read_is_said_beside_it_and_needs_a_look()
+    [DataRow(true, "approvals.step.none", "No requests pending your approval.", false, DisplayName = "none waiting")]
+    [DataRow(false, "approvals.step.found.one", "1 request pending your approval.", true, DisplayName = "one waiting")]
+    public async Task A_whole_read_says_how_many_are_waiting_and_no_more(bool azureWithdrawn, string code, string said, bool look)
+    {
+        using DemoNetwork network = new(clock, strict: true);
+        network.Approvals.Withdraw(DemoApprovals.EntraAsker);
+        network.Approvals.Withdraw(DemoApprovals.GroupAsker);
+        if (azureWithdrawn)
+        {
+            network.Approvals.Withdraw(DemoApprovals.AzureAsker);
+        }
+
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, network));
+
+        StepOutcome outcome = await Step(sessions.For(DemoTenant.Profile).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual((code, said, look), (outcome.Summary.Code, outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.IsEmpty(outcome.Facts);
+    }
+
+    // Every area refused: the summary says nothing could be read, and each area is said with why.
+    [TestMethod]
+    public async Task No_area_read_says_so_and_each_area_it_could_not_read_is_said_beside_it_and_needs_a_look()
     {
         TenantProfile contoso = new("contoso", FakeCredential.TenantId, SignInMethod.Interactive, Cloud.Public) { ClientId = "c" };
         using FakeTransport network = new();
@@ -52,10 +76,45 @@ public sealed class ApprovalsStepTests
 
         StepOutcome outcome = await Step(sessions.For(contoso).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
 
-        Assert.AreEqual(("No requests pending your approval.", true), (outcome.Summary.ToString(), outcome.NeedsAttention));
+        Assert.AreEqual(("approvals.step.unread", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual("Couldn't read requests pending your approval in Azure roles, Entra roles and PIM for Groups.", outcome.Summary.ToString());
         Assert.IsTrue(outcome.Facts.All(fact => fact.Label.Code == "approvals.step.failed.label"));
         Assert.AreEqual("Azure Entra Groups", string.Join(' ', outcome.Facts.Select(fact => fact.Value[..fact.Value.IndexOf(':', StringComparison.Ordinal)])));
         Assert.IsEmpty(outcome.Table!.Rows);
+    }
+
+    // Azure refused and nothing waiting elsewhere: a Jira record carries the summary alone, so it
+    // must not read as a clean check.
+    [TestMethod]
+    public async Task Nothing_waiting_where_it_could_read_names_where_it_looked_and_what_it_could_not_read()
+    {
+        using DemoNetwork demo = new(clock, strict: true);
+        demo.Approvals.Withdraw(DemoApprovals.EntraAsker);
+        demo.Approvals.Withdraw(DemoApprovals.GroupAsker);
+        using Refused network = new(demo, "management.azure.com");
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, demo) with { Transport = network });
+
+        StepOutcome outcome = await Step(sessions.For(DemoTenant.Profile).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("approvals.step.part.none", true), (outcome.Summary.Code, outcome.NeedsAttention));
+        Assert.AreEqual("No requests pending your approval in Entra roles and PIM for Groups. Couldn't read Azure roles.", outcome.Summary.ToString());
+        StringAssert.StartsWith(outcome.Facts.Single().Value, "Azure: ", StringComparison.Ordinal);
+        Assert.IsEmpty(outcome.Table!.Rows);
+    }
+
+    [TestMethod]
+    [DataRow("management.azure.com", "approvals.step.part.many", "2 requests pending your approval in Entra roles and PIM for Groups. Couldn't read Azure roles.", 2, DisplayName = "Azure refused")]
+    [DataRow("graph.microsoft.com", "approvals.step.part.one", "1 request pending your approval in Azure roles. Couldn't read Entra roles and PIM for Groups.", 1, DisplayName = "Entra and groups refused")]
+    public async Task Requests_waiting_where_it_could_read_are_counted_beside_what_it_could_not_read(string refused, string code, string said, int rows)
+    {
+        using DemoNetwork demo = new(clock, strict: true);
+        using Refused network = new(demo, refused);
+        using ProfileSessions sessions = new(DemoTenant.Parts(clock, demo) with { Transport = network });
+
+        StepOutcome outcome = await Step(sessions.For(DemoTenant.Profile).Pim).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual((code, true, rows), (outcome.Summary.Code, outcome.NeedsAttention, outcome.Table!.Rows.Count));
+        Assert.AreEqual(said, outcome.Summary.ToString());
     }
 
     [TestMethod]
@@ -71,4 +130,30 @@ public sealed class ApprovalsStepTests
 
     private static ApprovalsStep Step(PimReader reader) =>
         new("approvals", CoreTexts.Written.With(new TextValue("text", "Q")), CoreTexts.Written.With(new TextValue("text", "P")), reader, []);
+
+    // The made-up tenant, with one host refusing every request as it does a sign-in without access.
+    private sealed class Refused(DemoNetwork demo, string host) : ITransportSource, IDisposable
+    {
+        private readonly HttpMessageInvoker invoker = new(new Handler(demo, host));
+
+        public HttpMessageInvoker GetInvoker() => invoker;
+
+        public void Dispose() => invoker.Dispose();
+
+        private sealed class Handler(DemoNetwork demo, string host) : HttpMessageHandler
+        {
+#pragma warning disable CA2000 // A handler hands its response to the caller, which disposes it.
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+                request.RequestUri?.Host == host
+                    ? Task.FromResult(Refusal(request))
+                    : demo.GetInvoker().SendAsync(request, cancellationToken);
+#pragma warning restore CA2000
+
+            private static HttpResponseMessage Refusal(HttpRequestMessage request) => new(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent("""{"error":{"code":"AuthorizationFailed","message":"The client does not have authorization to perform this action."}}""", Encoding.UTF8, "application/json"),
+                RequestMessage = request,
+            };
+        }
+    }
 }

@@ -104,7 +104,33 @@ public sealed class ExpiryStepTests : IDisposable
         StepFact failed = outcome.Facts.Single();
         Assert.AreEqual(("expiry.step.vault.failed.label", true), (failed.Label.Code, outcome.NeedsAttention));
         StringAssert.StartsWith(failed.Value, "kv-locked: ", StringComparison.Ordinal);
-        Assert.AreEqual("Nothing expired or expiring within 30 days.", outcome.Summary.ToString());
+        Assert.AreEqual("expiry.step.part.none", outcome.Summary.Code);
+        Assert.AreEqual("Nothing expired or expiring within 30 days in what was read. Couldn't read 1 key vault.", outcome.Summary.ToString());
+    }
+
+    // What was found is counted, and the vaults that could not be read beside it: a Jira record
+    // carries the summary alone.
+    [TestMethod]
+    public async Task What_was_found_is_counted_beside_the_vaults_that_could_not_be_read()
+    {
+        network
+            .AnswerWhen(request => request.RequestUri!.Host == "graph.microsoft.com", HttpStatusCode.OK, Apps)
+            .AnswerWhen(request => request.RequestUri!.Host == "kv-locked.vault.azure.net", HttpStatusCode.Forbidden, Refused)
+            .AnswerWhen(request => request.RequestUri!.Host == "kv-shut.vault.azure.net", HttpStatusCode.Forbidden, Refused);
+
+        StepOutcome one = await Step(["kv-locked", "kv-shut"], days: 1).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("expiry.step.part.one", true, 2), (one.Summary.Code, one.NeedsAttention, one.Facts.Count));
+        Assert.AreEqual("1 expired or expiring within 1 day: 1 expired, 0 expiring. Couldn't read 2 key vaults.", one.Summary.ToString());
+
+        network
+            .AnswerWhen(request => request.RequestUri!.Host == "graph.microsoft.com", HttpStatusCode.OK, Apps)
+            .AnswerWhen(request => request.RequestUri!.Host == "kv-locked.vault.azure.net", HttpStatusCode.Forbidden, Refused);
+
+        StepOutcome many = await Step(["kv-locked"], days: 30).RunAsync(new Dictionary<string, StepOutcome>(), CancellationToken.None);
+
+        Assert.AreEqual(("expiry.step.part.many", true), (many.Summary.Code, many.NeedsAttention));
+        Assert.AreEqual("2 expired or expiring within 30 days: 1 expired, 1 expiring. Couldn't read 1 key vault.", many.Summary.ToString());
     }
 
     [TestMethod]

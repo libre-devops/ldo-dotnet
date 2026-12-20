@@ -46,4 +46,16 @@ public static partial class CloudTexts
 
     /// <summary>A vault that could not be read, and why.</summary>
     public static readonly TextEntry ExpiryStepVaultFailed = new("expiry.step.vault.failed", "{vault}: {problem}");
+
+    /// <summary>How many vaults could not be read, in a summary.</summary>
+    public static readonly TextEntry ExpiryStepVaults = new("expiry.step.vaults", "{count} key vault", "{count} key vaults");
+
+    /// <summary>Nothing ended or ending in what was read, and some vaults could not be read.</summary>
+    public static readonly TextEntry ExpiryStepPartNone = new("expiry.step.part.none", "Nothing expired or expiring within {window} in what was read. Couldn't read {vaults}.");
+
+    /// <summary>One ended or ending, and some vaults could not be read.</summary>
+    public static readonly TextEntry ExpiryStepPartOne = new("expiry.step.part.one", "1 expired or expiring within {window}: {ended} expired, {ending} expiring. Couldn't read {vaults}.");
+
+    /// <summary>Some ended or ending, and some vaults could not be read.</summary>
+    public static readonly TextEntry ExpiryStepPartMany = new("expiry.step.part.many", "{count} expired or expiring within {window}: {ended} expired, {ending} expiring. Couldn't read {vaults}.");
 }

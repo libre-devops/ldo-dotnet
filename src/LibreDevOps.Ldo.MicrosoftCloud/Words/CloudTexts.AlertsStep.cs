@@ -40,4 +40,13 @@ public static partial class CloudTexts
 
     /// <summary>The read stopped at its most.</summary>
     public static readonly TextEntry AlertStepCapped = new("alert.step.capped", "Showing the newest {most} alerts in the time range. There may be more: use a shorter time range to see them all.");
+
+    /// <summary>Some alerts found by a read that may have left some out.</summary>
+    public static readonly TextEntry AlertStepCappedFound = new("alert.step.capped.found", "{count} or more alerts.");
+
+    /// <summary>Some alerts found where none were expected, by a read that may have left some out.</summary>
+    public static readonly TextEntry AlertStepCappedUnexpected = new("alert.step.capped.unexpected", "{count} or more alerts found, expected none.");
+
+    /// <summary>No alerts found by a read that may have left some out.</summary>
+    public static readonly TextEntry AlertStepCappedNone = new("alert.step.capped.none", "No alerts found in the first {most}. There may be more: use a shorter time range.");
 }

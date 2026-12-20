@@ -110,7 +110,10 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
                 CloudTexts.StepPimActivated.With(Named(change.Name), new TextValue("lasts", Durations.Compact(lasts))),
                 [new StepFact(CloudTexts.StepEnds.With(), Clock(clock.GetUtcNow() + lasts))]),
             ChangeResult.WaitingForApproval => throw new AuthException(CloudTexts.StepPimWaits.With(Named(change.Name)), CloudTexts.StepPimWaitsHint.With()),
-            ChangeResult.AcceptedAnswerUnread or ChangeResult.Failed or ChangeResult.NotAttempted or ChangeResult.Stopped => throw Refused(change.Name, outcome.Problem),
+
+            // The run was cancelled after the plan and before the send: nothing was sent.
+            ChangeResult.Stopped => throw new OperationCanceledException(cancellationToken),
+            ChangeResult.AcceptedAnswerUnread or ChangeResult.Failed or ChangeResult.NotAttempted => throw Refused(change.Name, outcome.Problem),
             _ => throw Refused(change.Name, outcome.Problem),
         };
     }
@@ -119,8 +122,12 @@ public sealed class PimActivateStep(string id, Phrase name, Phrase purpose, IRea
         CloudTexts.StepPimAlready.With(Named(standing.Name)),
         [new StepFact(CloudTexts.StepEnds.With(), standing.Active?.Ends is { } ends ? Clock(ends) : CloudTexts.StepNoEnd.With().ToString())]);
 
+    // A role whose policy requires ticket information gets a hint of its own: the PIM page's asks
+    // for a ticket number, which a runbook has nowhere to give.
     private static AuthException Refused(string role, Problem? problem) =>
-        new(CloudTexts.StepPimRefused.With(Named(role), new TextValue("problem", problem is null ? string.Empty : Shown(problem))));
+        problem is not null && string.Equals(problem.Code, CloudTexts.PimPlanTicket.Id, StringComparison.Ordinal)
+            ? new(CloudTexts.StepPimRefused.With(Named(role), new TextValue("problem", problem.Text)), CloudTexts.StepPimTicketHint.With())
+            : new(CloudTexts.StepPimRefused.With(Named(role), new TextValue("problem", problem is null ? string.Empty : Shown(problem))));
 
     private List<StepFact> Facts()
     {

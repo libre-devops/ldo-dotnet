@@ -11,8 +11,8 @@ namespace LibreDevOps.Ldo.MicrosoftCloud.Entra;
 /// A runbook step that finds the app secrets and certificates, and the Key Vault secrets,
 /// certificates and keys, that have ended or end within a number of days, soonest first,
 /// changing nothing. Anything it finds needs a look: something is about to stop working. A
-/// vault it cannot read is said beside the rest and needs a look too; apps it may not read fail
-/// the step, with what reading them needs.
+/// vault it cannot read is said beside the rest and counted in the summary, and needs a look too;
+/// apps it may not read fail the step, with what reading them needs.
 /// </summary>
 /// <param name="id">The step's id.</param>
 /// <param name="name">Its name.</param>
@@ -77,11 +77,18 @@ public sealed class ExpiryStep(
         StepFact[] failed = [.. items.Failed.Select(failure => new StepFact(CloudTexts.ExpiryStepVaultFailedLabel.With(), CloudTexts.ExpiryStepVaultFailed.Format(new TextValue("vault", failure.Vault), new TextValue("problem", Said(failure.Error)))))];
         TextValue within = new("window", CloudTexts.ExpiryStepDays.FormatCount(Days));
         TextValue[] counts = [within, new TextValue("ended", ended), new TextValue("ending", found.Count - ended)];
-        Phrase said = found.Count switch
+
+        // A vault that could not be read is in the summary too, since a Jira record carries the
+        // summary and not the facts.
+        TextValue unread = new("vaults", CloudTexts.ExpiryStepVaults.FormatCount(failed.Length));
+        Phrase said = (found.Count, failed.Length) switch
         {
-            0 => CloudTexts.ExpiryStepNone.With(within),
-            1 => CloudTexts.ExpiryStepFoundOne.With(counts),
-            _ => CloudTexts.ExpiryStepFoundMany.With([new TextValue("count", found.Count), .. counts]),
+            (0, 0) => CloudTexts.ExpiryStepNone.With(within),
+            (1, 0) => CloudTexts.ExpiryStepFoundOne.With(counts),
+            (_, 0) => CloudTexts.ExpiryStepFoundMany.With([new TextValue("count", found.Count), .. counts]),
+            (0, _) => CloudTexts.ExpiryStepPartNone.With(within, unread),
+            (1, _) => CloudTexts.ExpiryStepPartOne.With([.. counts, unread]),
+            _ => CloudTexts.ExpiryStepPartMany.With([new TextValue("count", found.Count), .. counts, unread]),
         };
         return new StepOutcome(said, failed, new StepTable(Columns, [.. found.Select(row => row.Cells)]), NeedsAttention: found.Count > 0 || failed.Length > 0);
     }

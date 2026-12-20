@@ -59,6 +59,46 @@ public sealed class AlertReaderTests : IDisposable
         Assert.AreEqual((AlertReader.Most, true), (read.Alerts.Count, read.Capped));
     }
 
+    // 1,001 alerts over two pages, the one wanted the oldest: it is chosen before the newest are
+    // kept, and every alert was read, so nothing was left out.
+    [TestMethod]
+    public async Task What_is_wanted_is_chosen_before_the_newest_are_kept()
+    {
+        network
+            .Answer(HttpStatusCode.OK, Page(AlertReader.Most, "Informational", "2026-12-16T09:00:00Z", next: true))
+            .Answer(HttpStatusCode.OK, $$"""{"value": [{{Alert("oldest", "2026-12-15T10:00:00Z", "High")}}]}""");
+
+        AlertList read = await reader.ReadAsync(TimeSpan.FromDays(1), alert => alert.Severity is "High", CancellationToken.None);
+
+        Assert.AreEqual(("oldest", false), (read.Alerts.Single().Id, read.Capped));
+        Assert.AreEqual(2, network.Sent.Count);
+    }
+
+    // More wanted than are kept, read over two pages: the newest are kept and the read says there are more.
+    [TestMethod]
+    public async Task More_wanted_than_are_kept_says_there_are_more()
+    {
+        network
+            .Answer(HttpStatusCode.OK, Page(AlertReader.Most, "High", "2026-12-16T09:00:00Z", next: true))
+            .Answer(HttpStatusCode.OK, $$"""{"value": [{{Alert("oldest", "2026-12-15T10:00:00Z", "High")}}]}""");
+
+        AlertList read = await reader.ReadAsync(TimeSpan.FromDays(1), alert => alert.Severity is "High", CancellationToken.None);
+
+        Assert.AreEqual((AlertReader.Most, true), (read.Alerts.Count, read.Capped));
+        Assert.IsFalse(read.Alerts.Any(alert => alert.Id == "oldest"), "The newest are kept.");
+    }
+
+    // One full page with no next one may be all Defender gave: however few are wanted, there may be more.
+    [TestMethod]
+    public async Task A_full_page_with_no_next_one_may_have_left_some_out_however_few_are_wanted()
+    {
+        network.Answer(HttpStatusCode.OK, Page(AlertReader.Most, "Informational", "2026-12-16T09:00:00Z", next: false));
+
+        AlertList read = await reader.ReadAsync(TimeSpan.FromDays(1), alert => alert.Severity is "High", CancellationToken.None);
+
+        Assert.AreEqual((0, true), (read.Alerts.Count, read.Capped));
+    }
+
     [TestMethod]
     public async Task A_refusal_says_what_reading_alerts_needs()
     {
@@ -79,8 +119,21 @@ public sealed class AlertReaderTests : IDisposable
         Assert.IsEmpty(network.Sent);
     }
 
-    private static string Alert(string id, string? created) =>
+    private static string Alert(string id, string? created, string severity = "Low") =>
         created is null
-            ? $$"""{"id": "{{id}}", "title": "t", "severity": "Low", "status": "New"}"""
-            : $$"""{"id": "{{id}}", "title": "t", "severity": "Low", "status": "New", "alertCreationTime": "{{created}}"}""";
+            ? $$"""{"id": "{{id}}", "title": "t", "severity": "{{severity}}", "status": "New"}"""
+            : $$"""{"id": "{{id}}", "title": "t", "severity": "{{severity}}", "status": "New", "alertCreationTime": "{{created}}"}""";
+
+    // A page of alerts of one severity, raised at one time, and the address of the next page if there is one.
+    private static string Page(int count, string severity, string created, bool next)
+    {
+        StringBuilder items = new();
+        for (int index = 0; index < count; index++)
+        {
+            _ = items.Append(index == 0 ? string.Empty : ",").Append(Alert(index.ToString(CultureInfo.InvariantCulture), created, severity));
+        }
+
+        string link = next ? """, "@odata.nextLink": "https://api.securitycenter.microsoft.com/api/alerts?$skiptoken=page2" """ : string.Empty;
+        return $$"""{"value": [{{items}}]{{link}}}""";
+    }
 }

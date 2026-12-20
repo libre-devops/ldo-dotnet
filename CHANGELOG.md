@@ -11,6 +11,17 @@
   day when it was cut, so the next day's run found the same summary and raised nothing.
 - Runbooks: a run cancelled while a Jira comment or issue was being sent keeps it, and the step
   names the issue, where it showed as cancelled although Jira had taken it.
+- Runbooks: an alerts check chooses by its severity and status before it keeps the newest 1,000,
+  so an open high alert is no longer left out behind a thousand newer ones that are resolved or
+  less severe. A read that may have left some out says so in its summary and never counts as
+  finding none.
+- Runbooks: an approvals check that could not read an area, and an expiry check that could not
+  read a key vault, say so in their summaries, which is what a Jira record carries ("No requests
+  pending your approval in Entra roles and PIM for Groups. Couldn't read Azure roles."). A
+  Defender for Cloud check that finds no subscription says that nothing was checked.
+- Runbooks: a PIM step for a role whose policy requires ticket information says that a runbook
+  can't send one, and to activate the role on the PIM page and re-run from the step. A PIM step
+  cancelled before the activation was sent shows as cancelled, not failed.
 - My runbooks: a Jira comment or issue waits for a stale tables or a Defender for Cloud check
   before it and adds what it found, as it does for the other checks. It used to start beside
   them and leave them out of what it wrote.
