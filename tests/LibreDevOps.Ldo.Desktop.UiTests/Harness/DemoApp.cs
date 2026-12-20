@@ -147,10 +147,7 @@ internal sealed class DemoApp : IDisposable
         AssertRunning($"bringing {element.Current.Name} into sight");
         foreach (AutomationElement scroller in Scrollers(element))
         {
-            if (!ScrolledTo(element, scroller))
-            {
-                Assert.Fail($"{Line(element)} could not be scrolled into sight.");
-            }
+            Assert.IsTrue(ScrolledTo(element, scroller), $"{Line(element)} could not be scrolled into sight.");
         }
 
         return element;
