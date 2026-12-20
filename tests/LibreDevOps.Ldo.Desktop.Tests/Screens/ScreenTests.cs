@@ -2004,6 +2004,9 @@ public sealed class ScreenTests
         public bool HighContrast => false;
 
         public int TextSize => 100;
+
+        // The pictures are of the final look: nothing moves in them.
+        public bool Animates => false;
     }
 
     private sealed class LightWindows : IWindowsLook
@@ -2019,6 +2022,8 @@ public sealed class ScreenTests
         public bool HighContrast => false;
 
         public int TextSize => 100;
+
+        public bool Animates => false;
     }
 
     private static void AssertDrawn(Picture picture)

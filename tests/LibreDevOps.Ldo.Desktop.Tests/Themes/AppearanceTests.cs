@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.Desktop.Markup;
 using LibreDevOps.Ldo.Desktop.Tests.Harness;
 using LibreDevOps.Ldo.Desktop.Themes;
 
@@ -48,6 +49,27 @@ public sealed class AppearanceTests
         Assert.AreEqual((Theme.Dark, true), (look.Drawn, appearance.TitleBar.Dark));
         Assert.AreEqual(Palettes.For(Theme.Dark, CodeColours.App)["Bg.Raised"], Hex(card.Background));
         Assert.AreEqual(2, painted);
+    });
+
+    [TestMethod]
+    public void Things_move_only_while_windows_lets_them_and_stop_when_it_no_longer_does() => UiThreadHost.Run(() =>
+    {
+        (Border page, _) = Drawn();
+        FakeWindows windows = new() { Animates = true };
+        using Appearance appearance = new(page.Resources, windows);
+        try
+        {
+            appearance.Follow(new AppearanceViewModel());
+            Assert.IsTrue(Motion.IsOn);
+
+            windows.Animates = false;
+            windows.Change();
+            Assert.IsFalse(Motion.IsOn);
+        }
+        finally
+        {
+            Motion.IsOn = false;
+        }
     });
 
     [TestMethod]
@@ -214,6 +236,8 @@ public sealed class AppearanceTests
         public bool HighContrast { get; set; }
 
         public int TextSize { get; set; } = 100;
+
+        public bool Animates { get; set; }
 
         public void Change() => Changed?.Invoke(this, EventArgs.Empty);
     }

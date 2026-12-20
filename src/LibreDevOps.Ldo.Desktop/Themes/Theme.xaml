@@ -226,7 +226,10 @@
     </Setter>
   </Style>
 
-  <!-- Buttons -->
+  <!-- Buttons. The hover and pressed looks are layers over the button's own, of the same shape,
+       that fade in and out (Markup/Motion.cs): a theme's colour cannot be eased itself, since every
+       view shares it and the theme can change. The last layer draws no line, and keeps the words
+       inside the edge. -->
   <Style x:Key="Button.Primary" TargetType="Button">
     <Setter Property="Background" Value="{DynamicResource Accent.Fill}" />
     <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}" />
@@ -241,15 +244,20 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Frame" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
+          <Grid x:Name="Frame">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" />
+            <Border x:Name="Hover" m:Motion.Opacity="0" Background="{DynamicResource Accent.Fill.Hover}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" />
+            <Border x:Name="Press" m:Motion.Opacity="0" Background="{DynamicResource Accent.Fill.Pressed}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" />
+            <Border Padding="{TemplateBinding Padding}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Accent.Fill.Hover}" />
+              <Setter TargetName="Hover" Property="m:Motion.Opacity" Value="1" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Accent.Fill.Pressed}" />
+              <Setter TargetName="Press" Property="m:Motion.Opacity" Value="1" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Frame" Property="Opacity" Value="0.45" />
@@ -274,13 +282,16 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Frame" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
+          <Grid x:Name="Frame">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" />
+            <Border x:Name="Hover" m:Motion.Opacity="0" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="6" />
+            <Border Padding="{TemplateBinding Padding}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+              <Setter TargetName="Hover" Property="m:Motion.Opacity" Value="1" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Frame" Property="Opacity" Value="0.45" />
@@ -428,7 +439,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
-          <Border Padding="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+          <Border Padding="4" m:Motion.Appear="True" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
           </Border>
         </ControlTemplate>
@@ -458,24 +469,33 @@
     </Setter>
   </Style>
 
-  <!-- A chip that shows or hides something, or picks one of a few: filled in the accent's tint while on -->
+  <!-- A chip that shows or hides something, or picks one of a few: filled in the accent's tint while
+       on. The hover and chosen looks lie over its own, as a button's do, and fade in and out. -->
   <Style x:Key="Chip" TargetType="ToggleButton">
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="Chip" Padding="12,4" VerticalAlignment="Center" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
-            <ContentPresenter TextElement.FontSize="{DynamicResource Size.12}" TextElement.Foreground="{TemplateBinding Foreground}" />
-          </Border>
+          <Grid VerticalAlignment="Center">
+            <Border x:Name="Chip" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border x:Name="Hover" m:Motion.Opacity="0" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border x:Name="On" m:Motion.Opacity="0" Background="{DynamicResource Accent.Tint}" BorderBrush="{DynamicResource Accent.Fill}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border Padding="12,4" BorderThickness="1">
+              <ContentPresenter TextElement.FontSize="{DynamicResource Size.12}" TextElement.Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Hover" Property="m:Motion.Opacity" Value="1" />
+            </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Accent.Tint}" />
-              <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Accent.Fill}" />
+              <Setter TargetName="On" Property="m:Motion.Opacity" Value="1" />
               <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+              <Setter TargetName="On" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -569,7 +589,7 @@
             </ToggleButton>
             <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" IsHitTestVisible="False" />
             <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" PopupAnimation="None">
-              <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Margin="0,4,0,0" Padding="4" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8">
+              <Border MinWidth="{TemplateBinding ActualWidth}" m:Motion.Appear="True" MaxHeight="{TemplateBinding MaxDropDownHeight}" Margin="0,4,0,0" Padding="4" Background="{DynamicResource Bg.Raised}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8">
                 <ScrollViewer>
                   <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
                 </ScrollViewer>
@@ -594,17 +614,25 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Chip" Padding="12,5" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}">
-            <ContentPresenter TextElement.FontSize="{DynamicResource Size.12.5}" TextElement.Foreground="{TemplateBinding Foreground}" />
-          </Border>
+          <Grid>
+            <Border x:Name="Chip" Background="Transparent" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border x:Name="Hover" m:Motion.Opacity="0" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border x:Name="On" m:Motion.Opacity="0" Background="{DynamicResource Accent.Tint}" BorderBrush="{DynamicResource Accent.Fill}" BorderThickness="1" CornerRadius="{StaticResource Corner.Tag}" />
+            <Border Padding="12,5" BorderThickness="1">
+              <ContentPresenter TextElement.FontSize="{DynamicResource Size.12.5}" TextElement.Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Hover" Property="m:Motion.Opacity" Value="1" />
+            </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Accent.Tint}" />
-              <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Accent.Fill}" />
+              <Setter TargetName="On" Property="m:Motion.Opacity" Value="1" />
               <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+              <Setter TargetName="On" Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -762,7 +790,9 @@
     <Setter Property="Height" Value="12" />
   </Style>
 
-  <!-- A line of the rail: a page, or a group that opens and closes. The page on show has the bar -->
+  <!-- A line of the rail: a page, or a group that opens and closes. The page on show has the bar.
+       Its ground and its bar fade in and out (Markup/Motion.cs), so the page on show moves down the
+       rail softly; a ground at no opacity still takes the pointer. -->
   <Style x:Key="Rail.Row" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
     <Setter Property="Margin" Value="0,1" />
@@ -773,21 +803,22 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Grid MinHeight="34">
-            <Border x:Name="Back" Background="Transparent" CornerRadius="6" />
-            <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" Background="{DynamicResource Accent}" CornerRadius="1.5" Visibility="Collapsed" />
+            <Border x:Name="Back" m:Motion.Opacity="0" Background="{DynamicResource Bg.Subtle}" CornerRadius="6" />
+            <Border x:Name="Bar" Width="3" Height="16" HorizontalAlignment="Left" m:Motion.Opacity="0" Background="{DynamicResource Accent}" CornerRadius="1.5" />
             <ContentPresenter Margin="14,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Back" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+              <Setter TargetName="Back" Property="m:Motion.Opacity" Value="1" />
             </Trigger>
             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-              <Setter TargetName="Back" Property="Background" Value="{DynamicResource Bg.Subtle}" />
-              <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Back" Property="m:Motion.Opacity" Value="1" />
+              <Setter TargetName="Bar" Property="m:Motion.Opacity" Value="1" />
               <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
             </DataTrigger>
             <!-- Where a runbook being dragged would go if dropped -->
             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+              <Setter TargetName="Back" Property="m:Motion.Opacity" Value="1" />
               <Setter TargetName="Back" Property="Background" Value="{DynamicResource Accent.Tint}" />
               <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource Accent}" />
               <Setter TargetName="Back" Property="BorderThickness" Value="1" />

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A little motion, as Windows allows: buttons, chips and the rail ease to their hover, pressed and
+  chosen looks (a chip gains a hover edge); a page, a chosen step, the command palette, the
+  profile picker, menus, drop-downs, the (?) and notes fade in as they open; and the dot of a
+  sign-in being checked, a running step's mark and a busy page's dot breathe while it lasts. With
+  Windows' animation effects off, or over Remote Desktop, nothing moves.
 - My runbooks draws the runbook being built as a workflow across the top of the page, as a
   runbook's own page does: a box for each step in the column it runs in, with arrows from the
   steps it waits for. It is drawn from what Save writes, so it shows the order the runbook will

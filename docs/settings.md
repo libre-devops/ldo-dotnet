@@ -33,6 +33,10 @@ A change shows at once, the title bar included. While one of Windows' contrast t
 (Accessibility, Contrast themes), the app is drawn in that theme's colours whatever is chosen,
 and the choices wait until it is off.
 
+The app's few movements (a button easing to its hover colour, a page fading in, a dot breathing
+while a sign-in is checked) follow Windows' own setting (Accessibility, Visual effects, Animation
+effects): with it off, or over Remote Desktop, nothing moves and everything is drawn at once.
+
 ## Times
 
 | Times | What it is |

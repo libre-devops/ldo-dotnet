@@ -22,7 +22,7 @@ public sealed class DesktopApp : Application
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = theme });
 
         // The dark, until the look the person chose is followed (Program): a test's views, which
-        // never ask Windows, are always drawn the same.
+        // never ask Windows, are always drawn the same. Nothing moves until then either (Motion).
         Appearance.Paint(Resources, Palettes.For(Theme.Dark, CodeColours.App));
         Appearance.PaintText(Resources, textFont: null, codeFont: null, size: 100);
     }

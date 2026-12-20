@@ -843,7 +843,7 @@
                             </Button>
                           </StackPanel>
                         </Grid>
-                        <StackPanel Margin="62,2,8,6" Visibility="{Binding IsSelected, Converter={StaticResource Show.WhenTrue}}">
+                        <StackPanel Margin="62,2,8,6" m:Motion.Appear="True" Visibility="{Binding IsSelected, Converter={StaticResource Show.WhenTrue}}">
                           <ContentControl Content="{Binding}" Focusable="False" />
                           <!-- What the step runs only if: a step before it, then what is asked of it -->
                           <Grid Style="{StaticResource Field}" Visibility="{Binding ShowsOnlyIf, Converter={StaticResource Show.WhenTrue}}">

@@ -9,7 +9,7 @@
     <TextBlock VerticalAlignment="Center" Style="{StaticResource Text.Title}" Text="{Binding Title, ElementName=Root}" />
     <ToggleButton x:Name="AboutButton" Margin="10,2,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="PageAbout" AutomationProperties.HelpText="{Binding About, ElementName=Root}" AutomationProperties.Name="{m:Text page.about}" Content="?" Style="{StaticResource About}" ToolTip="{m:Text page.about}" Visibility="{Binding About, ElementName=Root, Converter={StaticResource Show.WhenSaid}}" />
     <Popup x:Name="AboutPopup" AllowsTransparency="True" Closed="OnAboutClosed" IsOpen="{Binding IsChecked, ElementName=AboutButton, Mode=TwoWay}" Opened="OnAboutOpened" Placement="Bottom" PlacementTarget="{Binding ElementName=AboutButton}" PopupAnimation="None" StaysOpen="False" VerticalOffset="6">
-      <Border MaxWidth="{DynamicResource Width.460}" Margin="0,0,8,8" Padding="14,10,14,12" Style="{StaticResource Card}">
+      <Border MaxWidth="{DynamicResource Width.460}" Margin="0,0,8,8" Padding="14,10,14,12" m:Motion.Appear="True" Style="{StaticResource Card}">
         <StackPanel>
           <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text page.about}" />
           <TextBlock Margin="0,6,0,0" AutomationProperties.AutomationId="PageAboutText" Style="{StaticResource Text.Body}" Text="{Binding About, ElementName=Root}" TextWrapping="Wrap" />

@@ -218,6 +218,13 @@ and Jira all day. Every label should be a word they already know from those prod
   text. Anything holding words takes a MinHeight, not a Height (a row: `Height="Auto"` and a
   MinHeight), so larger text grows it rather than being cut off. Tests check the views. A
   scroller that only goes sideways inside a page takes `m:Wheel.PassOn`, or it keeps the wheel.
+- Anything that moves goes through `m:Motion` (`Markup/Motion.cs`): `Motion.Opacity` on a
+  template's overlay for a look that eases in, `EnterOn`, `Appear` and `Rise` for a page or a
+  panel coming in, `Pulse` for a dot while something is under way. Never a `Storyboard` or a
+  `BeginAnimation` in a view, and only opacity and a few pixels of a transform, never a size or a
+  colour. It is on only while Windows' animation effects are (and never over Remote Desktop), and
+  off in every test and picture. `SetCurrentValue` does not stick on a property that is being
+  animated: `Motion` sets the element's own value.
 - `dotnet format` fills in a missing interface member with one that throws
   NotImplementedException, and the build then passes: a test fails on any left.
 - A `TextBlock` made of `Run`s has an empty `Text`: a trigger or converter on `Text` would hide

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using LibreDevOps.Ldo.App.Settings;
+using LibreDevOps.Ldo.Desktop.Markup;
 
 namespace LibreDevOps.Ldo.Desktop.Themes;
 
@@ -10,7 +11,7 @@ namespace LibreDevOps.Ldo.Desktop.Themes;
 /// Draws the app in the look chosen. It gives each colour's name its brush, each font's name its
 /// font and each size its size in the application's resources, which every view takes by
 /// DynamicResource, so a change shows at once; and it follows Windows (light or dark apps, a
-/// contrast theme, its text size) as that changes.
+/// contrast theme, its text size, whether things may move) as that changes.
 /// </summary>
 public sealed class Appearance : IDisposable
 {
@@ -164,9 +165,10 @@ public sealed class Appearance : IDisposable
         return colours;
     }
 
-    /// <summary>Draws the look followed, as Windows is set now.</summary>
+    /// <summary>Draws the look followed, as Windows is set now, and moves things only as Windows allows.</summary>
     public void Paint()
     {
+        Motion.IsOn = windows.Animates;
         if (look is null)
         {
             return;

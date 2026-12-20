@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using LibreDevOps.Ldo.Desktop.Markup;
 using Microsoft.Win32;
 
 namespace LibreDevOps.Ldo.Desktop.Themes;
@@ -18,6 +19,12 @@ public interface IWindowsLook
 
     /// <summary>Windows' own text size (Accessibility, Text size), in percent: 100 to 225.</summary>
     int TextSize { get; }
+
+    /// <summary>
+    /// Whether Windows lets apps move things: its animation effects (Accessibility, Visual effects)
+    /// on, and the app not shown over Remote Desktop.
+    /// </summary>
+    bool Animates { get; }
 }
 
 /// <summary>Reads what Windows is set to, and says when the person changes it.</summary>
@@ -62,6 +69,9 @@ public sealed class WindowsLook : IWindowsLook, IDisposable
             return key?.GetValue("TextScaleFactor") is int size ? Math.Clamp(size, 100, 225) : 100;
         }
     }
+
+    /// <inheritdoc />
+    public bool Animates => Motion.Allowed(SystemParameters.ClientAreaAnimation, SystemParameters.IsRemoteSession);
 
     /// <inheritdoc />
     public void Dispose() => SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;

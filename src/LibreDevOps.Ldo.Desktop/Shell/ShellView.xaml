@@ -180,16 +180,17 @@
                     <Style TargetType="Ellipse">
                       <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                       <Style.Triggers>
-                        <DataTrigger Binding="{Binding Jira.Tone}" Value="Busy">
+                        <DataTrigger Binding="{Binding Jira.Tone}" Value="{x:Static shell:SignInTone.Busy}">
                           <Setter Property="Fill" Value="{DynamicResource Accent}" />
+                          <Setter Property="m:Motion.Pulse" Value="True" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding Jira.Tone}" Value="Good">
+                        <DataTrigger Binding="{Binding Jira.Tone}" Value="{x:Static shell:SignInTone.Good}">
                           <Setter Property="Fill" Value="{DynamicResource Success.Text}" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding Jira.Tone}" Value="Attention">
+                        <DataTrigger Binding="{Binding Jira.Tone}" Value="{x:Static shell:SignInTone.Attention}">
                           <Setter Property="Fill" Value="{DynamicResource Warning.Text}" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding Jira.Tone}" Value="Bad">
+                        <DataTrigger Binding="{Binding Jira.Tone}" Value="{x:Static shell:SignInTone.Bad}">
                           <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                         </DataTrigger>
                       </Style.Triggers>
@@ -216,16 +217,17 @@
                     <Style TargetType="Ellipse">
                       <Setter Property="Fill" Value="{DynamicResource Text.Muted}" />
                       <Style.Triggers>
-                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="Busy">
+                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="{x:Static shell:SignInTone.Busy}">
                           <Setter Property="Fill" Value="{DynamicResource Accent}" />
+                          <Setter Property="m:Motion.Pulse" Value="True" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="Good">
+                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="{x:Static shell:SignInTone.Good}">
                           <Setter Property="Fill" Value="{DynamicResource Success.Text}" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="Attention">
+                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="{x:Static shell:SignInTone.Attention}">
                           <Setter Property="Fill" Value="{DynamicResource Warning.Text}" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="Bad">
+                        <DataTrigger Binding="{Binding SignIn.Tone}" Value="{x:Static shell:SignInTone.Bad}">
                           <Setter Property="Fill" Value="{DynamicResource Danger.Text}" />
                         </DataTrigger>
                       </Style.Triggers>
@@ -293,6 +295,7 @@
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Busy}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Accent}" />
+                    <Setter TargetName="Dot" Property="m:Motion.Pulse" Value="True" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Page.Mark}" Value="{x:Static shell:PageMark.Good}">
                     <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
@@ -440,8 +443,8 @@
         </ScrollViewer>
       </Border>
 
-      <!-- The page on show -->
-      <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
+      <!-- The page on show. A page chosen fades in, rising a few pixels into place; the one it replaces goes at once -->
+      <ContentControl Grid.Column="1" m:Motion.EnterOn="{Binding CurrentPage}" m:Motion.Rise="6" Content="{Binding CurrentPage}" Focusable="False" />
     </Grid>
 
     <!-- The status bar -->
@@ -505,7 +508,7 @@
       </ItemsControl.Style>
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type shell:ToastViewModel}">
-          <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
+          <shellView:NoteBorder Margin="0,8,0,0" Padding="12,10,6,10" m:Motion.Appear="True" m:Motion.Rise="6" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text}" Background="{DynamicResource Bg.Subtle}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1" CornerRadius="8" IsKeyboardFocusWithinChanged="OnToastFocus" Loaded="OnToastShown" MouseEnter="OnToastPointer" MouseLeave="OnToastPointer">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -533,7 +536,7 @@
     </ItemsControl>
 
     <!-- The command palette, over everything: Ctrl+K or the search pill opens it -->
-    <Grid x:Name="Palette" Grid.RowSpan="3" IsVisibleChanged="OnPaletteShown" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Show.WhenTrue}}">
+    <Grid x:Name="Palette" Grid.RowSpan="3" m:Motion.Appear="True" IsVisibleChanged="OnPaletteShown" Visibility="{Binding Palette.IsOpen, Converter={StaticResource Show.WhenTrue}}">
       <Border Background="{DynamicResource Scrim}" MouseLeftButtonDown="OnPaletteBackdrop" />
       <Border Width="{DynamicResource Width.560}" Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Style="{StaticResource Card}">
         <StackPanel Margin="12">
@@ -568,7 +571,7 @@
     </Grid>
 
     <!-- The profile picker, under the profile button: Ctrl+P or the button opens it -->
-    <Grid x:Name="ProfilePicker" Grid.RowSpan="3" IsVisibleChanged="OnProfilesShown" Visibility="{Binding Profiles.IsOpen, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
+    <Grid x:Name="ProfilePicker" Grid.RowSpan="3" m:Motion.Appear="True" IsVisibleChanged="OnProfilesShown" Visibility="{Binding Profiles.IsOpen, Converter={StaticResource Show.WhenTrue}, FallbackValue=Collapsed}">
       <Border Background="{DynamicResource Scrim.Soft}" MouseLeftButtonDown="OnProfilesBackdrop" />
       <Border Width="{DynamicResource Width.460}" Margin="0,52,12,0" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Card}">
         <StackPanel Margin="12">

@@ -117,6 +117,7 @@
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Running}">
           <Setter TargetName="Mark" Property="Data" Value="{StaticResource Icon.Running}" />
           <Setter TargetName="Mark" Property="Stroke" Value="{DynamicResource Text.Accent}" />
+          <Setter TargetName="Mark" Property="m:Motion.Pulse" Value="True" />
           <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource Text.Accent}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="{x:Static rb:StepState.Succeeded}">
@@ -451,8 +452,9 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="{DynamicResource Column.300}" />
             </Grid.ColumnDefinitions>
+            <!-- Another step chosen fades in -->
             <Border Style="{StaticResource Card}">
-              <ContentControl Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
+              <ContentControl m:Motion.EnterOn="{Binding SelectedStep}" Content="{Binding SelectedStep}" ContentTemplate="{StaticResource Run.Detail}" Focusable="False" />
             </Border>
             <Border x:Name="Kept" Grid.Column="1" Margin="16,0,0,0" Padding="16,12,16,8" Style="{StaticResource Card}">
               <DockPanel>
