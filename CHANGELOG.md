@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Runbooks: a step's table is the Hunting page's results table: columns as wide as their values,
   sideways scrolling, sort by a column, Find in results, Copy value on a right-click, and Save as
