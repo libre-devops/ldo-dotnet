@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
 - Runbooks: a step's name, kind and state are shown whole at the top of its panel at any text
   size, and its buttons go to a second line when there isn't room beside them. The name used to
