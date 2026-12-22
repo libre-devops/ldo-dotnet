@@ -1,0 +1,153 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<MDEResults>
+  <general>
+    <PSlanguageMode displayName="PowerShell Language mode: ">
+      <value>FullLanguage</value>
+    </PSlanguageMode>
+    <scriptVersion displayName="Script Version: ">
+      <value>15Jul2026</value>
+    </scriptVersion>
+    <scriptRunTime displayName="Script RunTime: ">
+      <value>22/12/2026 10:01:47 PM +00:00</value>
+    </scriptRunTime>
+  </general>
+  <devInfo>
+    <deviceName displayName="Device Host Name">
+      <value>lt-con-0101</value>
+    </deviceName>
+    <OSName displayName="Device Operating System">
+      <value>Microsoft Windows 11 Pro</value>
+    </OSName>
+    <OSBuild displayName="OS build number">
+      <value>Microsoft Windows NT 10.0.26100.0.1742</value>
+    </OSBuild>
+    <Edition displayName="OS Edition">
+      <value>Client</value>
+    </Edition>
+    <Architecture displayName="OS Architecture">
+      <value>64-bit</value>
+    </Architecture>
+    <SystemBootTime displayName="SystemBootTime">
+      <value>12/22/2026 20:49:21</value>
+    </SystemBootTime>
+    <SimplifiedConnectivity displayName="Streamlined Connectivity Readiness">
+      <value>This device is not ready for streamlined connectivity. Please update the following components: EDR Sense</value>
+    </SimplifiedConnectivity>
+    <SystemWideProxy displayName="System-wide WinHTTP proxy">
+      <value>    Direct access (no proxy server).</value>
+    </SystemWideProxy>
+  </devInfo>
+  <EDRCompInfo>
+    <SenseServiceStatus displayName="Sense service Status">
+      <value>Stopped</value>
+      <alert>High</alert>
+    </SenseServiceStatus>
+    <SenseStartType displayName="Sense service StartType">
+      <value>Manual</value>
+    </SenseStartType>
+  </EDRCompInfo>
+  <MDEDevConfig>
+    <DomainJoined displayName="Domain Joined">
+      <value>NO</value>
+    </DomainJoined>
+    <AzureADJoined displayName="Azure AD Joined">
+      <value>NO</value>
+    </AzureADJoined>
+    <WorkplaceJoined displayName="Workplace Joined">
+      <value>NO</value>
+    </WorkplaceJoined>
+  </MDEDevConfig>
+  <AVCompInfo>
+    <AVPlatformVersion displayName="Defender AV Platform Version">
+      <value>4.18.26110.10</value>
+      <alert>None</alert>
+    </AVPlatformVersion>
+    <AVSignatureVersion displayName="Defender AV Security Intelligence Version">
+      <value>1.467.127.0</value>
+      <alert>None</alert>
+    </AVSignatureVersion>
+    <AVEngineVersion displayName="Defender AV engine Version">
+      <value>1.1.26110.12</value>
+      <alert>None</alert>
+    </AVEngineVersion>
+    <DefenderState displayName="Defender Is Tamper Protected">
+      <value>True</value>
+      <alert>None</alert>
+    </DefenderState>
+    <DefenderState displayName="Defender Tamper Protection Source">
+      <value>Signatures</value>
+    </DefenderState>
+    <DefenderState displayName="Defender Is Tamper Protection Exclusions Enabled">
+      <value>False</value>
+    </DefenderState>
+    <NetworkProtectionState displayName="Defender Network Protection Mode">
+      <value>Log Mode</value>
+    </NetworkProtectionState>
+    <DisableAntiSpyware displayName="DisableAntiSpyware">
+      <value>0</value>
+      <alert>None</alert>
+    </DisableAntiSpyware>
+    <SmartLockerMode displayName="SmartLockerMode">
+      <value>1</value>
+      <alert>None</alert>
+    </SmartLockerMode>
+  </AVCompInfo>
+  <events>
+    <event id="131001">
+      <severity>Warning</severity>
+      <category>Connectivity</category>
+      <check>EDRCloud</check>
+      <checkresult>EDR Cloud checks have not run successfully.</checkresult>
+      <guidance>Ensure PsExec is not blocked in your environment and then try again.&lt;br&gt; If you cannot allow PsExec to be run in your environment due to security reasons, then you can try log collection via Live Response as explained here: &lt;a target='_blank' href='https://docs.microsoft.com/windows/security/threat-protection/microsoft-defender-atp/troubleshoot-collect-support-log'&gt;LiveAnalyzer&lt;/a&gt;</guidance>
+    </event>
+    <event id="131020">
+      <severity>Warning</severity>
+      <category>Connectivity</category>
+      <check>Streamlined Connectivity</check>
+      <checkresult>Device is not ready to support streamlined connectivity. &lt;br&gt;The following components do not match the minimum required version: &lt;br&gt;EDR Sense</checkresult>
+      <guidance>Please review prerequisites to enable streamlined connectivity. &lt;br&gt;For more information refer to &lt;a target='_blank' href='https://go.microsoft.com/fwlink/?linkid=2249492'&gt;prerequisites&lt;/a&gt;.</guidance>
+    </event>
+    <event id="130011">
+      <severity>Informational</severity>
+      <category>Connectivity</category>
+      <check>AVCloud</check>
+      <checkresult>Test connection to the Microsoft Defender Antivirus cloud service completed successfully.</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="130012">
+      <severity>Informational</severity>
+      <category>Connectivity</category>
+      <check>AVCloud</check>
+      <checkresult>Current network connection is not metered.</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="130010">
+      <severity>Informational</severity>
+      <category>Connectivity</category>
+      <check>CertRevocation</check>
+      <checkresult>Certificate validation for the Defender for Endpoint cloud service completed successfully.</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="110005">
+      <severity>Informational</severity>
+      <category>Environment</category>
+      <check>CheckPPL</check>
+      <checkresult>The sensor on this device is PPL protected as expected</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="132029">
+      <severity>Error</severity>
+      <category>Connectivity</category>
+      <check>NetworkProtection</check>
+      <checkresult>SmartScreen Service test failed</checkresult>
+      <guidance>The Smartscreen service is unavailable or returns the wrong query result.</guidance>
+    </event>
+    <event id="122047">
+      <severity>Warning</severity>
+      <category>Configuration</category>
+      <check>NetworkProtection</check>
+      <checkresult>Basic URL test failed</checkresult>
+      <guidance>NetworkProtection component is disabled or failed URL check test. This may indicate a presence of a network redirector (Ex: Cisco Umbrella).</guidance>
+    </event>
+  </events>
+</MDEResults>

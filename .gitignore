@@ -19,3 +19,6 @@ BenchmarkDotNet.Artifacts/
 *.tfstate
 *.tfstate.*
 *.tfplan
+# Local lab files with real device or tenant details (such as MDE Client Analyzer zips): kept here
+# to find, never committed
+/lab/

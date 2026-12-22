@@ -16,5 +16,7 @@
     <EmbeddedResource Include="Defender/Pivot/*.kql" LogicalName="pivot-%(Filename).kql" />
     <!-- Written by ldo-cli's own export_rules over its made-up rules, so the two export the same files. -->
     <EmbeddedResource Include="Detections/export-cases.json" LogicalName="export-cases.json" />
+    <!-- Two real analyzers' results XML, byte for byte (see Analyzer/Results/README.md). -->
+    <EmbeddedResource Include="Analyzer/Results/*.xml" LogicalName="analyzer-%(Filename).xml" />
   </ItemGroup>
 </Project>

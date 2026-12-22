@@ -139,6 +139,34 @@ public sealed class AnalyzerReaderTests : IDisposable
     public void A_mac_is_a_mac() => Assert.AreEqual("macos", AnalyzerReader.Read(LinuxZip(catalogue: true, MacXml)).Platform);
 
     [TestMethod]
+    public void A_real_windows_result_reads_with_its_byte_order_mark_and_its_line_endings()
+    {
+        AnalyzerReport report = AnalyzerReader.Parse(RealResult("windows-not-onboarded"), "MDEClientAnalyzer.xml");
+
+        Assert.AreEqual(("windows", "lt-con-0101", "15Jul2026"), (report.Platform, report.Host, report.AnalyzerVersion));
+        Assert.AreEqual("22/12/2026 10:01:47 PM +00:00", report.RunAt, "As the analyzer wrote it, in the device's own date format.");
+        Assert.AreEqual("General Device EDR Configuration Antivirus", string.Join(' ', report.Facts.Select(fact => fact.Section).Distinct()));
+        Assert.AreEqual(25, report.Facts.Count);
+        AnalyzerFact sense = report.Facts.Single(fact => fact.Section == "EDR" && fact.Value == "Stopped");
+        Assert.AreEqual("High", sense.Alert);
+        Assert.AreEqual("132029 131001 131020 122047 130011 130012 130010 110005", string.Join(' ', report.Findings.Select(finding => finding.Id)));
+        Assert.AreEqual((1, 3, 4), (report.Count("error"), report.Count("warning"), report.Count("informational")));
+        Assert.AreEqual(("NetworkProtection", "SmartScreen Service test failed"), (report.Findings[0].Check, report.Findings[0].Result));
+    }
+
+    [TestMethod]
+    public void A_real_linux_result_with_no_device_details_still_reads()
+    {
+        AnalyzerReport report = AnalyzerReader.Parse(RealResult("linux-not-onboarded"), "mde.xml");
+
+        Assert.AreEqual(("linux", string.Empty, "1.10.2.161332550"), (report.Platform, report.Host, report.AnalyzerVersion));
+        Assert.AreEqual("2026-12-22T22:00:09.407636+00:00", report.RunAt);
+        Assert.AreEqual(2, report.Facts.Count, "Only the script's own facts: the device's details are empty.");
+        Assert.AreEqual("321035 330002 330005 330008 310002", string.Join(' ', report.Findings.Select(finding => finding.Id)));
+        Assert.AreEqual(("warning", "Anti-spoofing"), (report.Findings[0].Severity, report.Findings[0].Check));
+    }
+
+    [TestMethod]
     public void An_unpacked_folder_or_the_xml_itself_reads_the_same()
     {
         string windows = Path.Join(folder, "MDEClientAnalyzerResult", "SystemInfoLogs");
@@ -255,5 +283,14 @@ public sealed class AnalyzerReaderTests : IDisposable
         }
 
         return path;
+    }
+
+    // One of the real results in Analyzer/Results, embedded byte for byte.
+    private static byte[] RealResult(string name)
+    {
+        using Stream stream = typeof(AnalyzerReaderTests).Assembly.GetManifestResourceStream($"analyzer-{name}.xml")!;
+        using MemoryStream copy = new();
+        stream.CopyTo(copy);
+        return copy.ToArray();
     }
 }

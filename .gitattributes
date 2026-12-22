@@ -2,3 +2,6 @@
 *.sh text eol=lf
 *.png binary
 *.ico binary
+
+# Real analyzer results, kept byte for byte (BOM and CRLF included).
+tests/LibreDevOps.Ldo.MicrosoftCloud.Tests/Analyzer/Results/*.xml -text
