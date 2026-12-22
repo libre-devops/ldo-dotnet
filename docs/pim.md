@@ -4,6 +4,10 @@ The PIM page lists your Privileged Identity Management roles in Azure, Entra and
 read for the profile that is open. Nothing is read until the page asks, and a refresh reads all
 three areas side by side; an area that cannot be read says why, and the others are still shown.
 
+On a new test tenant there is nothing to list until you are eligible for something:
+[`deploy/pim-demo`](../deploy/pim-demo/README.md) makes some eligibilities in all three areas, for
+roles that can only read.
+
 ## Tabs
 
 | Tab | What it lists |
