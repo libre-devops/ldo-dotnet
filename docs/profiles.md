@@ -131,6 +131,7 @@ one says which.
 | API | Delegated permission | What uses it |
 |---|---|---|
 | Microsoft Graph | `SecurityIncident.Read.All` | Incidents (`SecurityIncident.ReadWrite.All` to change them) |
+| Microsoft Graph | `SecurityAlert.Read.All` | A runbook's `alerts` step with `source` `all` |
 | Microsoft Graph | `ThreatHunting.Read.All` | Hunting in Defender XDR, Pivot, Timeline, the device checks' antivirus versions |
 | Microsoft Graph | `CustomDetection.Read.All` | Detections |
 | Microsoft Graph | `CaseManagement.Read.All` | Cases |
@@ -140,7 +141,7 @@ one says which.
 | Microsoft Graph | `Application.Read.All` | Expiry, and the apps named in a Conditional Access policy |
 | Microsoft Graph | `RoleManagement.Read.Directory`, `RoleAssignmentSchedule.ReadWrite.Directory` | PIM for Entra roles: reading them, and activating or approving |
 | Microsoft Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `RoleManagementPolicy.Read.AzureADGroup` | PIM for Groups: reading them and their policies, and activating or approving |
-| WindowsDefenderATP | `Machine.Read`, `Alert.Read`, `Vulnerability.Read`, `Ti.ReadWrite` | Devices, Alerts, a device's vulnerabilities, Indicators |
+| WindowsDefenderATP | `Machine.Read`, `Alert.Read`, `Vulnerability.Read`, `Ti.ReadWrite` | Devices, Alerts, a device's vulnerabilities, Indicators (Defender has no delegated permission that only reads them) |
 | Azure Service Management | `user_impersonation` | PIM for Azure roles, Defender for Cloud, finding a workspace |
 | Log Analytics API | `Data.Read` | Hunting in a workspace, Stale tables |
 | Azure Key Vault | `user_impersonation` | Expiry, for the profile's `vaults` |

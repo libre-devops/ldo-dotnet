@@ -176,6 +176,8 @@ just screens       # draw every page off screen, with no window, and list the pi
 
 - [Profiles](docs/profiles.md): the tenants the app signs in to, the first profile, running on
   your own tenant with the permissions an app registration needs, and switching between them.
+- [Trying it on a test tenant](deploy/README.md): what each page needs in a new tenant, and the
+  Terraform that makes some of it.
 - [Runbooks](docs/runbooks.md): the day's checks, written in the settings file or built on the
   My runbooks page, and the Setup check.
 - [Incidents](docs/incidents.md): Defender XDR's queue, what it shows, changing incidents, and

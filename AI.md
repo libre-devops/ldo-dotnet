@@ -97,8 +97,8 @@ tests/                               one test project for each, Testing (shared 
 external/                            Microsoft's KQL parser from its source: a submodule, outside the solution
 benchmarks/                          outside the solution
 eng/                                 scripts the justfile uses
-deploy/                              Terraform for a test tenant: the browser sign-in's app registration, PIM demo
-                                     data. Outside the solution
+deploy/                              Terraform for a test tenant: the browser sign-in's app registration, PIM and
+                                     Conditional Access demo data, and what each page needs. Outside the solution
 ```
 
 Transitive project references are off: a project names every project it uses. Core

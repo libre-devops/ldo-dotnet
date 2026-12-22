@@ -13,6 +13,7 @@ locals {
     "offline_access",
     "User.Read",
     "SecurityIncident.Read.All",               # Incidents
+    "SecurityAlert.Read.All",                  # A runbook's alerts from every service
     "ThreatHunting.Read.All",                  # Hunting in Defender XDR, Pivot, Timeline
     "CustomDetection.Read.All",                # Detections
     "CaseManagement.Read.All",                 # Cases

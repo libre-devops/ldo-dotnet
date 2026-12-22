@@ -9,7 +9,8 @@ Terraform that makes the app registration a profile with `"auth": "interactive"`
 - every delegated read permission in the Profiles table, with admin consent for every user;
 - with `write_permissions = true`, the write ones as well: `SecurityIncident.ReadWrite.All`,
   `RoleAssignmentSchedule.ReadWrite.Directory`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`
-  and Defender for Endpoint's `Ti.ReadWrite`;
+  and Defender for Endpoint's `Ti.ReadWrite`, which the Indicators page needs even to read, as
+  Defender has no delegated permission that only reads indicators;
 - you, the person applying it, as the registration's owner.
 
 Every permission is delegated, so the app can do no more than the person signed in.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The app registration's Terraform asks for Graph's `SecurityAlert.Read.All`, which a runbook's
+  `alerts` step reading every service's alerts needs; Profiles lists it too.
+- `deploy/conditional-access-demo` makes a Conditional Access policy for a test tenant, and
+  `deploy/pim-demo` some PIM eligibilities; `deploy/README.md` says what each page needs in a
+  test tenant and where it comes from.
 - Profiles: the app registration a browser sign-in needs can be made with Terraform, from
   `deploy/app-registration`: a public client with no secret and every read permission the app
   uses, with admin consent, and the write ones too when asked for. See Profiles.
