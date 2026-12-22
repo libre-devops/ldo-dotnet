@@ -2,6 +2,7 @@ using LibreDevOps.Ldo.App.Pim;
 using LibreDevOps.Ldo.App.Shell;
 using LibreDevOps.Ldo.Demo;
 using LibreDevOps.Ldo.Demo.Network;
+using LibreDevOps.Ldo.Demo.SignIn;
 using LibreDevOps.Ldo.MicrosoftCloud;
 using LibreDevOps.Ldo.MicrosoftCloud.Pim;
 using Microsoft.Extensions.Time.Testing;
@@ -13,17 +14,20 @@ public sealed class PimRequestViewModelTests : IDisposable
 {
     private readonly FakeTimeProvider clock = new(PimPages.Morning);
     private readonly DemoNetwork network;
+    private readonly PoliciesRefused transport;
     private readonly ProfileSessions sessions;
 
     public PimRequestViewModelTests()
     {
         network = new DemoNetwork(clock, strict: true);
-        sessions = new ProfileSessions(DemoTenant.Parts(clock, network));
+        transport = new PoliciesRefused(network);
+        sessions = new ProfileSessions(new EngineParts { Clock = clock, Transport = transport, Credentials = new DemoCredentials(clock, network.Me), UserAgent = "ldo-dotnet/test" });
     }
 
     public void Dispose()
     {
         sessions.Dispose();
+        transport.Dispose();
         network.Dispose();
     }
 
@@ -174,6 +178,97 @@ public sealed class PimRequestViewModelTests : IDisposable
     }
 
     [TestMethod]
+    public async Task The_duration_is_chosen_on_a_slider_up_to_the_longest_the_role_allows()
+    {
+        using PimPageViewModel page = await PageAsync();
+        PimRequestViewModel request = Unread(page, "Global Reader");
+        Assert.AreEqual((true, "Reading what the roles allow..."), (request.IsReadingLimits, request.DurationShown));
+        Assert.IsFalse(request.CanSlide);
+
+        await request.ReadLimitsCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((true, false, true), (request.HasSlider, request.TypesDuration, request.CanSlide));
+        Assert.AreEqual((30d, 30d, 480d, 480d), (PimRequestViewModel.LeastMinutes, PimRequestViewModel.StepMinutes, request.MostMinutes, request.Minutes));
+        Assert.AreEqual(("8h, the longest allowed", string.Empty), (request.DurationShown, request.Duration));
+        Assert.IsFalse(request.NeedsTicket, "Global Reader's settings want no ticket, so its fields do not show.");
+
+        request.Minutes = 150;
+        Assert.AreEqual(("2h 30m", "PT2H30M"), (request.DurationShown, request.Duration));
+        request.Reason = "Incident 42";
+        await request.ReviewCommand.ExecuteAsync(null);
+        Assert.AreEqual("Global Reader: Activate for 2h 30m", Line(request));
+
+        request.Minutes = 480;
+        Assert.AreEqual((string.Empty, RequestStage.Asking), (request.Duration, request.Stage), "The top asks for the longest, and a move puts the plan away.");
+        SpokenLines.AssertEachSaysWhatItIs(request);
+    }
+
+    [TestMethod]
+    public async Task A_role_that_wants_a_ticket_shows_the_tickets_fields_and_its_own_longest()
+    {
+        using PimPageViewModel page = await PageAsync();
+        PimRequestViewModel request = Open(page, "User Administrator");
+
+        await request.ReadLimitsCommand.ExecutionTask!;
+
+        Assert.AreEqual((true, 120d, "2h, the longest allowed"), (request.NeedsTicket, request.MostMinutes, request.DurationShown));
+    }
+
+    [TestMethod]
+    public async Task Ticked_roles_slide_up_to_the_shortest_of_their_longest_and_the_top_asks_each_for_its_own()
+    {
+        using PimPageViewModel page = await PageAsync();
+        page.Rows.First(row => row.Role == "Global Reader").IsTicked = true;
+        page.Rows.First(row => row.Role == "Security Administrator").IsTicked = true;
+        page.ActOnTickedCommand.Execute(null);
+        PimRequestViewModel request = page.Request!;
+
+        await request.ReadLimitsCommand.ExecutionTask!;
+
+        Assert.AreEqual((240d, 240d, string.Empty), (request.MostMinutes, request.Minutes, request.Duration));
+        Assert.AreEqual("Each role's longest, 4h at least", request.DurationShown);
+        request.Reason = "Incident 42";
+        await request.ReviewCommand.ExecuteAsync(null);
+        Assert.AreEqual("Global Reader: Activate for 8h (maximum) | Security Administrator: Activate for 4h (maximum)", string.Join(" | ", request.Lines.Select(line => $"{line.Name}: {line.What}")));
+    }
+
+    [TestMethod]
+    public async Task A_duration_asked_before_the_settings_are_read_stays_asked_and_places_the_slider()
+    {
+        using PimPageViewModel page = await PageAsync();
+        PimRequestViewModel request = Unread(page, "Global Reader");
+        request.Duration = "90m";
+
+        await request.ReadLimitsCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((90d, "90m", "1h 30m"), (request.Minutes, request.Duration, request.DurationShown));
+    }
+
+    [TestMethod]
+    public async Task Settings_that_cannot_be_read_leave_the_duration_typed_and_the_tickets_fields_shown()
+    {
+        using PimPageViewModel page = await PageAsync();
+        transport.Refusing = true;
+        PimRequestViewModel request = Open(page, "Global Reader");
+
+        await request.ReadLimitsCommand.ExecutionTask!;
+
+        Assert.AreEqual((false, true, true, string.Empty), (request.HasSlider, request.TypesDuration, request.NeedsTicket, request.DurationShown));
+        Assert.IsFalse(request.CanSlide);
+    }
+
+    [TestMethod]
+    public async Task A_deactivation_reads_no_settings_and_has_no_slider()
+    {
+        using PimPageViewModel page = await PageAsync();
+        PimRequestViewModel request = Open(page, "Security Reader");
+
+        await request.ReadLimitsCommand.ExecuteAsync(null);
+
+        Assert.AreEqual((false, false, false, false), (request.HasSlider, request.TypesDuration, request.IsReadingLimits, request.NeedsTicket));
+    }
+
+    [TestMethod]
     public async Task Each_field_shows_its_own_problem()
     {
         using PimPageViewModel page = await PageAsync();
@@ -299,7 +394,7 @@ public sealed class PimRequestViewModelTests : IDisposable
 
     [TestMethod]
     public void A_request_is_for_one_role_or_more() =>
-        Assert.ThrowsExactly<ArgumentException>(() => new PimRequestViewModel([], PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask));
+        Assert.ThrowsExactly<ArgumentException>(() => new PimRequestViewModel([], PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask, new Dictionary<RoleKey, PimSettings>()));
 
     [TestMethod]
     public async Task More_than_three_roles_are_named_three_then_counted()
@@ -307,7 +402,7 @@ public sealed class PimRequestViewModelTests : IDisposable
         using PimPageViewModel page = await PageAsync();
         PimRoleRowViewModel[] rows = [.. page.Rows.Take(5)];
 
-        PimRequestViewModel request = new(rows, PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask);
+        PimRequestViewModel request = new(rows, PimAction.Activate, sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask, new Dictionary<RoleKey, PimSettings>());
 
         Assert.AreEqual($"{rows[0].Role}, {rows[1].Role}, {rows[2].Role} and 2 more", request.Where);
         Assert.AreEqual(5, request.WhereDetail.Split(Environment.NewLine).Length);
@@ -319,6 +414,10 @@ public sealed class PimRequestViewModelTests : IDisposable
         await page.RefreshCommand.ExecuteAsync(null);
         return page;
     }
+
+    // A request for a role whose settings are not read yet: the page starts that read as it opens one.
+    private PimRequestViewModel Unread(PimPageViewModel page, string role) =>
+        new(page.Rows.First(row => row.Role == role), sessions.For(DemoTenant.Profile), clock, () => Task.CompletedTask, new Dictionary<RoleKey, PimSettings>());
 
     private static PimRequestViewModel Open(PimPageViewModel page, string role)
     {

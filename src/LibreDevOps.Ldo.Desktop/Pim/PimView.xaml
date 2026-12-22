@@ -422,10 +422,13 @@
                   </Style>
                 </StackPanel.Style>
                 <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text pim.field.duration}" />
-                <TextBox AutomationProperties.HelpText="{m:Text pim.field.duration.hint}" AutomationProperties.Name="{m:Text pim.field.duration}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" />
+                <!-- From half an hour to the longest the roles' settings allow; typed when a role's settings could not be read -->
+                <parts:Stepper AutomationProperties.ItemStatus="{Binding DurationShown}" AutomationProperties.Name="{m:Text pim.field.duration}" Margin="0,6,0,0" IsEnabled="{Binding CanSlide}" LargeChange="60" Maximum="{Binding MostMinutes}" Minimum="{x:Static pim:PimRequestViewModel.LeastMinutes}" SmallChange="{x:Static pim:PimRequestViewModel.StepMinutes}" Style="{StaticResource Input.Slider}" TickFrequency="{x:Static pim:PimRequestViewModel.StepMinutes}" Value="{Binding Minutes}" Visibility="{Binding HasSlider, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding DurationShown}" TextWrapping="Wrap" Visibility="{Binding HasSlider, Converter={StaticResource Show.WhenTrue}}" />
+                <TextBox AutomationProperties.HelpText="{m:Text pim.field.duration.hint}" AutomationProperties.Name="{m:Text pim.field.duration}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.duration.hint}" Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TypesDuration, Converter={StaticResource Show.WhenTrue}}" />
                 <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding DurationError}" TextWrapping="Wrap" />
               </StackPanel>
-              <StackPanel>
+              <StackPanel Visibility="{Binding NeedsTicket, Converter={StaticResource Show.WhenTrue}}">
                 <StackPanel.Style>
                   <Style TargetType="StackPanel">
                     <Setter Property="Grid.Column" Value="4" />
@@ -443,7 +446,7 @@
                 <TextBox AutomationProperties.HelpText="{m:Text pim.field.ticket.hint}" AutomationProperties.Name="{m:Text pim.field.ticket}" Margin="0,6,0,0" Style="{StaticResource Input.Line}" Tag="{m:Text pim.field.ticket.hint}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Danger.Text}" Style="{StaticResource Text.Caption}" Text="{Binding TicketError}" TextWrapping="Wrap" />
               </StackPanel>
-              <StackPanel>
+              <StackPanel Visibility="{Binding NeedsTicket, Converter={StaticResource Show.WhenTrue}}">
                 <StackPanel.Style>
                   <Style TargetType="StackPanel">
                     <Setter Property="Grid.Column" Value="6" />

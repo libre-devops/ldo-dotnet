@@ -63,6 +63,14 @@ checked and planned first, says what it will change, and sends only when you say
 closes it, unless it is being sent. Each role sent for also leaves a note in the corner of the
 window.
 
+An activation reads each role's PIM settings as the request opens, as a role's details do. The
+duration is chosen on a slider, in half hours from half an hour up to the longest the role
+allows, or with several roles the shortest of their longest; it starts at the top, which asks
+each role for its own longest. The ticket's number and system are asked for only when a role's
+settings want a ticket. A role whose settings cannot be read leaves the duration typed (such as
+`2h` or `90m`, or nothing for the longest) and the ticket's fields shown: the plan reads the
+settings again, and says what is missing.
+
 ## Before a role ends
 
 Once your roles have been read, the app keeps an eye on the ones you activated. Ten minutes

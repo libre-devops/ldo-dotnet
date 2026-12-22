@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- PIM: an activation's duration is chosen on a slider, from half an hour up to the longest the
+  role's settings allow, rather than typed; the ticket's fields show only when a role's settings
+  want a ticket.
 - A page's warning now wraps, so the whole of it shows: on 14 pages a long one ran off the edge,
   cut off before the hint saying what to do (such as a browser sign-in for incidents).
 - The app registration's Terraform asks for Graph's `SecurityAlert.Read.All`, which a runbook's

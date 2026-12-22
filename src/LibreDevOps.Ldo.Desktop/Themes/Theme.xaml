@@ -374,6 +374,62 @@
     </Setter>
   </Style>
 
+  <!-- A slider's track either side of its thumb: a thin bar, over the whole height so a click anywhere on the row moves it. -->
+  <Style x:Key="Input.Slider.Track" TargetType="RepeatButton">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RepeatButton">
+          <Grid Background="Transparent">
+            <Border Height="4" VerticalAlignment="Center" Background="{TemplateBinding Background}" CornerRadius="2" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A slider (the app's Stepper): the track filled in the accent up to a round thumb, the rest the border's colour; the arrow keys move it a step. -->
+  <Style x:Key="Input.Slider" TargetType="Slider">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="IsSnapToTickEnabled" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Slider">
+          <Track x:Name="PART_Track" VerticalAlignment="Center">
+            <Track.DecreaseRepeatButton>
+              <RepeatButton Background="{DynamicResource Accent}" Command="Slider.DecreaseLarge" Style="{StaticResource Input.Slider.Track}" />
+            </Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton>
+              <RepeatButton Background="{DynamicResource Border.Default}" Command="Slider.IncreaseLarge" Style="{StaticResource Input.Slider.Track}" />
+            </Track.IncreaseRepeatButton>
+            <Track.Thumb>
+              <Thumb Width="16" Height="16" OverridesDefaultStyle="True">
+                <Thumb.Template>
+                  <ControlTemplate TargetType="Thumb">
+                    <Ellipse x:Name="Knob" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Bg.Base}" StrokeThickness="2" />
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Accent.Fill.Hover}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Thumb.Template>
+              </Thumb>
+            </Track.Thumb>
+          </Track>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.5" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- A secret's box: the one-line box's look, with nothing to bind (a password box never gives its text to a binding). -->
   <Style x:Key="Input.Secret" TargetType="PasswordBox">
     <!-- A screen reader says the box's hint when it has no name of its own -->

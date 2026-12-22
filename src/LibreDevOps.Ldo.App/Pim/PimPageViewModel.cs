@@ -300,7 +300,8 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions, I
     {
         if (row.CanAct && Request?.CanClose != false)
         {
-            Request = new PimRequestViewModel(row, session, clock, SentAsync);
+            Request = new PimRequestViewModel(row, session, clock, SentAsync, settingsRead);
+            _ = Request.ReadLimitsCommand.ExecuteAsync(null);
         }
     }
 
@@ -323,7 +324,8 @@ public sealed partial class PimPageViewModel : PageViewModel, IPaletteActions, I
     private void ActOnTicked()
     {
         PimAction action = Tab == PimTab.Active ? PimAction.Deactivate : PimAction.Activate;
-        Request = new PimRequestViewModel([.. Rows.Where(row => row.IsTicked)], action, session, clock, SentAsync);
+        Request = new PimRequestViewModel([.. Rows.Where(row => row.IsTicked)], action, session, clock, SentAsync, settingsRead);
+        _ = Request.ReadLimitsCommand.ExecuteAsync(null);
     }
 
     // The ticked rows as the table shows them, with a header row, for a spreadsheet or a ticket.

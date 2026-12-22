@@ -144,13 +144,22 @@ public static partial class AppTexts
     public static readonly TextEntry PimFieldDuration = new("pim.field.duration", "Duration");
 
     /// <summary>The hint inside the duration field.</summary>
-    public static readonly TextEntry PimFieldDurationHint = new("pim.field.duration.hint", "Default: maximum");
+    public static readonly TextEntry PimFieldDurationHint = new("pim.field.duration.hint", "Such as 2h or 90m; empty for the longest");
+
+    /// <summary>The duration chosen at the slider's top: the longest the role allows.</summary>
+    public static readonly TextEntry PimDurationLongest = new("pim.duration.longest", "{duration}, the longest allowed");
+
+    /// <summary>The duration at the slider's top when the roles allow different longest times.</summary>
+    public static readonly TextEntry PimDurationEachLongest = new("pim.duration.each.longest", "Each role's longest, {duration} at least");
+
+    /// <summary>Shown while the roles' settings are read for the duration's slider.</summary>
+    public static readonly TextEntry PimDurationReading = new("pim.duration.reading", "Reading what the roles allow...");
 
     /// <summary>The ticket field's label.</summary>
     public static readonly TextEntry PimFieldTicket = new("pim.field.ticket", "Ticket number");
 
     /// <summary>The hint inside the ticket field.</summary>
-    public static readonly TextEntry PimFieldTicketHint = new("pim.field.ticket.hint", "Only if required");
+    public static readonly TextEntry PimFieldTicketHint = new("pim.field.ticket.hint", "Such as INC0012345");
 
     /// <summary>The ticket system field's label.</summary>
     public static readonly TextEntry PimFieldSystem = new("pim.field.system", "Ticket system");

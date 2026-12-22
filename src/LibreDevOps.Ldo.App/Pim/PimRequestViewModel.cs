@@ -39,18 +39,28 @@ public sealed partial class PimRequestViewModel : ObservableObject
 {
     private static readonly SpanSite Spans = new(AppTelemetry.Source, typeof(PimRequestViewModel));
 
+    // The slider's step, and its least: PIM takes an activation in whole minutes, and half hours
+    // are what people ask for.
+    private const double Step = 30;
+
     private readonly ProfileSession session;
     private readonly TimeProvider clock;
     private readonly Func<Task> afterSend;
+    private readonly IDictionary<RoleKey, PimSettings> known;
     private Plan<PimChange>? plan;
+    private IReadOnlyList<TimeSpan> longest = [];
+
+    // Set while the slider is placed to match the duration, so placing it changes nothing asked.
+    private bool placing;
 
     /// <summary>Makes the request for a row's action.</summary>
     /// <param name="row">The role.</param>
     /// <param name="session">The profile's session, whose planner and sender it uses.</param>
     /// <param name="clock">Tells the time, for when a plan is too old.</param>
     /// <param name="afterSend">What to do once it was sent: the page reads the roles again.</param>
-    public PimRequestViewModel(PimRoleRowViewModel row, ProfileSession session, TimeProvider clock, Func<Task> afterSend)
-        : this(One(row), row.Action, session, clock, afterSend)
+    /// <param name="known">The roles' settings read already this session, shared by the page.</param>
+    public PimRequestViewModel(PimRoleRowViewModel row, ProfileSession session, TimeProvider clock, Func<Task> afterSend, IDictionary<RoleKey, PimSettings> known)
+        : this(One(row), row.Action, session, clock, afterSend, known)
     {
     }
 
@@ -60,7 +70,8 @@ public sealed partial class PimRequestViewModel : ObservableObject
     /// <param name="session">The profile's session, whose planner and sender it uses.</param>
     /// <param name="clock">Tells the time, for when a plan is too old.</param>
     /// <param name="afterSend">What to do once it was sent: the page reads the roles again.</param>
-    public PimRequestViewModel(IReadOnlyList<PimRoleRowViewModel> rows, PimAction action, ProfileSession session, TimeProvider clock, Func<Task> afterSend)
+    /// <param name="known">The roles' settings read already this session, shared by the page.</param>
+    public PimRequestViewModel(IReadOnlyList<PimRoleRowViewModel> rows, PimAction action, ProfileSession session, TimeProvider clock, Func<Task> afterSend, IDictionary<RoleKey, PimSettings> known)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (rows.Count == 0)
@@ -72,6 +83,7 @@ public sealed partial class PimRequestViewModel : ObservableObject
         this.session = session;
         this.clock = clock;
         this.afterSend = afterSend;
+        this.known = known ?? throw new ArgumentNullException(nameof(known));
         Action = action;
         if (rows.Count == 1)
         {
@@ -88,6 +100,11 @@ public sealed partial class PimRequestViewModel : ObservableObject
 
         Reason = Duration = Ticket = TicketSystem = string.Empty;
         ReasonError = DurationError = TicketError = SystemError = Summary = Blocked = string.Empty;
+
+        // An activation's duration is chosen on a slider once the roles' settings are read.
+        HasSlider = IsReadingLimits = IsActivation;
+        MostMinutes = Minutes = Step;
+        DurationShown = IsActivation ? AppTexts.PimDurationReading.Format() : string.Empty;
         SendText = AppTexts.PimSend.Format();
         Note = AppTexts.PimSentOnce.Format();
     }
@@ -132,9 +149,47 @@ public sealed partial class PimRequestViewModel : ObservableObject
     [ObservableProperty]
     public partial string Reason { get; set; }
 
-    /// <summary>How long, as typed: empty for the role's longest.</summary>
+    /// <summary>How long, as typed or as the slider sets it: empty for the role's longest.</summary>
     [ObservableProperty]
     public partial string Duration { get; set; }
+
+    /// <summary>Whether the roles' settings are being read, for the longest each allows and whether it wants a ticket.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSlide))]
+    public partial bool IsReadingLimits { get; private set; }
+
+    /// <summary>Whether the duration is chosen on the slider: unless a role's longest could not be read, when it is typed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TypesDuration), nameof(CanSlide))]
+    public partial bool HasSlider { get; private set; }
+
+    /// <summary>Whether the duration is typed, as a role's longest could not be read.</summary>
+    public bool TypesDuration => IsActivation && !HasSlider;
+
+    /// <summary>Whether the slider can be moved: once the roles' settings are read, and while the request can be changed.</summary>
+    public bool CanSlide => HasSlider && !IsReadingLimits && CanEdit;
+
+    /// <summary>The slider's least, in minutes.</summary>
+    public static double LeastMinutes => Step;
+
+    /// <summary>The slider's step, in minutes.</summary>
+    public static double StepMinutes => Step;
+
+    /// <summary>The slider's top, in minutes: the longest the role allows, or the shortest of the roles' longest.</summary>
+    [ObservableProperty]
+    public partial double MostMinutes { get; private set; }
+
+    /// <summary>Where the slider stands, in minutes: at its top, each role's longest.</summary>
+    [ObservableProperty]
+    public partial double Minutes { get; set; }
+
+    /// <summary>The duration the slider stands at, in words.</summary>
+    [ObservableProperty]
+    public partial string DurationShown { get; private set; }
+
+    /// <summary>Whether the ticket's fields show: when a role's settings want a ticket, or could not be read.</summary>
+    [ObservableProperty]
+    public partial bool NeedsTicket { get; private set; }
 
     /// <summary>The ticket's number.</summary>
     [ObservableProperty]
@@ -162,7 +217,7 @@ public sealed partial class PimRequestViewModel : ObservableObject
 
     /// <summary>Where it stands.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsPlanned), nameof(IsSent), nameof(CanEdit), nameof(BusyText))]
+    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsPlanned), nameof(IsSent), nameof(CanEdit), nameof(CanSlide), nameof(BusyText))]
     [NotifyCanExecuteChangedFor(nameof(ReviewCommand), nameof(SendCommand), nameof(LeaveOutCommand), nameof(PutBackCommand))]
     public partial RequestStage Stage { get; set; }
 
@@ -203,6 +258,16 @@ public sealed partial class PimRequestViewModel : ObservableObject
 
     partial void OnTicketSystemChanged(string value) => Edited();
 
+    // Moving the slider sets the duration asked for: its top asks for each role's longest.
+    partial void OnMinutesChanged(double value)
+    {
+        DurationShown = Shown(value);
+        if (!placing)
+        {
+            Duration = value >= MostMinutes ? string.Empty : Durations.ToIso(TimeSpan.FromMinutes(value));
+        }
+    }
+
     partial void OnStageChanged(RequestStage value) => OnPropertyChanged(nameof(CanClose));
 
     // A change to what is asked makes the plan shown no longer the one that would be sent.
@@ -216,6 +281,127 @@ public sealed partial class PimRequestViewModel : ObservableObject
             SendText = AppTexts.PimSend.Format();
             Stage = RequestStage.Asking;
         }
+    }
+
+    /// <summary>
+    /// Reads each role's settings, unless read already this session: the longest each allows sets
+    /// the slider's top, and a role that wants a ticket shows the ticket's fields. A role whose
+    /// settings cannot be read leaves the duration typed, and the ticket's fields shown, as the
+    /// planner will read them again and say what is missing.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>When the slider is set.</returns>
+    [RelayCommand]
+    private async Task ReadLimitsAsync(CancellationToken cancellationToken)
+    {
+        if (!IsActivation)
+        {
+            return;
+        }
+
+        using RootSpan command = Spans.StartRoot("pim limits");
+        IsReadingLimits = true;
+        List<PimSettings> read = [];
+        try
+        {
+            foreach (PimRoleRowViewModel row in Rows)
+            {
+                if (await SettingsAsync(row, cancellationToken) is { } settings)
+                {
+                    read.Add(settings);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            read.Clear();
+        }
+        finally
+        {
+            IsReadingLimits = false;
+        }
+
+        Limit(read);
+    }
+
+    private async Task<PimSettings?> SettingsAsync(PimRoleRowViewModel row, CancellationToken cancellationToken)
+    {
+        if (known.TryGetValue(row.Key, out PimSettings? settings))
+        {
+            return settings;
+        }
+
+        SettingsRead read = await session.Pim.ReadSettingsAsync(row.Standing, cancellationToken);
+        if (read.Settings is { } fresh)
+        {
+            known[row.Key] = fresh;
+        }
+
+        return read.Settings;
+    }
+
+    // The slider runs in half hours from half an hour to the shortest of the roles' longest. It
+    // starts where the duration already stands, so what was typed or asked before stays asked.
+    private void Limit(List<PimSettings> read)
+    {
+        bool allRead = read.Count == Rows.Count;
+        NeedsTicket = !allRead || read.Any(settings => settings.RequiresTicket);
+        longest = [.. read.Select(settings => settings.Longest).OfType<TimeSpan>().Where(span => span > TimeSpan.Zero)];
+        if (!allRead || longest.Count < read.Count)
+        {
+            HasSlider = false;
+            DurationShown = string.Empty;
+            return;
+        }
+
+        MostMinutes = Math.Max(Step, Math.Floor(longest.Min().TotalMinutes / Step) * Step);
+        placing = true;
+        try
+        {
+            Minutes = Asked() is { } asked ? Math.Clamp(Math.Round(asked.TotalMinutes / Step) * Step, Step, MostMinutes) : MostMinutes;
+            DurationShown = Shown(Minutes);
+        }
+        finally
+        {
+            placing = false;
+        }
+    }
+
+    // The duration typed so far, or null for the longest (or for what cannot be read as one).
+    private TimeSpan? Asked()
+    {
+        if (string.IsNullOrWhiteSpace(Duration))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Durations.Parse(Duration);
+        }
+        catch (Core.Errors.InputException)
+        {
+            return null;
+        }
+    }
+
+    // The slider's place in words: at the top, the longest allowed, or each role's own when they differ.
+    private string Shown(double minutes)
+    {
+        if (longest.Count == 0)
+        {
+            return DurationShown;
+        }
+
+        string top = Durations.Compact(TimeSpan.FromMinutes(MostMinutes));
+        if (minutes < MostMinutes)
+        {
+            return Durations.Compact(TimeSpan.FromMinutes(minutes));
+        }
+
+        return longest.Distinct().Count() == 1
+            ? AppTexts.PimDurationLongest.Format(new TextValue("duration", Durations.Compact(longest[0])))
+            : AppTexts.PimDurationEachLongest.Format(new TextValue("duration", top));
     }
 
     private bool CanReview() => Stage is RequestStage.Asking or RequestStage.Planned;
