@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Profiles: the app registration a browser sign-in needs can be made with Terraform, from
+  `deploy/app-registration`: a public client with no secret and every read permission the app
+  uses, with admin consent, and the write ones too when asked for. See Profiles.
+
 ## 0.7.0
 
 - Runbooks: an HTTP request step (`http`) sends one GET to an API your team names in the settings

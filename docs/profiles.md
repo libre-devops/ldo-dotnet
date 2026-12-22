@@ -147,6 +147,13 @@ one says which.
 
 Each page's own guide says what it needs in full, with the roles and licences that go with it.
 
+### Making it with Terraform
+
+[`deploy/app-registration`](../deploy/app-registration/README.md) makes the same registration with
+Terraform: the redirect, no secret, every read permission above with admin consent for every user,
+and the write ones too when `write_permissions` is on. Its README says how, and what to put in the
+profile afterwards.
+
 ## Switching
 
 The app opens on `default_profile`, or on the first profile when none is named. The profile

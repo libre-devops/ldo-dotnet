@@ -13,3 +13,9 @@ obj/
 # Test and benchmark output
 /TestResults/
 BenchmarkDotNet.Artifacts/
+
+# Terraform: working files and any state kept by mistake (keep state outside the repository)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
