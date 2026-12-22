@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The KQL check knows Defender's DisruptionAndResponseEvents table as Microsoft's reference now
+  lists it (read again on 22 December 2026): DataSource in place of DataSources, and AlertId,
+  ActionReason, FailureReason, AccountObjectId, ApplicationId, ApplicationObjectId and
+  ServicePrincipalObjectId.
 - PIM: an activation's duration is chosen on a slider, from half an hour up to the longest the
   role's settings allow, rather than typed; the ticket's fields show only when a role's settings
   want a ticket.
