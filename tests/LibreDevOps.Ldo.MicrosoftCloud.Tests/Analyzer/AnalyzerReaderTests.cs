@@ -155,6 +155,22 @@ public sealed class AnalyzerReaderTests : IDisposable
     }
 
     [TestMethod]
+    public void A_real_result_from_an_onboarded_windows_device_reads_its_sensor_and_its_ids()
+    {
+        AnalyzerReport report = AnalyzerReader.Parse(RealResult("windows-onboarded"), "MDEClientAnalyzer.xml");
+
+        Assert.AreEqual(("windows", "lt-con-0101", "22/12/2026 10:54:09 PM +00:00"), (report.Platform, report.Host, report.RunAt));
+        Assert.AreEqual(42, report.Facts.Count, "Onboarded, the sensor says more of itself than the 25 facts of one never onboarded.");
+        Dictionary<string, AnalyzerFact> edr = report.Facts.Where(fact => fact.Section == "EDR").ToDictionary(fact => fact.Name);
+        Assert.AreEqual("11111111-2222-4333-8444-555555555555", edr["Organization Id"].Value);
+        Assert.AreEqual("1234567890abcdef1234567890abcdef12345678", edr["Device ID"].Value);
+        Assert.AreEqual(("Running", "None"), (edr["Sense service Status"].Value, edr["Sense service Status"].Alert));
+        Assert.AreEqual(("10.8742.26100.1", "Medium"), (edr["Sense version"].Value, edr["Sense version"].Alert));
+        Assert.AreEqual("132029 131001 121012 131004 122047 130011 130012 110005", string.Join(' ', report.Findings.Select(finding => finding.Id)));
+        Assert.AreEqual((1, 4, 3), (report.Count("error"), report.Count("warning"), report.Count("informational")));
+    }
+
+    [TestMethod]
     public void A_real_linux_result_with_no_device_details_still_reads()
     {
         AnalyzerReport report = AnalyzerReader.Parse(RealResult("linux-not-onboarded"), "mde.xml");

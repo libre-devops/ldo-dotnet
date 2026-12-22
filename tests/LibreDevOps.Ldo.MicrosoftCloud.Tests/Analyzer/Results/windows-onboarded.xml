@@ -1,0 +1,213 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<MDEResults>
+  <general>
+    <PSlanguageMode displayName="PowerShell Language mode: ">
+      <value>FullLanguage</value>
+    </PSlanguageMode>
+    <scriptVersion displayName="Script Version: ">
+      <value>15Jul2026</value>
+    </scriptVersion>
+    <scriptRunTime displayName="Script RunTime: ">
+      <value>22/12/2026 10:54:09 PM +00:00</value>
+    </scriptRunTime>
+  </general>
+  <devInfo>
+    <deviceName displayName="Device Host Name">
+      <value>lt-con-0101</value>
+    </deviceName>
+    <OSName displayName="Device Operating System">
+      <value>Microsoft Windows 11 Pro</value>
+    </OSName>
+    <OSBuild displayName="OS build number">
+      <value>Microsoft Windows NT 10.0.26100.0.1742</value>
+    </OSBuild>
+    <Edition displayName="OS Edition">
+      <value>Client</value>
+    </Edition>
+    <Architecture displayName="OS Architecture">
+      <value>64-bit</value>
+    </Architecture>
+    <SystemBootTime displayName="SystemBootTime">
+      <value>12/22/2026 20:49:21</value>
+    </SystemBootTime>
+    <SimplifiedConnectivity displayName="Streamlined Connectivity Readiness (Preview)">
+      <value>READY</value>
+      <alert>None</alert>
+    </SimplifiedConnectivity>
+    <SystemWideProxy displayName="System-wide WinHTTP proxy">
+      <value>    Direct access (no proxy server).</value>
+    </SystemWideProxy>
+  </devInfo>
+  <EDRCompInfo>
+    <DeviceId displayName="Device ID">
+      <value>1234567890abcdef1234567890abcdef12345678</value>
+    </DeviceId>
+    <OrgId displayName="Organization Id">
+      <value>11111111-2222-4333-8444-555555555555</value>
+    </OrgId>
+    <SenseVersion displayName="Sense version">
+      <value>10.8742.26100.1</value>
+      <alert>Medium</alert>
+    </SenseVersion>
+    <SenseConfigVersion displayName="Sense Configuration version">
+      <value>10.8849.main.2026.12.14.06</value>
+    </SenseConfigVersion>
+    <UTCServiceStatus displayName="DiagTrack (UTC) Service Status">
+      <value>Running</value>
+      <alert>None</alert>
+    </UTCServiceStatus>
+    <WLIDServiceStartType displayName="Microsoft Account Sign-in Assistant Start Type">
+      <value>Manual</value>
+    </WLIDServiceStartType>
+    <SenseProxyConfig displayName="Sense Service Discovered Proxy">
+      <value>Proxy config: Method=Direct, address=</value>
+    </SenseProxyConfig>
+    <Location displayName="Device Datacenter Location">
+      <value>UK</value>
+    </Location>
+    <SimplifiedConnectivity displayName="Device Onboarded via Streamlined Connectivity">
+      <value>NO</value>
+    </SimplifiedConnectivity>
+    <SenseServiceStatus displayName="Sense service Status">
+      <value>Running</value>
+      <alert>None</alert>
+    </SenseServiceStatus>
+    <SenseStartType displayName="Sense service StartType">
+      <value>Automatic</value>
+    </SenseStartType>
+  </EDRCompInfo>
+  <MDEDevConfig>
+    <SenseCMEnrollmentStatus displayName="Enrollment Status">
+      <value>Device is not enrolled and has never been enrolled (2)</value>
+    </SenseCMEnrollmentStatus>
+    <DomainJoined displayName="Domain Joined">
+      <value>NO</value>
+    </DomainJoined>
+    <AzureADJoined displayName="Azure AD Joined">
+      <value>NO</value>
+    </AzureADJoined>
+    <WorkplaceJoined displayName="Workplace Joined">
+      <value>NO</value>
+    </WorkplaceJoined>
+  </MDEDevConfig>
+  <AVCompInfo>
+    <DefenderServiceStatus displayName="Defender AV Service Status">
+      <value>Running</value>
+      <alert>None</alert>
+    </DefenderServiceStatus>
+    <WindowsSecurityCenter displayName="Windows Security Center Service Status">
+      <value>Running</value>
+      <alert>None</alert>
+    </WindowsSecurityCenter>
+    <SecurityHealthService displayName="Windows Security Health Service Status">
+      <value>Running</value>
+      <alert>None</alert>
+    </SecurityHealthService>
+    <SSLOptions displayName="Defender AV SSLOptions configuration">
+      <value>False</value>
+    </SSLOptions>
+    <DefenderState displayName="Defender AV mode">
+      <value>Active</value>
+      <alert>None</alert>
+    </DefenderState>
+    <NetworkProtectionState displayName="Defender Network Inspection Service">
+      <value>Running</value>
+      <alert>None</alert>
+    </NetworkProtectionState>
+    <NetworkProtectionState displayName="Defender Network Inspection Driver">
+      <value>Running</value>
+      <alert>None</alert>
+    </NetworkProtectionState>
+    <AVPlatformVersion displayName="Defender AV Platform Version">
+      <value>4.18.26110.10</value>
+      <alert>None</alert>
+    </AVPlatformVersion>
+    <AVSignatureVersion displayName="Defender AV Security Intelligence Version">
+      <value>1.467.127.0</value>
+      <alert>Medium</alert>
+    </AVSignatureVersion>
+    <AVEngineVersion displayName="Defender AV engine Version">
+      <value>1.1.26110.12</value>
+      <alert>None</alert>
+    </AVEngineVersion>
+    <DefenderState displayName="Defender Is Tamper Protected">
+      <value>True</value>
+      <alert>None</alert>
+    </DefenderState>
+    <DefenderState displayName="Defender Tamper Protection Source">
+      <value>ATP</value>
+    </DefenderState>
+    <DefenderState displayName="Defender Is Tamper Protection Exclusions Enabled">
+      <value>False</value>
+    </DefenderState>
+    <NetworkProtectionState displayName="Defender Network Protection Mode">
+      <value>Log Mode</value>
+    </NetworkProtectionState>
+    <DisableAntiSpyware displayName="DisableAntiSpyware">
+      <value>0</value>
+      <alert>None</alert>
+    </DisableAntiSpyware>
+    <SmartLockerMode displayName="SmartLockerMode">
+      <value>0</value>
+      <alert>None</alert>
+    </SmartLockerMode>
+  </AVCompInfo>
+  <events>
+    <event id="131001">
+      <severity>Warning</severity>
+      <category>Connectivity</category>
+      <check>EDRCloud</check>
+      <checkresult>EDR Cloud checks have not run successfully.</checkresult>
+      <guidance>Ensure PsExec is not blocked in your environment and then try again.&lt;br&gt; If you cannot allow PsExec to be run in your environment due to security reasons, then you can try log collection via Live Response as explained here: &lt;a target='_blank' href='https://docs.microsoft.com/windows/security/threat-protection/microsoft-defender-atp/troubleshoot-collect-support-log'&gt;LiveAnalyzer&lt;/a&gt;</guidance>
+    </event>
+    <event id="121012">
+      <severity>Warning</severity>
+      <category>Configuration</category>
+      <check>SecurityIntelligenceVersion</check>
+      <checkresult>Please note that this machine is running with outdated security intelligence version. It is recommended to apply the most recent security intelligence version to ensure optimal protection and compatibility.</checkresult>
+      <guidance>For more information, refer to: &lt;a target='_blank' href='https://learn.microsoft.com/defender-endpoint/microsoft-defender-antivirus-updates#security-intelligence-updates'&gt;defenderupdates&lt;/a&gt;</guidance>
+    </event>
+    <event id="130011">
+      <severity>Informational</severity>
+      <category>Connectivity</category>
+      <check>AVCloud</check>
+      <checkresult>Test connection to the Microsoft Defender Antivirus cloud service completed successfully.</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="130012">
+      <severity>Informational</severity>
+      <category>Connectivity</category>
+      <check>AVCloud</check>
+      <checkresult>Current network connection is not metered.</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="131004">
+      <severity>Warning</severity>
+      <category>Connectivity</category>
+      <check>CertRevocation</check>
+      <checkresult>Certificate revocation was not tested.</checkresult>
+      <guidance>If the device is in 'Impaired communications' status, try manually running 'certutil.exe -verify -urlfetch winatp.cer' using PsExec -s, to ensure the revocation checks are working when executed in system context. Note that both PsExec.exe and winatp.cer files are inside available inside the 'Tools' directory of the analyzer.</guidance>
+    </event>
+    <event id="110005">
+      <severity>Informational</severity>
+      <category>Environment</category>
+      <check>CheckPPL</check>
+      <checkresult>The sensor on this device is PPL protected as expected</checkresult>
+      <guidance>N/A</guidance>
+    </event>
+    <event id="132029">
+      <severity>Error</severity>
+      <category>Connectivity</category>
+      <check>NetworkProtection</check>
+      <checkresult>SmartScreen Service test failed</checkresult>
+      <guidance>The Smartscreen service is unavailable or returns the wrong query result.</guidance>
+    </event>
+    <event id="122047">
+      <severity>Warning</severity>
+      <category>Configuration</category>
+      <check>NetworkProtection</check>
+      <checkresult>Basic URL test failed</checkresult>
+      <guidance>NetworkProtection component is disabled or failed URL check test. This may indicate a presence of a network redirector (Ex: Cisco Umbrella).</guidance>
+    </event>
+  </events>
+</MDEResults>
