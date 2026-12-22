@@ -12,9 +12,32 @@ namespace LibreDevOps.Ldo.Desktop.Tests.Harness;
 internal static class UiThreadHost
 {
     private static readonly Lazy<Dispatcher> Owner = new(Start, LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly Lock StrayLock = new();
+    private static readonly List<Exception> Strays = [];
 
-    /// <summary>Runs a test's body on the WPF thread. What it throws is thrown again to the test.</summary>
-    public static void Run(Action action) => Owner.Value.Invoke(action);
+    /// <summary>
+    /// Runs a test's body on the WPF thread. What it throws is thrown again to the test, and so is
+    /// a failure of anything else the thread ran meanwhile, or since the test before.
+    /// </summary>
+    /// <remarks>
+    /// Without that, a failure in work the thread does by itself (a binding's clean-up, a posted
+    /// answer) stopped the whole test run, losing every result and the name of the test it came in.
+    /// </remarks>
+    public static void Run(Action action)
+    {
+        Owner.Value.Invoke(action);
+        Exception[] strays;
+        lock (StrayLock)
+        {
+            strays = [.. Strays];
+            Strays.Clear();
+        }
+
+        if (strays.Length > 0)
+        {
+            throw new AggregateException("The WPF thread failed outside the test's own code, during it or since the test before.", strays);
+        }
+    }
 
     /// <summary>
     /// Lets everything waiting for the WPF thread have its turn: what a view model posted back to
@@ -86,6 +109,15 @@ internal static class UiThreadHost
 
         // Made on the WPF thread through Invoke, which hands a failure back here to be thrown.
         dispatcher!.Invoke(() => _ = new DesktopApp { ShutdownMode = ShutdownMode.OnExplicitShutdown });
+        dispatcher.UnhandledException += (_, failure) =>
+        {
+            lock (StrayLock)
+            {
+                Strays.Add(failure.Exception);
+            }
+
+            failure.Handled = true;
+        };
         return dispatcher;
     }
 }
