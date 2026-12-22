@@ -2806,7 +2806,7 @@
       "path": "/providers/Microsoft.Authorization/roleAssignmentScheduleRequests",
       "query": {
         "api-version": "2020-10-01",
-        "$filter": "asRequestor()"
+        "$filter": "asTarget()"
       },
       "status": 200,
       "body": {

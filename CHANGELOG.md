@@ -5,6 +5,10 @@
 - Profiles: the app registration a browser sign-in needs can be made with Terraform, from
   `deploy/app-registration`: a public client with no secret and every read permission the app
   uses, with admin consent, and the write ones too when asked for. See Profiles.
+- PIM: reading your Azure roles no longer fails on a real tenant. Your own requests are now asked
+  for as the requests made for you, which Azure answers at the root for everyone; asking for the
+  requests you made was refused there (InsufficientPermissions), even for a Global Administrator,
+  so the PIM page and the setup check's PIM step failed.
 
 ## 0.7.0
 

@@ -15,7 +15,10 @@ internal sealed class AzureRoles(ApiClient resourceManager)
         // Asked for together, as Entra's are; when one fails, the first in this order says why.
         Task<IReadOnlyList<JsonElement>> eligibleRead = ListAsync("roleEligibilityScheduleInstances", "asTarget()", cancellationToken);
         Task<IReadOnlyList<JsonElement>> activeRead = ListAsync("roleAssignmentScheduleInstances", "asTarget()", cancellationToken);
-        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", "asRequestor()", cancellationToken);
+        // The person's own requests are those made for them: at the root Resource Manager takes
+        // asTarget() from anyone, but refuses asRequestor() (400 InsufficientPermissions) even from
+        // a Global Administrator. A role the person activates is a request with them as its target.
+        Task<IReadOnlyList<JsonElement>> requestsRead = ListAsync("roleAssignmentScheduleRequests", "asTarget()", cancellationToken);
         await Task.WhenAll(eligibleRead, activeRead, requestsRead).ConfigureAwait(false);
         IReadOnlyList<JsonElement> eligible = await eligibleRead.ConfigureAwait(false);
         IReadOnlyList<JsonElement> active = await activeRead.ConfigureAwait(false);

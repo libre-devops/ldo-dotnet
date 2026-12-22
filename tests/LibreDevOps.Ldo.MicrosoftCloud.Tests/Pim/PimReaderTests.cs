@@ -43,7 +43,7 @@ public sealed class PimReaderTests : IDisposable
         Assert.AreEqual(
             "https://management.azure.com/providers/Microsoft.Authorization/roleEligibilityScheduleInstances?api-version=2020-10-01&%24filter=asTarget%28%29",
             network.Sent[0].Url.AbsoluteUri);
-        Assert.AreEqual("https://management.azure.com/providers/Microsoft.Authorization/roleAssignmentScheduleRequests?api-version=2020-10-01&%24filter=asRequestor%28%29", network.Sent[3].Url.AbsoluteUri);
+        Assert.AreEqual("https://management.azure.com/providers/Microsoft.Authorization/roleAssignmentScheduleRequests?api-version=2020-10-01&%24filter=asTarget%28%29", network.Sent[3].Url.AbsoluteUri);
         Assert.HasCount(4, network.Sent);
         Assert.AreEqual(clock.GetUtcNow(), read.ReadAt);
     }
