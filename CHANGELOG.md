@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A page's warning now wraps, so the whole of it shows: on 14 pages a long one ran off the edge,
+  cut off before the hint saying what to do (such as a browser sign-in for incidents).
 - The app registration's Terraform asks for Graph's `SecurityAlert.Read.All`, which a runbook's
   `alerts` step reading every service's alerts needs; Profiles lists it too.
 - `deploy/conditional-access-demo` makes a Conditional Access policy for a test tenant, and

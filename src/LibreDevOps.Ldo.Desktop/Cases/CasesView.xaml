@@ -104,10 +104,10 @@
             <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text devices.loading}" Visibility="{Binding IsLoading, Converter={StaticResource Show.WhenTrue}}" />
           </Grid>
           <Border Margin="0,12,0,0" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasWarning, Converter={StaticResource Show.WhenTrue}}">
-            <StackPanel Orientation="Horizontal">
-              <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+            <DockPanel>
+              <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" DockPanel.Dock="Left" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
               <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding WarningText}" TextWrapping="Wrap" />
-            </StackPanel>
+            </DockPanel>
           </Border>
         </StackPanel>
 

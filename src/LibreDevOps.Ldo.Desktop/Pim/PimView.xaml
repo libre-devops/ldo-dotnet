@@ -140,10 +140,10 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Margin="0,0,0,6" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8">
-                  <StackPanel Orientation="Horizontal">
-                    <Path Data="{StaticResource Icon.Problem}" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
+                  <DockPanel>
+                    <Path VerticalAlignment="Top" Data="{StaticResource Icon.Problem}" DockPanel.Dock="Left" Stroke="{DynamicResource Warning.Text}" Style="{StaticResource Icon}" />
                     <TextBlock Margin="10,0,0,0" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding}" TextWrapping="Wrap" />
-                  </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
