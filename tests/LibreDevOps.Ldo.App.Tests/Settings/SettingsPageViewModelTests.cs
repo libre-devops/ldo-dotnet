@@ -26,12 +26,12 @@ public sealed class SettingsPageViewModelTests
             return free;
         });
 
-        Assert.AreEqual(("settings", "Settings", "ldo-dotnet 1.2.3"), (page.Id, page.Name, page.VersionText));
+        Assert.AreEqual(("settings", "Settings", "My SOC Shift 1.2.3"), (page.Id, page.Name, page.VersionText));
         Assert.Contains(RuntimeInformation.FrameworkDescription, page.RuntimeText);
         Assert.EndsWith("settings.json", page.SettingsFileText);
 
         page.CopyAboutCommand.Execute(null);
-        Assert.AreEqual($"ldo-dotnet 1.2.3{Environment.NewLine}{page.RuntimeText}", copied.Single());
+        Assert.AreEqual($"My SOC Shift 1.2.3{Environment.NewLine}{page.RuntimeText}", copied.Single());
         Assert.AreEqual("Copied.", page.CopiedText);
 
         free = false;

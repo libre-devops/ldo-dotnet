@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The MSIX package's manifest. eng/msix.ps1 puts the version from Directory.Build.props in
-     place of 0.0.0.0 (the Store wants the fourth part 0). The publisher is the Microsoft Store
-     developer account's publisher ID, and the Store signs the package with it. The identity name
-     and the publisher's display name must match what Partner Center reserved for the app. -->
+     place of 0.0.0.0 (the Store wants the fourth part 0). The identity, the publisher and its
+     display name are what Partner Center gives the product My SOC Shift (Product identity), and the
+     Store signs the package with that publisher. The display name must be a name reserved there. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -10,14 +10,14 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="LibreDevOps.ldo-dotnet"
+    Name="36057CraigThackerDevGames.MySOCShift"
     Publisher="CN=8B2E89E1-DDD2-4801-99E6-8E38BED46B19"
     Version="0.0.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>ldo-dotnet</DisplayName>
-    <PublisherDisplayName>Libre DevOps</PublisherDisplayName>
+    <DisplayName>My SOC Shift</DisplayName>
+    <PublisherDisplayName>Craig Thacker Dev Games</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -34,7 +34,7 @@
          unpackaged app does. -->
     <Application Id="App" Executable="LibreDevOps.Ldo.Desktop.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="ldo-dotnet"
+        DisplayName="My SOC Shift"
         Description="Daily security checks for Microsoft Defender XDR, Entra PIM and Jira, run as runbooks."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"

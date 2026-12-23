@@ -155,7 +155,7 @@ public static partial class AppTexts
     public static readonly TextEntry SettingsAbout = new("settings.about", "about", kind: TextKind.Label);
 
     /// <summary>The app's name and version.</summary>
-    public static readonly TextEntry SettingsVersion = new("settings.version", "ldo-dotnet {version}");
+    public static readonly TextEntry SettingsVersion = new("settings.version", "My SOC Shift {version}");
 
     /// <summary>What the app runs on.</summary>
     public static readonly TextEntry SettingsRuntime = new("settings.runtime", "{runtime} on {os}");

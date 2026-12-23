@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The app is called My SOC Shift: the name it is reserved under in the Microsoft Store, on its
+  title bar, in its Start menu entry from the Store, and beside the version in the status bar and
+  on the Settings page. The repository, the program and its folders keep the name ldo-dotnet.
 - The app from the Microsoft Store keeps its settings, runbooks, sign-ins, runs and crash reports
   in its package's own folder, and shows that path, rather than splitting them between AppData and
   the private copy Windows gives an app from a package.

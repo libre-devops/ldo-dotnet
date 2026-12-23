@@ -22,9 +22,11 @@ not marked.
 CI packs the app as an MSIX for the Microsoft Store on every push (the **Package (MSIX)** job),
 and keeps the package for 14 days as `ldo-dotnet-msix`.
 
-- `packaging/msix/AppxManifest.xml` is the manifest. Its publisher is the Store developer
-  account's publisher ID; its identity name and publisher display name must match what Partner
-  Center reserved for the app before a package is submitted.
+- `packaging/msix/AppxManifest.xml` is the manifest. The app is **My SOC Shift** in the Store
+  (Store ID `9MWN4SMS4LLQ`), and the manifest's identity name, publisher and publisher display
+  name are the ones Partner Center's **Product identity** page gives it. A change to the
+  developer account's publisher display name must be made in the manifest too, or Partner Center
+  refuses the package.
 - The app is published with its own .NET runtime, since the Store has no .NET 10 Desktop Runtime
   to lean on, and `eng/msix.ps1` lays it out with the logos, fills in the version from
   `Directory.Build.props` (`0.1.0` packs as `0.1.0.0`), and packs it with the Windows SDK's

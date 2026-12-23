@@ -8,6 +8,9 @@ public static partial class AppTexts
     /// <summary>The app's short name, as the prompt in the header band shows it.</summary>
     public static readonly TextEntry ShellName = new("shell.name", "ldo", kind: TextKind.Label);
 
+    /// <summary>The app's name, as the window's title bar and the taskbar show it, and the Microsoft Store lists it.</summary>
+    public static readonly TextEntry ShellTitle = new("shell.title", "My SOC Shift", kind: TextKind.Label);
+
     /// <summary>The maker's name, beside the prompt.</summary>
     public static readonly TextEntry ShellBrand = new("shell.brand", "Libre DevOps");
 
@@ -36,7 +39,7 @@ public static partial class AppTexts
     public static readonly TextEntry ShellDemo = new("shell.demo", "Demo mode: sample tenant data. No requests are sent.");
 
     /// <summary>The app's name and version, at the end of the status bar.</summary>
-    public static readonly TextEntry ShellVersion = new("shell.version", "ldo-dotnet {version}", kind: TextKind.Label);
+    public static readonly TextEntry ShellVersion = new("shell.version", "My SOC Shift {version}", kind: TextKind.Label);
 
     /// <summary>A sign-in not looked at yet.</summary>
     public static readonly TextEntry ShellSignInNotChecked = new("shell.signin.not.checked", "not checked", kind: TextKind.Label);
