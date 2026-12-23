@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace LibreDevOps.Ldo.Architecture.Tests.Layering;
@@ -53,6 +54,22 @@ public sealed class PackagingTests
             Assert.IsTrue(File.Exists(path), $"{logo} is not in packaging/msix: run just logos.");
             Assert.AreEqual(size, PngSize(path), logo);
         }
+    }
+
+    [TestMethod]
+    public void The_release_attests_the_zip_it_packs_and_names_it_as_the_readme_does()
+    {
+        string workflow = File.ReadAllText(Path.Join(root, ".github", "workflows", "release.yml"));
+        string packed = Regex.Match(workflow, @"zip -qr ""\.\./dist/(?<name>[a-z0-9-]+)-\$\{TAG#v\}-win-x64\.zip""").Groups["name"].Value;
+
+        Assert.AreNotEqual(string.Empty, packed, "The release packs a zip named for the app and the tag.");
+        Assert.AreEqual(packed, Regex.Match(workflow, @"subject-path: dist/(?<name>[a-z0-9-]+)-\*\.zip").Groups["name"].Value, "The provenance is for the zip the release packs.");
+        foreach (Match note in Regex.Matches(workflow, @"(?<name>[a-z0-9-]+)-\$\{version\}-win-x64\.zip"))
+        {
+            Assert.AreEqual(packed, note.Groups["name"].Value, "The release's notes name the zip it packs.");
+        }
+
+        StringAssert.Contains(File.ReadAllText(Path.Join(root, "README.md")), $"`{packed}-<version>-win-x64.zip`", "The README names the zip a release holds.");
     }
 
     private XDocument Manifest() => XDocument.Load(Path.Join(root, "packaging", "msix", "AppxManifest.xml"));
