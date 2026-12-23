@@ -54,9 +54,9 @@ with AppData's own `ldo-dotnet` folder already there, as it is for someone who r
 
 ## What a release holds
 
-- `ldo-dotnet-0.1.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop
+- `my-soc-shift-1.0.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop
   Runtime. It is not code-signed yet, so Windows may warn the first time it runs.
 - `SHA256SUMS`: the zip's checksum.
 
 Check a download's provenance with
-`gh attestation verify ldo-dotnet-0.1.0-win-x64.zip --repo libre-devops/ldo-dotnet`.
+`gh attestation verify my-soc-shift-1.0.0-win-x64.zip --repo libre-devops/my-soc-shift`.

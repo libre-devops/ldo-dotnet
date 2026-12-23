@@ -4,6 +4,9 @@
 
 The first release for the Microsoft Store, as My SOC Shift.
 
+- The repository is now `libre-devops/my-soc-shift` (GitHub forwards the old address), and a
+  release's zip is `my-soc-shift-<version>-win-x64.zip`. The program inside is still
+  `LibreDevOps.Ldo.Desktop.exe`.
 - PRIVACY.md says what the app keeps on the computer and what it sends: nothing comes to us.
 - The app is called My SOC Shift: the name it is reserved under in the Microsoft Store, on its
   title bar, in its Start menu entry from the Store, and beside the version in the status bar and

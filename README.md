@@ -7,14 +7,14 @@
   </picture>
 </a>
 
-# ldo-dotnet
+# My SOC Shift
 
 A Windows desktop app that runs a security team's daily checks on rails, with real .NET behind every click.
 
-[![Lint and Test](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/codeql.yml)
-[![Security](https://github.com/libre-devops/ldo-dotnet/actions/workflows/security.yml/badge.svg)](https://github.com/libre-devops/ldo-dotnet/actions/workflows/security.yml)
-[![Release](https://img.shields.io/github/v/release/libre-devops/ldo-dotnet?label=release&color=1793D1)](https://github.com/libre-devops/ldo-dotnet/releases)
+[![Lint and Test](https://github.com/libre-devops/my-soc-shift/actions/workflows/ci.yml/badge.svg)](https://github.com/libre-devops/my-soc-shift/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/libre-devops/my-soc-shift/actions/workflows/codeql.yml/badge.svg)](https://github.com/libre-devops/my-soc-shift/actions/workflows/codeql.yml)
+[![Security](https://github.com/libre-devops/my-soc-shift/actions/workflows/security.yml/badge.svg)](https://github.com/libre-devops/my-soc-shift/actions/workflows/security.yml)
+[![Release](https://img.shields.io/github/v/release/libre-devops/my-soc-shift?label=release&color=1793D1)](https://github.com/libre-devops/my-soc-shift/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](global.json)
 [![Windows](https://img.shields.io/badge/Windows-WPF-0078D4?logo=windows&logoColor=white)](src/LibreDevOps.Ldo.Desktop)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
@@ -24,7 +24,7 @@ A Windows desktop app that runs a security team's daily checks on rails, with re
 ---
 
 A threat hunter's morning is the same every day: sign in to Azure, activate a role in PIM, run
-the team's hunts in Defender, and write down what they found in Jira. ldo-dotnet puts that in
+the team's hunts in Defender, and write down what they found in Jira. My SOC Shift puts that in
 one window as a runbook: a named set of steps, drawn as a diagram, run with one button, each
 step opened with a click to show what it sent and what came back. A step that fails (a Jira
 token that has expired) stops only the steps that need it, and a second run does only what did
@@ -35,8 +35,9 @@ way every time, on code that can be read, tested and traced. Each click runs C# 
 process, and every step and request is an OpenTelemetry span. It signs in as you, through the
 Azure CLI or the browser, and can do only what you can.
 
-It is young (0.1): so far it has been tested against a made-up tenant only, so expect rough
-edges in a real one.
+Its tests run against a made-up tenant, and it has been run on a real one with Microsoft 365 E5.
+The repository and the program were called ldo-dotnet, and the code, its folders and its settings
+still are.
 
 ---
 
@@ -135,8 +136,8 @@ collector only if you name one.
 
 ## Install
 
-Download `ldo-dotnet-<version>-win-x64.zip` from
-[Releases](https://github.com/libre-devops/ldo-dotnet/releases), unzip it, and run
+Download `my-soc-shift-<version>-win-x64.zip` from
+[Releases](https://github.com/libre-devops/my-soc-shift/releases), unzip it, and run
 `LibreDevOps.Ldo.Desktop.exe`. It needs the
 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 
@@ -145,7 +146,7 @@ release has a `SHA256SUMS` file and build provenance from GitHub, so you can che
 is the one CI built:
 
 ```bash
-gh attestation verify ldo-dotnet-0.7.0-win-x64.zip --repo libre-devops/ldo-dotnet
+gh attestation verify my-soc-shift-1.0.0-win-x64.zip --repo libre-devops/my-soc-shift
 ```
 
 With no settings file, the app opens on a welcome page with a form for your first profile.

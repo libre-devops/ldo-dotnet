@@ -66,7 +66,7 @@ build attestations, never their actions: Trivy's action had its tags hijacked in
 
 Report privately using GitHub's private vulnerability reporting:
 
-**https://github.com/libre-devops/ldo-dotnet/security/advisories/new**
+**https://github.com/libre-devops/my-soc-shift/security/advisories/new**
 
 Do **not** open a public issue for an undisclosed vulnerability, and never include a real
 access token, tenant id or host name in a report. Use placeholders.

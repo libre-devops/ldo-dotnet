@@ -58,7 +58,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir dist
-          (cd app && zip -qr "../dist/ldo-dotnet-${TAG#v}-win-x64.zip" .)
+          (cd app && zip -qr "../dist/my-soc-shift-${TAG#v}-win-x64.zip" .)
           cd dist && sha256sum -- * > SHA256SUMS
 
       - name: Attest the build provenance
@@ -79,12 +79,12 @@ jobs:
           ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           {
             echo
-            echo "Unzip \`ldo-dotnet-${version}-win-x64.zip\` and run \`LibreDevOps.Ldo.Desktop.exe\`. It needs the"
+            echo "Unzip \`my-soc-shift-${version}-win-x64.zip\` and run \`LibreDevOps.Ldo.Desktop.exe\`. It needs the"
             echo ".NET 10 Desktop Runtime for Windows x64. The app is not code-signed yet, so Windows may"
             echo "warn the first time it runs."
             echo
             echo "Check a download against \`SHA256SUMS\`, and its provenance with"
-            echo "\`gh attestation verify ldo-dotnet-${version}-win-x64.zip --repo ${GITHUB_REPOSITORY}\`."
+            echo "\`gh attestation verify my-soc-shift-${version}-win-x64.zip --repo ${GITHUB_REPOSITORY}\`."
           } >> "$RUNNER_TEMP/notes.md"
 
       - name: Create the release
