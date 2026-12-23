@@ -251,7 +251,8 @@ ldo-dotnet is the desktop member of a set of tools that do the same work in diff
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a
-vulnerability privately.
+vulnerability privately. [PRIVACY.md](PRIVACY.md) says what the app keeps and sends: nothing
+comes to us.
 
 ## Licence
 

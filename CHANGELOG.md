@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
+The first release for the Microsoft Store, as My SOC Shift.
+
+- PRIVACY.md says what the app keeps on the computer and what it sends: nothing comes to us.
 - The app is called My SOC Shift: the name it is reserved under in the Microsoft Store, on its
   title bar, in its Start menu entry from the Store, and beside the version in the status bar and
   on the Settings page. The repository, the program and its folders keep the name ldo-dotnet.

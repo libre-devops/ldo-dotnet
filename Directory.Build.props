@@ -28,7 +28,7 @@
     <Company>Libre DevOps</Company>
     <Product>ldo-dotnet</Product>
     <Copyright>Copyright (c) Craig Thacker (Libre DevOps)</Copyright>
-    <Version>0.7.0</Version>
+    <Version>1.0.0</Version>
   </PropertyGroup>
   <!-- A build from its own release tag (GitHub sets these for the release's CI run) is the
        release, and the app shows its version. Any other build shows the commit it was made from,
