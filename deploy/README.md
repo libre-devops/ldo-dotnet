@@ -27,3 +27,15 @@ and shows the rest.
 
 The app's writes (activating your own PIM roles, approving, changing incidents) need the
 registration's `write_permissions`.
+
+## When the test or the demo is over
+
+Destroy each demo with the state it was made with (`terraform destroy` in its folder): the PIM
+demo's Azure eligibility and group, the Conditional Access policy, its named location and its
+group, and the Key Vault, which is purged as it goes. What was made by hand is not in any state,
+so it goes by hand: Entra role eligibilities and PIM for Groups assignments added in the portal,
+indicators, custom detection rules, cases, a Jira project, and devices onboarded to Defender
+(offboard them with the offboarding package, then delete the machines).
+
+Keep [the app registration](app-registration/README.md#keeping-it-and-removing-it) while the app is
+used on the tenant, with `write_permissions` off unless changes are sent from it.

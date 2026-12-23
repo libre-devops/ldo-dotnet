@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The docs say how to remove the app registration and the demos once a test is over, and that
+  the app sends traces and measurements over OTLP, not logs.
 - `deploy/expiry-demo` makes an open Key Vault with a secret that ends in 14 days, for the Expiry
   page on a test tenant.
 - The KQL check knows Defender's DisruptionAndResponseEvents table as Microsoft's reference now

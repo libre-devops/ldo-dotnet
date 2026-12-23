@@ -49,4 +49,20 @@ Then add the profile to the settings file:
 | `name` | `ldo-dotnet` | The registration's display name |
 | `write_permissions` | `false` | Also ask for and consent to the permissions behind the app's writes |
 
-Turning `write_permissions` on, or off again, changes the registration in place.
+Turning `write_permissions` on, or off again, changes the registration in place. Turn it off
+again when you no longer send changes from the app: the consent to the write permissions goes,
+and the reads stay.
+
+## Keeping it, and removing it
+
+Keep it as long as anyone signs in to the tenant through the app: a profile with
+`"auth": "interactive"` and its `client_id` signs in as this registration and nothing else. The
+demos beside it ([`pim-demo`](../pim-demo/README.md),
+[`conditional-access-demo`](../conditional-access-demo/README.md) and
+[`expiry-demo`](../expiry-demo/README.md)) are for a test or a demo, and go when it is over; this
+stays until the app is no longer used on the tenant.
+
+When it is not, `terraform destroy` with the same state removes the registration, its service
+principal and the admin consent. A profile still naming its `client_id` can then no longer sign
+in: take the profile out of the settings file, or point it at the Azure CLI's sign-in
+(`"auth": "azure-cli"`).

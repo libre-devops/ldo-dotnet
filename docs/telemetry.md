@@ -25,6 +25,11 @@ on port 4318 and shows the traces on port 16686:
 podman run --rm -p 16686:16686 -p 4318:4318 docker.io/jaegertracing/all-in-one
 ```
 
+The app sends traces and measurements only, not logs: it writes no log records, to a collector
+or to a file. What it did is on its spans, the requests it sent are on the
+[diagnostics page](#the-diagnostics-page), and a failure nothing caught leaves a
+[crash report](#crash-reports).
+
 ## What a span holds
 
 | Span | Where it starts | Says |
