@@ -1,8 +1,9 @@
 # Profiles
 
 A profile is a Microsoft tenant the app signs in to. The settings file
-(`%APPDATA%\ldo-dotnet\settings.json`, or `settings\settings.json` under `LDO_DOTNET_HOME`)
-holds them in the same shape as the CLI's config:
+(`%APPDATA%\ldo-dotnet\settings.json`, or `settings\settings.json` under `LDO_DOTNET_HOME`; the
+Microsoft Store's app keeps it [in its own folder](#where-the-files-are)) holds them in the same
+shape as the CLI's config:
 
 ```json
 {
@@ -188,3 +189,21 @@ back as it was. A save that changes nothing is not told, nor is the file the wel
 writes, which the app opens on at once. It is never read by itself: a reload opens fresh pages.
 When you read it, the app opens on the page you were on, and a hunt you were typing is carried
 over; anything else part done on a page (a PIM request not yet sent) is not.
+
+## Where the files are
+
+| The app | The settings file, your own runbooks and the rail | What stays on this computer: sign-ins, runs, crash reports |
+| --- | --- | --- |
+| From the zip | `%APPDATA%\ldo-dotnet` | `%LOCALAPPDATA%\ldo-dotnet` |
+| From the Microsoft Store | `%LOCALAPPDATA%\Packages\<the app's package>\LocalCache\Roaming\ldo-dotnet` | `%LOCALAPPDATA%\Packages\<the app's package>\LocalCache\Local\ldo-dotnet` |
+| With `LDO_DOTNET_HOME` set | `settings` under it | `local` under it |
+
+Windows gives an app from a package its own copy of the AppData folders: a new file goes there,
+while a file already in the real folder is changed in place. So that nothing is split between the
+two, the Store's app goes to its package's own folder itself, and the welcome page and the Settings
+page show the settings file's real path.
+
+- **From the zip to the Store's app:** start the Store's app once, then copy the files from
+  `%APPDATA%\ldo-dotnet` into the folder its welcome page names, and **Reload settings**.
+- **Removing the Store's app** removes its folder, and the files in it with it. Keep a copy of a
+  settings file you made there.

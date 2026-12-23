@@ -45,8 +45,10 @@ and keeps the package for 14 days as `ldo-dotnet-msix`.
   the Windows tests: `just logos` draws them again and copies them in.
 
 A packaged app's new files under `%APPDATA%` go to a private copy of the folder that only the app
-sees, while files that were already there are changed in place. The settings file a packaged app
-makes is therefore not where the docs say until that is handled.
+sees, while files that were already there are changed in place. So that nothing is split between
+the two, the app from the package keeps its files in the package's own folder itself (see
+[Where the files are](profiles.md#where-the-files-are)), and `eng/msix-try.ps1` proves it does
+with AppData's own `ldo-dotnet` folder already there, as it is for someone who ran the zip first.
 
 ## What a release holds
 

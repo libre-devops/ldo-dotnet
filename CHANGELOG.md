@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The app from the Microsoft Store keeps its settings, runbooks, sign-ins, runs and crash reports
+  in its package's own folder, and shows that path, rather than splitting them between AppData and
+  the private copy Windows gives an app from a package.
 - The docs say how to remove the app registration and the demos once a test is over, and that
   the app sends traces and measurements over OTLP, not logs.
 - `deploy/expiry-demo` makes an open Key Vault with a secret that ends in 14 days, for the Expiry

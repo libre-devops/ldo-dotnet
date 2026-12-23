@@ -75,7 +75,8 @@ a red dot beside Diagnostics in the list of pages, which goes once the page has 
 ## Crash reports
 
 A failure nothing in the app caught is written to a text file in
-`%LOCALAPPDATA%\ldo-dotnet\crashes` (or `local\crashes` under `LDO_DOTNET_HOME`), the last 20
+`%LOCALAPPDATA%\ldo-dotnet\crashes` (or `local\crashes` under `LDO_DOTNET_HOME`, and
+[elsewhere](profiles.md#where-the-files-are) for the Store's app), the last 20
 kept: when it came, from where, which build on which Windows, and the error with its stack.
 Anything shaped like a token, a password or a client secret is taken out first, although the
 app never puts one in an error. A failure on the window's own thread leaves the app running, with

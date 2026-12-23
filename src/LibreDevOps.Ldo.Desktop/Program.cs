@@ -2,6 +2,7 @@ using System.Diagnostics;
 using LibreDevOps.Ldo.App.Diagnostics;
 using LibreDevOps.Ldo.App.Settings;
 using LibreDevOps.Ldo.App.Shell;
+using LibreDevOps.Ldo.Desktop.Settings;
 using LibreDevOps.Ldo.Desktop.Themes;
 
 namespace LibreDevOps.Ldo.Desktop;
@@ -23,7 +24,7 @@ internal static class Program
         // Demo mode is chosen as the app starts: it never reads the settings or the network, so
         // there is nothing to read again.
         bool demo = args.Contains(DemoSwitch, StringComparer.OrdinalIgnoreCase);
-        AppFolders folders = AppFolders.ForThisUser();
+        AppFolders folders = AppFolders.ForThisUser(WindowsPackage.FamilyName());
 
         // A failure nothing else caught leaves a report. On the window's thread the app carries
         // on and says where the report is, unless it keeps failing; elsewhere it cannot.

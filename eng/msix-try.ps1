@@ -24,6 +24,8 @@ $signed = Join-Path ([IO.Path]::GetTempPath()) "ldo-msix-$([guid]::NewGuid()).ms
 $trusted = $null
 $installed = $null
 $app = $null
+$plain = Join-Path $env:APPDATA 'ldo-dotnet'
+$madePlain = $false
 try {
     Copy-Item $Package $signed
     & (Find-WindowsSdkTool 'signtool.exe') sign /fd SHA256 /sha1 $certificate.Thumbprint $signed
@@ -36,6 +38,12 @@ try {
     if (-not $installed) { throw "The package installed, but Windows does not list $($identity.Name)." }
     Write-Host "Installed $($installed.PackageFullName)"
 
+    # Someone who ran the zip first has AppData's own ldo-dotnet folder already. The app from the
+    # package keeps its files in the package's own folder all the same: the plain folder is made
+    # here when the runner has none, and the app must still make its own.
+    if (-not (Test-Path $plain)) { New-Item -ItemType Directory -Path $plain | Out-Null; $madePlain = $true }
+    $own = Join-Path $env:LOCALAPPDATA "Packages\$($installed.PackageFamilyName)\LocalCache\Roaming\ldo-dotnet"
+
     # Started as the Start menu starts it, so it runs with the package's identity.
     Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!App"
     $deadline = (Get-Date).AddSeconds(30)
@@ -47,6 +55,8 @@ try {
     Start-Sleep -Seconds 10
     if ($app | ForEach-Object { $_.Refresh(); $_.HasExited } | Where-Object { $_ }) { throw 'The app started from the package, then stopped.' }
     Write-Host "The app is running from the package (process $($app.Id -join ', '))."
+    if (-not (Test-Path $own)) { throw "The app from the package did not make its settings folder in the package's own folder, $own." }
+    Write-Host "The app keeps its settings in the package's own folder, $own."
 }
 finally {
     if ($app) { $app | Stop-Process -Force -ErrorAction SilentlyContinue }
@@ -54,4 +64,5 @@ finally {
     if ($trusted) { Remove-Item -Path "Cert:\LocalMachine\TrustedPeople\$($trusted.Thumbprint)" }
     Remove-Item -Path "Cert:\CurrentUser\My\$($certificate.Thumbprint)"
     Remove-Item -Path $public, $signed -ErrorAction SilentlyContinue
+    if ($madePlain) { Remove-Item -LiteralPath $plain -Recurse -Force -ErrorAction SilentlyContinue }
 }

@@ -12,8 +12,9 @@ since the run, it isn't offered, and **Run** starts again from the first step. E
 included, asks again for a sign-in that an earlier run was refused, so a sign-in made since, such
 as `az login` in a terminal, is picked up.
 
-Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, or under
-`LDO_DOTNET_HOME`), beside the profiles, under `runbooks`. A runbook's key is its id, in
+Runbooks go in the settings file (`%APPDATA%\ldo-dotnet\settings.json`, under `LDO_DOTNET_HOME`,
+or [the Store app's own folder](profiles.md#where-the-files-are)), beside the profiles, under
+`runbooks`. A runbook's key is its id, in
 lower-case letters, digits and hyphens:
 
 ```json
@@ -1157,7 +1158,8 @@ which is off once it can no longer be undone.
 ## The runs kept
 
 Each run of a runbook is kept on this computer, the last 30 of them, in
-`%LOCALAPPDATA%\ldo-dotnet\runs\<id>.json` (or `local\runs` under `LDO_DOTNET_HOME`). The
+`%LOCALAPPDATA%\ldo-dotnet\runs\<id>.json` (or `local\runs` under `LDO_DOTNET_HOME`, and
+[elsewhere](profiles.md#where-the-files-are) for the Store's app). The
 runbook's page lists them beside the chosen step: when each started, in your own time, how many
 steps succeeded, how long it took, whether it ran again only what was left over, and the first
 step that failed and why. Before a run, the line by the button says whether the checks have run
