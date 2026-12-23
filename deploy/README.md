@@ -17,7 +17,7 @@ Defender. Sign in through [the app registration](app-registration/README.md) (a 
 | Indicators | An indicator | The Defender portal: **Settings**, **Endpoints**, **Indicators** |
 | Detections | Custom detection rules | The Defender portal, from a hunting query |
 | Cases | A case | The Defender portal |
-| Expiry | App registrations with secrets or certificates, and Key Vaults | The profile's `vaults`; you need a role on each vault's data, and its firewall must let you in |
+| Expiry | App registrations with secrets or certificates, and Key Vaults | The profile's `vaults` ([`expiry-demo`](expiry-demo/README.md) makes an open one with a secret); you need a role on each vault's data, and its firewall must let you in |
 | Defender for Cloud | A subscription with resources in it | Its recommendations come by themselves |
 | Jira | A Jira site, and a project with issues | The `atlassian` settings and an API token |
 | Client analyzer | An MDE Client Analyzer result | Microsoft's MDE Client Analyzer, run on a device. Its results hold tenant and device ids: keep them out of repositories |

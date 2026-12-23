@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `deploy/expiry-demo` makes an open Key Vault with a secret that ends in 14 days, for the Expiry
+  page on a test tenant.
 - The KQL check knows Defender's DisruptionAndResponseEvents table as Microsoft's reference now
   lists it (read again on 22 December 2026): DataSource in place of DataSources, and AlertId,
   ActionReason, FailureReason, AccountObjectId, ApplicationId, ApplicationObjectId and
