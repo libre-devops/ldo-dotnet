@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A release sends its package to the Microsoft Store once approved, signed in to Partner Center as
+  the app registration `deploy/store-publisher` makes. A pre-release is not sent.
+
 ## 1.0.0
 
 The first release for the Microsoft Store, as My SOC Shift.

@@ -52,6 +52,21 @@ the two, the app from the package keeps its files in the package's own folder it
 [Where the files are](profiles.md#where-the-files-are)), and `eng/msix-try.ps1` proves it does
 with AppData's own `ldo-dotnet` folder already there, as it is for someone who ran the zip first.
 
+## Sending it to the Microsoft Store
+
+A release tag's run sends the package to the Store itself, in its **store** job, after the
+GitHub release is made: it signs in to Partner Center as the app registration in
+[deploy/store-publisher](../deploy/store-publisher/README.md), and makes a new submission from the
+last published one with the new package in it. A pre-release is not sent.
+
+- The job waits for approval in the repository's `microsoft-store` environment, which holds the
+  Partner Center secrets and lets only a release tag's run ask for them.
+- The Store's tool updates only an app already live in the Store, so the first package (1.0.0)
+  was submitted by hand in Partner Center, with the listing, age rating, privacy policy
+  ([PRIVACY.md](../PRIVACY.md)) and the reason for `runFullTrust`.
+- Certification takes its own time after the job ends: Partner Center shows how a submission gets
+  on, and the Store has the new version once it passes.
+
 ## What a release holds
 
 - `my-soc-shift-1.0.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop

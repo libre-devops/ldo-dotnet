@@ -98,3 +98,38 @@ jobs:
             flags+=(--prerelease)
           fi
           gh release create "${TAG}" dist/* --verify-tag --title "${TAG}" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+
+  store:
+    name: Send the package to the Microsoft Store
+    runs-on: windows-latest
+    timeout-minutes: 20
+    needs: [release]
+    # A pre-release stays off the Store.
+    if: ${{ !contains(github.ref_name, '-') }}
+    # The environment holds the Partner Center secrets (deploy/store-publisher), asks for approval
+    # before this job runs, and lets only a release tag's run ask for it.
+    environment: microsoft-store
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ldo-dotnet-msix
+          path: msix
+
+      - name: Install the Microsoft Store Developer CLI
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: v0.4.5
+
+      - name: Sign in to Partner Center
+        env:
+          TENANT: ${{ secrets.MSSTORE_TENANT_ID }}
+          SELLER: ${{ secrets.MSSTORE_SELLER_ID }}
+          CLIENT: ${{ secrets.MSSTORE_CLIENT_ID }}
+          SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:SECRET
+
+      # A new submission made from the last published one, with this package in place of its
+      # own, sent for certification at once: Partner Center shows how it gets on.
+      - name: Send the package
+        run: msstore publish "$env:GITHUB_WORKSPACE\msix\ldo-dotnet.msix" -id 9MWN4SMS4LLQ

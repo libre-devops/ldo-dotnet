@@ -28,6 +28,9 @@ and shows the rest.
 The app's writes (activating your own PIM roles, approving, changing incidents) need the
 registration's `write_permissions`.
 
+[`store-publisher`](store-publisher/README.md) is not for a test tenant: it is the app registration
+the release workflow sends packages to the Microsoft Store as.
+
 ## When the test or the demo is over
 
 Destroy each demo with the state it was made with (`terraform destroy` in its folder): the PIM
