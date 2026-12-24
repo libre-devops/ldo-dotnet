@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an enhancement for ldo-dotnet
+about: Suggest an enhancement for My SOC Shift (ldo-dotnet)
 title: "[Feature]: "
 labels: enhancement
 assignees: ""

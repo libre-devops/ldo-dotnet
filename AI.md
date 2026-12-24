@@ -5,7 +5,7 @@ imports it.
 
 ## What this is
 
-`ldo-dotnet`: a desktop app for Windows in C# on .NET 10 with WPF, over the same ground as
+My SOC Shift (`ldo-dotnet`): a desktop app for Windows in C# on .NET 10 with WPF, over the same ground as
 the `ldo` command line tool (github.com/libre-devops/ldo-cli): Microsoft Entra ID, Defender
 XDR, Azure and PIM. It is a GUI and an interactive dashboard for the engine behind it: a
 button runs real .NET code in the same process, which can be followed with .NET's own

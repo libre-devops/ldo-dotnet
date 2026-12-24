@@ -1,6 +1,6 @@
 # Privacy
 
-My SOC Shift is this repository's app (ldo-dotnet), made by Libre DevOps. This page says what it
+My SOC Shift (ldo-dotnet) is this repository's app, made by Libre DevOps. This page says what it
 does with information, for the app from the Microsoft Store and the app from this repository's
 releases alike.
 

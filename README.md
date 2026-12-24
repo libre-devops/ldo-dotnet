@@ -238,14 +238,14 @@ benchmarks/                          benchmarks, outside the solution
 
 ## The family
 
-ldo-dotnet is the desktop member of a set of tools that do the same work in different shapes:
+My SOC Shift (ldo-dotnet) is the desktop member of a set of tools that do the same work in different shapes:
 
 | Tool | What it is |
 |---|---|
 | [ldo](https://github.com/libre-devops/ldo-cli) | The command line, in Python, and the reference the others follow. |
 | [ldo-go](https://github.com/libre-devops/ldo-go-cli) | The same command line as one Go binary. |
 | [LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers) | The PowerShell module. |
-| ldo-dotnet | This app: the checks as runbooks, in a window. |
+| My SOC Shift (ldo-dotnet) | This app: the checks as runbooks, in a window. |
 
 ---
 

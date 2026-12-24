@@ -1,7 +1,7 @@
-# Contributing to ldo-dotnet
+# Contributing to My SOC Shift (ldo-dotnet)
 
 Contributions are welcome, whether that is reporting an issue, proposing a fix, or improving
-the documentation. `ldo-dotnet` is an experiment: a desktop app in C# over the same ground as
+the documentation. My SOC Shift (`ldo-dotnet`) is an experiment: a desktop app in C# over the same ground as
 the [ldo](https://github.com/libre-devops/ldo-cli) command line tool, where a click runs real
 .NET code that can be followed with .NET's own debugger and diagnostics.
 

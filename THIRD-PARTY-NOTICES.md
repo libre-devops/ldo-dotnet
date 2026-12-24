@@ -1,6 +1,6 @@
 # Third-party notices
 
-ldo-dotnet is under the MIT licence ([LICENSE](LICENSE)). It includes one piece of code it did
+My SOC Shift (ldo-dotnet) is under the MIT licence ([LICENSE](LICENSE)). It includes one piece of code it did
 not write, which comes under its own licence.
 
 ## Kusto.Language

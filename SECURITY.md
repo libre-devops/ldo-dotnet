@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Only `main` receives security updates. `ldo-dotnet` is an experiment at an early stage and has
-no release yet: fixes land on `main`.
+Only the latest release and `main` receive security updates. My SOC Shift (`ldo-dotnet`) is an
+experiment: fixes land on `main` and go out in the next release.
 
 ## Scope
 
-`ldo-dotnet` is a desktop app for Windows that runs on your own machine. It is being built to
+My SOC Shift (`ldo-dotnet`) is a desktop app for Windows that runs on your own machine. It is being built to
 get access tokens from the Azure CLI or from a person's own sign-in, and to call Microsoft
 Graph, Defender XDR and Azure Resource Manager as that person. It reads, apart from the few
 actions that change a tenant, and those show a plan and wait for a confirmation before they

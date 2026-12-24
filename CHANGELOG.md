@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The README, the licence notices, the contributing, security and privacy pages and the issue
+  forms name the app as My SOC Shift (ldo-dotnet), so it is clear they are the same app.
 - A release sends its package to the Microsoft Store once approved, signed in to Partner Center as
   the app registration `deploy/store-publisher` makes. A pre-release is not sent.
 

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report something in ldo-dotnet that is broken
+about: Report something in My SOC Shift (ldo-dotnet) that is broken
 title: "[Bug]: "
 labels: bug
 assignees: ""
@@ -29,7 +29,7 @@ What actually happened? Include the error and hint lines the app showed.
 
 ## Environment
 
-- ldo-dotnet version (the status bar shows it):
+- My SOC Shift (ldo-dotnet) version (the status bar shows it):
 - Windows version:
 - .NET Desktop Runtime version (`dotnet --list-runtimes`):
 - Does it happen in demo mode (`--demo`) too?
