@@ -64,6 +64,9 @@ last published one with the new package in it. A pre-release is not sent.
 - The Store's tool updates only an app already live in the Store, so the first package (1.0.1)
   was submitted by hand in Partner Center, with the listing, age rating, privacy policy
   ([PRIVACY.md](../PRIVACY.md)) and the reason for `runFullTrust`.
+- The listing's logos are in [packaging/store](../packaging/store), drawn from the app's icon by
+  `eng/icon.sh`: the app tile icon at 300, 150 and 71 pixels, the square box art and the poster
+  art. They are uploaded by hand in Partner Center, and stay until changed there.
 - Certification takes its own time after the job ends: Partner Center shows how a submission gets
   on, and the Store has the new version once it passes.
 

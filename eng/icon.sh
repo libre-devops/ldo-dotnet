@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Draws the app's icon (src/LibreDevOps.Ldo.Desktop/Assets/app.ico) from packaging/icon: the
-# bold drawing up to 32 pixels (the taskbar and title bar), the full one above. Needs
-# rsvg-convert and python3; run it after changing either drawing, and commit the icon it writes.
+# bold drawing up to 32 pixels (the taskbar and title bar), the full one above. Then the
+# Microsoft Store listing's images (packaging/store), from the same drawing. Needs rsvg-convert
+# and python3; run it after changing a drawing, and commit what it writes.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
@@ -27,3 +28,14 @@ for size, image in zip(sizes, images):
 target.write_bytes(header + entries + b"".join(images))
 print(f"{target}: {len(sizes)} sizes, {target.stat().st_size} bytes")
 PY
+
+# The Store listing's own images, uploaded by hand in Partner Center (they are not in the package):
+# the app tile icon at the three sizes asked for, the square box art and the 2:3 poster art.
+store="$root/packaging/store"
+mkdir -p "$store"
+for size in 300 150 71; do
+  rsvg-convert -w "$size" -h "$size" "$root/packaging/icon/app.svg" -o "$store/tile-$size.png"
+done
+rsvg-convert -w 2160 -h 2160 "$root/packaging/icon/store-square.svg" -o "$store/box-art-2160.png"
+rsvg-convert -w 1440 -h 2160 "$root/packaging/icon/store-poster.svg" -o "$store/poster-art-1440x2160.png"
+ls -1 "$store"
