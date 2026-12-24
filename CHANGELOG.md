@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
+The first version in the Microsoft Store: Partner Center refused 1.0.0's package, made before
+the developer account's publisher name changed.
+
+- The Store package's publisher is Libre DevOps, the developer account's name in Partner Center.
 - The README, the licence notices, the contributing, security and privacy pages and the issue
   forms name the app as My SOC Shift (ldo-dotnet), so it is clear they are the same app.
 - A release sends its package to the Microsoft Store once approved, signed in to Partner Center as

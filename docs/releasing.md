@@ -61,7 +61,7 @@ last published one with the new package in it. A pre-release is not sent.
 
 - The job waits for approval in the repository's `microsoft-store` environment, which holds the
   Partner Center secrets and lets only a release tag's run ask for them.
-- The Store's tool updates only an app already live in the Store, so the first package (1.0.0)
+- The Store's tool updates only an app already live in the Store, so the first package (1.0.1)
   was submitted by hand in Partner Center, with the listing, age rating, privacy policy
   ([PRIVACY.md](../PRIVACY.md)) and the reason for `runFullTrust`.
 - Certification takes its own time after the job ends: Partner Center shows how a submission gets
