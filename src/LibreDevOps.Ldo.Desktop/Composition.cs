@@ -30,6 +30,7 @@ using LibreDevOps.Ldo.Core.Apis;
 using LibreDevOps.Ldo.Core.Errors;
 using LibreDevOps.Ldo.Core.Http;
 using LibreDevOps.Ldo.Core.Runbooks;
+using LibreDevOps.Ldo.Core.Secrets;
 using LibreDevOps.Ldo.Core.Settings;
 using LibreDevOps.Ldo.Core.Tracing;
 using LibreDevOps.Ldo.Core.Words;
@@ -215,11 +216,12 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
             Credentials = new AzureIdentityCredentials(new SignInRecords(folders.SignIns), SignInOptions.Default, clock, cli),
             UserAgent = userAgent,
         });
+        ISecretStore secrets = WindowsCredentialStore.Checked();
         atlassian = settings.Atlassian.Default is { } site
-            ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = new WindowsCredentialStore(), UserAgent = userAgent })
+            ? new AtlassianSession(site, new AtlassianParts { Clock = clock, Transport = transport, Secrets = secrets, UserAgent = userAgent })
             : null;
         // Making them reads nothing from Credential Manager: a step that runs, or Settings once the app has started, does.
-        HttpApis readApis = apis = new HttpApis(settings.Apis, transport, new WindowsCredentialStore(), clock, userAgent);
+        HttpApis readApis = apis = new HttpApis(settings.Apis, transport, secrets, clock, userAgent);
         // The pages' clock shows times in the zone chosen in Settings; the engine's is the clock itself.
         LookKeeper looks = new(folders.LookFile);
         ShownClock shown = new(clock, looks.Current.Times);

@@ -25,6 +25,16 @@ internal sealed partial class WindowsCredentialStore : ISecretStore
     private const uint LocalMachine = 2;
     private const int NotFound = 1168;
 
+    // A change is read again from 250 ms after it: every read was right from 75 ms on the slowest
+    // machine measured. A turn takes a few milliseconds, or a second at most while another tool
+    // tries again, so the app, which waits on a click, goes on without one after three.
+    private static readonly TimeSpan Settling = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan TurnWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>The store the app uses: each change read back once Windows has settled, and made again when it isn't there, in the turn the ldo tools share.</summary>
+    /// <returns>The store.</returns>
+    public static ISecretStore Checked() => new CheckedSecretStore(new WindowsCredentialStore(), () => Thread.Sleep(Settling), () => KeychainTurn.Take(KeychainTurn.Shared, TurnWait));
+
     /// <inheritdoc />
     /// <exception cref="ConfigException">The credential store could not be read.</exception>
     public string? Read(string name)

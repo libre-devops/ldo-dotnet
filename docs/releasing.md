@@ -79,7 +79,8 @@ last published one with the new package in it. A pre-release is not sent.
 ## What a release holds
 
 - `my-soc-shift-1.0.0-win-x64.zip`: the app for Windows x64, which needs the .NET 10 Desktop
-  Runtime. It is not code-signed yet, so Windows may warn the first time it runs.
+  Runtime. It isn't code-signed (only the Store's copy is, by Microsoft), so Windows may warn the
+  first time it runs.
 - `SHA256SUMS`: the zip's checksum.
 
 Check a download's provenance with

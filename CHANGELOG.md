@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5
+
+- Saving or removing a Jira token, or an API's password or token, is read back a moment later
+  and made again if Windows Credential Manager didn't keep it, up to five times. Credential
+  Manager can lose a change made at the same moment as another program's, so a token could be
+  gone after saving, or still there after removing it. The app takes its turn with ldo, ldo-go
+  and LibreDevOpsHelpers, which change Credential Manager the same way.
+- The README says the zip on Releases isn't code-signed; the Microsoft Store's copy is.
+
 ## 1.0.4
 
 - The Settings page lists the settings file's profiles, and **Add a profile** adds another

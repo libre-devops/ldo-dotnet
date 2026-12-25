@@ -130,7 +130,9 @@ same rules:
 
 Tokens are never shown or logged. Microsoft sign-ins go through Azure.Identity, with the Azure
 CLI's own sign-in or the browser; a Jira API token, and the password or token of an API a runbook
-reads, are kept in Windows Credential Manager. The app sends nothing anywhere you have not set it
+reads, are kept in Windows Credential Manager. Credential Manager can lose a change made at the
+same moment as another program's, so each save or removal is read back a moment later and made
+again if it didn't stick, in a turn the ldo tools share. The app sends nothing anywhere you have not set it
 to: your tenant, your Jira site, the APIs you name in the settings file, and an OpenTelemetry
 collector only if you name one.
 
@@ -145,9 +147,9 @@ brings its own .NET runtime. Or download `my-soc-shift-<version>-win-x64.zip` fr
 `LibreDevOps.Ldo.Desktop.exe`. It needs the
 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-The app is not code-signed yet, so Windows SmartScreen may warn the first time it runs. Each
-release has a `SHA256SUMS` file and build provenance from GitHub, so you can check that the zip
-is the one CI built:
+The Microsoft Store's copy is signed by Microsoft. The zip isn't code-signed, so Windows
+SmartScreen may warn the first time it runs. Each release has a `SHA256SUMS` file and build
+provenance from GitHub, so you can check that the zip is the one CI built:
 
 ```bash
 gh attestation verify my-soc-shift-1.0.0-win-x64.zip --repo libre-devops/my-soc-shift
