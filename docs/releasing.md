@@ -67,6 +67,11 @@ last published one with the new package in it. A pre-release is not sent.
 - The listing's logos are in [packaging/store](../packaging/store), drawn from the app's icon by
   `eng/icon.sh`: the app tile icon at 300, 150 and 71 pixels, the square box art and the poster
   art. They are uploaded by hand in Partner Center, and stay until changed there.
+- If the job fails at "Creating new Submission", run it again (**Re-run failed jobs**, then
+  approve it once more) before anything else. Partner Center can make the submission yet answer
+  too late, and the next run deletes the half-made one and starts again. The job runs the
+  Store's tool with `--verbose`, so the log shows Partner Center's own error, with the upload
+  address's signature hidden.
 - Certification takes its own time after the job ends: Partner Center shows how a submission gets
   on, and the Store has the new version once it passes. The app's page is
   <https://apps.microsoft.com/detail/9MWN4SMS4LLQ>.

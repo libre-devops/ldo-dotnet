@@ -131,5 +131,14 @@ jobs:
 
       # A new submission made from the last published one, with this package in place of its
       # own, sent for certification at once: Partner Center shows how it gets on.
+      # --verbose puts Partner Center's own error in the log when a step fails. It also logs the
+      # package's upload address, whose signature lets anyone holding it write to the
+      # submission, and this log is public: each line passes a filter hiding any sig= value
+      # before it is written. The tool's exit code is checked after the filter, which would
+      # otherwise hide it.
       - name: Send the package
-        run: msstore publish "$env:GITHUB_WORKSPACE\msix\ldo-dotnet.msix" -id 9MWN4SMS4LLQ
+        run: |
+          $ErrorActionPreference = 'Continue'
+          msstore publish "$env:GITHUB_WORKSPACE\msix\ldo-dotnet.msix" -id 9MWN4SMS4LLQ --verbose 2>&1 |
+            ForEach-Object { "$_" -replace '(?i)(\bsig=)[^&\s"'']+', '$1***' }
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed with exit code $LASTEXITCODE" }

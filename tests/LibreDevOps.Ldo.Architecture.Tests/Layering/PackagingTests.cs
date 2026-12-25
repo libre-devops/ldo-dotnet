@@ -72,6 +72,21 @@ public sealed class PackagingTests
         StringAssert.Contains(File.ReadAllText(Path.Join(root, "README.md")), $"`{packed}-<version>-win-x64.zip`", "The README names the zip a release holds.");
     }
 
+    [TestMethod]
+    public void The_store_step_logs_verbosely_only_with_the_upload_signature_hidden()
+    {
+        string[] lines = File.ReadAllLines(Path.Join(root, ".github", "workflows", "release.yml"));
+        int publish = Array.FindIndex(lines, line => line.Contains("msstore publish", StringComparison.Ordinal));
+
+        Assert.IsGreaterThanOrEqualTo(0, publish, "The release sends its package with msstore publish.");
+        if (lines[publish].Contains("--verbose", StringComparison.Ordinal))
+        {
+            // The verbose log holds the package's upload address, and a release's log is public.
+            StringAssert.Contains(lines[publish + 1], """-replace '(?i)(\bsig=)""", "Each line of the verbose log passes the filter hiding sig= values.");
+            StringAssert.Contains(lines[publish + 2], "if ($LASTEXITCODE -ne 0) { throw", "The tool's exit code is checked after the filter.");
+        }
+    }
+
     private XDocument Manifest() => XDocument.Load(Path.Join(root, "packaging", "msix", "AppxManifest.xml"));
 
     // A PNG's width and height are the first two numbers of its IHDR chunk, after the 8-byte signature and the chunk's length and type.
