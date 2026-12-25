@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -11,6 +12,10 @@ public sealed class PackagingTests
     private static readonly XNamespace Foundation = "http://schemas.microsoft.com/appx/manifest/foundation/windows10";
     private static readonly XNamespace Uap = "http://schemas.microsoft.com/appx/manifest/uap/windows10";
     private static readonly XNamespace Rescap = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
+
+    // The taskbar logo's two forms at each size: on a plate, and unplated.
+    private static readonly string[] Forms = [string.Empty, "_altform-unplated"];
+    private static readonly int[] TargetSizes = [16, 24, 32, 48, 256];
 
     private readonly string root = RepositoryRoot.Find();
 
@@ -54,6 +59,34 @@ public sealed class PackagingTests
             Assert.IsTrue(File.Exists(path), $"{logo} is not in packaging/msix: run just logos.");
             Assert.AreEqual(size, PngSize(path), logo);
         }
+    }
+
+    // Given only the 44 logo, the taskbar draws it on a square of the person's accent colour, which
+    // shows at the band's rounded corners; an unplated logo for its size is drawn as it is. Windows
+    // finds those through the package's resource index, which MakeAppx doesn't make.
+    [TestMethod]
+    public void The_taskbar_logo_is_there_unplated_at_each_size_and_the_package_indexes_it()
+    {
+        string assets = Path.Join(root, "packaging", "msix", "Assets");
+        foreach (int size in TargetSizes)
+        {
+            foreach (string form in Forms)
+            {
+                string path = Path.Join(assets, $"Square44x44Logo.targetsize-{size}{form}.png");
+                Assert.IsTrue(File.Exists(path), $"{Path.GetFileName(path)} is not in packaging/msix/Assets: run just logos.");
+            }
+        }
+
+        foreach (string path in Directory.GetFiles(assets, "Square44x44Logo.targetsize-*.png"))
+        {
+            int size = int.Parse(Regex.Match(Path.GetFileName(path), @"targetsize-(?<size>\d+)").Groups["size"].Value, CultureInfo.InvariantCulture);
+            Assert.AreEqual((size, size), PngSize(path), Path.GetFileName(path));
+        }
+
+        string pack = File.ReadAllText(Path.Join(root, "eng", "msix.ps1"));
+        StringAssert.Contains(pack, "& $makepri new /pr $logos", StringComparison.Ordinal);
+        StringAssert.Contains(pack, "/of (Join-Path $layout 'resources.pri')", StringComparison.Ordinal);
+        StringAssert.Contains(pack, "-notmatch 'unplated'", StringComparison.Ordinal);
     }
 
     [TestMethod]

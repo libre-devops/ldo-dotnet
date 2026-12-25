@@ -90,7 +90,7 @@ pictures: test-windows
 
 # Draw the MSIX package's logos again and copy them into packaging/msix/Assets.
 logos: test-windows
-    for name in Square44x44Logo StoreLogo Square150x150Logo Wide310x150Logo; do cp "{{ out }}/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens/msix-$name.png" "packaging/msix/Assets/$name.png"; done
+    for file in "{{ out }}/bin/LibreDevOps.Ldo.Desktop.Tests/debug/screens"/msix-*.png; do name=$(basename "$file"); cp "$file" "packaging/msix/Assets/${name#msix-}"; done
     ls -1 packaging/msix/Assets
 
 # Run the tests that run here with coverage, and fail below the floor.

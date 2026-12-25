@@ -19,6 +19,10 @@ public sealed class PackageLogoTests
     private static readonly Color Cursor = Color.FromRgb(0x8b, 0x5c, 0xf6);
     private static readonly Color Name = Color.FromRgb(0xf0, 0xf6, 0xfc);
 
+    // The sizes Windows asks the 44 logo for, and its two forms: on a plate, and unplated.
+    private static readonly int[] TargetSizes = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256];
+    private static readonly string[] Forms = [string.Empty, "_altform-unplated"];
+
     [TestMethod]
     [DataRow("Square44x44Logo", 44)]
     [DataRow("StoreLogo", 50)]
@@ -29,6 +33,24 @@ public sealed class PackageLogoTests
 
         Assert.IsGreaterThan(8, drawn.Colours);
         Assert.AreEqual("#000000", drawn.ColourAt(0, 0), "The corners are left clear, outside the band's rounding.");
+    });
+
+    // The taskbar, Start and a desktop shortcut take the 44 logo drawn for the size they show it
+    // at, and the taskbar shows an unplated one as it is. Given only the 44 logo, Windows scales it
+    // and draws it on a square of the person's accent colour, which shows at the band's corners.
+    [TestMethod]
+    public void The_taskbar_logo_is_drawn_at_each_size_windows_asks_for_and_unplated_too() => UiThreadHost.Run(() =>
+    {
+        foreach (int size in TargetSizes)
+        {
+            foreach (string form in Forms)
+            {
+                Picture drawn = Picture.Of(Square(size), size, size, $"msix-Square44x44Logo.targetsize-{size}{form}");
+
+                Assert.IsGreaterThan(4, drawn.Colours, $"{size}{form}");
+                Assert.IsTrue(size < 24 || drawn.ColourAt(0, 0) == "#000000", $"{size}{form}: the corners are left clear.");
+            }
+        }
     });
 
     [TestMethod]
