@@ -99,6 +99,34 @@ public sealed class AppHostTests : IDisposable
     }
 
     [TestMethod]
+    public void A_profile_added_on_the_settings_page_goes_into_the_file_and_is_read_with_the_page_kept()
+    {
+        AppFolders folders = Folders();
+        Write(folders, TwoProfiles);
+        using AppHost host = new(reload => Composition.FromSettings(folders, clock, () => { }, reload));
+        host.Shell.CurrentPage = host.Current.Settings;
+        AddProfileViewModel adding = host.Current.Settings.Profiles!;
+        adding.OpenCommand.Execute(null);
+        adding.ClientId = "bbbbbbbb-0000-0000-0000-000000000002";
+
+        adding.AddCommand.Execute(null);
+
+        Assert.IsFalse(adding.HasProblem, adding.ProblemText);
+        Assert.AreEqual(("prod", "settings"), (host.Shell.SignIn?.ProfileName, host.Shell.CurrentPage.Id));
+        Assert.AreEqual("prod dev browser", string.Join(' ', host.Current.Settings.Profiles!.Profiles.Select(row => row.Name)));
+        Assert.Contains("\"evening\"", File.ReadAllText(folders.SettingsFile));
+        Assert.IsNull(host.Current.SwitchTo("browser"));
+    }
+
+    [TestMethod]
+    public void The_demo_has_no_profiles_to_add_to()
+    {
+        using ComposedApp demo = Composition.Demo(clock, TimeSpan.Zero);
+
+        Assert.IsFalse(demo.Settings.HasProfiles);
+    }
+
+    [TestMethod]
     public void A_started_app_read_again_starts_again_and_the_old_one_stops_recording()
     {
         using AppHost host = new(_ => Composition.Demo(clock, TimeSpan.Zero));

@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
+using LibreDevOps.Ldo.App.Settings;
 
 namespace LibreDevOps.Ldo.App.Welcome;
 
@@ -36,14 +37,11 @@ public static class StarterSettings
             json.WriteString("default_profile", name);
             json.WriteStartObject("profiles");
             json.WriteStartObject(name);
-            Given(json, "tenant_id", answers.Tenant);
-            json.WriteString("auth", answers.Browser ? "interactive" : "azure-cli");
-            if (answers.Browser)
+            foreach (KeyValuePair<string, string> field in new NewProfile(name, answers.Tenant, answers.Browser, answers.ClientId, answers.Description).Fields)
             {
-                Given(json, "client_id", answers.ClientId);
+                json.WriteString(field.Key, field.Value);
             }
 
-            Given(json, "description", answers.Description);
             json.WriteEndObject();
             json.WriteEndObject();
             json.WriteEndObject();

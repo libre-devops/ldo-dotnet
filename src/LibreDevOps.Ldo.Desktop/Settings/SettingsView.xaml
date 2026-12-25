@@ -7,6 +7,11 @@
              xmlns:settings="clr-namespace:LibreDevOps.Ldo.Desktop.Settings"
              xmlns:themes="clr-namespace:LibreDevOps.Ldo.Desktop.Themes">
   <UserControl.Resources>
+    <!-- A field's name, above its box in the form that adds a profile -->
+    <Style x:Key="Field" BasedOn="{StaticResource Text.Soft}" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
     <!-- A key, and what it does -->
     <DataTemplate x:Key="Key">
       <Grid Margin="0,3">
@@ -95,6 +100,96 @@
     <StackPanel MaxWidth="880" Margin="32,24,32,24" HorizontalAlignment="Left">
       <TextBlock Style="{StaticResource Text.Prompt}" Text="{m:Text settings.prompt}" />
       <parts:PageTitle Margin="0,4,0,0" About="{m:Text settings.intro}" Title="{m:Text settings.title}" />
+
+      <!-- The settings file's profiles, and a form that adds one after them: a browser sign-in beside an Azure CLI one. Esc closes it -->
+      <StackPanel Visibility="{Binding HasProfiles, Converter={StaticResource Show.WhenTrue}}">
+        <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.profiles}" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel Margin="18,14" DataContext="{Binding Profiles}">
+            <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text settings.profiles.intro}" TextWrapping="Wrap" />
+            <ItemsControl Margin="0,6,0,0" AutomationProperties.AutomationId="Profiles" AutomationProperties.Name="{m:Text settings.profiles}" Focusable="False" ItemsSource="{Binding Profiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="{DynamicResource Column.160}" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock AutomationProperties.AutomationId="ProfileName" FontWeight="SemiBold" Style="{StaticResource Text.Body}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                    <StackPanel Grid.Column="1">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Text.Body}" Text="{Binding SignIn}" />
+                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Success.Text}" Style="{StaticResource Text.Caption}" Text="{m:Text settings.profiles.current}" Visibility="{Binding IsCurrent, Converter={StaticResource Show.WhenTrue}}" />
+                      </StackPanel>
+                      <TextBlock Margin="0,2,0,0" Style="{StaticResource Text.Soft}" Text="{Binding Description}" TextWrapping="Wrap" Visibility="{Binding HasDescription, Converter={StaticResource Show.WhenTrue}}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Margin="0,14,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="ProfileAdd" Command="{Binding OpenCommand}" Content="{m:Text settings.profiles.add}" Style="{StaticResource Button.Quiet}" Visibility="{Binding IsClosed, Converter={StaticResource Show.WhenTrue}}" />
+
+            <Border Margin="0,14,0,0" Padding="14,12" Background="{DynamicResource Bg.Base}" BorderBrush="{DynamicResource Border.Default}" BorderThickness="1" CornerRadius="6" Visibility="{Binding IsOpen, Converter={StaticResource Show.WhenTrue}}">
+              <Border.InputBindings>
+                <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+              </Border.InputBindings>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="5*" />
+                  <ColumnDefinition Width="20" />
+                  <ColumnDefinition Width="6*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Text.Label}" Text="{m:Text settings.profiles.new}" />
+                  <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.profile}" />
+                  <TextBox AutomationProperties.AutomationId="ProfileAddName" AutomationProperties.Name="{m:Text welcome.starter.profile}" Style="{StaticResource Input.Line}" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.tenant}" />
+                  <TextBox AutomationProperties.Name="{m:Text welcome.starter.tenant}" Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding TenantId, UpdateSourceTrigger=PropertyChanged}" />
+                  <WrapPanel Margin="0,14,0,0">
+                    <RadioButton Content="{m:Text welcome.starter.browser}" GroupName="AddSignIn" IsChecked="{Binding UseBrowser}" Style="{StaticResource Choice}" />
+                    <RadioButton Margin="8,0,0,0" Content="{m:Text welcome.starter.azure.cli}" GroupName="AddSignIn" IsChecked="{Binding UseAzureCli}" Style="{StaticResource Choice}" />
+                  </WrapPanel>
+                  <StackPanel Visibility="{Binding UseBrowser, Converter={StaticResource Show.WhenTrue}}">
+                    <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.client}" />
+                    <TextBox AutomationProperties.AutomationId="ProfileAddClient" AutomationProperties.Name="{m:Text welcome.starter.client}" Style="{StaticResource Input.Line}" Tag="00000000-0000-0000-0000-000000000000" Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Caption}" Text="{m:Text settings.profiles.client.hint}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource Field}" Text="{m:Text welcome.starter.description}" />
+                  <TextBox AutomationProperties.Name="{m:Text welcome.starter.description}" Style="{StaticResource Input.Line}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <DockPanel Grid.Column="2">
+                  <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Label}" Text="{m:Text welcome.starter.preview}" />
+                  <TextBlock Margin="0,6,0,0" DockPanel.Dock="Top" Style="{StaticResource Text.Caption}" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,8,0,0" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Text="{m:Text settings.profiles.note}" TextWrapping="Wrap" />
+                  <Border Margin="0,8,0,0" Padding="14,10" Background="{DynamicResource Bg.Subtle}" CornerRadius="6">
+                    <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                      <TextBlock AutomationProperties.AutomationId="ProfileAddPreview" FontSize="{DynamicResource Size.12}" Foreground="{DynamicResource Text.Primary}" Style="{StaticResource Text.Mono}" Text="{Binding Preview}" />
+                    </ScrollViewer>
+                  </Border>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,16,0,0">
+                  <Border Margin="0,0,0,12" Padding="14,10" Background="{DynamicResource Warning.Tint}" CornerRadius="8" Visibility="{Binding HasProblem, Converter={StaticResource Show.WhenTrue}}">
+                    <StackPanel>
+                      <TextBlock AutomationProperties.AutomationId="ProfileAddProblem" Foreground="{DynamicResource Warning.Text}" Style="{StaticResource Text.Body}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+                      <TextBlock Margin="0,4,0,0" Style="{StaticResource Text.Soft}" Text="{Binding ProblemHint}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal">
+                    <Button AutomationProperties.AutomationId="ProfileAddSave" Command="{Binding AddCommand}" Content="{m:Text settings.profiles.save}" Style="{StaticResource Button.Primary}" />
+                    <Button Margin="10,0,0,0" AutomationProperties.AutomationId="ProfileAddCancel" Command="{Binding CancelCommand}" Content="{m:Text settings.profiles.cancel}" Style="{StaticResource Button.Quiet}" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
       <!-- How large everything is drawn, the theme, and the code's colours -->
       <TextBlock Margin="0,24,0,8" Style="{StaticResource Text.Label}" Text="{m:Text settings.look}" />

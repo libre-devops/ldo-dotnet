@@ -66,6 +66,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <summary>Whether the APIs part shows.</summary>
     public bool HasApis => Apis is not null;
 
+    /// <summary>The settings file's profiles, and the form that adds one; null where no profile is open (the welcome page) or there is no file (the demo), and the part is not shown.</summary>
+    public AddProfileViewModel? Profiles { get; init; }
+
+    /// <summary>Whether the profiles part shows.</summary>
+    public bool HasProfiles => Profiles is not null;
+
     /// <summary>The zoom.</summary>
     public ZoomViewModel Zoom { get; }
 

@@ -238,7 +238,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         schedules = new ScheduleWatch(clock, ScheduleFile.Read(folders.SchedulesFile, folders.ShiftStartFile), kept => _ = ScheduleFile.Keep(folders.SchedulesFile, kept), RunbookPage, Say);
-        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown, new ApisViewModel(readApis, settings.ApisProblem), openDemo);
+        AddProfileViewModel? adding = reload is { } readAgain ? new AddProfileViewModel(folders.SettingsFile, settings.Microsoft.Profiles, profile, readAgain) : null;
+        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown, new ApisViewModel(readApis, settings.ApisProblem), openDemo, adding);
         Open(profile);
     }
 
@@ -561,7 +562,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     // The look read from the person's own file, and kept there whenever a part of it changes; the
     // time zone too, where there are pages to show times on.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null, ApisViewModel? apis = null, Action? openDemo = null)
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null, ApisViewModel? apis = null, Action? openDemo = null, AddProfileViewModel? profiles = null)
     {
         LookKeeper keeper = looks ?? new(folders.LookFile);
         Look look = keeper.Current;
@@ -570,7 +571,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
         TimesViewModel? times = shown is null ? null : new TimesViewModel(shown, choice => _ = keeper.Change(kept => kept with { Times = choice }));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times) { Apis = apis, OpenDemo = openDemo };
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times) { Apis = apis, OpenDemo = openDemo, Profiles = profiles };
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.

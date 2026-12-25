@@ -6,19 +6,19 @@ namespace LibreDevOps.Ldo.App.Words;
 public static partial class AppTexts
 {
     /// <summary>A hunt in Defender XDR, on a profile that signs in with the Azure CLI: Graph's hunting permission is never in its token.</summary>
-    public static readonly TextEntry ReachCantHunt = new("reach.cant.hunt", "Can't run with Azure CLI sign-in. Select a workspace, or open a profile with browser sign-in.");
+    public static readonly TextEntry ReachCantHunt = new("reach.cant.hunt", "Can't run with Azure CLI sign-in. Select a workspace, or open a profile with browser sign-in (Settings, Add a profile, adds one).");
 
     /// <summary>A step whose Graph permission is never in the Azure CLI's token: incidents, and PIM for Entra roles and groups.</summary>
-    public static readonly TextEntry ReachCant = new("reach.cant", "Can't run with Azure CLI sign-in. Open a profile with browser sign-in.");
+    public static readonly TextEntry ReachCant = new("reach.cant", "Can't run with Azure CLI sign-in. Open a profile with browser sign-in (Settings, Add a profile, adds one).");
 
     /// <summary>The approvals check on a profile that signs in with the Azure CLI: it reads the Azure area and says the others couldn't be read.</summary>
-    public static readonly TextEntry ReachApprovals = new("reach.approvals", "With Azure CLI sign-in, only Azure role requests are read. For Entra roles and groups, open a profile with browser sign-in.");
+    public static readonly TextEntry ReachApprovals = new("reach.approvals", "With Azure CLI sign-in, only Azure role requests are read. For Entra roles and groups, open a profile with browser sign-in (Settings, Add a profile, adds one).");
 
     /// <summary>The detection rules check on a profile that signs in with the Azure CLI: its token carries the permission only once an admin has consented it.</summary>
-    public static readonly TextEntry ReachDetections = new("reach.detections", "With Azure CLI sign-in, runs only if an admin has consented to CustomDetection.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in.");
+    public static readonly TextEntry ReachDetections = new("reach.detections", "With Azure CLI sign-in, runs only if an admin has consented to CustomDetection.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in (Settings, Add a profile, adds one).");
 
     /// <summary>The cases check on a profile that signs in with the Azure CLI: its token carries the permission only once an admin has consented it.</summary>
-    public static readonly TextEntry ReachCases = new("reach.cases", "With Azure CLI sign-in, runs only if an admin has consented to CaseManagement.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in.");
+    public static readonly TextEntry ReachCases = new("reach.cases", "With Azure CLI sign-in, runs only if an admin has consented to CaseManagement.Read.All for the Azure CLI app. Otherwise, open a profile with browser sign-in (Settings, Add a profile, adds one).");
 
     /// <summary>The hunt in the list of steps to add, when the runbook runs on a profile that signs in with the Azure CLI.</summary>
     public static readonly TextEntry ReachBlockHunt = new("reach.block.hunt", "With Azure CLI sign-in, runs only in a workspace.");

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4
+
+- The Settings page lists the settings file's profiles, and **Add a profile** adds another
+  beside them, such as a browser sign-in beside an Azure CLI one, without editing the file by
+  hand. It adds the profile after the last one, leaves the rest of the file as it is, checks it
+  as the app reads it, and reloads the settings.
+- A step or page that can't run with Azure CLI sign-in says where to add a browser sign-in.
+- The taskbar, Start and desktop icons are drawn for each size Windows shows them at, and the
+  taskbar no longer puts the icon on a square of the accent colour.
+- [Profiles](docs/profiles.md#adding-a-browser-sign-in-later) says how to add a browser sign-in
+  to an Azure CLI setup, and why `az login --scope` doesn't help.
+
 ## 1.0.3
 
 - The Settings page has **Open the demo**, as the welcome page has, so the app from the Microsoft

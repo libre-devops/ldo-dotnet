@@ -2,7 +2,26 @@
 
 The last page in the rail, in every profile's frame and on the welcome page too. It holds what
 is the person's own rather than the team's: the team's settings (the profiles, the runbooks,
-Jira, the APIs) stay in `settings.json`, which a team can share; this page never writes to that file.
+Jira, the APIs) stay in `settings.json`, which a team can share. This page writes to that file
+only when you add a profile, and then only adds it.
+
+## Profiles
+
+The profiles in the settings file, each with how it signs in and its description, and which is
+open now. **Add a profile** opens a form for another one: its name, tenant, sign-in (a browser
+sign-in, with an app registration's client ID, or the Azure CLI) and description, with the
+profile as it will go into the file beside them. It opens as a browser sign-in on the open
+profile's tenant, named `browser` (or `browser-2` and on, where that's taken), because that's
+what the pages an Azure CLI sign-in can't reach need: see
+[Adding a browser sign-in later](profiles.md#adding-a-browser-sign-in-later).
+
+**Add and reload** adds the profile after the last one under `microsoft.profiles`, leaving every
+other part of the file as it was, comments included. It reads the result with the same reader
+the app opens with first, so a name that's taken, a tenant or client ID that isn't a GUID, or a
+browser sign-in with no client ID is said and the file is left alone. Then it reloads the
+settings, staying on the profile and page you were on; if a run or a PIM request stops the
+reload, the profile is kept and the form says so. Esc or **Cancel** closes the form. The part
+isn't shown in the demo, or on the welcome page, whose own form writes the first profile.
 
 ## Zoom
 

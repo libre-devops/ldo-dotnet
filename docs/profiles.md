@@ -169,34 +169,38 @@ beside the one you have:
 1. Make the app registration, once for the tenant: with
    [Terraform](../deploy/app-registration/README.md), or by hand as
    [above](#a-browser-sign-in-with-an-app-registration). It holds no secret, and signs in as you.
-2. Open the settings file (the Settings page shows where it is, under About) and add a second
-   profile beside the first, on the same tenant, with `"auth": "interactive"` and the
-   registration's Application (client) ID:
-
-   ```json
-   {
-     "microsoft": {
-       "default_profile": "cli",
-       "profiles": {
-         "cli": { "tenant_id": "11111111-2222-3333-4444-555555555555" },
-         "browser": {
-           "tenant_id": "11111111-2222-3333-4444-555555555555",
-           "auth": "interactive",
-           "client_id": "33333333-4444-5555-6666-777777777777",
-           "description": "Browser sign-in"
-         }
-       }
-     }
-   }
-   ```
-
-   Or give the profile you have `auth` and `client_id`, to sign it in through the browser instead.
-3. Save the file. The status bar says "The settings file has changed.": choose **Reload**, then
-   switch to the new profile with Ctrl+P or the profile button at the top right (see
+2. On the Settings page, under **Profiles**, choose **Add a profile**. It opens with a browser
+   sign-in on the tenant of the profile that's open, named `browser`: paste the registration's
+   Application (client) ID and choose **Add and reload**. The form adds the profile after the
+   last one and leaves the rest of the settings file as it is (comments too), checks it with the
+   same reader the app opens with, then reloads the settings, staying on the profile and page you
+   were on. It says what's wrong instead when the file wouldn't be read with the profile in it.
+3. Switch to the new profile with Ctrl+P or the profile button at the top right (see
    [Switching](#switching)). Its first page that needs Microsoft opens your browser to sign in,
    and the sign-in is kept after that.
 
-To open on the browser sign-in each time, make it `default_profile`.
+Or add the profile yourself: open the settings file (the Settings page shows where it is, under
+About), add a second profile beside the first with `"auth": "interactive"` and the client ID,
+save it, and choose **Reload** when the status bar says "The settings file has changed.":
+
+```json
+{
+  "microsoft": {
+    "default_profile": "cli",
+    "profiles": {
+      "cli": { "tenant_id": "11111111-2222-3333-4444-555555555555" },
+      "browser": {
+        "tenant_id": "11111111-2222-3333-4444-555555555555",
+        "auth": "interactive",
+        "client_id": "33333333-4444-5555-6666-777777777777",
+        "description": "Browser sign-in"
+      }
+    }
+  }
+}
+```
+
+To open on the browser sign-in each time, make it `default_profile` in the file.
 
 ## Switching
 
