@@ -156,6 +156,48 @@ Terraform: the redirect, no secret, every read permission above with admin conse
 and the write ones too when `write_permissions` is on. Its README says how, and what to put in the
 profile afterwards.
 
+### Adding a browser sign-in later
+
+A profile that signs in through the Azure CLI can't reach Incidents, Cases, Detections, Hunting in
+Defender XDR (with Pivot, Timeline and the device checks' antivirus versions), Conditional Access,
+Intune, or PIM for Entra roles and groups: those pages say "Open a profile with browser sign-in".
+Signing in to the Azure CLI again, with `az login --scope`, doesn't help: the Azure CLI signs in as
+Microsoft's own app, and Entra gives it only the Graph permissions Microsoft has given that app
+(or an admin has consented for it), refusing the rest (AADSTS65002). To add a browser sign-in
+beside the one you have:
+
+1. Make the app registration, once for the tenant: with
+   [Terraform](../deploy/app-registration/README.md), or by hand as
+   [above](#a-browser-sign-in-with-an-app-registration). It holds no secret, and signs in as you.
+2. Open the settings file (the Settings page shows where it is, under About) and add a second
+   profile beside the first, on the same tenant, with `"auth": "interactive"` and the
+   registration's Application (client) ID:
+
+   ```json
+   {
+     "microsoft": {
+       "default_profile": "cli",
+       "profiles": {
+         "cli": { "tenant_id": "11111111-2222-3333-4444-555555555555" },
+         "browser": {
+           "tenant_id": "11111111-2222-3333-4444-555555555555",
+           "auth": "interactive",
+           "client_id": "33333333-4444-5555-6666-777777777777",
+           "description": "Browser sign-in"
+         }
+       }
+     }
+   }
+   ```
+
+   Or give the profile you have `auth` and `client_id`, to sign it in through the browser instead.
+3. Save the file. The status bar says "The settings file has changed.": choose **Reload**, then
+   switch to the new profile with Ctrl+P or the profile button at the top right (see
+   [Switching](#switching)). Its first page that needs Microsoft opens your browser to sign in,
+   and the sign-in is kept after that.
+
+To open on the browser sign-in each time, make it `default_profile`.
+
 ## Switching
 
 The app opens on `default_profile`, or on the first profile when none is named. The profile

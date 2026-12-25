@@ -70,7 +70,8 @@ still are.
 Open it with `--demo`, or **Open the demo** on the welcome page or the Settings page, to look round a
 made-up tenant (Contoso) without signing in to anything.
 On your own tenant it opens on a settings file: [Profiles](docs/profiles.md#on-your-own-tenant)
-says how to make the first one, how to sign in, and what an app registration needs.
+says how to make the first one, how to sign in, what an app registration needs, and
+[how to add a browser sign-in](docs/profiles.md#adding-a-browser-sign-in-later) to an Azure CLI one later.
 
 ![A runbook of your own after a run: the demo's saved Windows 11 daily checks sign in, activate a role, check four things side by side, then record in Jira](docs/images/runs-recorded.png)
 
