@@ -117,6 +117,15 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     [ObservableProperty]
     public partial string CopiedText { get; private set; } = string.Empty;
 
+    /// <summary>Opens the demo in a second window; null where the page is the demo's own, and the button is not shown.</summary>
+    public Action? OpenDemo { get; init; }
+
+    /// <summary>Whether the demo button shows.</summary>
+    public bool HasDemo => OpenDemo is not null;
+
+    [RelayCommand]
+    private void OpenTheDemo() => OpenDemo?.Invoke();
+
     [RelayCommand]
     private void CopyAbout() =>
         CopiedText = (copy(string.Join(Environment.NewLine, VersionText, RuntimeText)) ? AppTexts.SettingsCopied : AppTexts.SettingsCopyFailed).Format();

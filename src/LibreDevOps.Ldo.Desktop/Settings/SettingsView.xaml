@@ -405,6 +405,11 @@
             <TextBlock Style="{StaticResource Text.Soft}" Text="{m:Text settings.file}" />
             <TextBlock Grid.Column="1" Foreground="{DynamicResource Text.Secondary}" Style="{StaticResource Text.Mono}" Text="{Binding SettingsFileText}" TextWrapping="Wrap" />
           </Grid>
+          <!-- The demo, in a second window, for someone whose app opens on their own tenant -->
+          <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Visibility="{Binding HasDemo, Converter={StaticResource Show.WhenTrue}}">
+            <Button AutomationProperties.AutomationId="SettingsDemo" Command="{Binding OpenTheDemoCommand}" Content="{m:Text settings.demo}" Style="{StaticResource Button.Quiet}" />
+            <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Soft}" Text="{m:Text settings.demo.note}" />
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>

@@ -82,7 +82,7 @@ internal static class Composition
 
         if (settings.Microsoft.Default is { } profile)
         {
-            return new ComposedApp(profile, settings, folders, clock, reload);
+            return new ComposedApp(profile, settings, folders, clock, reload, openDemo);
         }
 
         // The form writes a first file only where there is none, and opens the app on it.
@@ -195,7 +195,8 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
     /// <param name="folders">Where the sign-in records and the runs are kept.</param>
     /// <param name="clock">Tells the time.</param>
     /// <param name="reload">Reads the settings file again, for the frame's reload command; null for none.</param>
-    public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock, Func<string?>? reload = null)
+    /// <param name="openDemo">Opens a copy of the app over the made-up tenant, from the Settings page; null for no button.</param>
+    public ComposedApp(TenantProfile profile, AppSettings settings, AppFolders folders, TimeProvider clock, Func<string?>? reload = null, Action? openDemo = null)
     {
         this.reload = reload;
         DiagnosticsRecorder seen = recorder = new DiagnosticsRecorder(AppTelemetry.Sources);
@@ -237,7 +238,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         huntLibrary = settings.HuntLibrary;
         Diagnostics = new DiagnosticsPageViewModel(seen, Copy, shown);
         schedules = new ScheduleWatch(clock, ScheduleFile.Read(folders.SchedulesFile, folders.ShiftStartFile), kept => _ = ScheduleFile.Keep(folders.SchedulesFile, kept), RunbookPage, Say);
-        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown, new ApisViewModel(readApis, settings.ApisProblem));
+        Settings = SettingsPage(folders, looks, new SchedulesViewModel(schedules, RunbookPages), shown, new ApisViewModel(readApis, settings.ApisProblem), openDemo);
         Open(profile);
     }
 
@@ -560,7 +561,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
 
     // The look read from the person's own file, and kept there whenever a part of it changes; the
     // time zone too, where there are pages to show times on.
-    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null, ApisViewModel? apis = null)
+    private static SettingsPageViewModel SettingsPage(AppFolders folders, LookKeeper? looks = null, SchedulesViewModel? schedules = null, ShownClock? shown = null, ApisViewModel? apis = null, Action? openDemo = null)
     {
         LookKeeper keeper = looks ?? new(folders.LookFile);
         Look look = keeper.Current;
@@ -569,7 +570,7 @@ internal sealed class ComposedApp : IDisposable, IRunbookShelf
         AppearanceViewModel appearance = new(look.Theme, look.Code, (theme, code) => _ = keeper.Change(kept => kept with { Theme = theme, Code = code }), text);
         KqlChecks kql = new(KqlParserFile.Read(folders.KqlParserFile), on => _ = KqlParserFile.Keep(folders.KqlParserFile, on));
         TimesViewModel? times = shown is null ? null : new TimesViewModel(shown, choice => _ = keeper.Change(kept => kept with { Times = choice }));
-        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times) { Apis = apis };
+        return new(zoom, Stamp.Full, folders.SettingsFile, Copy, appearance, new KqlParserViewModel(kql, KustoLicence), schedules, times) { Apis = apis, OpenDemo = openDemo };
     }
 
     // The licence of Microsoft's KQL parser, shipped beside the app: the person reads it before turning the parser on.

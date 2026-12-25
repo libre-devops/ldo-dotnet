@@ -67,7 +67,8 @@ still are.
 | Diagnostics | Every request the app sent, how long it took and what came back, and any one copied as a curl command. |
 | Settings | Zoom, the theme (as Windows, light or dark), the code colours, the fonts and text size, the version, and every key the settings file takes. |
 
-Open it with `--demo` to look round a made-up tenant (Contoso) without signing in to anything.
+Open it with `--demo`, or **Open the demo** on the welcome page or the Settings page, to look round a
+made-up tenant (Contoso) without signing in to anything.
 On your own tenant it opens on a settings file: [Profiles](docs/profiles.md#on-your-own-tenant)
 says how to make the first one, how to sign in, and what an app registration needs.
 

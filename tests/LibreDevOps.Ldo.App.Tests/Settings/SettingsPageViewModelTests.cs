@@ -52,6 +52,21 @@ public sealed class SettingsPageViewModelTests
 
     // Microsoft's parser is off until the person turns it on, and its licence is there to read first.
     [TestMethod]
+    public void The_demo_opens_from_a_real_tenants_page_and_is_not_offered_in_the_demo()
+    {
+        int opened = 0;
+        SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", @"C:\settings.json", _ => true) { OpenDemo = () => opened++ };
+        SettingsPageViewModel demo = new(new ZoomViewModel(), "1.2.3", null, _ => true);
+
+        page.OpenTheDemoCommand.Execute(null);
+        demo.OpenTheDemoCommand.Execute(null);
+
+        Assert.AreEqual((true, 1), (page.HasDemo, opened));
+        Assert.IsFalse(demo.HasDemo);
+        Assert.AreEqual(("Open the demo", "Opens a second window with sample tenant data. No requests are sent."), (AppTexts.SettingsDemo.Format(), AppTexts.SettingsDemoNote.Format()));
+    }
+
+    [TestMethod]
     public void Microsofts_kql_parser_is_off_with_its_licence_to_read()
     {
         SettingsPageViewModel page = new(new ZoomViewModel(), "1.2.3", null, _ => true);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- The Settings page has **Open the demo**, as the welcome page has, so the app from the Microsoft
+  Store can open the demo once it opens on your own tenant.
+- A release's Store step logs Partner Center's own error when it fails, with the package's
+  upload address hidden.
+
 ## 1.0.2
 
 The first version the release sends to the Microsoft Store itself.

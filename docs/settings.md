@@ -144,7 +144,9 @@ and the PIM page's, which work only on their own page.
 ## About
 
 The app's version and the commit it was built from, the .NET it runs on and the operating
-system, with a button that copies them for a bug report, and where the settings file is.
+system, with a button that copies them for a bug report, and where the settings file is. On your
+own tenant, **Open the demo** opens the demo beside it, in a second window on the made-up tenant,
+which sends no requests.
 
 The status bar says which build is running: `dev` and the short commit for a build between
 releases, and the version alone for a release. A build is a release only when it is made from its

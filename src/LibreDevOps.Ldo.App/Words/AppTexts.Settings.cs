@@ -166,6 +166,12 @@ public static partial class AppTexts
     /// <summary>Where the settings file is, in the demo.</summary>
     public static readonly TextEntry SettingsFileNone = new("settings.file.none", "None (demo mode)");
 
+    /// <summary>The button that opens the demo beside a real tenant.</summary>
+    public static readonly TextEntry SettingsDemo = new("settings.demo", "Open the demo");
+
+    /// <summary>What the demo button does.</summary>
+    public static readonly TextEntry SettingsDemoNote = new("settings.demo.note", "Opens a second window with sample tenant data. No requests are sent.");
+
     /// <summary>The button that copies what the app is, for a bug report.</summary>
     public static readonly TextEntry SettingsCopyAbout = new("settings.copy.about", "Copy version info");
 
