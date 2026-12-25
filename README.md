@@ -136,7 +136,9 @@ collector only if you name one.
 
 ## Install
 
-Download `my-soc-shift-<version>-win-x64.zip` from
+Install it free from the
+[Microsoft Store](https://apps.microsoft.com/detail/9MWN4SMS4LLQ), which keeps it up to date and
+brings its own .NET runtime. Or download `my-soc-shift-<version>-win-x64.zip` from
 [Releases](https://github.com/libre-devops/my-soc-shift/releases), unzip it, and run
 `LibreDevOps.Ldo.Desktop.exe`. It needs the
 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).

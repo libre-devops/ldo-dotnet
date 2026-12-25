@@ -44,6 +44,12 @@ module cannot take as it is comes first, under **Review before committing**, and
 - A rule carrying automated actions is noted, since the module call then needs
   `allow_automated_actions = true`.
 
+A rule's look-back, how its events become alerts, the Sentinel workspace it reads, and how its
+alerts become incidents (kept out of correlation, or grouped into one) are written where they are
+not what Defender does for a rule that names none, which is what the module sends too. A rule
+exported without them would lose them when the module next applied it. Alerts grouped by a kind
+of entity the module has no name for are noted.
+
 **Include rule IDs (for terraform import)** (ticked to start with) keeps each rule's server ID, since the
 module keys rules by it. Untick it for a backup meant to create the rules anew.
 

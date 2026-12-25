@@ -68,7 +68,8 @@ last published one with the new package in it. A pre-release is not sent.
   `eng/icon.sh`: the app tile icon at 300, 150 and 71 pixels, the square box art and the poster
   art. They are uploaded by hand in Partner Center, and stay until changed there.
 - Certification takes its own time after the job ends: Partner Center shows how a submission gets
-  on, and the Store has the new version once it passes.
+  on, and the Store has the new version once it passes. The app's page is
+  <https://apps.microsoft.com/detail/9MWN4SMS4LLQ>.
 
 ## What a release holds
 

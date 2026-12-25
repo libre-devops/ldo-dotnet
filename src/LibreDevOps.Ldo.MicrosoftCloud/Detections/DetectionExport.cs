@@ -19,7 +19,9 @@ public sealed record ExportedRule(DetectionRule Rule, string Path, string Text, 
 /// <c>ldo xdr detections export</c> writes them, byte for byte: Graph's camelCase becomes the
 /// module's snake_case authoring schema; each file goes under its first ATT&amp;CK tactic in kebab
 /// case, else uncategorised; the rule's id is kept unless asked not to, so that terraform import
-/// lines up; and what cannot be converted, or that the module's schema would refuse, becomes a
+/// lines up; a look-back, or a way of grouping events, alerts or incidents, is written only where
+/// it is not what Defender gives a rule that names none, which is what the module sends too; and
+/// what cannot be converted, or that the module's schema would refuse, becomes a
 /// TODO(export) comment, never dropped quietly. What a rule holds reaches the file only as YAML
 /// values, quoted where they need to be, or in a comment flattened to one line, so a rule's name
 /// or text cannot add keys.
@@ -44,6 +46,40 @@ public static partial class DetectionExport
     {
         ["oAuthApplications"] = "oauth_applications",
         ["oAuthAppIdColumn"] = "oauth_app_id_column",
+    };
+
+    // The look-back Graph gives a rule that names none, by its frequency.
+    private static readonly Dictionary<string, string> Lookbacks = new(StringComparer.Ordinal)
+    {
+        ["PT1H"] = "PT4H",
+        ["PT3H"] = "PT12H",
+        ["PT12H"] = "P2D",
+        ["PT24H"] = "P30D",
+        ["P1D"] = "P30D",
+    };
+
+    // What alerts can be grouped by, in Graph's name and the module's, that of its entity mappings.
+    private static readonly Dictionary<string, string> Grouping = new(StringComparer.Ordinal)
+    {
+        ["url"] = "urls",
+        ["user"] = "accounts",
+        ["file"] = "files",
+        ["machine"] = "hosts",
+        ["ip"] = "ips",
+        ["process"] = "processes",
+        ["mailbox"] = "mailboxes",
+        ["mailCluster"] = "mail_clusters",
+        ["mailMessage"] = "mail_messages",
+        ["securityGroup"] = "security_groups",
+        ["registryValue"] = "registry_values",
+        ["cloudApplication"] = "cloud_applications",
+        ["oAuthApplication"] = "oauth_applications",
+        ["azureResource"] = "azure_resources",
+        ["amazonResource"] = "amazon_resources",
+        ["googleCloudResource"] = "google_cloud_resources",
+        ["teamsMessage"] = "teams_messages",
+        ["dns"] = "dns",
+        ["aiAgent"] = "ai_agents",
     };
 
     /// <summary>Each rule as a file of its own. A rule whose name makes the same file as one before it gets its id added, so neither is lost.</summary>
@@ -114,6 +150,12 @@ public static partial class DetectionExport
 
         spec["status"] = Status(data, notes);
         spec["frequency"] = Frequency(data, notes);
+        string lookback = Lookback(data, (string)spec["frequency"]!);
+        if (lookback.Length > 0)
+        {
+            spec["lookback"] = lookback;
+        }
+
         spec["query"] = RuleFields.Text(RuleFields.Mapping(data, "queryCondition"), "queryText");
         spec["alert"] = Alert(DetectionRule.AlertTemplate(data), notes);
         JsonObject action = RuleFields.Mapping(data, "detectionAction");
@@ -121,6 +163,18 @@ public static partial class DetectionExport
         if (groups.Count > 0)
         {
             spec["device_groups"] = groups;
+        }
+
+        IReadOnlyList<JsonNode?> workspaces = RuleFields.Items(RuleFields.Mapping(action, "organizationalScope"), "logAnalyticsWorkspaceIds");
+        if (workspaces.Count > 0)
+        {
+            spec["log_analytics_workspace_ids"] = new JsonArray([.. workspaces.Select(workspace => (JsonNode?)RuleFields.Text(workspace))]);
+        }
+
+        JsonObject incident = Incident(action, notes);
+        if (incident.Count > 0)
+        {
+            spec["incident"] = incident;
         }
 
         JsonObject actions = AutomatedActions(action, notes);
@@ -162,6 +216,15 @@ public static partial class DetectionExport
         return "PT24H";
     }
 
+    // The rule's own look-back, or empty where it is Defender's default for the frequency, or the
+    // rule is Continuous, which has none.
+    private static string Lookback(JsonObject data, string frequency)
+    {
+        string lookback = RuleFields.Text(RuleFields.Mapping(data, "schedule"), "lookback");
+        bool usual = Lookbacks.TryGetValue(frequency, out string? given) && lookback == given;
+        return lookback.Length == 0 || usual || frequency == "PT0S" ? string.Empty : lookback;
+    }
+
     private static JsonObject Alert(JsonObject template, List<string> notes)
     {
         JsonObject alert = [];
@@ -171,6 +234,11 @@ public static partial class DetectionExport
         }
 
         alert["severity"] = RuleFields.Text(template, "severity");
+        if (RuleFields.Text(template, "eventGroupingKind") == "singleAlert")
+        {
+            alert["event_grouping_kind"] = "singleAlert";
+        }
+
         if (RuleFields.Text(template, "recommendedActions").Length > 0)
         {
             alert["recommended_actions"] = RuleFields.Text(template, "recommendedActions");
@@ -279,6 +347,66 @@ public static partial class DetectionExport
 
         return [.. groups.Where(Truthy).Select(group => (JsonNode?)RuleFields.Text(group))];
     }
+
+    // How the rule's alerts become incidents, where that is not Defender's own way.
+    private static JsonObject Incident(JsonObject action, List<string> notes)
+    {
+        JsonObject config = RuleFields.Mapping(action, "incidentConfiguration");
+        JsonObject grouping = RuleFields.Mapping(config, "alertGroupingConfiguration");
+        JsonObject incident = [];
+        if (RuleFields.Flag(config, "isExcludedFromIncidentCorrelation") == true)
+        {
+            incident["is_excluded_from_incident_correlation"] = true;
+        }
+
+        if (RuleFields.Flag(grouping, "isEnabled") != true)
+        {
+            return incident;
+        }
+
+        JsonObject found = [];
+        foreach ((string key, string name) in new[] { ("lookbackDuration", "lookback_duration"), ("matchingMethod", "matching_method") })
+        {
+            if (RuleFields.Text(grouping, key).Length > 0)
+            {
+                found[name] = RuleFields.Text(grouping, key);
+            }
+        }
+
+        if (RuleFields.Text(grouping, "matchingMethod") == "selected")
+        {
+            Selected(grouping, found, notes);
+        }
+
+        incident["alert_grouping"] = found;
+        return incident;
+    }
+
+    // With selected: the entities, alert fields and custom fields the alerts are grouped by.
+    private static void Selected(JsonObject grouping, JsonObject found, List<string> notes)
+    {
+        List<string> kinds = Flags(grouping, "groupByEntities");
+        List<string> unknown = [.. kinds.Where(kind => !Grouping.ContainsKey(kind))];
+        if (unknown.Count > 0)
+        {
+            notes.Add($"alerts are also grouped by {string.Join(", ", unknown)}, which has no mapping.");
+        }
+
+        List<string> entities = [.. kinds.Where(Grouping.ContainsKey).Select(kind => Grouping[kind])];
+        List<string> fields = Flags(grouping, "groupByAlertFields");
+        List<string> custom = [.. RuleFields.Items(grouping, "groupByCustomFields").Select(RuleFields.Text)];
+        foreach ((string name, List<string> values) in new[] { ("group_by_entities", entities), ("group_by_alert_fields", fields), ("group_by_custom_fields", custom) })
+        {
+            if (values.Count > 0)
+            {
+                found[name] = new JsonArray([.. values.Select(value => (JsonNode?)value)]);
+            }
+        }
+    }
+
+    // Graph's several values in one text (user,machine), of which none is no value.
+    private static List<string> Flags(JsonObject source, string key) =>
+        [.. RuleFields.Text(source, key).Split(',').Select(name => name.Trim()).Where(name => name.Length > 0 && name != "none")];
 
     private static JsonObject AutomatedActions(JsonObject action, List<string> notes)
     {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2
+
+The first version the release sends to the Microsoft Store itself.
+
+- The Detections page's YAML for Terraform, and its export, write a rule's look-back, its
+  event grouping (one alert for all of a run's events), the Sentinel workspace it reads, and its
+  incident settings (kept out of correlation, alert grouping), as `ldo xdr detections export`
+  0.21.1 does. Each is written only where it is not Defender's default, and
+  terraform-msgraph-xdr-custom-detection-rules 4.3.0 sets back what a file leaves out, so a rule
+  exported before lost them when applied.
+- The README links the app's Microsoft Store page.
+
 ## 1.0.1
 
 The first version in the Microsoft Store: Partner Center refused 1.0.0's package, made before
